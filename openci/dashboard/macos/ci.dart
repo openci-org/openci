@@ -4,21 +4,19 @@ import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
 
 Future<void> main() async {
+  final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
     workflowName: 'macOS release checks',
     flutterVersion: FlutterVersion.v3_47_8.value,
     cancelPreviousRuns: true,
+    currentWorkingDirectory: dashboard,
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
         paths: [
           'apps/dashboard/**',
-          'packages/macos_updater/**',
           'packages/openci_shared/**',
-          'openci/dashboard/macos/publish.dart',
           'openci/dashboard/macos/ci.dart',
-          'openci/lib/macos_release_publisher.dart',
-          'openci/tool/release_macos.dart',
           'openci/pubspec.yaml',
           'pubspec.yaml',
           'pubspec.lock',
@@ -28,19 +26,21 @@ Future<void> main() async {
     ],
   );
 
-  final dashboard = WorkspacePaths.root.apps.dashboard;
   await ci.placeFileFromBase64(
     dir: dashboard.lib,
     fileName: 'firebase_options.dart',
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
-  await ci.flutter.unitTests(dir: dashboard, excludeTags: 'golden');
+  await ci.flutter.unitTests(excludeTags: 'golden');
+  await ci.run('flutter test --no-pub --tags golden');
+  const configure = 'flutter build macos --release --config-only --no-pub';
+  // Retry a failed Swift package fetch using the same cache.
+  await ci.run('$configure || $configure');
   await ci.run(
-    'flutter test --no-pub --tags golden',
-    workingDirectory: dashboard,
-  );
-  await ci.flutter.unitTests(dir: 'packages/macos_updater');
-  await ci.run(
-    'dart run openci/tool/release_macos.dart --build-number=1 --validate-only',
+    'xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner '
+    '-configuration Release -destination generic/platform=macOS '
+    '-derivedDataPath build/macos '
+    '-clonedSourcePackagesDirPath build/macos/SourcePackages '
+    '-archivePath build/macos/OpenCI.xcarchive CODE_SIGNING_ALLOWED=NO archive',
   );
 }

@@ -379,75 +379,9 @@ extension type const WorkspaceRoot$Openci$Dashboard._(String _path) implements W
 }
 
 extension type const WorkspaceRoot$Packages._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Packages$MacosUpdater get macosUpdater => const WorkspaceRoot$Packages$MacosUpdater._("packages/macos_updater");
   WorkspaceRoot$Packages$OpenciShared get openciShared => const WorkspaceRoot$Packages$OpenciShared._("packages/openci_shared");
   WorkspaceRoot$Packages$OpenciVirtualBle get openciVirtualBle => const WorkspaceRoot$Packages$OpenciVirtualBle._("packages/openci_virtual_ble");
   WorkspaceRoot$Packages$OpenciWorkflow get openciWorkflow => const WorkspaceRoot$Packages$OpenciWorkflow._("packages/openci_workflow");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Packages$MacosUpdater$Example get example => const WorkspaceRoot$Packages$MacosUpdater$Example._("packages/macos_updater/example");
-  WorkspaceRoot$Packages$MacosUpdater$Lib get lib => const WorkspaceRoot$Packages$MacosUpdater$Lib._("packages/macos_updater/lib");
-  WorkspaceRoot$Packages$MacosUpdater$Macos get macos => const WorkspaceRoot$Packages$MacosUpdater$Macos._("packages/macos_updater/macos");
-  WorkspaceDirectory get pigeons => const WorkspaceDirectory("packages/macos_updater/pigeons");
-  WorkspaceDirectory get test => const WorkspaceDirectory("packages/macos_updater/test");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get lib => const WorkspaceDirectory("packages/macos_updater/example/lib");
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos get macos => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos._("packages/macos_updater/example/macos");
-  WorkspaceDirectory get test => const WorkspaceDirectory("packages/macos_updater/example/test");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get flutter => const WorkspaceDirectory("packages/macos_updater/example/macos/Flutter");
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos$Runner get runner => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$Runner._("packages/macos_updater/example/macos/Runner");
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj get runnerXcodeproj => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj._("packages/macos_updater/example/macos/Runner.xcodeproj");
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcworkspace get runnerXcworkspace => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcworkspace._("packages/macos_updater/example/macos/Runner.xcworkspace");
-  WorkspaceDirectory get runnerTests => const WorkspaceDirectory("packages/macos_updater/example/macos/RunnerTests");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$Runner._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos$Runner$AssetsXcassets get assetsXcassets => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$Runner$AssetsXcassets._("packages/macos_updater/example/macos/Runner/Assets.xcassets");
-  WorkspaceDirectory get baseLproj => const WorkspaceDirectory("packages/macos_updater/example/macos/Runner/Base.lproj");
-  WorkspaceDirectory get configs => const WorkspaceDirectory("packages/macos_updater/example/macos/Runner/Configs");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$Runner$AssetsXcassets._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get appIconAppiconset => const WorkspaceDirectory("packages/macos_updater/example/macos/Runner/Assets.xcassets/AppIcon.appiconset");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj$ProjectXcworkspace get projectXcworkspace => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj$ProjectXcworkspace._("packages/macos_updater/example/macos/Runner.xcodeproj/project.xcworkspace");
-  WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj$Xcshareddata get xcshareddata => const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj$Xcshareddata._("packages/macos_updater/example/macos/Runner.xcodeproj/xcshareddata");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj$ProjectXcworkspace._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get xcshareddata => const WorkspaceDirectory("packages/macos_updater/example/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcodeproj$Xcshareddata._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get xcschemes => const WorkspaceDirectory("packages/macos_updater/example/macos/Runner.xcodeproj/xcshareddata/xcschemes");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Example$Macos$RunnerXcworkspace._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get xcshareddata => const WorkspaceDirectory("packages/macos_updater/example/macos/Runner.xcworkspace/xcshareddata");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Lib._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get src => const WorkspaceDirectory("packages/macos_updater/lib/src");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Macos._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Packages$MacosUpdater$Macos$MacosUpdater get macosUpdater => const WorkspaceRoot$Packages$MacosUpdater$Macos$MacosUpdater._("packages/macos_updater/macos/macos_updater");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Macos$MacosUpdater._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Packages$MacosUpdater$Macos$MacosUpdater$Sources get sources => const WorkspaceRoot$Packages$MacosUpdater$Macos$MacosUpdater$Sources._("packages/macos_updater/macos/macos_updater/Sources");
-}
-
-extension type const WorkspaceRoot$Packages$MacosUpdater$Macos$MacosUpdater$Sources._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get macosUpdater => const WorkspaceDirectory("packages/macos_updater/macos/macos_updater/Sources/macos_updater");
 }
 
 extension type const WorkspaceRoot$Packages$OpenciShared._(String _path) implements WorkspaceDirectory {

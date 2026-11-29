@@ -329,22 +329,6 @@ void main() {
       );
     }
   });
-  test('macOS publication runs only on develop pushes', () {
-    final cd = definitions.singleWhere(
-      (definition) => definition.workflowName == 'Dashboard macOS CD',
-    );
-    expect(cd.cancelPreviousRuns, isFalse);
-    expect(cd.matches(eventType: 'pull_request', branch: 'develop'), isFalse);
-    expect(cd.matches(eventType: 'push', branch: 'feature'), isFalse);
-    expect(cd.matches(eventType: 'push', branch: 'develop'), isTrue);
-    expect(cd.ciTriggers.single.matchesChangedFiles(['README.md']), isFalse);
-    expect(
-      cd.ciTriggers.single.matchesChangedFiles([
-        'apps/dashboard/lib/main.dart',
-      ]),
-      isTrue,
-    );
-  });
   test('macOS release checks never run on deployment pushes', () {
     final ci = definitions.singleWhere(
       (definition) => definition.workflowName == 'macOS release checks',
@@ -359,12 +343,8 @@ void main() {
       'apps/dashboard/macos/Runner/Info.plist',
       'apps/dashboard/shorebird.yaml',
       'apps/dashboard/pubspec.yaml',
-      'packages/macos_updater/macos/Classes/MacosUpdaterPlugin.swift',
       'packages/openci_shared/lib/openci_shared.dart',
-      'openci/dashboard/macos/publish.dart',
       'openci/dashboard/macos/ci.dart',
-      'openci/lib/macos_release_publisher.dart',
-      'openci/tool/release_macos.dart',
       'openci/pubspec.yaml',
       'pubspec.yaml',
       'pubspec.lock',
@@ -384,7 +364,7 @@ void main() {
       'openci/sdk/workflow_cd.dart',
       'openci/repo/workflow_scripts_ci.dart',
       'openci/lib/dashboard_store_build_number.dart',
-      'openci/test/macos_release_publisher_test.dart',
+      'openci/test/dashboard_store_build_number_test.dart',
       'openci/tool/with_node.sh',
       'packages/openci_workflow/lib/openci_workflow.dart',
       'packages/openci_workflow/pubspec.yaml',

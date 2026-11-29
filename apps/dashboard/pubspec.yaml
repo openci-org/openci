@@ -33,8 +33,6 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.2
   json_annotation: ^4.12.0
-  macos_updater:
-    path: ../../packages/macos_updater
   material_symbols_icons: ^4.2928.1
   openci_shared:
     path: ../../packages/openci_shared

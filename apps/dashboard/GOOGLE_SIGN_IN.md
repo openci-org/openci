@@ -27,9 +27,9 @@ SDK provisioning is an administrative path, not public registration.
 4. Download fresh native Firebase configuration files. Refresh the existing
    iOS plist and Android `google-services.json` build secrets. Register Android
    signing SHA fingerprints, including Play App Signing's certificate.
-5. Before native development builds, run one of the commands below from this
-   directory. The iOS and macOS release workflows run the corresponding command
-   automatically and fail before publishing if OAuth configuration is missing.
+5. Before a native build, run the corresponding command below from this
+   directory. The iOS release workflow runs it automatically. For a Mac App
+   Store submission, run the macOS command before archiving in Xcode.
 
    ```sh
    dart run tool/configure_google_sign_in.dart ios
