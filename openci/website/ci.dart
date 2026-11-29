@@ -5,6 +5,7 @@ import '../generated/secrets.g.dart';
 Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'Website CI',
+    machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(
@@ -18,7 +19,6 @@ Future<void> main() async {
           '.node-version',
           'openci/website/ci.dart',
           'openci/tool/with_node.sh',
-          'packages/pubspec_version_hook/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -36,7 +36,6 @@ Future<void> main() async {
           '.node-version',
           'openci/website/ci.dart',
           'openci/tool/with_node.sh',
-          'packages/pubspec_version_hook/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',

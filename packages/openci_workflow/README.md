@@ -115,12 +115,14 @@ GitHub App subscribed to Release events with Contents read permission.
 ### Choose a worker
 
 Workflows use macOS by default. Repositories enabled for the hosted Linux pilot
-can choose one of two amd64 VMs. Team secrets are unavailable in the Linux pilot.
+can choose from the following amd64 VMs. Linux workflows receive team secrets under
+the same conditions as macOS workflows.
 
 | Machine                   | vCPUs |   RAM |
 | ------------------------- | ----: | ----: |
 | `MachineType.linuxSmall`  |     1 | 2 GiB |
 | `MachineType.linuxMedium` |     2 | 4 GiB |
+| `MachineType.linuxLarge`  |     4 | 8 GiB |
 
 ```dart
 final ci = await OpenCI.init(
@@ -394,8 +396,10 @@ try {
 For a Patrol test, `openCI.patrol.testWithVirtualBle()` builds the app once,
 starts two iOS Simulators and Bumble, and runs the prebuilt test on each device.
 The app reads its `endpoint` from `tmp/openci-virtual-ble.json` in its data container.
-B publishes first. Once B is ready, the SDK starts A. Both devices are removed
-when the test finishes.
+B publishes first. Once B is ready, the SDK starts A. Each app has ten minutes
+to connect to the bridge and another eight minutes to publish its GATT value.
+The configuration for B includes `peerWaitTimeoutSeconds` for UI tests that
+wait for A to appear. Both devices are removed when the test finishes.
 
 ```dart
 await openCI.patrol.testWithVirtualBle(

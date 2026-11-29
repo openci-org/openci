@@ -3,6 +3,7 @@ import 'package:openci_workflow/openci_workflow.dart';
 Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'Firebase Functions CI',
+    machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(
@@ -16,7 +17,7 @@ Future<void> main() async {
           '.node-version',
           'openci/firebase/functions_ci.dart',
           'openci/tool/with_node.sh',
-          'packages/{openci_workflow,pubspec_version_hook}/**',
+          'packages/openci_workflow/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -34,7 +35,7 @@ Future<void> main() async {
           '.node-version',
           'openci/firebase/functions_ci.dart',
           'openci/tool/with_node.sh',
-          'packages/{openci_workflow,pubspec_version_hook}/**',
+          'packages/openci_workflow/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',

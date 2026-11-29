@@ -15,7 +15,6 @@ Future<void> main() async {
           'analysis_options.yaml',
           'openci/firebase/dart_functions_ci.dart',
           'packages/openci_workflow/**',
-          'packages/pubspec_version_hook/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -30,7 +29,6 @@ Future<void> main() async {
           'analysis_options.yaml',
           'openci/firebase/dart_functions_ci.dart',
           'packages/openci_workflow/**',
-          'packages/pubspec_version_hook/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -39,6 +37,7 @@ Future<void> main() async {
       ),
     ],
     currentWorkingDirectory: WorkspacePaths.root.firebase.dartFunctions,
+    machine: MachineType.linuxMedium,
   );
 
   await openCI.dart.analyze(fatalInfos: true);

@@ -5,6 +5,7 @@ import '../generated/paths.g.dart';
 Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'OpenCI Shared CI',
+    machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(
@@ -14,7 +15,6 @@ Future<void> main() async {
           'analysis_options.yaml',
           'openci/sdk/shared_ci.dart',
           'packages/openci_workflow/**',
-          'packages/pubspec_version_hook/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -28,7 +28,6 @@ Future<void> main() async {
           'analysis_options.yaml',
           'openci/sdk/shared_ci.dart',
           'packages/openci_workflow/**',
-          'packages/pubspec_version_hook/**',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',

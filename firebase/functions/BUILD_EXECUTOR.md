@@ -97,6 +97,15 @@ for the same base branch, base SHA and head SHA. Full-history fetch and merge ha
 the ordinary billed checkout step, including an attempt that finds conflicts;
 the source verification happens before billing admission.
 
+On completion, the reporter reads the open PR and its target branch ref. If the
+head and target branch still match and the target SHA has moved, it requests a
+fresh plan for that pair and suppresses the obsolete result comment. Redelivery
+of the completion reuses the same durable request. The planner rechecks the live ref,
+reapplies workflow path filters and reuses the same job keys as a GitHub webhook
+for the same revision. The replacement publishes its own check on the matching
+GitHub test merge. Deploy the webhooks connector and Dart planner before the
+updated completion reporter.
+
 Operator logs record `pull_request_checkout_stale_merge` or
 `pull_request_checkout_not_ready`, with attempt count, elapsed time, the latest
 validated head/base/candidate SHAs and the last PR response's GitHub request ID
@@ -274,7 +283,8 @@ consistent with the dispatcher/planner:
 The Linux pilot uses `base-linux` on Vetu/amd64 with the vCPU count and memory
 from the job's reservation. Checkout and workflow execution share
 `/home/admin/openci-build`. The image supplies FVM, Java 17 and the Android SDK.
-The executor supplies workflow context and skips team secret retrieval for Linux.
+After checkout, the executor loads team secrets for the workflow and masks their
+values in its logs, as it does on macOS.
 Hosted teams in `BILLING_COMPLIMENTARY_PRO_TEAM_IDS` use their existing allowance.
 Configure postpaid admission on the executor Job before enabling Linux dispatch.
 

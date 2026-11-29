@@ -6,6 +6,7 @@ import '../../generated/secrets.g.dart';
 Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Dashboard Web Hosting',
+    machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_47_8.value,
     cancelPreviousRuns: true,
     ciTriggers: [
@@ -20,7 +21,6 @@ Future<void> main() async {
           'firebase/.firebaserc',
           'packages/macos_updater/**',
           'packages/openci_shared/**',
-          'packages/pubspec_version_hook/**',
           'openci/dashboard/web/hosting.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
@@ -39,7 +39,6 @@ Future<void> main() async {
           'firebase/.firebaserc',
           'packages/macos_updater/**',
           'packages/openci_shared/**',
-          'packages/pubspec_version_hook/**',
           'openci/dashboard/web/hosting.dart',
           'openci/generated/**',
           '**/pubspec.yaml',

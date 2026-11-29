@@ -15,7 +15,6 @@ Future<void> main() async {
           'packages/macos_updater/**',
           'packages/openci_shared/**',
           'packages/openci_workflow/**',
-          'packages/pubspec_version_hook/**',
           'openci/dashboard/macos/publish.dart',
           'openci/lib/**',
           'openci/tool/**',
