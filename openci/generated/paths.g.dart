@@ -383,7 +383,6 @@ extension type const WorkspaceRoot$Packages._(String _path) implements Workspace
   WorkspaceRoot$Packages$OpenciShared get openciShared => const WorkspaceRoot$Packages$OpenciShared._("packages/openci_shared");
   WorkspaceRoot$Packages$OpenciVirtualBle get openciVirtualBle => const WorkspaceRoot$Packages$OpenciVirtualBle._("packages/openci_virtual_ble");
   WorkspaceRoot$Packages$OpenciWorkflow get openciWorkflow => const WorkspaceRoot$Packages$OpenciWorkflow._("packages/openci_workflow");
-  WorkspaceRoot$Packages$PubspecVersionHook get pubspecVersionHook => const WorkspaceRoot$Packages$PubspecVersionHook._("packages/pubspec_version_hook");
 }
 
 extension type const WorkspaceRoot$Packages$MacosUpdater._(String _path) implements WorkspaceDirectory {
@@ -578,9 +577,4 @@ extension type const WorkspaceRoot$Packages$OpenciWorkflow$Test$Src$Flutter._(St
   WorkspaceDirectory get firebaseAppDistribution => const WorkspaceDirectory("packages/openci_workflow/test/src/flutter/firebase_app_distribution");
   WorkspaceDirectory get playConsole => const WorkspaceDirectory("packages/openci_workflow/test/src/flutter/play_console");
   WorkspaceDirectory get testflight => const WorkspaceDirectory("packages/openci_workflow/test/src/flutter/testflight");
-}
-
-extension type const WorkspaceRoot$Packages$PubspecVersionHook._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get lib => const WorkspaceDirectory("packages/pubspec_version_hook/lib");
-  WorkspaceDirectory get test => const WorkspaceDirectory("packages/pubspec_version_hook/test");
 }
