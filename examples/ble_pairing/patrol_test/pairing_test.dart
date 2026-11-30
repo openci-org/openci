@@ -37,8 +37,8 @@ void main() {
     final saved = jsonDecode(await _evidence.readAsString()) as Map;
     app.main();
     await $('Check saved bonds').tap();
-    await $(find.text('Saved bonds (1): ${saved['peer']} BONDED').first)
-        .waitUntilVisible();
+    final savedBond = find.text('Saved bonds (1): ${saved['peer']} BONDED');
+    await $(savedBond.first).waitUntilVisible();
   });
 }
 
@@ -67,8 +67,8 @@ Future<void> _verifyPairing(
   expect(peer, matches('^$_mac\$'));
   // The peripheral's encrypted read and Android's bond broadcast can arrive
   // in either order. The app queries saved bonds when it receives BONDED.
-  await $(find.text('Saved bonds (1): $peer BONDED'))
-      .waitUntilVisible(timeout: const Duration(seconds: 30));
+  final savedBond = find.text('Saved bonds (1): $peer BONDED');
+  await $(savedBond).waitUntilVisible(timeout: const Duration(seconds: 30));
   expect(find.text('Bond $peer: NONE -> BONDING'), findsOneWidget);
   expect(find.text('Bond $peer: BONDING -> BONDED'), findsOneWidget);
   await _evidence.writeAsString(
