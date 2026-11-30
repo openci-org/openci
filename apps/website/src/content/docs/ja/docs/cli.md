@@ -48,17 +48,43 @@ openci switch team
 
 シークレット関連のコマンドは、切り替え後のチームに対して実行されます。
 
-## Codex で CI の失敗を調べる
+## Codex・Claude Code で CI の失敗を調べる
 
-CLI 0.9.0 以降で `openci login` 済みなら、次のコマンドでローカル MCP サーバーを登録できます。
+OpenCI プラグインには共通の調査用 Skill `investigate-ci` が含まれ、`openci mcp` でローカル MCP サーバーが起動します。クライアントの `PATH` から OpenCI CLI 0.9.0 以降を実行できる状態で `openci login` してください。`openci status` で調査対象のチームを確認し、必要に応じて `openci switch team` で切り替えます。
+
+### Codex にインストールする
+
+```sh
+codex plugin marketplace add openci-org/openci
+codex plugin add openci@openci-plugins
+```
+
+### Claude Code にインストールする
+
+```sh
+claude plugin marketplace add openci-org/openci
+claude plugin install openci@openci-plugins
+```
+
+### 失敗したビルドについて質問する
+
+新しいチャットに GitHub の PR URL を貼り、「どのステップで失敗した？ 原因がわかるログの行も見せて」と依頼します。Skill は `find_jobs` でジョブを探し、`get_job_logs` で失敗したステップのログを読みます。特定のコミットを調べるときは、完全な SHA を添えてください。
+
+### MCP サーバーを直接登録する
+
+MCP ツールだけを使う場合は、利用するクライアントのコマンドを実行します。プラグインをインストール済みなら、サーバーは登録済みです。
+
+**Codex**
 
 ```sh
 codex mcp add openci -- openci mcp
 ```
 
-Codex の新しいチャットに GitHub の PR URL を貼り、「どのステップで失敗したか、該当ログと一緒に教えて」と依頼します。Codex は `find_jobs` でジョブを探し、`get_job_logs` で失敗したステップとログ抜粋を読みます。特定のコミットを調べるときは完全な SHA を添えてください。
+**Claude Code**
 
-認証には CLI のログインと選択中のチームを使います。`openci switch team` で切り替えられます。`openci sync` はワークフローの作業コピーで実行します。
+```sh
+claude mcp add --scope user openci -- openci mcp
+```
 
 ## コマンド一覧
 
@@ -76,7 +102,7 @@ Codex の新しいチャットに GitHub の PR URL を貼り、「どのステ�
 | `openci sync --paths`        | ワークスペースパスのみを生成（ログイン不要） |
 | `openci update`              | CLIを更新                                    |
 
-`sync` の生成ファイルは `openci/generated/` に保存されます。ワークフローでは `generated/secrets.g.dart` と `generated/paths.g.dart` を import してください。
+`openci sync` はワークフローの作業コピーで実行します。`sync` の生成ファイルは `openci/generated/` に保存されます。ワークフローでは `generated/secrets.g.dart` と `generated/paths.g.dart` を import してください。
 
 ## 表示言語と更新
 

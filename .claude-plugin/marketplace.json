@@ -1,0 +1,12 @@
+{
+  "name": "openci-plugins",
+  "description": "OpenCI tools for investigating CI builds.",
+  "owner": { "name": "OpenCI" },
+  "plugins": [
+    {
+      "name": "openci",
+      "source": "./plugins/openci",
+      "description": "Investigate OpenCI build failures from a GitHub pull request or commit."
+    }
+  ]
+}
