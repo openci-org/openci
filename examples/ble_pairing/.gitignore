@@ -46,3 +46,5 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+patrol_test/test_bundle.dart
+android/app/src/androidTest/**/PatrolGeneratedTests*.java
