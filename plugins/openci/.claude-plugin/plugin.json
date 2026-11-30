@@ -1,0 +1,9 @@
+{
+  "name": "openci",
+  "version": "0.1.0",
+  "description": "Investigate OpenCI build failures from a GitHub pull request or commit.",
+  "author": {
+    "name": "OpenCI"
+  },
+  "mcpServers": "./mcp.json"
+}
