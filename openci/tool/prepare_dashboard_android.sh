@@ -11,7 +11,7 @@ org.gradle.workers.max=2
 kotlin.compiler.execution.strategy=in-process
 PROPERTIES
 
-if [[ ${1:-} == --gradle-only ]] || command -v shorebird >/dev/null; then
+if command -v shorebird >/dev/null; then
   exit 0
 fi
 

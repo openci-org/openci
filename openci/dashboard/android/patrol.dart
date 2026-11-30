@@ -19,7 +19,6 @@ Future<void> main() async {
           'apps/dashboard/patrol_test/**',
           'packages/openci_workflow/**',
           'openci/dashboard/android/patrol.dart',
-          'openci/tool/prepare_dashboard_android.sh',
           'openci/tool/run_dashboard_android_patrol.sh',
           'openci/generated/**',
           '**/pubspec.yaml',
@@ -34,9 +33,6 @@ Future<void> main() async {
     dir: dashboard.android.app,
     fileName: 'google-services.json',
     base64Content: Secrets.googleServicesJsonBase64.value,
-  );
-  await ci.run(
-    'bash ../../openci/tool/prepare_dashboard_android.sh --gradle-only',
   );
   await ci.run('bash ../../openci/tool/run_dashboard_android_patrol.sh');
 }
