@@ -1,0 +1,27 @@
+name: ble_pairing_sample
+description: Pair two Android devices using their BLE radios and read an encrypted characteristic.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  patrol: 4.11.0
+  patrol_cli: 4.9.0
+
+flutter:
+  uses-material-design: true
+
+patrol:
+  app_name: BLE Pairing
+  android:
+    package_name: org.openci.ble_pairing_sample
+  emit_test_manifest: true
