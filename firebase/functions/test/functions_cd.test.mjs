@@ -202,10 +202,10 @@ async function fixture(t) {
       assert.ok(config.functions[1].ignore.includes(".env*"));
       assert.ok(config.functions[0].ignore.includes(".env*"));
       assert.ok(config.functions[0].ignore.includes("firebase.*.local.json"));
-      assert.match(
+      f.nodeSettings = parseEnv(
         await readFile(path.join(root, `firebase/.env.${projectId}`), "utf8"),
-        /GITHUB_APP_ID=1/,
       );
+      assert.equal(f.nodeSettings.GITHUB_APP_ID, "1");
       const dotenv = path.join(root, `firebase/dart_functions/.env.${projectId}`);
       assert.equal((await stat(dotenv)).mode & 0o777, 0o600);
       f.plannerSettings = parseEnv(await readFile(dotenv, "utf8"));
@@ -299,7 +299,45 @@ test("CD deploys both codebases and verifies the private planner before recordin
     GITHUB_BASE_URL: "https://github.com",
     OPENCI_PLANNER_INVOKER: caller,
   });
+  assert.equal(
+    f.nodeSettings.OPENCI_EXECUTOR_SERVICE_ACCOUNT,
+    `openci-executor@${projectId}.iam.gserviceaccount.com`,
+  );
+  assert.equal(f.nodeSettings.OPENCI_LINUX_PILOT_REPOSITORY_ID, "");
+  assert.equal(f.nodeSettings.ORCHARD_VM_CPU, "4");
+  assert.equal(f.nodeSettings.GITHUB_APP_PRIVATE_KEY, undefined);
   await f.cleaned();
+});
+
+test("pinned runtime values take precedence over tagged defaults, including empty strings", async (t) => {
+  const f = await fixture(t);
+  const dotenv = Buffer.from(f.environment[environmentVariable], "base64").toString();
+  const executor = `custom-executor@${projectId}.iam.gserviceaccount.com`;
+  f.environment[environmentVariable] = encode(
+    `${dotenv}\nOPENCI_EXECUTOR_SERVICE_ACCOUNT=${executor}\nOPENCI_LINUX_PILOT_REPOSITORY_ID=1234\nBASE_VM_NAME=""\n`,
+  );
+  await f.run();
+  assert.equal(f.nodeSettings.OPENCI_EXECUTOR_SERVICE_ACCOUNT, executor);
+  assert.equal(f.nodeSettings.OPENCI_LINUX_PILOT_REPOSITORY_ID, "1234");
+  assert.equal(f.nodeSettings.BASE_VM_NAME, "");
+});
+
+test("missing required parameters are reported by name before the production lock", async (t) => {
+  const f = await fixture(t);
+  const dotenv = Buffer.from(f.environment[environmentVariable], "base64").toString();
+  f.environment[environmentVariable] = encode(
+    dotenv
+      .replace("GITHUB_APP_ID=1\n", "")
+      .replace("ORCHARD_SERVICE_ACCOUNT_NAME=ci", "ORCHARD_SERVICE_ACCOUNT_NAME=   "),
+  );
+  const messages = [];
+  f.options.log = (message) => messages.push(message);
+  await assert.rejects(f.run(), /runtime configuration is incomplete/);
+  assert.equal(f.requests.length, 0);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /GITHUB_APP_ID/);
+  assert.match(messages[0], /ORCHARD_SERVICE_ACCOUNT_NAME/);
+  assert.doesNotMatch(messages[0], /https:|private-key/);
 });
 
 test("only a release tag context can reach production", async (t) => {

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseEnv } from "node:util";
+import { parse as parseEnv } from "dotenv";
+import { declaredParams, Expression } from "firebase-functions/params";
 import { GoogleAuth } from "google-auth-library";
 
 export const projectId = "openci-b1b91";
@@ -122,6 +123,31 @@ function deploymentCodebase(entries, codebase, source, runtime) {
   return { ...entry, ignore: [...ignore] };
 }
 
+async function nodeDotenv(dotenv, values, log) {
+  // Loading the tested Functions entry point registers the tagged SDK parameters.
+  await import("../lib/functions/index.js");
+  const lines = [dotenv];
+  const missing = [];
+  for (const param of declaredParams) {
+    // SecretParam and JsonSecretParam are resolved through Secret Manager.
+    if (!(param instanceof Expression)) continue;
+    const { name, options } = param;
+    const fallback = options.default;
+    if (Object.hasOwn(values, name) && (values[name].trim() || fallback !== undefined)) continue;
+    if (fallback === undefined || fallback instanceof Expression) {
+      missing.push(name);
+      continue;
+    }
+    const value = Array.isArray(fallback) ? JSON.stringify(fallback) : String(fallback);
+    lines.push(`${name}=${JSON.stringify(value)}`);
+  }
+  if (missing.length) {
+    log(`Set these parameters in the Functions CD runtime configuration: ${missing.join(", ")}`);
+    throw new Error("Functions CD runtime configuration is incomplete");
+  }
+  return lines.join("\n");
+}
+
 function plannerDotenv(values, invoker) {
   // The planner shares the GitHub App and Data Connect service with Node.
   const settings = {
@@ -201,16 +227,7 @@ export async function deployFunctions({
   }
   const runtimeEnvironment = decoded(environment[environmentVariable]);
   const values = parseEnv(runtimeEnvironment);
-  for (const name of [
-    "GITHUB_APP_ID",
-    "PROCESS_WEBHOOK_TASK_URL",
-    "ORCHARD_API_URL",
-    "ORCHARD_SERVICE_ACCOUNT_NAME",
-  ]) {
-    if (!values[name]?.trim()) {
-      throw new Error("Functions CD runtime configuration is incomplete");
-    }
-  }
+  const functionsEnvironment = await nodeDotenv(runtimeEnvironment, values, log);
   const invoker =
     values.OPENCI_API_SERVICE_ACCOUNT ?? `openci-functions@${projectId}.iam.gserviceaccount.com`;
   if (!/^[a-z][a-z0-9-]*@openci-b1b91\.iam\.gserviceaccount\.com$/.test(invoker)) {
@@ -288,7 +305,7 @@ export async function deployFunctions({
     await writeFile(credentialFile, credentialText, { mode: 0o600, flag: "wx" });
     const configurationFile = path.join(root, "firebase/firebase.functions-cd.local.json");
     for (const [file, contents] of [
-      [path.join(root, `firebase/.env.${projectId}`), runtimeEnvironment],
+      [path.join(root, `firebase/.env.${projectId}`), functionsEnvironment],
       [
         path.join(root, `firebase/dart_functions/.env.${projectId}`),
         plannerDotenv(values, invoker),
