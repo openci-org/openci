@@ -5,34 +5,17 @@ python=/usr/bin/python3
 config=/usr/local/share/openci-image/toolchain.json
 value() { "$python" -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$config" "$1"; }
 [[ $(id -un) == admin && $(uname -m) == arm64 && $(sysctl -n hw.model) == VirtualMac* ]]
-[[ $(sw_vers -productVersion) == "$(value macos_version)" ]]
-[[ $(xcodebuild -version) == "$(printf 'Xcode %s\nBuild version %s' "$(value xcode_version)" "$(value xcode_build)")" ]]
-[[ $(xcrun --sdk iphoneos --show-sdk-version) == "$(value iphoneos_sdk_version)" ]]
-xcrun simctl list runtimes --json | "$python" -c 'import json,sys; assert any(r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-") and r["version"] == sys.argv[1] and r["isAvailable"] for r in json.load(sys.stdin)["runtimes"])' "$(value ios_runtime_version)"
-test -x "$HOME/fvm/default/bin/flutter"
-[[ $(fvm --version) == "$(value fvm_version)" ]]
-[[ $(flutter --version --machine | "$python" -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])') == "$(value flutter_version)" ]]
-[[ $(go version) == "go version go$(value go_version) darwin/arm64" ]]
-java -version 2>&1 | grep -F -- "$(value java_runtime_version)"
-python="$(mise where "python@$(value python_version)")/bin/python3"
-[[ $($python --version) == "Python $(value python_version)" ]]
+[[ $(xcrun --sdk iphonesimulator --show-sdk-version) == "$(value iphoneos_sdk)" ]]
+[[ $(xcrun --sdk macosx --show-sdk-version) == "$(value macos_sdk)" ]]
+xcrun simctl list runtimes --json | "$python" -c '
+import json, sys
+identifier = "com.apple.CoreSimulator.SimRuntime.iOS-" + sys.argv[1].replace(".", "-")
+assert any(r["identifier"] == identifier and r["version"] == sys.argv[1] and
+           r["buildversion"] == sys.argv[2] and r["isAvailable"]
+           for r in json.load(sys.stdin)["runtimes"]), (identifier, sys.argv[2])' \
+  "$(value ios_runtime_version)" "$(value ios_runtime_build)"
 pod --version
 fastlane --version
-ruby --version
-node --version
-shorebird --version | grep -F -- "Shorebird $(value shorebird_version) "
-[[ $(git -C "$HOME/.shorebird" rev-parse HEAD) == "$(value shorebird_commit)" ]]
-[[ $(app-store-connect --version | tail -1) == "app-store-connect $(value codemagic_version)" ]]
-codemagic="/opt/codemagic-cli-tools/$(value codemagic_version)"
-[[ $("$codemagic/bin/python" -c 'import importlib.metadata; print(importlib.metadata.version("codemagic-cli-tools"))') == "$(value codemagic_version)" ]]
-
-sdk="$HOME/Library/Android/sdk"
-grep -Fx "Pkg.Revision=$(value android_commandline_tools_version)" "$sdk/cmdline-tools/latest/source.properties"
-grep -Fx "Pkg.Revision=$(value android_platform_tools_version)" "$sdk/platform-tools/source.properties"
-while IFS= read -r package; do
-  package_path=$(tr ';' '/' <<< "$package")
-  test -f "$sdk/$package_path/package.xml"
-done < <("$python" -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["android_packages"]))' "$config")
 
 # Only test for credentials; never print their contents into build logs.
 for credential in \

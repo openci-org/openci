@@ -13,7 +13,7 @@ check: check-released check-current
 	PKR_VAR_ssh_password=validation-only $(PACKER) validate .
 
 build: check
-	mkdir -p artifacts
+	python3 released/prepare.py
 	TART_NO_AUTO_PRUNE=1 $(PACKER) build .
 
 check-released:

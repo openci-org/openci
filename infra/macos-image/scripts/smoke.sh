@@ -15,6 +15,20 @@ flutter test
 flutter build apk --release
 flutter build ios --release --no-codesign
 
+if [[ ${OPENCI_SMOKE_MACOS:-0} == 1 ]]; then
+  ios_plist=build/ios/iphoneos/Runner.app/Info.plist
+  xcode_build=$(xcodebuild -version | awk '/^Build version / {print $3}')
+  ios_sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+  [[ $(plutil -extract DTSDKName raw -o - "$ios_plist") == "iphoneos$ios_sdk" ]]
+  [[ $(plutil -extract DTXcodeBuild raw -o - "$ios_plist") == "$xcode_build" ]]
+  flutter build macos --release
+  macos_plist=build/macos/Build/Products/Release/image_smoke.app/Contents/Info.plist
+  macos_sdk=$(xcrun --sdk macosx --show-sdk-version)
+  [[ $(plutil -extract DTSDKName raw -o - "$macos_plist") == "macosx$macos_sdk" ]]
+  [[ $(plutil -extract DTXcodeBuild raw -o - "$macos_plist") == "$xcode_build" ]]
+  printf 'Built with Xcode %s, iphoneos%s and macosx%s\n' "$xcode_build" "$ios_sdk" "$macos_sdk"
+fi
+
 mkdir "$work/go"
 cd "$work/go"
 go mod init example.com/openci/image-smoke

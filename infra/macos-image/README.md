@@ -35,25 +35,24 @@ Follow **Publish and promote** below: build a fresh candidate, verify a disposab
 clone after cleanup, publish a new immutable release tag, and switch workers one
 at a time while their scheduling is paused and no VMs are assigned.
 
-## Build from the newer Cirrus foundation
+## Build the Xcode 27.2 candidate
 
 Packer and the Cirrus Labs Tart plugin create a stopped, tested candidate VM for
 OpenCI. The source is Cirrus's **macOS Tahoe / Xcode 27.2** image, pinned by OCI
 digest in `toolchain.json`. A build does not update the image used by workers.
 
-This replaces SSH edits to `base-macos` with reviewed toolchain changes:
-
 1. Clone the pinned Cirrus image into a new `base-macos-packer-*` VM.
-2. Install the selected Flutter/FVM, Go, Temurin JDK, Python, Codemagic CLI and
-   Shorebird versions; prepare Android SDK packages and non-login CLI paths.
-3. Verify the toolchain, then run Flutter analysis/tests, a release APK build,
-   an unsigned iOS build, and Go vet/tests/build inside the VM.
+2. Provision the released Android and Flutter tools, the pinned Shorebird fork,
+   both mise Node versions and Patrol CLI. Verify them in a non-login shell.
+3. Run Flutter analysis and tests, build a release APK, an unsigned iOS app and
+   a macOS app, and check both Apple apps' SDK and Xcode build metadata. Build
+   iOS and Android with the Shorebird Flutter SDK. Run Go vet, tests and build.
 4. Remove build checkouts, shell history and SSH keys, then shut down the VM.
 5. Write a local Packer manifest. Publishing and worker promotion are separate.
 
 The host Mac's SSH/Orchard configuration belongs to Ansible. This directory
 configures the disposable **guest image**. Cirrus supplies macOS, Xcode, simulator
-runtimes, Homebrew, Ruby/CocoaPods and Node. No Apple account is copied into the
+runtimes, Homebrew and Ruby/CocoaPods. No Apple account is copied into the
 guest. Updating the source digest updates that foundation and requires repeating
 the builds below.
 
@@ -62,8 +61,8 @@ the builds below.
 - An Apple Silicon Mac compatible with the selected macOS guest, with Tart
   installed. Local validation uses Tart 2.40.1.
 - Packer 1.16.2 (`.packer-version`), Bash, Python 3, make and ShellCheck.
-- Enough storage for the 140 GB source disk, downloads and candidate writes;
-  allow at least 200 GB free for the first build. Tart uses APFS clones.
+- Allow at least 200 GB free on the builder for the source download, installer
+  cache and writes to the candidate's 200 GB sparse disk. Tart uses APFS clones.
 - Internet access to GHCR and the tool/package registries.
 
 Use an operator Mac or a dedicated image builder. A production Orchard worker
@@ -95,25 +94,24 @@ disabled when handling credentials.
 `make build` disables Tart's automatic pruning and never uses `--overwrite`.
 Choose a fresh candidate name for each run. The name must start with
 `base-macos-packer-`; `base-macos` is rejected. A failed build may leave a stopped
-candidate for diagnosis, but it is not a release artifact. Keep the build logs
-outside Git and require both `OPENCI_IMAGE_TOOLCHAIN_VERIFIED` and
-`OPENCI_IMAGE_BUILD_VERIFIED` followed by Packer success.
+candidate for diagnosis. Keep build logs outside Git. Check for
+`OPENCI_IMAGE_PATROL_VERIFIED`, `OPENCI_IMAGE_BUILD_VERIFIED` and
+`OPENCI_SHOREBIRD_BUILD_VERIFIED` followed by cleanup and Packer success.
 
-The guest receives only these provisioning scripts, `toolchain.json` and the
-explicit environment in the Packer template. Host directories, SSH agents,
-GitHub/GCP credentials and team secrets are not forwarded. Known credential
-files, Git authentication headers and signing identities fail verification.
+The guest mounts the checksum-verified installer directory read-only and receives
+the merged toolchain manifest, Codemagic requirements and provisioning scripts.
+The build checks for credential files, Git authentication headers and signing
+identities before sealing the candidate.
 The image's guest login credentials are not an isolation boundary; worker
 networking and host authentication remain independently managed.
 
 ## Update tools
 
-Edit `toolchain.json`, review the diff and build a new candidate. Go and Temurin
-installers are checked against the recorded SHA-256. Flutter/FVM and Codemagic
-use explicit package versions; Shorebird uses a Git commit. Python is installed
-at an explicit version through the `mise` included in the pinned Cirrus image.
-Android versioned SDK packages are installed only when missing. Command-line
-tools and platform-tools are inherited from the pinned source and checked.
+The root `toolchain.json` selects the Apple foundation and FVM. The candidate
+reuses native tool and installer pins from `released/` and the Patrol and Node
+versions from `current/toolchain.json`. `make build` checks the installers
+against their SHA-256 values before starting Packer. The guest manifest records
+the effective Apple, Flutter, Shorebird, Android, Node and Patrol versions.
 
 `source_tag` is an informational label. The build uses `source_image`, whose
 digest must match the reviewed Cirrus release; do not replace it with `latest`.

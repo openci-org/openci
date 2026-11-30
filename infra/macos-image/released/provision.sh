@@ -13,12 +13,14 @@ sudo -n true
 export HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
 
 echo "Installing iOS simulator runtime"
-if ! xcrun simctl list runtimes | grep -Fq "$(value ios_runtime_build)"; then
-  if [[ -f "$inputs/iOS-26.5-23F73.dmg" ]]; then
+runtime_version=$(value iphoneos_sdk)
+runtime_build=$(value ios_runtime_build)
+if ! xcrun simctl list runtimes | grep -Fq "$runtime_build"; then
+  if [[ $runtime_build == 23F73 && -f "$inputs/iOS-26.5-23F73.dmg" ]]; then
     xcrun simctl runtime add "$inputs/iOS-26.5-23F73.dmg" ||
-      xcodebuild -downloadPlatform iOS -buildVersion 26.5 -architectureVariant arm64
+      xcodebuild -downloadPlatform iOS -buildVersion "$runtime_version" -architectureVariant arm64
   else
-    xcodebuild -downloadPlatform iOS -buildVersion 26.5 -architectureVariant arm64
+    xcodebuild -downloadPlatform iOS -buildVersion "$runtime_version" -architectureVariant arm64
   fi
 fi
 xcrun simctl list runtimes
@@ -101,7 +103,7 @@ for tool in android-app-bundle android-keystore app-store-connect codemagic-cli-
   test -x "$codemagic/bin/$tool"
   sudo -n ln -sfn "$codemagic/bin/$tool" "/usr/local/bin/$tool"
 done
-gem install --conservative --user-install --no-document --ignore-dependencies atomos:0.1.3 CFPropertyList:2.3.6 claide:1.1.0 colored2:3.1.2 nanaimo:0.4.0 rexml:3.4.2 xcodeproj:1.27.0
+/usr/bin/gem install --conservative --user-install --no-document --ignore-dependencies atomos:0.1.3 CFPropertyList:2.3.6 claide:1.1.0 colored2:3.1.2 nanaimo:0.4.0 rexml:3.4.2 xcodeproj:1.27.0
 sudo -n ln -sfn "$HOME/.gem/ruby/2.6.0/bin/xcodeproj" /usr/local/bin/xcodeproj
 
 echo "Installing the release's standard Flutter SDK"
