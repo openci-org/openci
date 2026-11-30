@@ -3,7 +3,7 @@
   "private": true,
   "main": "lib/functions/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.functions.json",
+    "build": "tsc -p tsconfig.functions.json && cp functions/executor/golden_guest.py lib/functions/executor/golden_guest.py",
     "check": "vp lint --deny-warnings healthcheck.ts functions scripts && tsc --noEmit && tsc -p functions/test/vitest",
     "test": "npm run build && node --test functions/test/*.test.mjs && npm run test:vitest",
     "test:vitest": "tsc -p functions/test/vitest && vp test run --dir functions/test/vitest",

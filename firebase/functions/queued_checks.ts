@@ -56,6 +56,7 @@ function publicationRun(
   // Active reservations own their Checks. Never regress running/completed work.
   if (
     !job ||
+    job.goldenSourceHash ||
     dispatch ||
     !isWorkerMachine(job.runsOn) ||
     !["QUEUED", "CANCELLED"].includes(job.status)

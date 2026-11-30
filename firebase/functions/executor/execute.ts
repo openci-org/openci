@@ -41,6 +41,13 @@ export interface ExecutorDependencies {
     checkout: ResolvedCheckout,
     signal: AbortSignal,
   ) => Promise<Record<string, string>>;
+  updateGoldens: (
+    job: Job,
+    dispatch: Dispatch,
+    accountId: string,
+    write: (stream: "stdout" | "stderr", data: Buffer) => Promise<void>,
+    signal: AbortSignal,
+  ) => Promise<void>;
   stopExecution: (dispatch: Dispatch) => Promise<void>;
   configuration: {
     cloudRunJob: string;
@@ -82,6 +89,7 @@ export async function cleanupExecution(
   await billing.close(dispatch);
   if (
     state.job &&
+    !state.job.goldenSourceHash &&
     (state.run || dispatch.checkRunId || dispatch.outcome === "card_required") &&
     (dispatch.outcome !== "blocked" || state.run?.runNumber)
   ) {
@@ -201,13 +209,15 @@ export async function executeBuild(
     if (!context.team || !context.connection) throw new Error("GitHub connection is not active");
     // Guard existing/queued/rerun jobs as well as newly planned ones. A failed
     // check is terminal (not the billing "blocked" outcome, which requeues).
-    let resolvedCheckout = await github.resolveCheckout(job, context.connection.accountId, signal);
+    const checkoutPlan = job.goldenSourceHash
+      ? undefined
+      : await github.resolveCheckout(job, context.connection.accountId, signal);
     signal.throwIfAborted();
-    if (resolvedCheckout.checkoutSha === null)
+    if (checkoutPlan?.checkoutSha === null)
       dependencies.report(
         "pull_request_checkout_local_merge_selected",
         dispatch.id,
-        resolvedCheckout.fallback,
+        checkoutPlan.fallback,
       );
     if (configuration.selfHosted) {
       if (context.customer || context.stripe) {
@@ -228,19 +238,21 @@ export async function executeBuild(
       dispatch,
       executorId,
       configuration.selfHosted,
-      resolvedCheckout,
+      checkoutPlan,
     );
     if (!configuration.selfHosted) {
       await billing.start(dispatch);
       billingStarted = true;
     }
-    const checkRunId = await github.check(job, dispatch, undefined, {
-      accountId: context.connection.accountId,
-      checkout: resolvedCheckout,
-      signal,
-    });
-    if (checkRunId || dispatch.checkRunId)
-      await store.check(dispatch.id, checkRunId, dispatch.checkRunId);
+    if (checkoutPlan) {
+      const checkRunId = await github.check(job, dispatch, undefined, {
+        accountId: context.connection.accountId,
+        checkout: checkoutPlan,
+        signal,
+      });
+      if (checkRunId || dispatch.checkRunId)
+        await store.check(dispatch.id, checkRunId, dispatch.checkRunId);
+    }
     const logs = dependencies.logs(dispatch);
     const step = async (id: string, order: number, work: () => Promise<void>) => {
       signal.throwIfAborted();
@@ -265,92 +277,110 @@ export async function executeBuild(
       await orchard.create(dispatch, signal);
       await orchard.ready(dispatch.vmName, signal);
     });
-    await step("checkout", 1, async () => {
-      const checkout = await github.checkout(job, context.connection!.accountId);
-      const output = logs.output("checkout", [
-        checkout.token,
-        Buffer.from(`x-access-token:${checkout.token}`).toString("base64"),
-      ]);
-      let checkoutOutput = "";
-      try {
-        signal.throwIfAborted();
-        const code = await orchard.exec(
-          dispatch.vmName,
-          checkoutScript(
-            resolvedCheckout.checkoutSha === null
-              ? resolvedCheckout.headSha
-              : resolvedCheckout.checkoutSha,
-            checkout.cloneUrl,
-            checkout.token,
-            resolvedCheckout.checkoutSha === null ? resolvedCheckout.baseSha : undefined,
-            dispatch.runsOn,
-          ),
-          async (stream, data) => {
-            if (stream === "stdout")
-              checkoutOutput = (checkoutOutput + data.toString()).slice(-256);
-            await output.write(stream, data);
-          },
-          signal,
-        );
-        if (resolvedCheckout.checkoutSha === null && code === localMergeConflictExitCode)
-          throw new PullRequestCheckoutError("conflicts");
-        if (code !== 0) throw new ExecutionStopped("failure");
-        if (resolvedCheckout.checkoutSha === null) {
-          const checkoutSha = checkoutOutput.trim().split(/\r?\n/).at(-1) ?? "";
-          if (!/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(checkoutSha))
-            throw new Error("Local merge did not return a checkout SHA");
-          const { fallback, ...context } = resolvedCheckout;
-          resolvedCheckout = { ...context, checkoutSha };
-          dependencies.report("pull_request_checkout_local_merge_completed", dispatch.id, {
-            ...fallback,
-            checkoutSha,
-          });
-        }
-      } finally {
+    if (checkoutPlan) {
+      let resolvedCheckout = checkoutPlan;
+      await step("checkout", 1, async () => {
+        const checkout = await github.checkout(job, context.connection!.accountId);
+        const output = logs.output("checkout", [
+          checkout.token,
+          Buffer.from(`x-access-token:${checkout.token}`).toString("base64"),
+        ]);
+        let checkoutOutput = "";
         try {
-          await output.flush();
-        } finally {
-          await checkout.revoke();
-        }
-      }
-    });
-    let qrCodes: PullRequestQrCode[] = [];
-    await step("run_workflow", 2, async () => {
-      if (resolvedCheckout.checkoutSha === null) throw new Error("Unresolved PR merge checkout");
-      const secrets = await dependencies.secrets(job, resolvedCheckout, signal);
-      signal.throwIfAborted();
-      const output = logs.output("run_workflow", Object.values(secrets));
-      try {
-        const code = await orchard.exec(
-          dispatch.vmName,
-          workflowScript(job, dispatch, runNumber, secrets, resolvedCheckout),
-          output.write,
-          signal,
-        );
-        if (job.pullRequestNumber && code === prQrOutputReady) {
-          qrCodes = await readPullRequestQrCodes(orchard, dispatch.vmName, signal);
-          if (!qrCodes.length) throw new Error("Pull request QR output is missing");
-        } else if (code !== 0) {
-          throw new ExecutionStopped("failure");
-        }
-      } finally {
-        await output.flush();
-      }
-    });
-    if (qrCodes.length) {
-      await step("publish_pr_qr", 3, async () => {
-        try {
-          await github.postPullRequestQrCodes(
-            job,
-            context.connection!.accountId,
-            runNumber,
-            qrCodes,
+          signal.throwIfAborted();
+          const code = await orchard.exec(
+            dispatch.vmName,
+            checkoutScript(
+              resolvedCheckout.checkoutSha === null
+                ? resolvedCheckout.headSha
+                : resolvedCheckout.checkoutSha,
+              checkout.cloneUrl,
+              checkout.token,
+              resolvedCheckout.checkoutSha === null ? resolvedCheckout.baseSha : undefined,
+              dispatch.runsOn,
+            ),
+            async (stream, data) => {
+              if (stream === "stdout")
+                checkoutOutput = (checkoutOutput + data.toString()).slice(-256);
+              await output.write(stream, data);
+            },
             signal,
-            (key, work) => store.withPullRequestCommentLease(key, signal, work),
           );
-        } catch (error) {
-          failureSummary = qrPublicationFailure;
-          throw error;
+          if (resolvedCheckout.checkoutSha === null && code === localMergeConflictExitCode)
+            throw new PullRequestCheckoutError("conflicts");
+          if (code !== 0) throw new ExecutionStopped("failure");
+          if (resolvedCheckout.checkoutSha === null) {
+            const checkoutSha = checkoutOutput.trim().split(/\r?\n/).at(-1) ?? "";
+            if (!/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(checkoutSha))
+              throw new Error("Local merge did not return a checkout SHA");
+            const { fallback, ...context } = resolvedCheckout;
+            resolvedCheckout = { ...context, checkoutSha };
+            dependencies.report("pull_request_checkout_local_merge_completed", dispatch.id, {
+              ...fallback,
+              checkoutSha,
+            });
+          }
+        } finally {
+          try {
+            await output.flush();
+          } finally {
+            await checkout.revoke();
+          }
+        }
+      });
+      let qrCodes: PullRequestQrCode[] = [];
+      await step("run_workflow", 2, async () => {
+        if (resolvedCheckout.checkoutSha === null) throw new Error("Unresolved PR merge checkout");
+        const secrets = await dependencies.secrets(job, resolvedCheckout, signal);
+        signal.throwIfAborted();
+        const output = logs.output("run_workflow", Object.values(secrets));
+        try {
+          const code = await orchard.exec(
+            dispatch.vmName,
+            workflowScript(job, dispatch, runNumber, secrets, resolvedCheckout),
+            output.write,
+            signal,
+          );
+          if (job.pullRequestNumber && code === prQrOutputReady) {
+            qrCodes = await readPullRequestQrCodes(orchard, dispatch.vmName, signal);
+            if (!qrCodes.length) throw new Error("Pull request QR output is missing");
+          } else if (code !== 0) {
+            throw new ExecutionStopped("failure");
+          }
+        } finally {
+          await output.flush();
+        }
+      });
+      if (qrCodes.length) {
+        await step("publish_pr_qr", 3, async () => {
+          try {
+            await github.postPullRequestQrCodes(
+              job,
+              context.connection!.accountId,
+              runNumber,
+              qrCodes,
+              signal,
+              (key, work) => store.withPullRequestCommentLease(key, signal, work),
+            );
+          } catch (error) {
+            failureSummary = qrPublicationFailure;
+            throw error;
+          }
+        });
+      }
+    } else {
+      await step("update_goldens", 1, async () => {
+        const output = logs.output("update_goldens", []);
+        try {
+          await dependencies.updateGoldens(
+            job,
+            dispatch,
+            context.connection!.accountId,
+            output.write,
+            signal,
+          );
+        } finally {
+          await output.flush();
         }
       });
     }

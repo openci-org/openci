@@ -20,6 +20,9 @@ type BuildJob
   # Durable notification source; webhook redelivery can re-enqueue cancellation.
   supersededByTaskId: String @col(name: "superseded_by_task_id") @index
   flutterVersion: String @col(name: "flutter_version")
+  # Present only on CLI requests for an immutable working-tree snapshot.
+  goldenSourceHash: String @col(name: "golden_source_hash")
+  goldenPackage: String @col(name: "golden_package")
   commitSha: String @col(name: "commit_sha")
   commitMessage: String @col(name: "commit_message")
   pullRequestNumber: Int64 @col(name: "pull_request_number")

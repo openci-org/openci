@@ -336,3 +336,18 @@ does not stop existing containers, deploy infrastructure or switch production tr
 Run the commands in [README.md](README.md#local-checks). The executor suite uses
 real SQL Connect with fake Orchard/GitHub/Cloud Run boundaries; separate Node
 tests exercise the actual Orchard HTTP/WebSocket client over loopback.
+
+## CLI golden updates
+
+Apply the private golden transfer bucket and signing grants in
+`infra/orchard/goldens.tf`, then deploy the SQL Connect schema and
+`dispatch` connector. Deploy the executor image with its bundled
+`golden_guest.py` before exposing the `goldenUpdates` callable. Configure
+the callable with the dispatcher's `OPENCI_LINUX_PILOT_REPOSITORY_ID` and
+`GITHUB_APP_ID`. The CLI can then submit a working tree for that repository.
+
+Golden jobs use the normal Linux Medium reservation, billing, logs and VM
+cleanup. The worker reconstructs the working tree inside the guest before
+running the Flutter tests. It returns only changed golden PNGs and omits team
+secrets and GitHub Check publication. Transfers use short-lived, object-scoped
+URLs. The bucket expires inputs and results after one day.
