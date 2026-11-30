@@ -2,9 +2,10 @@ name: ble_pairing_sample
 description: Pair two Android devices using their BLE radios and read an encrypted characteristic.
 publish_to: 'none'
 version: 0.1.0+1
+resolution: workspace
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.12.0
 
 dependencies:
   flutter:

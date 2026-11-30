@@ -11,6 +11,7 @@ abstract final class WorkspacePaths {
 
 extension type const WorkspaceRoot._(String _path) implements WorkspaceDirectory {
   WorkspaceRoot$Apps get apps => const WorkspaceRoot$Apps._("apps");
+  WorkspaceRoot$Examples get examples => const WorkspaceRoot$Examples._("examples");
   WorkspaceRoot$Firebase get firebase => const WorkspaceRoot$Firebase._("firebase");
   WorkspaceRoot$Openci get openci => const WorkspaceRoot$Openci._("openci");
   WorkspaceRoot$Packages get packages => const WorkspaceRoot$Packages._("packages");
@@ -343,6 +344,82 @@ extension type const WorkspaceRoot$Apps$OpenciCli$Test$Src$Commands._(String _pa
   WorkspaceDirectory get setup => const WorkspaceDirectory("apps/openci_cli/test/src/commands/setup");
   WorkspaceDirectory get switch_ => const WorkspaceDirectory("apps/openci_cli/test/src/commands/switch");
   WorkspaceDirectory get sync => const WorkspaceDirectory("apps/openci_cli/test/src/commands/sync");
+}
+
+extension type const WorkspaceRoot$Examples._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing get blePairing => const WorkspaceRoot$Examples$BlePairing._("examples/ble_pairing");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android get android => const WorkspaceRoot$Examples$BlePairing$Android._("examples/ble_pairing/android");
+  WorkspaceDirectory get lib => const WorkspaceDirectory("examples/ble_pairing/lib");
+  WorkspaceDirectory get patrolTest => const WorkspaceDirectory("examples/ble_pairing/patrol_test");
+  WorkspaceDirectory get tool => const WorkspaceDirectory("examples/ble_pairing/tool");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App get app => const WorkspaceRoot$Examples$BlePairing$Android$App._("examples/ble_pairing/android/app");
+  WorkspaceRoot$Examples$BlePairing$Android$Gradle get gradle => const WorkspaceRoot$Examples$BlePairing$Android$Gradle._("examples/ble_pairing/android/gradle");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src get src => const WorkspaceRoot$Examples$BlePairing$Android$App$Src._("examples/ble_pairing/android/app/src");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest get androidTest => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest._("examples/ble_pairing/android/app/src/androidTest");
+  WorkspaceDirectory get debug => const WorkspaceDirectory("examples/ble_pairing/android/app/src/debug");
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main get main => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main._("examples/ble_pairing/android/app/src/main");
+  WorkspaceDirectory get profile => const WorkspaceDirectory("examples/ble_pairing/android/app/src/profile");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java get java => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java._("examples/ble_pairing/android/app/src/androidTest/java");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java$Org get org => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java$Org._("examples/ble_pairing/android/app/src/androidTest/java/org");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java$Org._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java$Org$Openci get openci => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java$Org$Openci._("examples/ble_pairing/android/app/src/androidTest/java/org/openci");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$AndroidTest$Java$Org$Openci._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get blePairingSample => const WorkspaceDirectory("examples/ble_pairing/android/app/src/androidTest/java/org/openci/ble_pairing_sample");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin get kotlin => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin._("examples/ble_pairing/android/app/src/main/kotlin");
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Res get res => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Res._("examples/ble_pairing/android/app/src/main/res");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin$Org get org => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin$Org._("examples/ble_pairing/android/app/src/main/kotlin/org");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin$Org._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin$Org$Openci get openci => const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin$Org$Openci._("examples/ble_pairing/android/app/src/main/kotlin/org/openci");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Kotlin$Org$Openci._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get blePairingSample => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/kotlin/org/openci/ble_pairing_sample");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$App$Src$Main$Res._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get drawable => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/drawable");
+  WorkspaceDirectory get drawableV21 => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/drawable-v21");
+  WorkspaceDirectory get mipmapHdpi => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/mipmap-hdpi");
+  WorkspaceDirectory get mipmapMdpi => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/mipmap-mdpi");
+  WorkspaceDirectory get mipmapXhdpi => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/mipmap-xhdpi");
+  WorkspaceDirectory get mipmapXxhdpi => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/mipmap-xxhdpi");
+  WorkspaceDirectory get mipmapXxxhdpi => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/mipmap-xxxhdpi");
+  WorkspaceDirectory get values => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/values");
+  WorkspaceDirectory get valuesNight => const WorkspaceDirectory("examples/ble_pairing/android/app/src/main/res/values-night");
+}
+
+extension type const WorkspaceRoot$Examples$BlePairing$Android$Gradle._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get wrapper => const WorkspaceDirectory("examples/ble_pairing/android/gradle/wrapper");
 }
 
 extension type const WorkspaceRoot$Firebase._(String _path) implements WorkspaceDirectory {

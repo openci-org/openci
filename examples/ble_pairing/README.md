@@ -21,7 +21,7 @@ In separate terminals, run `flutter run -d DEVICE_ID` for each device, using its
 
 ## Run the Patrol E2E
 
-Pull requests that change this sample or its workflow run **Patrol Android BLE Pairing** on OpenCI Linux Large. To reproduce it, run the following command from this directory on a disposable Linux VM with nested KVM, Flutter 3.47.8 and the Android SDK.
+Pull requests that change this sample, its workflow, or the root `pubspec.yaml` or `pubspec.lock` run **Patrol Android BLE Pairing** on OpenCI Linux Large. To reproduce it, run the following command from this directory on a disposable Linux VM with nested KVM, Flutter 3.47.8 and the Android SDK.
 
 ```sh
 bash tool/run_pairing.sh patrol
