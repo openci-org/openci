@@ -153,8 +153,9 @@ Confirm the dispatch rollout before resuming the worker.
 Install the Linux worker service with the countryroad override at
 `/etc/systemd/system/openci-linux-worker.service.d/20-countryroad.conf`.
 The `countryroad-worker` account connects over the Tailnet. The host advertises
-two slots, 14 logical cores and 13,312 MiB to Orchard. Workflow VMs use the
-resources of the selected Linux preset. [Countryroad systemd override](openci-linux-worker-countryroad.conf)
+three VM slots, 14 logical cores and 24 GiB of memory to Orchard. All Linux
+presets share this capacity. It fits three concurrent Linux Large jobs at
+4 vCPUs and 8 GiB each. [Countryroad systemd override](openci-linux-worker-countryroad.conf)
 
 ## Tailnet access
 
