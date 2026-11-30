@@ -15,7 +15,6 @@ Future<void> main() async {
         paths: [
           'apps/dashboard/**',
           'apps/website/src/assets/fonts/**',
-          'packages/macos_updater/**',
           'packages/openci_shared/**',
           'openci/dashboard/linux/goldens.dart',
           'pubspec.yaml',

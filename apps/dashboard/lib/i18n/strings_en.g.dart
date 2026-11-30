@@ -390,17 +390,6 @@ class Translations$settings$en {
   String get emailVerificationRateLimited =>
       'Too many requests. Please try again later.';
 
-  /// en: 'Check for updates'
-  String get checkForUpdates => 'Check for updates';
-
-  /// en: 'Check for a new version of the macOS app'
-  String get checkForUpdatesDescription =>
-      'Check for a new version of the macOS app';
-
-  /// en: 'Could not check for updates: ${error}'
-  String checkForUpdatesFailed({required Object error}) =>
-      'Could not check for updates: ${error}';
-
   /// en: 'Subscription'
   String get subscription => 'Subscription';
 
@@ -453,9 +442,6 @@ class Translations$settings$en {
   /// en: 'Team plan, invoices, and payment methods'
   String get billingDescription => 'Team plan, invoices, and payment methods';
 
-  /// en: 'Checking for updates…'
-  String get checkingUpdates => 'Checking for updates…';
-
   /// en: 'Team'
   String get teamSection => 'Team';
 
@@ -464,19 +450,6 @@ class Translations$settings$en {
 
   /// en: 'Sign out of your current account'
   String get logoutDescription => 'Sign out of your current account';
-
-  /// en: 'An update is available'
-  String get updateAvailable => 'An update is available';
-
-  /// en: 'An update is available: v${version}'
-  String updateVersionAvailable({required Object version}) =>
-      'An update is available: v${version}';
-
-  /// en: 'You are up to date'
-  String get noUpdate => 'You are up to date';
-
-  /// en: 'Could not check for updates'
-  String get updateCheckFailed => 'Could not check for updates';
 
   /// en: 'Could not load team details'
   String get teamLoadFailed => 'Could not load team details';
@@ -1334,11 +1307,6 @@ extension on Translations {
         'Could not verify your email address. Please try again.',
       'settings.emailVerificationRateLimited' =>
         'Too many requests. Please try again later.',
-      'settings.checkForUpdates' => 'Check for updates',
-      'settings.checkForUpdatesDescription' =>
-        'Check for a new version of the macOS app',
-      'settings.checkForUpdatesFailed' =>
-        ({required Object error}) => 'Could not check for updates: ${error}',
       'settings.subscription' => 'Subscription',
       'settings.manageSubscription' => 'Manage your subscription plan',
       'settings.returnToCloud' => 'Return to OpenCI Cloud',
@@ -1360,15 +1328,9 @@ extension on Translations {
       'settings.manageBilling' => 'Manage billing',
       'settings.billingDescription' =>
         'Team plan, invoices, and payment methods',
-      'settings.checkingUpdates' => 'Checking for updates…',
       'settings.teamSection' => 'Team',
       'settings.account' => 'Account',
       'settings.logoutDescription' => 'Sign out of your current account',
-      'settings.updateAvailable' => 'An update is available',
-      'settings.updateVersionAvailable' =>
-        ({required Object version}) => 'An update is available: v${version}',
-      'settings.noUpdate' => 'You are up to date',
-      'settings.updateCheckFailed' => 'Could not check for updates',
       'settings.teamLoadFailed' => 'Could not load team details',
       'team.editTeam' => 'Edit team',
       'team.createTeam' => 'Create team',

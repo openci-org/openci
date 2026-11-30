@@ -6,7 +6,6 @@
     { "name": "dart_functions", "path": "firebase/dart_functions" },
     { "name": "openci_workflow", "path": "packages/openci_workflow" },
     { "name": "openci_shared", "path": "packages/openci_shared" },
-    { "name": "macos_updater", "path": "packages/macos_updater" },
     { "name": "workflows", "path": "openci" },
     { "name": "firebase", "path": "firebase" },
     { "name": "landing_page", "path": "apps/landing_page" },

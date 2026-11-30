@@ -10,14 +10,12 @@ import 'package:dashboard/connections/select_connection_profile.dart';
 import 'package:dashboard/settings/email_verification_settings.dart';
 import 'package:dashboard/settings/language_selector.dart';
 import 'package:dashboard/team/team_provider.dart';
-import 'package:dashboard/utilities/macos_updater_initializer.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:macos_updater/macos_updater.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -81,37 +79,6 @@ class SettingsPage extends HookConsumerWidget {
                         padding: EdgeInsets.all(16),
                         child: LanguageSelector(),
                       ),
-                      if (isMacosUpdaterSupportedPlatform) ...[
-                        const _GroupDivider(),
-                        _SettingsItem(
-                          icon: Icons.system_update_alt_rounded,
-                          title: context.t.settings.checkForUpdates,
-                          subtitle:
-                              context.t.settings.checkForUpdatesDescription,
-                          trailingIcon: null,
-                          onTap: () async {
-                            try {
-                              context.showSnackBarMessage(
-                                context.t.settings.checkingUpdates,
-                              );
-                              final result = await checkForMacosUpdates();
-                              if (!context.mounted) return;
-                              context.showSnackBarMessage(
-                                _formatUpdateCheckResult(context, result),
-                              );
-                            } catch (e, s) {
-                              debugPrint(e.toString());
-                              debugPrint(s.toString());
-                              if (!context.mounted) return;
-                              context.showSnackBarMessage(
-                                context.t.settings.checkForUpdatesFailed(
-                                  error: e.toString(),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -152,25 +119,6 @@ class SettingsPage extends HookConsumerWidget {
       ),
     );
   }
-}
-
-String _formatUpdateCheckResult(
-  BuildContext context,
-  MacosUpdaterCheckResult result,
-) {
-  return switch (result.type) {
-    MacosUpdaterCheckResultType.updateAvailable =>
-      result.displayVersion == null || result.displayVersion!.isEmpty
-          ? context.t.settings.updateAvailable
-          : context.t.settings.updateVersionAvailable(
-              version: result.displayVersion!,
-            ),
-    MacosUpdaterCheckResultType.noUpdateFound => context.t.settings.noUpdate,
-    MacosUpdaterCheckResultType.failed =>
-      result.message.isEmpty
-          ? context.t.settings.updateCheckFailed
-          : context.t.settings.checkForUpdatesFailed(error: result.message),
-  };
 }
 
 Future<void> _signOut(BuildContext context, WidgetRef ref) async {

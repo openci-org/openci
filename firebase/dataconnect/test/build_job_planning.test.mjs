@@ -833,7 +833,6 @@ const pushWorkflowFiles = [
   "dashboard/android/patch.dart",
   "dashboard/ios/patch.dart",
   "dashboard/ios/patrol.dart",
-  "dashboard/macos/publish.dart",
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
   "firebase/functions_ci.dart",

@@ -13,7 +13,6 @@ Future<void> main() async {
         branch: '*',
         paths: [
           'apps/dashboard/**',
-          'packages/macos_updater/**',
           'packages/openci_shared/**',
           'packages/openci_workflow/**',
           'openci/dashboard/ios/patrol.dart',
@@ -26,7 +25,6 @@ Future<void> main() async {
         branch: 'develop',
         paths: [
           'apps/dashboard/**',
-          'packages/macos_updater/**',
           'packages/openci_shared/**',
           'packages/openci_workflow/**',
           'openci/dashboard/ios/patrol.dart',

@@ -4,7 +4,6 @@ import 'package:dashboard/connections/local_development_connection.dart';
 import 'package:dashboard/root.dart';
 import 'package:dashboard/team/capture_github_connection_return.dart';
 import 'package:dashboard/team/pending_github_connection_return_provider.dart';
-import 'package:dashboard/utilities/macos_updater_initializer.dart';
 import 'package:dashboard/utilities/sentry_provider_observer.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:flutter/foundation.dart';
@@ -25,7 +24,6 @@ Future<void> main() async {
     }
 
     final localDevelopment = LocalDevelopmentConnection.fromEnvironment();
-    await initializeMacosUpdater();
 
     final sharedPreferences = await SharedPreferences.getInstance();
     initializeLocale(sharedPreferences);

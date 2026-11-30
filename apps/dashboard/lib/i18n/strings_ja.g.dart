@@ -313,13 +313,6 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get emailVerificationRateLimited => '操作が多すぎます。しばらく待ってからお試しください。';
   @override
-  String get checkForUpdates => 'アップデートを確認';
-  @override
-  String get checkForUpdatesDescription => 'macOSアプリの新しいバージョンを手動で確認';
-  @override
-  String checkForUpdatesFailed({required Object error}) =>
-      'アップデート確認に失敗しました: ${error}';
-  @override
   String get subscription => 'サブスクリプション';
   @override
   String get manageSubscription => 'サブスクリプションプランを管理';
@@ -353,22 +346,11 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get billingDescription => 'チームのプラン・請求・支払い方法';
   @override
-  String get checkingUpdates => 'アップデートを確認しています...';
-  @override
   String get teamSection => 'カンバン';
   @override
   String get account => 'アカウント';
   @override
   String get logoutDescription => '現在のアカウントからサインアウト';
-  @override
-  String get updateAvailable => '新しいアップデートがあります';
-  @override
-  String updateVersionAvailable({required Object version}) =>
-      '新しいアップデートがあります: v${version}';
-  @override
-  String get noUpdate => '利用可能なアップデートはありません';
-  @override
-  String get updateCheckFailed => 'アップデート確認に失敗しました';
   @override
   String get teamLoadFailed => 'チーム情報を読み込めませんでした';
 }
@@ -1004,10 +986,6 @@ extension on TranslationsJa {
       'settings.emailStillUnverified' => 'まだ確認できていません。確認メール内のリンクを開いてください。',
       'settings.emailVerificationFailed' => 'メール確認の操作に失敗しました。もう一度お試しください。',
       'settings.emailVerificationRateLimited' => '操作が多すぎます。しばらく待ってからお試しください。',
-      'settings.checkForUpdates' => 'アップデートを確認',
-      'settings.checkForUpdatesDescription' => 'macOSアプリの新しいバージョンを手動で確認',
-      'settings.checkForUpdatesFailed' =>
-        ({required Object error}) => 'アップデート確認に失敗しました: ${error}',
       'settings.subscription' => 'サブスクリプション',
       'settings.manageSubscription' => 'サブスクリプションプランを管理',
       'settings.returnToCloud' => 'OpenCI Cloudに戻す',
@@ -1027,15 +1005,9 @@ extension on TranslationsJa {
         ({required Object error}) => 'アカウントの削除に失敗: ${error}',
       'settings.manageBilling' => '課金を管理',
       'settings.billingDescription' => 'チームのプラン・請求・支払い方法',
-      'settings.checkingUpdates' => 'アップデートを確認しています...',
       'settings.teamSection' => 'カンバン',
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
-      'settings.updateAvailable' => '新しいアップデートがあります',
-      'settings.updateVersionAvailable' =>
-        ({required Object version}) => '新しいアップデートがあります: v${version}',
-      'settings.noUpdate' => '利用可能なアップデートはありません',
-      'settings.updateCheckFailed' => 'アップデート確認に失敗しました',
       'settings.teamLoadFailed' => 'チーム情報を読み込めませんでした',
       'team.editTeam' => 'チーム編集',
       'team.createTeam' => 'チーム作成',
