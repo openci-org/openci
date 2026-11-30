@@ -15,6 +15,7 @@ Future<void> main() async {
         paths: [
           'examples/ble_pairing/**',
           'openci/sdk/ble_pairing_vetu.dart',
+          '**/pubspec.yaml',
           'pubspec.yaml',
           'pubspec.lock',
         ],
