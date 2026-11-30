@@ -449,6 +449,16 @@ See the [two-simulator Flutter example](https://github.com/openci-org/openci/tre
 
 ### Run Patrol tests
 
+To build the Android debug app and test APKs before starting an emulator, use
+`prepareApk()`. It generates the manifest for Patrol's
+`test-without-building` command. Omit `targets` to build all configured tests.
+
+```dart
+await openCI.patrol.prepareApk(
+  targets: ['patrol_test/smoke_test.dart'],
+);
+```
+
 `openCI.patrol.test()` runs `dart run patrol_cli:main test` using the project's
 resolved `patrol_cli` package. Configure Patrol in the app, resolve dependencies,
 and make the test device available first. No global CLI installation is needed.
