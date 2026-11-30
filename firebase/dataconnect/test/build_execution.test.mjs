@@ -6,6 +6,7 @@ import * as dispatchSdk from "@openci/dispatch-admin";
 import * as billingSdk from "@openci/billing-admin";
 import * as logsSdk from "@openci/logs-admin";
 import * as webhookSdk from "@openci/webhooks-admin";
+import { guestEvent } from "../../lib/functions/executor/guest_events.js";
 import { ExecutionStore, isolatedConnector } from "../../lib/functions/executor/store.js";
 import { ExecutionBilling } from "../../lib/functions/executor/billing.js";
 import { ExecutionLogs } from "../../lib/functions/executor/logs.js";
@@ -150,7 +151,7 @@ async function seedTeam(t) {
   return { teamId, installationId };
 }
 
-async function fixture(t, queuedCheck = false, team) {
+async function fixture(t, queuedCheck = false, team, backend) {
   const { teamId, installationId } = team ?? (await seedTeam(t));
   const jobId = randomUUID(),
     id = randomUUID();
@@ -196,7 +197,8 @@ async function fixture(t, queuedCheck = false, team) {
     (await dispatchSdk.acquireBuildDispatchScheduler(dc, { owner: id })).data.acquired,
     1,
   );
-  const cloudRunJob = "projects/demo-openci/locations/asia-northeast1/jobs/build-executor";
+  const cloudRunJob =
+    backend ?? "projects/demo-openci/locations/asia-northeast1/jobs/build-executor";
   await dispatchSdk.reserveBuildJobDispatch(dc, {
     owner: id,
     id,
@@ -276,7 +278,7 @@ async function fixture(t, queuedCheck = false, team) {
         return 0;
       },
     },
-    logs: (dispatch) => new ExecutionLogs(logsDc, teamId, dispatch.runId),
+    logs: (dispatch, sequence) => new ExecutionLogs(logsDc, teamId, dispatch.runId, sequence),
     secrets: async () => ({ TOKEN: "workflow-secret" }),
     stopExecution: async () => {
       calls.push("stop-cloud-run");
@@ -1461,4 +1463,226 @@ test("PR closure releases an unclaimed reservation and finalizes its queued Chec
   assert.equal(state.job.status, "CANCELLED");
   assert.deepEqual(f.calls, []);
   assert.equal(await f.billingState(), null);
+});
+
+async function runningGuest(t, machine = "macos-latest", configure) {
+  const f = await fixture(t, false, undefined, "orchard-guest");
+  await alterJob(f.jobId, { runsOn: machine });
+  await alterDispatch(f.id, { runsOn: machine });
+  f.input.executionName = "orchard-guest/" + f.id;
+  f.dependencies.configuration.guestApiUrl = "https://guest.example/buildGuestEvent";
+  if (configure) await configure(f);
+  await f.run();
+  assert.equal(f.scripts.length, 1);
+  const data = /config\.write\(base64\.b64decode\('([^']+)'\)\)/.exec(f.scripts[0]);
+  const config = JSON.parse(Buffer.from(data[1], "base64"));
+  assert.equal(config.dispatchId, f.id);
+  assert.equal(
+    (await f.state()).dispatch.guestPhase,
+    config.golden ? "update_goldens" : "checkout",
+  );
+  assert.equal((await f.state()).job.status, "IN_PROGRESS");
+  assert.deepEqual(f.checks, config.golden ? [] : ["in_progress"]);
+  const send = (
+    event,
+    fields = {},
+    token = event === "logs" ? config.logToken : config.controlToken,
+  ) =>
+    guestEvent(
+      { dispatchId: f.id, jobId: f.jobId, event, ...fields },
+      "Bearer " + token,
+      f.dependencies,
+    );
+  return { f, config, send };
+}
+
+for (const machine of ["macos-latest", "linux-small"]) {
+  test(
+    "detached guest owns checkout and workflow on " +
+      machine +
+      " with fenced, replayable callbacks",
+    async (t) => {
+      const { f, config, send } = await runningGuest(t, machine);
+      await f.run(); // A second task cannot start another runner.
+      assert.equal(f.scripts.length, 1);
+      let reads = 0;
+      f.dependencies.secrets = async () => {
+        reads++;
+        return { TOKEN: "secret" };
+      };
+      const workflow = { durationMs: 500, checkoutSha: (await f.state()).job.commitSha };
+      const ok = { step: "run_workflow", durationMs: 4000, exitCode: 0 };
+      assert.equal((await send("finish", ok)).status, 409);
+      assert.equal((await send("workflow", workflow, config.logToken)).status, 403);
+      assert.equal(
+        (await send("workflow", { ...workflow, checkoutSha: "b".repeat(40) })).status,
+        409,
+      );
+      assert.equal((await send("heartbeat", {}, "e".repeat(64))).status, 403);
+      assert.equal((await send("heartbeat", { jobId: randomUUID() })).status, 403);
+      assert.equal((await send("heartbeat")).status, 200);
+      assert.equal(reads, 0);
+      const logs = {
+        step: "checkout",
+        entries: [
+          { id: randomUUID(), stream: "stdout", message: "line one\n" },
+          { id: randomUUID(), stream: "stderr", message: "line two\n" },
+        ],
+      };
+      assert.equal((await send("logs", logs, config.controlToken)).status, 403);
+      assert.equal((await send("logs", logs)).status, 200);
+      assert.equal((await send("logs", logs)).status, 200);
+      assert.equal((await f.state()).run.lastLogSequence, "2");
+      const first = await send("workflow", workflow);
+      assert.equal(first.status, 200);
+      assert.match(first.body.script, /export TOKEN='secret'/);
+      assert.deepEqual(first.body.masks, ["secret"]);
+      assert.deepEqual(first.body, (await send("workflow", workflow)).body);
+      assert.equal((await send("logs", logs)).status, 409);
+      assert.equal(
+        (
+          await send("logs", {
+            step: "run_workflow",
+            entries: [{ id: randomUUID(), stream: "stdout", message: "built\n" }],
+          })
+        ).status,
+        200,
+      );
+      assert.equal((await send("finish", ok)).status, 200);
+      assert.equal((await send("finish", ok)).status, 200);
+      assert.equal((await send("logs", logs)).status, 410);
+      assert.equal((await send("workflow", workflow)).status, 410);
+      const { dispatch, job, run } = await f.state();
+      assert.equal(job.status, "SUCCESS");
+      assert.equal(run.lastLogSequence, "3");
+      assert.equal(dispatch.activeJobId, null);
+      assert.ok((await f.billingState()).finishedAtMs);
+      assert.deepEqual(f.checks, ["in_progress", "success"]);
+      assert.equal(f.calls.filter((c) => c === "remove").length, 1);
+      assert.ok(!f.calls.includes("stop-cloud-run"));
+    },
+  );
+}
+
+test("a full golden snapshot uses its own guest step without checkout, team secrets or GitHub checks", async (t) => {
+  const { f, config, send } = await runningGuest(t, "linux-small", async (f) => {
+    await alterJob(f.jobId, {
+      workflowFileName: "",
+      goldenPackage: "apps/ui",
+      goldenSourceHash: "a".repeat(64),
+      commitSha: null,
+    });
+    f.dependencies.github.checkout =
+      f.dependencies.github.resolveCheckout =
+      f.dependencies.secrets =
+        async () => assert.fail("Unexpected repository access for a full snapshot");
+    f.dependencies.goldenInput = async (job) => ({
+      script: "render",
+      masks: [],
+      resultPath: "/tmp/result",
+    });
+    f.dependencies.goldenUpload = async (job, dispatch, size) => {
+      assert.equal(job.id, f.jobId);
+      assert.equal(dispatch.id, f.id);
+      assert.equal(size, 20);
+      return { script: "upload", masks: [] };
+    };
+  });
+  assert.equal(config.checkoutToken, undefined);
+  assert.equal(config.checkout, undefined);
+  assert.equal(
+    (await send("workflow", { durationMs: 1, checkoutSha: "a".repeat(40) })).status,
+    409,
+  );
+  assert.equal((await send("golden-input", {}, config.logToken)).status, 403);
+  assert.equal((await send("golden-input")).body.script, "render");
+  assert.equal((await send("golden-upload", { size: 0 })).status, 400);
+  assert.equal((await send("golden-upload", { size: 64 * 1024 * 1024 + 1 })).status, 400);
+  assert.equal((await send("golden-upload", { size: 20 })).body.script, "upload");
+  assert.equal(
+    (await send("finish", { step: "update_goldens", durationMs: 100, exitCode: 0 })).status,
+    200,
+  );
+  assert.equal((await f.state()).job.status, "SUCCESS");
+  assert.ok((await f.billingState()).finishedAtMs);
+  assert.deepEqual(f.checks, []);
+});
+
+test("cancelled guest cannot append after cancellation and is reclaimed on its next heartbeat", async (t) => {
+  const { f, send } = await runningGuest(t);
+  await alterJob(f.jobId, { status: "CANCELLED" });
+  assert.equal((await send("heartbeat")).status, 410);
+  assert.equal((await f.state()).dispatch.outcome, "cancelled");
+  assert.equal((await f.state()).dispatch.activeJobId, null);
+  assert.ok(!f.calls.includes("stop-cloud-run"));
+});
+
+test("deadline recovery removes a silent guest and never calls Cloud Run", async (t) => {
+  const { f, send } = await runningGuest(t);
+  await alterDispatch(f.id, { deadlineAt: "2000-01-01T00:00:00Z" });
+  await recoverExecutions(f.dependencies);
+  // Deletion is confirmed immediately. Capacity stays reserved until the metering lease can expire.
+  const first = await f.state();
+  assert.ok(first.dispatch.vmDeletedAt);
+  assert.equal(first.dispatch.activeJobId, f.jobId);
+  assert.equal((await send("heartbeat")).status, 410);
+  const observed = String(Date.now() - 120000);
+  await graphql(
+    "mutation StaleGuestMeter($id:String!,$at:Int64!,$lease:Int64!){ billingExecution_update(key:{runId:$id},data:{startedAtMs:$at,observedAtMs:$at,leaseUntilMs:$lease}) }",
+    { id: first.dispatch.runId, at: observed, lease: String(Date.now() - 60000) },
+  );
+  await alterDispatch(f.id, { cleanupLeaseUntil: "2000-01-01T00:00:00Z" });
+  await recoverExecutions(f.dependencies);
+  assert.equal((await f.billingState()).finishedAtMs, observed);
+  assert.equal((await f.state()).job.status, "TIMED_OUT");
+  assert.equal((await f.state()).dispatch.activeJobId, null);
+  assert.equal((await send("heartbeat")).status, 410);
+  assert.ok(!f.calls.includes("stop-cloud-run"));
+});
+
+test("a lost workflow-script response can be abandoned without a second checkout or a stuck slot", async (t) => {
+  const { f, config, send } = await runningGuest(t);
+  assert.equal(
+    (await send("workflow", { checkoutSha: (await f.state()).job.commitSha, durationMs: 25 }))
+      .status,
+    200,
+  );
+  assert.equal((await send("abort", {}, config.logToken)).status, 403);
+  assert.equal((await send("abort")).status, 200);
+  assert.equal((await send("abort")).status, 200);
+  assert.equal((await f.state()).job.status, "FAILURE");
+  assert.equal((await f.state()).dispatch.activeJobId, null);
+  assert.equal(f.scripts.length, 1);
+});
+
+test("guest local merge pins the first SHA and keeps PR publishing in the control plane", async (t) => {
+  const { f, send } = await runningGuest(t, "macos-latest", async (f) => {
+    await alterJob(f.jobId, { pullRequestNumber: "7" });
+    const resolve = f.dependencies.github.resolveCheckout;
+    f.dependencies.github.resolveCheckout = async (job) => ({
+      ...(await resolve(job)),
+      checkoutSha: null,
+      fallback: { attempts: 2, elapsedMs: 456 },
+    });
+  });
+  const sha = "d".repeat(40);
+  assert.equal((await send("workflow", { checkoutSha: sha, durationMs: 150 })).status, 200);
+  assert.equal(
+    (await send("workflow", { checkoutSha: "e".repeat(40), durationMs: 150 })).status,
+    409,
+  );
+  assert.ok(f.reports.includes("pull_request_checkout_local_merge_completed"));
+  const published = [];
+  f.dependencies.orchard.exec = async (_, _script, output) => {
+    await output("stdout", Buffer.from("https://preview.example/test\n"));
+    return 0;
+  };
+  f.dependencies.github.postPullRequestQrCodes = async (_job, account, _number, codes) => {
+    published.push({ account, url: codes[0].url });
+  };
+  const finished = { step: "run_workflow", durationMs: 652, exitCode: 78 };
+  assert.equal((await send("finish", finished)).status, 200);
+  assert.equal((await send("finish", finished)).status, 200);
+  assert.deepEqual(published, [{ account: "10", url: "https://preview.example/test" }]);
+  assert.equal((await f.state()).job.status, "SUCCESS");
 });

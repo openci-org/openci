@@ -844,19 +844,22 @@ test("a single wakeup fills two slots with the default CPU allocation in FIFO or
     ],
     vms: [],
   }));
-  t.mock.method(GoogleAuth.prototype, "request", async (request) => {
-    const env = request.data.overrides.containerOverrides[0].env;
-    launched.push(env.find((entry) => entry.name === "BUILD_JOB_ID").value);
-    return {
-      data: {
-        name: `projects/demo-openci/locations/asia-northeast1/operations/launch-${launched.length}`,
-      },
-    };
-  });
-  mockQueue(t, async (data, options) => {
-    if (tasks.has(options.id)) throw { code: "functions/task-already-exists" };
-    tasks.set(options.id, { data, options });
-  });
+  t.mock.method(GoogleAuth.prototype, "request", () =>
+    assert.fail("New builds must not launch a Cloud Run Job"),
+  );
+  t.mock.method(getFunctions(app), "taskQueue", (name) => ({
+    async enqueue(data, options) {
+      if (tasks.has(options.id)) throw { code: "functions/task-already-exists" };
+      if (name.endsWith("/startBuildGuest")) {
+        const dispatch = reservations.get(data.jobId);
+        assert.equal(dispatch.cloudRunJob, "orchard-guest");
+        assert.equal(data.dispatchId, dispatch.id);
+        assert.equal(options.id, "guest-" + dispatch.id);
+        launched.push(data.jobId);
+      }
+      tasks.set(options.id, { data, options });
+    },
+  }));
   let sourceId = "initial";
   assert.equal((await deliverTask(sourceId, { jobId: "newest" })).statusCode, 204);
   const delayedId = retry().taskId;

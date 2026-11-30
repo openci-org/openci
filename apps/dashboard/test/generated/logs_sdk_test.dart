@@ -16,6 +16,8 @@ void main() {
       stream: 'stdout',
       message: '',
       occurredAt: Timestamp.fromJson('2026-01-01T01:02:03.123456Z'),
+      guestDispatchId: Optional<String>.optional(nativeFromJson, nativeToJson),
+      guestExecutorId: Optional<String>.optional(nativeFromJson, nativeToJson),
     );
 
     final json = variables.toJson();
@@ -23,6 +25,8 @@ void main() {
     expect(json['sequence'], '9007199254740993');
     expect(json.containsKey('stepId'), isTrue);
     expect(json['stepId'], isNull);
+    expect(json.containsKey('guestDispatchId'), isFalse);
+    expect(json.containsKey('guestExecutorId'), isFalse);
     expect(json['message'], isEmpty);
     expect(
       DateTime.parse(json['occurredAt'] as String),

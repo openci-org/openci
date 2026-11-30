@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { bootGuest, guestBackend, guestExecutionName } from "./guest_boot.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { PullRequestCheckoutError, type MergeReadinessDiagnostics } from "./checkout_error.js";
 import {
@@ -35,12 +36,21 @@ export interface ExecutorDependencies {
     "options" | "resolveCheckout" | "checkout" | "check" | "postPullRequestQrCodes"
   >;
   orchard: Pick<OrchardExecutor, "create" | "ready" | "remove" | "exec" | "vmNames">;
-  logs: (dispatch: Dispatch) => Pick<ExecutionLogs, "start" | "finish" | "output">;
+  logs: (
+    dispatch: Dispatch,
+    lastSequence?: string,
+  ) => Pick<ExecutionLogs, "start" | "finish" | "output" | "append" | "step">;
   secrets: (
     job: Job,
     checkout: ResolvedCheckout,
     signal: AbortSignal,
   ) => Promise<Record<string, string>>;
+  goldenInput: (job: Job) => Promise<{ script: string; masks: string[]; resultPath: string }>;
+  goldenUpload: (
+    job: Job,
+    dispatch: Dispatch,
+    size: number,
+  ) => Promise<{ script: string; masks: string[] }>;
   updateGoldens: (
     job: Job,
     dispatch: Dispatch,
@@ -51,6 +61,7 @@ export interface ExecutorDependencies {
   stopExecution: (dispatch: Dispatch) => Promise<void>;
   configuration: {
     cloudRunJob: string;
+    guestApiUrl?: string;
     timeoutSeconds: number;
     livemode: boolean;
     complimentary: Set<string>;
@@ -76,7 +87,11 @@ export async function cleanupExecution(
   if (!dispatch || dispatch.cleanupOwner !== owner || dispatch.jobId !== jobId)
     throw new Error("Cleanup ownership lost");
   identity(dispatch);
-  if (recovery) await dependencies.stopExecution(dispatch);
+  if (
+    recovery &&
+    !(dispatch.cloudRunJob === guestBackend && dispatch.executionName === guestExecutionName(id))
+  )
+    await dependencies.stopExecution(dispatch);
   // Card rejection precedes even the VM request. Other paths must confirm GET 404.
   if (dispatch.outcome !== "card_required" || dispatch.vmRequestedAt)
     await orchard.remove(dispatch.vmName);
@@ -119,7 +134,7 @@ export async function cleanupExecution(
   await store.complete(id, jobId, owner);
 }
 
-/** A Cloud Run task owns exactly one persisted reservation and never polls for work. */
+/** Claim one reservation. Guest launches hand off after boot; legacy Jobs run to completion. */
 export async function executeBuild(
   input: { dispatchId: string; jobId: string; executionName: string },
   dependencies: ExecutorDependencies,
@@ -130,10 +145,13 @@ export async function executeBuild(
   if (!initial.dispatch || initial.dispatch.finishedAt || initial.dispatch.executorId) return;
   // Older reservations expire unclaimed and are replaced with team identity.
   if (!initial.dispatch.teamId) return;
+  const guest = initial.dispatch.cloudRunJob === guestBackend;
   if (
     initial.dispatch.jobId !== input.jobId ||
-    initial.dispatch.cloudRunJob !== configuration.cloudRunJob ||
-    !input.executionName.startsWith(`${configuration.cloudRunJob}/executions/`)
+    (guest
+      ? input.executionName !== guestExecutionName(input.dispatchId) || !configuration.guestApiUrl
+      : initial.dispatch.cloudRunJob !== configuration.cloudRunJob ||
+        !input.executionName.startsWith(`${configuration.cloudRunJob}/executions/`))
   )
     throw new Error("Execution does not match reservation");
   if (!initial.job || initial.job.status !== "QUEUED") return;
@@ -277,6 +295,17 @@ export async function executeBuild(
       await orchard.create(dispatch, signal);
       await orchard.ready(dispatch.vmName, signal);
     });
+    if (guest) {
+      await bootGuest(
+        dependencies,
+        dispatch,
+        job,
+        checkoutPlan,
+        context.connection.accountId,
+        signal,
+      );
+      return;
+    }
     if (checkoutPlan) {
       let resolvedCheckout = checkoutPlan;
       await step("checkout", 1, async () => {

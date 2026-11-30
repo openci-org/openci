@@ -28,6 +28,8 @@ export interface AppendBuildLogVariables {
   stream: string;
   message: string;
   occurredAt: TimestampString;
+  guestDispatchId?: string | null;
+  guestExecutorId?: string | null;
 }
 
 export interface BillingAccount_Key {

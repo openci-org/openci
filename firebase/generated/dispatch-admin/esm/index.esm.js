@@ -361,6 +361,36 @@ export function createGoldenJob(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation("CreateGoldenJob", inputVars, inputOpts);
 }
 
+export function prepareBuildGuest(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("PrepareBuildGuest", inputVars, inputOpts);
+}
+
+export function beginGuestWorkflow(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("BeginGuestWorkflow", inputVars, inputOpts);
+}
+
+export function finishGuestBuild(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("FinishGuestBuild", inputVars, inputOpts);
+}
+
 export function getPullRequestCommentExecution(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

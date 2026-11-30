@@ -11,7 +11,34 @@ mutation AppendBuildLog(
   $stream: String!
   $message: String!
   $occurredAt: Timestamp!
+  $guestDispatchId: String = null
+  $guestExecutorId: String = null
 ) @auth(level: NO_ACCESS) @transaction {
+  # Serialize guest writes against phase transitions, cancellation and cleanup.
+  guestJob: buildJob_updateMany(
+    where: {
+      latestRunId: { eq: $runId }
+      status: { eq: "IN_PROGRESS" }
+      teamId: { eq_expr: "vars.guestDispatchId == null ? '' : vars.teamId" }
+    }
+    data: { status: "IN_PROGRESS" }
+  )
+    @redact
+    @check(expr: "vars.guestDispatchId == null || this == 1", message: "Guest job is inactive")
+  guestDispatch: buildJobDispatch_updateMany(
+    where: {
+      id: { eq_expr: "vars.guestDispatchId == null ? '' : vars.guestDispatchId" }
+      runId: { eq: $runId }
+      executorId: { eq: $guestExecutorId }
+      guestPhase: { eq: $stepId }
+      state: { eq: "running" }
+      finishedAt: { isNull: true }
+      deadlineAt: { gt_expr: "request.time" }
+    }
+    data: { updatedAt_expr: "request.time" }
+  )
+    @redact
+    @check(expr: "vars.guestDispatchId == null || this == 1", message: "Guest step is inactive")
   query @redact {
     buildRun(id: $runId)
       @check(expr: "this != null", message: "Run not found")

@@ -11,10 +11,28 @@ class AppendBuildLogVariablesBuilder {
   String stream;
   String message;
   Timestamp occurredAt;
+  Optional<String> _guestDispatchId = Optional.optional(
+    nativeFromJson,
+    nativeToJson,
+  );
+  Optional<String> _guestExecutorId = Optional.optional(
+    nativeFromJson,
+    nativeToJson,
+  );
 
   final FirebaseDataConnect _dataConnect;
   AppendBuildLogVariablesBuilder stepId(String? t) {
     _stepId.value = t;
+    return this;
+  }
+
+  AppendBuildLogVariablesBuilder guestDispatchId(String? t) {
+    _guestDispatchId.value = t;
+    return this;
+  }
+
+  AppendBuildLogVariablesBuilder guestExecutorId(String? t) {
+    _guestExecutorId.value = t;
     return this;
   }
 
@@ -51,6 +69,8 @@ class AppendBuildLogVariablesBuilder {
       stream: stream,
       message: message,
       occurredAt: occurredAt,
+      guestDispatchId: _guestDispatchId,
+      guestExecutorId: _guestExecutorId,
     );
     return _dataConnect.mutation(
       "AppendBuildLog",
@@ -150,6 +170,8 @@ class AppendBuildLogVariables {
   final String stream;
   final String message;
   final Timestamp occurredAt;
+  late final Optional<String> guestDispatchId;
+  late final Optional<String> guestExecutorId;
   @Deprecated(
     'fromJson is deprecated for Variable classes as they are no longer required for deserialization.',
   )
@@ -167,6 +189,16 @@ class AppendBuildLogVariables {
     stepId.value = json['stepId'] == null
         ? null
         : nativeFromJson<String>(json['stepId']);
+
+    guestDispatchId = Optional.optional(nativeFromJson, nativeToJson);
+    guestDispatchId.value = json['guestDispatchId'] == null
+        ? null
+        : nativeFromJson<String>(json['guestDispatchId']);
+
+    guestExecutorId = Optional.optional(nativeFromJson, nativeToJson);
+    guestExecutorId.value = json['guestExecutorId'] == null
+        ? null
+        : nativeFromJson<String>(json['guestExecutorId']);
   }
   @override
   bool operator ==(Object other) {
@@ -187,7 +219,9 @@ class AppendBuildLogVariables {
         source == otherTyped.source &&
         stream == otherTyped.stream &&
         message == otherTyped.message &&
-        occurredAt == otherTyped.occurredAt;
+        occurredAt == otherTyped.occurredAt &&
+        guestDispatchId == otherTyped.guestDispatchId &&
+        guestExecutorId == otherTyped.guestExecutorId;
   }
 
   @override
@@ -202,6 +236,8 @@ class AppendBuildLogVariables {
     stream.hashCode,
     message.hashCode,
     occurredAt.hashCode,
+    guestDispatchId.hashCode,
+    guestExecutorId.hashCode,
   ]);
 
   Map<String, dynamic> toJson() {
@@ -218,6 +254,12 @@ class AppendBuildLogVariables {
     json['stream'] = nativeToJson<String>(stream);
     json['message'] = nativeToJson<String>(message);
     json['occurredAt'] = occurredAt.toJson();
+    if (guestDispatchId.state == OptionalState.set) {
+      json['guestDispatchId'] = guestDispatchId.toJson();
+    }
+    if (guestExecutorId.state == OptionalState.set) {
+      json['guestExecutorId'] = guestExecutorId.toJson();
+    }
     return json;
   }
 
@@ -232,5 +274,7 @@ class AppendBuildLogVariables {
     required this.stream,
     required this.message,
     required this.occurredAt,
+    required this.guestDispatchId,
+    required this.guestExecutorId,
   });
 }

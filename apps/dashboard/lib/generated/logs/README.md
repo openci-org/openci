@@ -353,6 +353,14 @@ class AppendBuildLogVariablesBuilder {
    _stepId.value = t;
    return this;
   }
+  AppendBuildLogVariablesBuilder guestDispatchId(String? t) {
+   _guestDispatchId.value = t;
+   return this;
+  }
+  AppendBuildLogVariablesBuilder guestExecutorId(String? t) {
+   _guestExecutorId.value = t;
+   return this;
+  }
 
   ...
 }
@@ -368,6 +376,8 @@ LogsConnector.instance.appendBuildLog(
   occurredAt: occurredAt,
 )
 .stepId(stepId)
+.guestDispatchId(guestDispatchId)
+.guestExecutorId(guestExecutorId)
 .execute();
 ```
 
