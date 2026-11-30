@@ -53,30 +53,37 @@ Future<void> main() async {
       ciGoldensConfig: CiGoldensConfig(obscureText: false),
     ),
     run: () async {
-      for (final viewport in GoldenViewport.values) {
-        await goldenTest(
-          'renders the Japanese login page on ${viewport.name}',
-          fileName: 'login_${viewport.fileSuffix}',
-          constraints: BoxConstraints.tight(viewport.size),
-          pumpWidget: viewport.pumpWidget,
-          pumpBeforeTest: (tester) async {
-            await tester.pumpAndSettle();
-            final page = find.byType(AuthPage);
-            expect(tester.getSize(page), viewport.size);
-            expect(
-              MediaQuery.displayFeaturesOf(tester.element(page)),
-              viewport.displayFeatures,
-            );
-            expect(find.text(t.auth.login), findsOneWidget);
-          },
-          builder: () => _buildLoginPage(store),
-        );
+      for (final locale in AppLocale.values) {
+        // Keep the filenames of the original Japanese baselines.
+        final suffix = locale == AppLocale.ja ? '' : '_${locale.languageTag}';
+        for (final viewport in GoldenViewport.values) {
+          await goldenTest(
+            'renders the ${locale.languageTag} login page on ${viewport.name}',
+            fileName: 'login_${viewport.fileSuffix}$suffix',
+            constraints: BoxConstraints.tight(viewport.size),
+            pumpWidget: viewport.pumpWidget,
+            pumpBeforeTest: (tester) async {
+              await tester.pumpAndSettle();
+              final page = find.byType(AuthPage);
+              final context = tester.element(page);
+              expect(tester.getSize(page), viewport.size);
+              expect(
+                MediaQuery.displayFeaturesOf(context),
+                viewport.displayFeatures,
+              );
+              expect(Localizations.localeOf(context), locale.flutterLocale);
+              expect(find.text(locale.translations.auth.login), findsOneWidget);
+            },
+            builder: () => _buildLoginPage(store, locale),
+          );
+        }
       }
     },
   );
 }
 
-Widget _buildLoginPage(ConnectionStore store) {
+Widget _buildLoginPage(ConnectionStore store, AppLocale locale) {
+  LocaleSettings.setLocaleSync(locale);
   return TranslationProvider(
     child: ProviderScope(
       overrides: [
@@ -86,7 +93,7 @@ Widget _buildLoginPage(ConnectionStore store) {
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        locale: AppLocale.ja.flutterLocale,
+        locale: locale.flutterLocale,
         supportedLocales: AppLocaleUtils.supportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(fontFamily: _fontFamily),
