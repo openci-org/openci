@@ -345,6 +345,27 @@ install them.
 
 For Flutter analysis, use `await openCI.flutter.staticAnalysis()` or pass your preferred `flutter analyze` flags to `openCI.run()`.
 
+### Launch an Android emulator
+
+`launchAndroidEmulator()` starts a fresh headless Pixel 2 and waits for Android
+to finish booting. It uses the API 35 Google APIs image for the host CPU and
+installs the image if needed. The Linux or macOS host needs the Android SDK
+command-line tools, emulator and platform-tools. Patrol also needs `adb` on
+`PATH` to run the tests.
+
+```dart
+await openCI.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
+final emulator = await openCI.launchAndroidEmulator();
+try {
+  await openCI.patrol.testWithoutBuilding(device: emulator.id);
+} finally {
+  await emulator.dispose();
+}
+```
+
+Disposal stops the emulator and deletes its temporary virtual device. The SDK
+image stays cached.
+
 ### Launch an iOS Simulator
 
 Create a fresh simulator and wait for it to finish booting:
@@ -450,8 +471,9 @@ See the [two-simulator Flutter example](https://github.com/openci-org/openci/tre
 ### Run Patrol tests
 
 To build the Android debug app and test APKs before starting an emulator, use
-`prepareApk()`. It generates the manifest for Patrol's
-`test-without-building` command. Omit `targets` to build all configured tests.
+`prepareApk()`. Omit `targets` to build all configured tests. Once a device is
+ready, call `testWithoutBuilding(device: deviceId)` from the same project
+directory to run the tests listed in the generated manifest.
 
 ```dart
 await openCI.patrol.prepareApk(

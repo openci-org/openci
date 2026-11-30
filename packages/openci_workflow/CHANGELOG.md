@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- Add `patrol.prepareApk()` to build the Android debug app and test APKs with a Patrol test manifest, and `patrol.testWithoutBuilding(device: ...)` to run those APKs on the selected device.
+- Add `launchAndroidEmulator()` to start a headless Android emulator and wait for it to boot. Use its `id` with Patrol and call `dispose()` after the test.
+
 ## 0.9.1
 
 - Add optional `dartDefines`, `dartDefineFromFiles`, and `buildNumber` parameters to `flutter.buildIpa()`. Both the iOS configuration step and the signed IPA build receive these options.

@@ -139,6 +139,42 @@ dependencies:
     ]);
   });
 
+  test('runs prebuilt debug tests in the build project directory', () async {
+    for (final (dir, expectedDir, device) in [
+      (null, 'apps/mobile', 'emulator-5556'),
+      ('apps/other app', 'apps/other app', 'device with spaces'),
+    ]) {
+      await ci.patrol.testWithoutBuilding(device: device, dir: dir);
+      expect((await invocation(expectedDir))['args'], [
+        'test-without-building',
+        '--debug',
+        '--device',
+        device,
+      ]);
+    }
+  });
+
+  test(
+    'propagates a prebuilt test failure without attempting a build',
+    () async {
+      final calls = <List<String>>[];
+      final patrol = PatrolCI(
+        (_) => workspace.path,
+        processRunner: (_, args, {required workingDirectory}) async {
+          calls.add(args);
+          return 23;
+        },
+      );
+      await expectLater(
+        patrol.testWithoutBuilding(device: 'emulator-5556'),
+        throwsA(
+          isA<ProcessException>().having((e) => e.errorCode, 'exit code', 23),
+        ),
+      );
+      expect(calls.single, contains('test-without-building'));
+    },
+  );
+
   test('forwards targets and extra options without shell expansion', () async {
     const literal =
         r'''space ' "$OPENCI_PATROL_TEST" `printf expanded` $(printf expanded); echo injected''';
@@ -334,6 +370,7 @@ dependencies:
     );
     for (final run in [
       () => patrol.prepareApk(targets: [' ']),
+      () => patrol.testWithoutBuilding(device: ' '),
       () => patrol.test(device: ''),
       () => patrol.test(device: ' '),
       () => patrol.test(device: 'device', targets: [' ']),

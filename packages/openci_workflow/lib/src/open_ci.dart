@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 
+import 'android_emulator.dart' as android;
 import 'ci_trigger.dart';
 import 'command_runner.dart';
 import 'dart/dart_ci.dart';
@@ -145,6 +146,25 @@ class OpenCI {
     );
     await _runCommand(command, workingDirectory: cwd);
   }
+
+  /// Starts a fresh headless Android emulator on Linux or macOS and waits for
+  /// Android to finish booting. Pass its [android.AndroidEmulator.id] to Patrol
+  /// and call [android.AndroidEmulator.dispose] in a finally block.
+  ///
+  /// Defaults to a Pixel 2 with the API 35 Google APIs image for the host CPU.
+  /// A missing [systemImage] is installed with sdkmanager. Set [sdkRoot] to
+  /// override the Android SDK detected from the environment or host defaults.
+  Future<android.AndroidEmulator> launchAndroidEmulator({
+    String device = 'pixel_2',
+    String? systemImage,
+    String? sdkRoot,
+    Duration bootTimeout = const Duration(minutes: 5),
+  }) => android.launchAndroidEmulator(
+    device: device,
+    systemImage: systemImage,
+    sdkRoot: sdkRoot,
+    bootTimeout: bootTimeout,
+  );
 
   /// Creates a fresh iOS Simulator and waits until it has finished booting.
   ///
