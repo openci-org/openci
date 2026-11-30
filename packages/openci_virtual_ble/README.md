@@ -26,8 +26,9 @@ then A reads it and sends a fresh 16-byte value. B displays the bytes it
 received and echoes them with a second GATT write. Patrol checks the received
 and acknowledged values on both screens.
 
-From the OpenCI repository root with Flutter 3.47.8, Python 3.13, Xcode and
-an iOS Simulator runtime:
+Pull request and `develop` push runs are paused. With Flutter 3.47.8, Python
+3.13, Xcode and an iOS Simulator runtime installed, run the example from the
+OpenCI repository root.
 
 ```sh
 flutter pub get

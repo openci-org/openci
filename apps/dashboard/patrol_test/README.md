@@ -52,32 +52,8 @@ dart run patrol_cli:main doctor
 dart run patrol_cli:main test --target patrol_test/app_startup_test.dart --device IOS_SIMULATOR_ID
 ```
 
-## Pull request and develop push CI
-
-The `Dashboard iOS Patrol` workflow in `openci/dashboard/ios/patrol.dart`
-runs on pull requests targeting any branch and on pushes to `develop`, using
-the same path filters for changes to Dashboard or its dependencies.
-It supplies the Firebase client configuration and both login secrets from the
-team that runs this repository's CI. Use `openci register secret` for each
-credential. The workflow passes both `Secret` references to
-`ci.patrol.test(env: [...])`. The test reads them with `String.fromEnvironment`.
-
-The workflow uses the API to create a fresh iPhone 17 Pro simulator with the newest
-compatible installed iOS runtime (iOS 26 or later), waits up to ten minutes for its
-first boot, then runs `app_startup_test.dart` with `patrol test`. Test failures fail
-the CI job. The simulator is shut down and deleted in `finally`, including after
-a test failure. `ci.patrol.test()` throws on failure so that cleanup can finish
-before the workflow fails.
-Patrol CLI comes from the project's resolved dependencies.
-
-To run the complete workflow locally, export `DASHBOARD_PATROL_EMAIL`,
-`DASHBOARD_PATROL_PASSWORD`, `FIREBASE_OPTIONS_DART_BASE64` and
-`GOOGLE_SERVICE_INFO_PLIST_BASE64`, then run this from the repository root with
-Flutter 3.47.8's Dart on `PATH`:
-
-```sh
-dart run openci/dashboard/ios/patrol.dart
-```
+The iOS Patrol check is paused on pull requests and pushes to `develop`
+because its simulator runs have been unreliable.
 
 ## Test coverage
 

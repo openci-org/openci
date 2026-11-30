@@ -232,36 +232,6 @@ void main() {
       hasLength(pullRequestDefinitions.length),
     );
   });
-  test('Dashboard iOS Patrol checks PRs and matching develop pushes', () {
-    final patrol = definitions.singleWhere(
-      (workflow) => workflow.workflowName == 'Dashboard iOS Patrol',
-    );
-    final pullRequest = patrol.ciTriggers.singleWhere(
-      (trigger) => trigger.type == 'pullRequest',
-    );
-    final push = patrol.ciTriggers.singleWhere(
-      (trigger) => trigger.type == 'push',
-    );
-    expect(patrol.cancelPreviousRuns, isTrue);
-    expect(
-      patrol.matches(eventType: 'pull_request', branch: 'release'),
-      isTrue,
-    );
-    expect(push.matches(eventType: 'push', branch: 'develop'), isTrue);
-    expect(push.matches(eventType: 'push', branch: 'feature'), isFalse);
-    expect(push.paths, pullRequest.paths);
-    for (final path in [
-      'apps/dashboard/lib/main.dart',
-      'packages/openci_workflow/lib/openci_workflow.dart',
-      'openci/dashboard/ios/patrol.dart',
-      'pubspec.lock',
-    ]) {
-      expect(push.matchesChangedFiles([path]), isTrue, reason: path);
-    }
-    for (final path in ['README.md', 'apps/website/src/pages/index.astro']) {
-      expect(push.matchesChangedFiles([path]), isFalse, reason: path);
-    }
-  });
   test('shared model changes also run their Dart Functions consumer', () {
     final result = plan(
       definitions,
@@ -274,12 +244,11 @@ void main() {
       'macOS release checks',
       'Dashboard Linux Goldens',
       'Dashboard Web Hosting',
-      'Dashboard iOS Patrol',
       'Dashboard Android Patch',
       'Dashboard iOS Patch',
     });
   });
-  test('runtime SDK changes also run the simulator integration', () {
+  test('runtime SDK changes run the SDK and its consumers', () {
     final result = plan(
       definitions,
       diff(['packages/openci_workflow/lib/openci_workflow.dart']),
@@ -291,35 +260,15 @@ void main() {
       'OpenCI Workflow CI',
       'Workflow Scripts CI',
       'Dart Format Check',
-      'Dashboard iOS Patrol',
       'Dashboard Android Patch',
       'Dashboard iOS Patch',
-      'Virtual BLE iOS E2E',
     });
   });
-  test('virtual BLE example and simulator checks run on PRs and develop', () {
+  test('Virtual BLE iOS E2E has no automatic triggers', () {
     final ci = definitions.singleWhere(
       (w) => w.workflowName == 'Virtual BLE iOS E2E',
     );
-    expect(ci.matches(eventType: 'pull_request', branch: 'feature'), isTrue);
-    expect(ci.matches(eventType: 'push', branch: 'develop'), isTrue);
-    expect(ci.matches(eventType: 'push', branch: 'feature'), isFalse);
-    for (final trigger in ci.ciTriggers) {
-      for (final path in [
-        'packages/openci_virtual_ble/example/lib/main.dart',
-        'packages/openci_workflow/lib/src/virtual_ble/bumble_peer.py',
-        'packages/openci_workflow/integration_test/virtual_ble_test.dart',
-        'openci/lib/virtual_ble_checks.dart',
-        'openci/sdk/workflow_cd.dart',
-        'pubspec.lock',
-      ]) {
-        expect(trigger.matchesChangedFiles([path]), isTrue, reason: path);
-      }
-      expect(
-        trigger.matchesChangedFiles(['apps/website/src/index.astro']),
-        isFalse,
-      );
-    }
+    expect(ci.ciTriggers, isEmpty);
   });
   test('workspace resolution changes run all PR workflows', () {
     for (final path in ['pubspec.lock', 'apps/dashboard/pubspec.yaml']) {

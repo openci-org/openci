@@ -56,7 +56,7 @@ try {
 }
 ```
 
-`launchIosSimulator()` waits until the new simulator has booted. If the test fails, the `finally` block still shuts down and deletes the simulator, and the workflow reports the test failure. [Full example from the OpenCI dashboard](https://github.com/openci-org/openci/blob/develop/openci/dashboard/ios/patrol.dart)
+`launchIosSimulator()` waits until the new simulator has booted. If the test fails, the `finally` block still shuts down and deletes the simulator, and the workflow reports the test failure. [Dashboard workflow example from v2.8.1](https://github.com/openci-org/openci/blob/v2.8.1/openci/dashboard/ios/patrol.dart)
 
 ## Build for Android
 
