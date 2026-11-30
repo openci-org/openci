@@ -4,6 +4,8 @@
     "description": "OpenCI command-line tool for managing CI/CD and secrets.",
     "version": "openci version: ${version}",
     "flags": {
+      "updateGoldens": "Generate Flutter golden PNGs on an OpenCI Linux runner and write them back locally.",
+      "goldenDirectory": "Flutter package directory for --update-goldens (defaults to the current directory).",
       "version": "Print the current tool version.",
       "verbose": "Enable verbose logging output.",
       "checkUpdates": "Check for updates and offer to install them in interactive terminals."

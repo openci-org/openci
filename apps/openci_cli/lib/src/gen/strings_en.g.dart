@@ -382,6 +382,12 @@ class Translations$cli$flags$en {
 
 	// Translations
 
+	/// en: 'Generate Flutter golden PNGs on an OpenCI Linux runner and write them back locally.'
+	String get updateGoldens => 'Generate Flutter golden PNGs on an OpenCI Linux runner and write them back locally.';
+
+	/// en: 'Flutter package directory for --update-goldens (defaults to the current directory).'
+	String get goldenDirectory => 'Flutter package directory for --update-goldens (defaults to the current directory).';
+
 	/// en: 'Print the current tool version.'
 	String get version => 'Print the current tool version.';
 
@@ -922,6 +928,8 @@ extension on Translations {
 			'cli.mcpDescription' => 'Start a local MCP server for OpenCI build investigations.',
 			'cli.description' => 'OpenCI command-line tool for managing CI/CD and secrets.',
 			'cli.version' => ({required Object version}) => 'openci version: ${version}',
+			'cli.flags.updateGoldens' => 'Generate Flutter golden PNGs on an OpenCI Linux runner and write them back locally.',
+			'cli.flags.goldenDirectory' => 'Flutter package directory for --update-goldens (defaults to the current directory).',
 			'cli.flags.version' => 'Print the current tool version.',
 			'cli.flags.verbose' => 'Enable verbose logging output.',
 			'cli.flags.checkUpdates' => 'Check for updates and offer to install them in interactive terminals.',
