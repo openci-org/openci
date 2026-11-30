@@ -19,7 +19,6 @@ Future<void> main() async {
           'apps/dashboard/patrol_test/**',
           'packages/openci_workflow/**',
           'openci/dashboard/android/patrol.dart',
-          'openci/tool/run_dashboard_android_patrol.sh',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.yaml',
@@ -34,5 +33,14 @@ Future<void> main() async {
     fileName: 'google-services.json',
     base64Content: Secrets.googleServicesJsonBase64.value,
   );
-  await ci.run('bash ../../openci/tool/run_dashboard_android_patrol.sh');
+  await ci.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
+  // Free the Gradle daemon's memory before booting Android on the 8 GiB worker.
+  await ci.run('./gradlew --stop', workingDirectory: dashboard.android);
+
+  final emulator = await ci.launchAndroidEmulator();
+  try {
+    await ci.patrol.testWithoutBuilding(device: emulator.id);
+  } finally {
+    await emulator.dispose();
+  }
 }
