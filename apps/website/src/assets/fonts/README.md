@@ -2,7 +2,7 @@
 
 `NotoSansJP.ttf` is an unmodified copy of Google Fonts' variable
 [`NotoSansJP[wght].ttf`](https://github.com/google/fonts/blob/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf).
-It includes Japanese and Latin glyphs and is used only while generating social images.
+It includes Japanese and Latin glyphs for social images and Dashboard golden tests.
 
 Licensed under the SIL Open Font License 1.1; see [OFL.txt](./OFL.txt).
 
