@@ -56,10 +56,17 @@ Future<void> main() async {
       for (final viewport in GoldenViewport.values) {
         await goldenTest(
           'renders the Japanese login page on ${viewport.name}',
-          fileName: 'login_${viewport.name}',
+          fileName: 'login_${viewport.fileSuffix}',
           constraints: BoxConstraints.tight(viewport.size),
+          pumpWidget: viewport.pumpWidget,
           pumpBeforeTest: (tester) async {
             await tester.pumpAndSettle();
+            final page = find.byType(AuthPage);
+            expect(tester.getSize(page), viewport.size);
+            expect(
+              MediaQuery.displayFeaturesOf(tester.element(page)),
+              viewport.displayFeatures,
+            );
             expect(find.text(t.auth.login), findsOneWidget);
           },
           builder: () => _buildLoginPage(store),
