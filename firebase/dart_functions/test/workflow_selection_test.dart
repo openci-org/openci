@@ -259,6 +259,7 @@ void main() {
       'OpenCI Workflow CI',
       'Workflow Scripts CI',
       'Dart Format Check',
+      'Dashboard Android Patrol',
       'Dashboard Android Patch',
       'Dashboard iOS Patch',
     });

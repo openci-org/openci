@@ -844,6 +844,7 @@ const pushWorkflowFiles = [
 ];
 const prWorkflowFiles = [
   "dashboard/android/patch.dart",
+  "dashboard/android/patrol.dart",
   "dashboard/ios/patch.dart",
   "dashboard/linux/goldens.dart",
   "dashboard/web/hosting.dart",
