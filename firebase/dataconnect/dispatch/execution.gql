@@ -8,6 +8,8 @@ fragment ExecutionJobFields on BuildJob {
   workflowFileName
   runsOn
   flutterVersion
+  goldenSourceHash
+  goldenPackage
   commitSha
   pullRequestNumber
   branch

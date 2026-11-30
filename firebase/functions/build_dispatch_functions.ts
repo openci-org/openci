@@ -36,13 +36,13 @@ const vmImage = defineString("BASE_VM_NAME", { default: "base-macos" });
 const linuxRepository = defineString("OPENCI_LINUX_PILOT_REPOSITORY_ID", { default: "" });
 const cloudRunJob = defineString("BUILD_EXECUTOR_JOB");
 
-function linuxPilotRepositoryId(): string {
+export function linuxPilotRepositoryId(): string {
   const id = linuxRepository.value();
   // An invalid pilot setting must not send an invalid Int64 to the shared macOS queue.
   return /^[1-9][0-9]{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n ? id : "";
 }
 
-async function enqueue(
+export async function enqueue(
   notification: { jobId: string } | { dispatch: true },
   taskId: string,
   scheduleTime?: Date,

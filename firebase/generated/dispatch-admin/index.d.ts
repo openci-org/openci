@@ -225,6 +225,24 @@ export interface ConsumeBuildDispatchRetryVariables {
   taskId: string;
 }
 
+export interface CreateGoldenJobData {
+  buildJob_insert: BuildJob_Key;
+}
+
+export interface CreateGoldenJobVariables {
+  id: string;
+  teamId: string;
+  uid: string;
+  connectionId: string;
+  owner: string;
+  repo: string;
+  repositoryId: Int64String;
+  sha: string;
+  package: string;
+  base?: string | null;
+  flutter?: string | null;
+}
+
 export interface ExpireUnstartedBuildDispatchesData {
   buildJobDispatch_updateMany: number;
 }
@@ -378,6 +396,8 @@ export interface GetBuildExecutionData {
     workflowFileName: string;
     runsOn?: string | null;
     flutterVersion?: string | null;
+    goldenSourceHash?: string | null;
+    goldenPackage?: string | null;
     commitSha?: string | null;
     pullRequestNumber?: Int64String | null;
     branch?: string | null;
@@ -475,6 +495,55 @@ export interface GetFinishedBuildExecutionsForVmsVariables {
   vmNames: string[];
 }
 
+export interface GetGoldenAccessData {
+  member?: {
+    id: Int64String;
+  } & TeamMember_Key;
+  repository?: {
+    id: string;
+    teamId: string;
+    status: string;
+    installationId: Int64String;
+    repositoryName?: string | null;
+    accountLogin: string;
+  } & GitHubConnection_Key;
+  recent?: {
+    owner: string;
+    repo: string;
+    installationId?: string | null;
+    commitSha?: string | null;
+  };
+  legacy: ({
+    id: string;
+    installationId: Int64String;
+    accountLogin: string;
+  } & GitHubConnection_Key)[];
+}
+
+export interface GetGoldenAccessVariables {
+  teamId: string;
+  uid: string;
+  repositoryId: Int64String;
+  appId: Int64String;
+}
+
+export interface GetGoldenJobData {
+  job?: {
+    teamId?: string | null;
+    status: string;
+    latestRunId?: string | null;
+    goldenSourceHash?: string | null;
+    goldenPackage?: string | null;
+    commitSha?: string | null;
+    flutterVersion?: string | null;
+  };
+  cardWait?: unknown[] | null;
+}
+
+export interface GetGoldenJobVariables {
+  id: string;
+}
+
 export interface GetOldestQueuedBuildJobData {
   job?: {
     id: string;
@@ -514,6 +583,8 @@ export interface GetPullRequestCommentExecutionData {
     workflowFileName: string;
     runsOn?: string | null;
     flutterVersion?: string | null;
+    goldenSourceHash?: string | null;
+    goldenPackage?: string | null;
     commitSha?: string | null;
     pullRequestNumber?: Int64String | null;
     branch?: string | null;
@@ -578,6 +649,8 @@ export interface GetQueuedBuildCheckData {
     workflowFileName: string;
     runsOn?: string | null;
     flutterVersion?: string | null;
+    goldenSourceHash?: string | null;
+    goldenPackage?: string | null;
     commitSha?: string | null;
     pullRequestNumber?: Int64String | null;
     branch?: string | null;
@@ -1244,6 +1317,42 @@ export function completeBuildExecution(
   vars: CompleteBuildExecutionVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<CompleteBuildExecutionData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetGoldenAccess' Query. Allow users to execute without passing in DataConnect. */
+export function getGoldenAccess(
+  dc: DataConnect,
+  vars: GetGoldenAccessVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<GetGoldenAccessData>>;
+/** Generated Node Admin SDK operation action function for the 'GetGoldenAccess' Query. Allow users to pass in custom DataConnect instances. */
+export function getGoldenAccess(
+  vars: GetGoldenAccessVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<GetGoldenAccessData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetGoldenJob' Query. Allow users to execute without passing in DataConnect. */
+export function getGoldenJob(
+  dc: DataConnect,
+  vars: GetGoldenJobVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<GetGoldenJobData>>;
+/** Generated Node Admin SDK operation action function for the 'GetGoldenJob' Query. Allow users to pass in custom DataConnect instances. */
+export function getGoldenJob(
+  vars: GetGoldenJobVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<GetGoldenJobData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CreateGoldenJob' Mutation. Allow users to execute without passing in DataConnect. */
+export function createGoldenJob(
+  dc: DataConnect,
+  vars: CreateGoldenJobVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
+/** Generated Node Admin SDK operation action function for the 'CreateGoldenJob' Mutation. Allow users to pass in custom DataConnect instances. */
+export function createGoldenJob(
+  vars: CreateGoldenJobVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetPullRequestCommentExecution' Query. Allow users to execute without passing in DataConnect. */
 export function getPullRequestCommentExecution(

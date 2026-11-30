@@ -7,6 +7,7 @@ import { ExecutionStore, isolatedConnector } from "./store.js";
 import { ExecutionBilling } from "./billing.js";
 import { ExecutionGitHub } from "./github.js";
 import { ExecutionLogs } from "./logs.js";
+import { updateGoldenImages } from "./goldens.js";
 import { OrchardExecutor } from "./orchard.js";
 import { loadSecrets, stopCloudRunExecution } from "./google.js";
 import { functionsCdSecretReferences } from "./functions_cd_secrets.js";
@@ -90,6 +91,8 @@ export function runtime(
     },
     github,
     orchard,
+    updateGoldens: (job, dispatch, accountId, write, signal) =>
+      updateGoldenImages(job, dispatch, accountId, project, orchard, github, write, signal),
     report,
     configuration: {
       selfHosted,

@@ -331,6 +331,36 @@ export function completeBuildExecution(dcOrVarsOrOptions, varsOrOptions, options
   return dcInstance.executeMutation("CompleteBuildExecution", inputVars, inputOpts);
 }
 
+export function getGoldenAccess(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery("GetGoldenAccess", inputVars, inputOpts);
+}
+
+export function getGoldenJob(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery("GetGoldenJob", inputVars, inputOpts);
+}
+
+export function createGoldenJob(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("CreateGoldenJob", inputVars, inputOpts);
+}
+
 export function getPullRequestCommentExecution(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

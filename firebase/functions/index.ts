@@ -12,6 +12,7 @@ import { apiServiceAccount } from "./function_identity.js";
 import { configuredConnector, dataConnectServiceId } from "./data_connect_config.js";
 
 initializeApp();
+export { goldenUpdates } from "./golden_updates.js";
 const githubWebhookSecret = defineSecret("GITHUB_WEBHOOK_SECRET");
 const processWebhookTaskUrl = defineString("PROCESS_WEBHOOK_TASK_URL");
 
