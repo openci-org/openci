@@ -832,7 +832,6 @@ const pushWorkflowFiles = [
   "cli/publish.dart",
   "dashboard/android/patch.dart",
   "dashboard/ios/patch.dart",
-  "dashboard/ios/patrol.dart",
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
   "firebase/functions_ci.dart",
@@ -847,7 +846,6 @@ const pushWorkflowFiles = [
 const prWorkflowFiles = [
   "dashboard/android/patch.dart",
   "dashboard/ios/patch.dart",
-  "dashboard/ios/patrol.dart",
   "dashboard/linux/goldens.dart",
   "dashboard/macos/ci.dart",
   "dashboard/web/hosting.dart",
