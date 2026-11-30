@@ -19,6 +19,7 @@ import 'commands/update_command.dart';
 import 'commands/use_command.dart';
 import 'completion/openci_completion_command.dart';
 import 'credential_store/credential_store.dart';
+import 'goldens/update_goldens.dart';
 import 'i18n/i18n.dart';
 import 'update/cli_updater.dart';
 import 'update/prompt_for_update.dart';
@@ -67,6 +68,12 @@ class OpenCICommandRunner extends CompletionCommandRunner<int> {
       )
       ..addFlag('verbose', negatable: false, help: t.cli.flags.verbose)
       ..addFlag(
+        'update-goldens',
+        negatable: false,
+        help: t.cli.flags.updateGoldens,
+      )
+      ..addOption('dir', help: t.cli.flags.goldenDirectory)
+      ..addFlag(
         'check-updates',
         defaultsTo: true,
         help: t.cli.flags.checkUpdates,
@@ -105,6 +112,23 @@ class OpenCICommandRunner extends CompletionCommandRunner<int> {
     if (topLevelResults['version'] == true) {
       _logger.stdout(t.cli.version(version: openCIVersion));
       return 0;
+    }
+    if (topLevelResults['update-goldens'] == true &&
+        topLevelResults['help'] != true) {
+      if (topLevelResults.command != null || topLevelResults.rest.isNotEmpty) {
+        usageException(
+          '--update-goldens takes no command or positional arguments.',
+        );
+      }
+      return updateGoldens(
+        Directory(topLevelResults['dir'] as String? ?? '.'),
+        _completionCredentialStore,
+        _logger,
+      );
+    }
+    if (topLevelResults.wasParsed('dir') &&
+        topLevelResults['update-goldens'] != true) {
+      usageException('--dir requires --update-goldens.');
     }
     if (_shouldCheckForUpdate(topLevelResults)) {
       String? version;

@@ -8,6 +8,8 @@ fragment ExecutionJobFields on BuildJob {
   workflowFileName
   runsOn
   flutterVersion
+  goldenSourceHash
+  goldenPackage
   commitSha
   pullRequestNumber
   branch
@@ -23,6 +25,10 @@ fragment ExecutionJobFields on BuildJob {
 query GetBuildExecution($id: String!, $jobId: String!, $runId: String!) @auth(level: NO_ACCESS) {
   dispatch: buildJobDispatch(id: $id) {
     ...BuildDispatchFields
+    guestControlHash
+    guestLogHash
+    guestCheckout
+    guestPhase
   }
   job: buildJob(id: $jobId) {
     ...ExecutionJobFields
@@ -31,6 +37,7 @@ query GetBuildExecution($id: String!, $jobId: String!, $runId: String!) @auth(le
   run: buildRun(id: $runId) {
     id
     runNumber
+    lastLogSequence
     status
     conclusion
   }

@@ -1,0 +1,55 @@
+# The callable authenticates the actor. Resolve the operator-enabled repository
+# independently of any repository or installation ID supplied by the CLI.
+query GetGoldenAccess($teamId: String!, $uid: String!, $repositoryId: Int64!, $appId: Int64!) @auth(level: NO_ACCESS) {
+  member: teamMember(first: { where: { teamId: { eq: $teamId }, userId: { eq: $uid } } }) { id }
+  repository: gitHubConnection(first: { where: {
+    githubApiBaseUrl: { eq: "https://api.github.com" }, githubAppId: { eq: $appId }, repositoryId: { eq: $repositoryId }
+  } }) { id teamId status installationId repositoryName accountLogin }
+  # Historical installation-wide connections have no repository name. Only use a
+  # repository previously identified by the planner for this team/installation.
+  recent: buildJob(first: { where: {
+    teamId: { eq: $teamId }, repositoryId: { eq: $repositoryId }, githubBaseUrl: { eq: "https://github.com" },
+    commitSha: { isNull: false }, goldenSourceHash: { isNull: true }, pullRequestNumber: { isNull: true }
+  }, orderBy: [{createdAt: DESC}, {id: DESC}] }) { owner repo installationId commitSha }
+  legacy: gitHubConnections(where: {
+    teamId: { eq: $teamId }, githubApiBaseUrl: { eq: "https://api.github.com" },
+    githubAppId: { eq: $appId }, repositoryId: { isNull: true }, status: { eq: "active" }
+  }, limit: null) { id installationId accountLogin }
+}
+
+query GetGoldenJob($id: String!) @auth(level: NO_ACCESS) {
+  job: buildJob(id: $id) { teamId status latestRunId goldenSourceHash goldenPackage commitSha flutterVersion }
+  cardWait: _select(
+    sql: """
+    SELECT j.id FROM build_jobs j JOIN build_job_dispatches d ON d.job_id = j.id
+    LEFT JOIN billing_card_setups c ON c.team_id = j.team_id
+    WHERE j.id = $1 AND j.status = 'QUEUED' AND d.outcome = 'card_required' AND d.finished_at IS NOT NULL
+      AND (c.status IS DISTINCT FROM 'registered'
+        OR GREATEST(c.ready_at, c.resolved_at, '-infinity'::timestamptz) <= d.started_at)
+    LIMIT 1
+    """
+    params: [$id]
+  )
+}
+
+mutation CreateGoldenJob($id: String!, $teamId: String!, $uid: String!, $connectionId: String!,
+  $owner: String!, $repo: String!, $repositoryId: Int64!, $sha: String!, $package: String!,
+  $base: String, $flutter: String) @auth(level: NO_ACCESS) @transaction {
+  team_update(key: {id: $teamId}, data: {updatedAt_expr: "int(request.time)"}) @redact
+    @check(expr: "this != null", message: "Team not found")
+  access: query @redact {
+    member: teamMember(first: { where: {teamId: {eq: $teamId}, userId: {eq: $uid}} })
+      @check(expr: "this != null", message: "Team access denied") {id}
+    connection: gitHubConnection(id: $connectionId)
+      @check(expr: "this != null && this.teamId == vars.teamId && this.status == 'active' && (this.repositoryId == null || this.repositoryId == vars.repositoryId)", message: "Connection inactive")
+      { teamId status repositoryId installationId }
+  }
+  buildJob_insert(data: {
+    id: $id, teamId: $teamId, status: "QUEUED", owner: $owner, repo: $repo,
+    githubBaseUrl: "https://github.com", repositoryId: $repositoryId,
+    installationId_expr: "string(response.access.connection.installationId)",
+    workflowName: "Update Flutter goldens", workflowFileName: "", runsOn: "linux-medium",
+    goldenSourceHash: $sha, goldenPackage: $package, commitSha: $base, flutterVersion: $flutter,
+    runCount: 0, createdAt_expr: "int(request.time)", updatedAt_expr: "int(request.time)"
+  })
+}

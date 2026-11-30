@@ -38,6 +38,11 @@ type BuildJobDispatch
   operationName: String
   executionName: String
   executorId: String
+  # Only digests are persisted. The checkout plan contains verified refs, never credentials.
+  guestControlHash: String
+  guestLogHash: String
+  guestCheckout: String
+  guestPhase: String
   runId: String
   checkRunId: String
   # The base actually selected at checkout, including when Git built the merge locally.

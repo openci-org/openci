@@ -3,7 +3,7 @@
   "private": true,
   "main": "lib/functions/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.functions.json",
+    "build": "tsc -p tsconfig.functions.json && cp functions/executor/golden_guest.py functions/executor/guest_runner.py lib/functions/executor/",
     "check": "vp lint --deny-warnings healthcheck.ts functions scripts && tsc --noEmit && tsc -p functions/test/vitest",
     "test": "npm run build && node --test functions/test/*.test.mjs && npm run test:vitest",
     "test:vitest": "tsc -p functions/test/vitest && vp test run --dir functions/test/vitest",
@@ -32,9 +32,13 @@
     "ws": "^8.22.0"
   },
   "devDependencies": {
+    "@google-cloud/cloud-sql-connector": "^1.13.0",
     "@types/node": "^22.20.4",
     "@types/ws": "^8.18.2",
-    "typescript": "^6.0.3"
+    "dotenv": "^17.4.2",
+    "pg": "^8.23.1",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": "22"

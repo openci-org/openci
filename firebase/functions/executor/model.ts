@@ -78,6 +78,16 @@ export function identity(dispatch: Dispatch) {
 export function validateJob(job: Job, dispatch: Dispatch): void {
   validateFlutterVersion(job.flutterVersion);
   const machine = dispatch.runsOn ?? "macos-latest";
+  const validSource =
+    job.goldenSourceHash != null
+      ? isLinuxMachine(machine) &&
+        /^[a-f0-9]{64}$/.test(job.goldenSourceHash) &&
+        !!job.goldenPackage &&
+        !job.pullRequestNumber &&
+        job.workflowFileName === "" &&
+        (job.commitSha == null || /^[a-f0-9]{40}$/.test(job.commitSha))
+      : /^[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?$/.test(job.commitSha ?? "") &&
+        /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.dart$/.test(job.workflowFileName ?? "");
   if (
     !isWorkerMachine(machine) ||
     (job.runsOn ?? "macos-latest") !== machine ||
@@ -86,8 +96,7 @@ export function validateJob(job: Job, dispatch: Dispatch): void {
     job.teamId !== dispatch.teamId ||
     !/^[A-Za-z0-9_.-]+$/.test(job.owner ?? "") ||
     !/^[A-Za-z0-9_.-]+$/.test(job.repo ?? "") ||
-    !/^[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?$/.test(job.commitSha ?? "") ||
-    !/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.dart$/.test(job.workflowFileName ?? "") ||
+    !validSource ||
     !job.installationId ||
     !job.workflowName
   ) {

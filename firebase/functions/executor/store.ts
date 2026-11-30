@@ -154,6 +154,15 @@ export class ExecutionStore {
     if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error("Invalid run number");
     return runNumber;
   }
+  async prepareGuest(input: sdk.PrepareBuildGuestVariables) {
+    await sdk.prepareBuildGuest(this.dc, input);
+  }
+  async beginGuestWorkflow(input: sdk.BeginGuestWorkflowVariables) {
+    await sdk.beginGuestWorkflow(this.dc, input);
+  }
+  async finishGuest(input: sdk.FinishGuestBuildVariables) {
+    await sdk.finishGuestBuild(this.dc, input);
+  }
   async heartbeat(id: string, executorId: string) {
     return (await sdk.heartbeatBuildExecution(this.dc, { id, executorId })).data.updated === 1;
   }

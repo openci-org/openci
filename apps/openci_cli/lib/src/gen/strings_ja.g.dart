@@ -245,6 +245,8 @@ class _Translations$cli$flags$ja extends Translations$cli$flags$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
+	@override String get updateGoldens => 'OpenCI の Linux runner で Flutter の基準画像を生成し、手元に書き戻します。';
+	@override String get goldenDirectory => '--update-goldens の対象 Flutter パッケージ（既定は現在のディレクトリ）。';
 	@override String get version => 'ツールのバージョンを表示します。';
 	@override String get verbose => '詳細なログ出力を有効にします。';
 	@override String get checkUpdates => '対話可能な端末で更新を確認し、インストールするか選択します。';
@@ -500,6 +502,8 @@ extension on TranslationsJa {
 			'cli.mcpDescription' => 'ビルド調査用のローカルMCPサーバーを起動します。',
 			'cli.description' => 'OpenCI - CI/CD およびシークレット管理コマンドラインツール',
 			'cli.version' => ({required Object version}) => 'openci バージョン: ${version}',
+			'cli.flags.updateGoldens' => 'OpenCI の Linux runner で Flutter の基準画像を生成し、手元に書き戻します。',
+			'cli.flags.goldenDirectory' => '--update-goldens の対象 Flutter パッケージ（既定は現在のディレクトリ）。',
 			'cli.flags.version' => 'ツールのバージョンを表示します。',
 			'cli.flags.verbose' => '詳細なログ出力を有効にします。',
 			'cli.flags.checkUpdates' => '対話可能な端末で更新を確認し、インストールするか選択します。',

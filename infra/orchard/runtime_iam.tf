@@ -8,6 +8,7 @@ locals {
     reportpullrequestbuildresult   = "openci-dispatch"
     process-webhook-task           = "openci-functions"
     dispatchbuildjob               = "openci-dispatch"
+    startbuildguest                = "openci-dispatch"
   }
   dispatcher_email = "openci-dispatch@${local.project_id}.iam.gserviceaccount.com"
 }
@@ -28,6 +29,14 @@ resource "google_cloud_tasks_queue_iam_member" "dispatcher" {
   project  = local.project_id
   location = local.region
   name     = "dispatchBuildJob"
+  role     = "roles/cloudtasks.enqueuer"
+  member   = "serviceAccount:${local.dispatcher_email}"
+}
+
+resource "google_cloud_tasks_queue_iam_member" "guest_launcher" {
+  project  = local.project_id
+  location = local.region
+  name     = "startBuildGuest"
   role     = "roles/cloudtasks.enqueuer"
   member   = "serviceAccount:${local.dispatcher_email}"
 }

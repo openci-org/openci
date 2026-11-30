@@ -272,6 +272,7 @@ void main() {
       'Dart Functions CI',
       'Dart Format Check',
       'macOS release checks',
+      'Dashboard Linux Goldens',
       'Dashboard Web Hosting',
       'Dashboard iOS Patrol',
       'Dashboard Android Patch',
@@ -404,7 +405,7 @@ void main() {
   for (final name in [
     'Dashboard TestFlight IPA',
     'Dashboard Google Play AAB',
-    'Firebase Functions CD',
+    'Firebase SQL Connect and Functions CD',
   ]) {
     test('$name runs only for published releases', () {
       final workflow = definitions.singleWhere((w) => w.workflowName == name);

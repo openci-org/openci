@@ -1,4 +1,4 @@
-@TestOn('mac-os && vm')
+@TestOn('linux && vm')
 library;
 
 import 'dart:io';
@@ -18,17 +18,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _fontFamily = 'Dashboard Golden Hiragino Sans';
+const _fontFamily = 'Dashboard Golden Noto Sans JP';
 
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
     final loader = FontLoader(_fontFamily);
-    for (final weight in [3, 6]) {
-      final font = File('/System/Library/Fonts/ヒラギノ角ゴシック W$weight.ttc');
-      loader.addFont(font.readAsBytes().then(ByteData.sublistView));
-    }
+    final font = File('../website/src/assets/fonts/NotoSansJP.ttf');
+    loader.addFont(font.readAsBytes().then(ByteData.sublistView));
     await loader.load();
   });
 

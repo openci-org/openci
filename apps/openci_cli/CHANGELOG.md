@@ -1,3 +1,8 @@
+## 0.10.0
+
+- Add `openci --update-goldens` to render Flutter golden PNGs on an OpenCI
+  Linux runner using the current working tree and write them back locally.
+
 ## 0.9.0
 
 - Add `openci mcp`, a local MCP server that uses the active CLI login and team.

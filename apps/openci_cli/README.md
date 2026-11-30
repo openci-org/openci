@@ -36,18 +36,61 @@ The remote commands work from any directory. Local development commands require
 an [OpenCI checkout](https://github.com/openci-org/openci) and the services
 described below.
 
-## Investigate CI failures from Codex
+## Update Flutter goldens on Linux
 
-With CLI 0.9.0 or later, log in to OpenCI and register its local MCP server once.
+From a Flutter package in a GitHub repository enabled for the OpenCI Linux
+pilot, run the following with the team that owns the repository connection.
 
 ```sh
 openci login
-codex mcp add openci -- openci mcp
+openci --update-goldens
 ```
 
-Open a new Codex chat and paste a GitHub PR URL with a request such as “Which
-step failed, and what did its log say?” Codex starts the CLI over stdio. Each
-read uses your current OpenCI team. Change it with `openci switch team`.
+In a monorepo, use `openci --update-goldens --dir apps/dashboard` from the
+repository root. The Linux job sees the working copies of tracked files,
+including unstaged edits and deletions, and new files eligible for Git. Git
+ignores and common untracked credentials and build caches are excluded.
+The CLI keeps your index intact. Review the returned PNGs and commit the
+intended baselines together with the design change.
+
+The runner uses the Flutter release pinned in the nearest `.fvmrc`, or the
+Linux image's default SDK. It runs `flutter pub get` and then
+`flutter test --no-pub --update-goldens`. If the package has a
+`tool/openci_goldens.dart` hook, it runs `dart run tool/openci_goldens.dart
+--update-goldens` after dependency setup. A hook can select the same test
+tags, fonts and fixtures as the comparison workflow.
+
+New and changed PNGs under a `goldens/` directory inside `test/` come back at
+their original paths. Rerun the command after a lost connection to resume
+with the same inputs. If you edit the working tree during rendering, rerun
+to generate images for the new state. Source snapshots support regular files
+up to 64 MiB each, 20,000 entries and 128 MiB of changed file contents.
+Symbolic links and Git submodules are unsupported.
+
+## Investigate CI failures with Codex or Claude Code
+
+Install the OpenCI plugin for your client to get the shared `investigate-ci`
+skill and the local MCP server. Both clients run `openci mcp` from `PATH`
+and use your existing CLI login and team. With OpenCI CLI 0.9.0 or later,
+run `openci login` and check the active team with `openci status`.
+
+**Codex**
+
+```sh
+codex plugin marketplace add openci-org/openci
+codex plugin add openci@openci-plugins
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add openci-org/openci
+claude plugin install openci@openci-plugins
+```
+
+Start a new chat, paste a GitHub PR URL and ask which step failed and what its
+log says. Include the full commit SHA to select a specific revision. The
+[CLI guide](https://openci.org/en/docs/cli/) also covers direct MCP setup.
 
 - `find_jobs` accepts a PR URL, optionally with its full commit SHA, or a
   repository and full SHA. For GitHub Enterprise use the HTTPS repository URL.

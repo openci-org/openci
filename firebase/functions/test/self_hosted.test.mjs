@@ -566,3 +566,34 @@ test("self-hosting does not bypass connection validation or existing Stripe acco
     assert.ok(!f.calls.includes("create"));
   }
 });
+
+test("a golden snapshot uses the normal VM lifecycle and a secret-free test step", async () => {
+  const f = executionFixture(true);
+  Object.assign(f.job, {
+    goldenSourceHash: "a".repeat(64),
+    goldenPackage: "apps/ui",
+    workflowFileName: "",
+    commitSha: null,
+    runsOn: "linux-medium",
+  });
+  f.dispatch.runsOn = "linux-medium";
+  f.dependencies.secrets = () => {
+    throw new Error("Golden snapshot requested team secrets");
+  };
+  let renders = 0;
+  f.dependencies.updateGoldens = async (job, dispatch, accountId) => {
+    assert.equal(job, f.job);
+    assert.equal(dispatch, f.dispatch);
+    assert.equal(accountId, "1");
+    renders++;
+  };
+  await f.run();
+  assert.equal(f.dispatch.outcome, "success");
+  assert.equal(renders, 1);
+  assert.deepEqual(f.checkShas, []);
+  assert.ok(!f.calls.includes("verify"));
+  assert.deepEqual(f.outputSecrets.get("update_goldens"), []);
+  assert.ok(
+    f.calls.includes("create") && f.calls.includes("remove") && f.calls.includes("complete"),
+  );
+});

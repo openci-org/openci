@@ -32,7 +32,6 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
   await ci.flutter.unitTests(excludeTags: 'golden');
-  await ci.run('flutter test --no-pub --tags golden');
   const configure = 'flutter build macos --release --config-only --no-pub';
   // Retry a failed Swift package fetch using the same cache.
   await ci.run('$configure || $configure');

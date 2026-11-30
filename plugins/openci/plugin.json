@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "openci",
+  "version": "0.1.0",
+  "description": "Investigate OpenCI build failures from a GitHub pull request or commit.",
+  "author": {
+    "name": "OpenCI"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "OpenCI",
+        "shortDescription": "Find failed OpenCI steps and read their logs",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}

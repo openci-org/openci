@@ -12,6 +12,7 @@ import { apiServiceAccount } from "./function_identity.js";
 import { configuredConnector, dataConnectServiceId } from "./data_connect_config.js";
 
 initializeApp();
+export { goldenUpdates } from "./golden_updates.js";
 const githubWebhookSecret = defineSecret("GITHUB_WEBHOOK_SECRET");
 const processWebhookTaskUrl = defineString("PROCESS_WEBHOOK_TASK_URL");
 
@@ -21,6 +22,7 @@ export {
   queueRetriedBuildJob,
   dispatchBuildJob,
 } from "./build_dispatch_functions.js";
+export { startBuildGuest, buildGuestEvent } from "./build_guest_functions.js";
 export { recoverBuildExecutions } from "./build_recovery_functions.js";
 export { reportPullRequestBuildResult } from "./pull_request_result_function.js";
 export {
