@@ -15,6 +15,18 @@ class PatrolCI {
   final String Function(String? dir) _resolveDirectory;
   final PatrolProcessRunner _processRunner;
 
+  Future<void> prepareApk({
+    String? dir,
+    List<String> targets = const [],
+  }) async {
+    await _runCli('build', [
+      'android',
+      '--debug',
+      '--emit-test-manifest',
+      ..._targetArguments(targets),
+    ], directory: _resolveDirectory(dir));
+  }
+
   /// Builds one Debug iOS app, then runs [target] on two fresh simulators.
   ///
   /// Each app receives its peer URL in tmp/openci-virtual-ble.json. B publishes
@@ -71,13 +83,7 @@ class PatrolCI {
     if (device.trim().isEmpty) {
       throw ArgumentError.value(device, 'device', 'Specify a test device.');
     }
-    if (targets.any((target) => target.trim().isEmpty)) {
-      throw ArgumentError.value(
-        targets,
-        'targets',
-        'Targets must not be empty.',
-      );
-    }
+    final targetArguments = _targetArguments(targets);
     final values = <String, String>{};
     for (final secret in env) {
       final value = secret.value;
@@ -99,7 +105,7 @@ class PatrolCI {
         [
           '--device',
           device,
-          for (final target in targets) ...['--target', target],
+          ...targetArguments,
           if (defines != null)
             '--dart-define-from-file=${defines.absolute.path}',
           ...additionalArguments,
@@ -110,6 +116,19 @@ class PatrolCI {
     } finally {
       await temp?.delete(recursive: true);
     }
+  }
+
+  List<String> _targetArguments(List<String> targets) {
+    if (targets.any((target) => target.trim().isEmpty)) {
+      throw ArgumentError.value(
+        targets,
+        'targets',
+        'Targets must not be empty.',
+      );
+    }
+    return [
+      for (final target in targets) ...['--target', target],
+    ];
   }
 
   Future<void> _runCli(

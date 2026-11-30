@@ -117,6 +117,28 @@ dependencies:
     },
   );
 
+  test('prepares Android debug APKs with build-time test discovery', () async {
+    const build = ['build', 'android', '--debug', '--emit-test-manifest'];
+    await ci.patrol.prepareApk();
+    expect((await invocation('apps/mobile'))['args'], build);
+
+    const targets = [
+      'patrol_test/smoke_test.dart',
+      "patrol_test/user's flow_test.dart",
+    ];
+    await ci.patrol.prepareApk(
+      dir: 'apps/other app',
+      targets: targets,
+    );
+    expect((await invocation('apps/other app'))['args'], [
+      ...build,
+      '--target',
+      targets.first,
+      '--target',
+      targets.last,
+    ]);
+  });
+
   test('forwards targets and extra options without shell expansion', () async {
     const literal =
         r'''space ' "$OPENCI_PATROL_TEST" `printf expanded` $(printf expanded); echo injected''';
@@ -311,6 +333,7 @@ dependencies:
       },
     );
     for (final run in [
+      () => patrol.prepareApk(targets: [' ']),
       () => patrol.test(device: ''),
       () => patrol.test(device: ' '),
       () => patrol.test(device: 'device', targets: [' ']),
