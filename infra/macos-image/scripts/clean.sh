@@ -17,5 +17,8 @@ rm -f "$HOME/.android/debug.keystore" "$HOME/.android/debug.keystore.lock" \
 sudo -n rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 sudo -n chown -R root:wheel /usr/local/share/openci-image
 sudo -n chmod -R go-w /usr/local/share/openci-image
+# Packer uploads generated manifests with mode 0600. CI jobs read this one as admin.
+sudo -n chmod 0644 /usr/local/share/openci-image/toolchain.json
+test -r /usr/local/share/openci-image/toolchain.json
 sync
 echo OPENCI_IMAGE_CLEANED
