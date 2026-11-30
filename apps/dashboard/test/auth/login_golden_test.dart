@@ -18,6 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/golden_viewport.dart';
+
 const _fontFamily = 'Dashboard Golden Noto Sans JP';
 
 Future<void> main() async {
@@ -50,30 +52,38 @@ Future<void> main() async {
       platformGoldensConfig: PlatformGoldensConfig(enabled: false),
       ciGoldensConfig: CiGoldensConfig(obscureText: false),
     ),
-    run: () => goldenTest(
-      'renders the Japanese login page',
-      fileName: 'login',
-      constraints: const BoxConstraints.tightFor(width: 960, height: 920),
-      pumpBeforeTest: (tester) async {
-        await tester.pumpAndSettle();
-        expect(find.text(t.auth.login), findsOneWidget);
-      },
-      builder: () => TranslationProvider(
-        child: ProviderScope(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(store.prefs),
-            connectionStoreProvider.overrideWithValue(store),
-            localDevelopmentConnectionProvider.overrideWithValue(null),
-          ],
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            locale: AppLocale.ja.flutterLocale,
-            supportedLocales: AppLocaleUtils.supportedLocales,
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            theme: ThemeData(fontFamily: _fontFamily),
-            home: const AuthPage(),
-          ),
-        ),
+    run: () async {
+      for (final viewport in GoldenViewport.values) {
+        await goldenTest(
+          'renders the Japanese login page on ${viewport.name}',
+          fileName: 'login_${viewport.name}',
+          constraints: BoxConstraints.tight(viewport.size),
+          pumpBeforeTest: (tester) async {
+            await tester.pumpAndSettle();
+            expect(find.text(t.auth.login), findsOneWidget);
+          },
+          builder: () => _buildLoginPage(store),
+        );
+      }
+    },
+  );
+}
+
+Widget _buildLoginPage(ConnectionStore store) {
+  return TranslationProvider(
+    child: ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(store.prefs),
+        connectionStoreProvider.overrideWithValue(store),
+        localDevelopmentConnectionProvider.overrideWithValue(null),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        locale: AppLocale.ja.flutterLocale,
+        supportedLocales: AppLocaleUtils.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: ThemeData(fontFamily: _fontFamily),
+        home: const AuthPage(),
       ),
     ),
   );
