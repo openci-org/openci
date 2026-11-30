@@ -46,6 +46,8 @@ the first build.
 
 From `apps/dashboard`, pass the ID of a running Android emulator (shown here) or
 iOS simulator to the CLI resolved alongside `patrol_mcp`.
+For Android, place the Firebase client file at `android/app/google-services.json`
+and add `$ANDROID_HOME/platform-tools` to `PATH` so Patrol can run `adb`.
 
 ```sh
 dart run patrol_cli:main doctor
