@@ -27,6 +27,6 @@ Pull requests that change this sample, its workflow, any `pubspec.yaml`, or the 
 bash tool/run_pairing.sh patrol
 ```
 
-The runner builds the Patrol APKs, starts two fresh API 35 emulators on the same virtual radio, and grants Nearby devices access at installation. The peripheral test taps **Advertise** and stays online while the central test taps **Find and pair**. Patrol confirms the Android pairing prompt on both devices and opens the notification shade when Android delivers the request there.
+The runner builds the Patrol APKs, starts two fresh API 35 emulators on the same virtual radio, and grants Nearby devices access at installation. Once the peripheral is advertising, Patrol opens its notification shade and waits for the incoming pairing request. The central test taps **Find and pair**, and Patrol confirms the Android pairing dialog on both devices.
 
 The host compares the 16-byte values reported by the two apps, force-stops both apps, and runs the saved-bond test on each device. A passing run prints `PATROL_PAIRING_RESULT`. To drive the same scenario with ADB and UI Automator, run `bash tool/run_pairing.sh adb` and look for `PAIRING_RESULT`.

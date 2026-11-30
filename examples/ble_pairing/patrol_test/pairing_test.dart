@@ -17,7 +17,16 @@ void main() {
     await _startFresh($);
     await $('Advertise').tap();
     await $('Advertising pairing service').waitUntilVisible();
-    await _verifyPairing($, central: false);
+    // Polling for the heads-up notification can use up Android's pairing timeout.
+    await _openPairingNotification($, timeout: const Duration(seconds: 85));
+    await $.platform.android.tap(
+      const AndroidSelector(
+        applicationPackage: 'com.android.settings',
+        text: 'Pair',
+      ),
+      timeout: const Duration(seconds: 20),
+    );
+    await _verifyPairing($, central: false, openedNotification: true);
     // Keep the server alive until the peer has received the GATT response.
     final readByPeer = File('${_evidence.parent.path}/central-read');
     final deadline = DateTime.now().add(const Duration(seconds: 60));
@@ -30,7 +39,12 @@ void main() {
   patrolTest('central', ($) async {
     await _startFresh($);
     await $('Find and pair').tap(settlePolicy: SettlePolicy.noSettle);
-    await _verifyPairing($, central: true);
+    final openedNotification = await _confirmCentralPairingRequest($);
+    await _verifyPairing(
+      $,
+      central: true,
+      openedNotification: openedNotification,
+    );
   }, timeout: _timeout);
 
   patrolTest('saved bond', ($) async {
@@ -50,10 +64,10 @@ Future<void> _startFresh(PatrolIntegrationTester $) async {
 Future<void> _verifyPairing(
   PatrolIntegrationTester $, {
   required bool central,
+  required bool openedNotification,
 }) async {
   final prefix = central ? 'Encrypted value read' : 'Encrypted value served';
   final valueFinder = find.textContaining('$prefix: ');
-  final viaNotification = await _confirmPairingRequest($);
   await $(valueFinder).waitUntilVisible(timeout: const Duration(seconds: 45));
   final value = $.tester
       .widget<Text>(valueFinder)
@@ -76,7 +90,7 @@ Future<void> _verifyPairing(
       'peer': peer,
       'value': value,
       'confirmed_in_android': true,
-      'opened_pairing_notification': viaNotification,
+      'opened_pairing_notification': openedNotification,
     }),
     flush: true,
   );
@@ -89,7 +103,18 @@ Iterable<AndroidNativeView> _flatten(List<AndroidNativeView> views) sync* {
   }
 }
 
-Future<bool> _confirmPairingRequest(PatrolIntegrationTester $) async {
+Future<void> _openPairingNotification(
+  PatrolIntegrationTester $, {
+  required Duration timeout,
+}) async {
+  await $.platform.mobile.openNotifications();
+  await $.platform.android.tapOnNotificationBySelector(
+    const AndroidSelector(text: 'Pairing request'),
+    timeout: timeout,
+  );
+}
+
+Future<bool> _confirmCentralPairingRequest(PatrolIntegrationTester $) async {
   const dialogPackages = {
     'android',
     'com.android.settings',
@@ -127,11 +152,7 @@ Future<bool> _confirmPairingRequest(PatrolIntegrationTester $) async {
           ].any((s) => s?.toLowerCase().contains('pairing request') ?? false),
     );
     if (!openedNotification && hasRequest) {
-      await $.platform.mobile.openNotifications();
-      await $.platform.android.tapOnNotificationBySelector(
-        const AndroidSelector(text: 'Pairing request'),
-        timeout: const Duration(seconds: 8),
-      );
+      await _openPairingNotification($, timeout: const Duration(seconds: 8));
       openedNotification = true;
     }
     await Future<void>.delayed(const Duration(milliseconds: 350));
