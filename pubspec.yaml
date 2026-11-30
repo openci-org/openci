@@ -7,6 +7,7 @@ environment:
 workspace:
   - apps/dashboard
   - apps/openci_cli
+  - examples/ble_pairing
   - firebase/dart_functions
   - openci
   - packages/openci_workflow
