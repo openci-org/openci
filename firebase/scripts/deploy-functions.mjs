@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse as parseEnv } from "dotenv";
 import { declaredParams, Expression } from "firebase-functions/params";
 import { GoogleAuth } from "google-auth-library";
+import { deploySqlSchema, loadSqlRelease, migrateDatabase } from "./deploy-sql-schema.mjs";
 
 export const projectId = "openci-b1b91";
 export const serviceAccount = `openci-functions-cd@${projectId}.iam.gserviceaccount.com`;
@@ -204,6 +205,7 @@ export async function deployFunctions({
   environment = process.env,
   run = command,
   request,
+  migrate,
   get = fetch,
   wait = delay,
   lockAttempts = 120,
@@ -234,7 +236,9 @@ export async function deployFunctions({
     throw new Error("Functions CD requires a production API service account for the planner");
   }
   const base = JSON.parse(await readFile(path.join(root, "firebase/firebase.json"), "utf8"));
+  const sql = await loadSqlRelease(root, base.dataconnect);
   const configuration = {
+    dataconnect: { source: base.dataconnect.source },
     functions: [
       deploymentCodebase(base.functions, "openci", ".", "nodejs22"),
       deploymentCodebase(base.functions, "openci-planner", "dart_functions", "dart3"),
@@ -242,7 +246,10 @@ export async function deployFunctions({
   };
   const auth = new GoogleAuth({
     credentials,
-    scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    scopes: [
+      "https://www.googleapis.com/auth/cloud-platform",
+      "https://www.googleapis.com/auth/sqlservice.login",
+    ],
   });
   const send = (options) =>
     (request ?? ((options) => auth.request(options)))({
@@ -254,7 +261,7 @@ export async function deployFunctions({
   const { branch: ref, checkoutSha: sha, runId, jobId } = context;
   const record = { tag: ref.slice(tagPrefix.length), sha, runId, jobId };
   let generation;
-  log("Waiting for the production Functions deployment lock.");
+  log("Waiting for the production SQL Connect and Functions deployment lock.");
   for (let attempt = 0; attempt < lockAttempts; attempt++) {
     try {
       const { data } = await send({
@@ -328,29 +335,41 @@ export async function deployFunctions({
     delete childEnvironment[credentialVariable];
     delete childEnvironment[environmentVariable];
     delete childEnvironment.FIREBASE_TOKEN;
-    log(`Deploying TypeScript and Dart Functions from ${record.tag} (${sha}).`);
-    // Even a failed CLI can have started asynchronous updates. Never unlock it
-    // automatically on an error, timeout, or process interruption after here.
-    startedDeployment = true;
-    await run(
-      "npm",
-      [
-        "exec",
-        "--yes",
-        `--package=firebase-tools@${firebaseToolsVersion}`,
-        "--",
-        "firebase",
-        "deploy",
-        "--config",
-        configurationFile,
-        "--project",
-        projectId,
-        "--only",
-        "functions:openci,functions:openci-planner",
-        "--non-interactive",
-      ],
-      { cwd: root, env: childEnvironment },
-    );
+    const firebase = (...args) =>
+      run(
+        "npm",
+        [
+          "exec",
+          "--yes",
+          `--package=firebase-tools@${firebaseToolsVersion}`,
+          "--",
+          "firebase",
+          ...args,
+          "--config",
+          configurationFile,
+          "--project",
+          projectId,
+          "--non-interactive",
+        ],
+        { cwd: root, env: childEnvironment },
+      );
+    log(`Migrating the production database for ${record.tag} (${sha}).`);
+    await deploySqlSchema({
+      release: sql,
+      send: (options) => send({ ...options, headers: { "x-goog-user-project": projectId } }),
+      wait,
+      checkConnectors: () => firebase("deploy", "--only", sql.targets, "--dry-run"),
+      beginUpdate: () => {
+        startedDeployment = true;
+      },
+      migrate:
+        migrate ?? (async (statements) => migrateDatabase(statements, await auth.getClient())),
+      log,
+    });
+    log(`Deploying the SQL Connect connectors for ${record.tag}.`);
+    await firebase("deploy", "--only", sql.targets);
+    log(`Deploying TypeScript and Dart Functions for ${record.tag}.`);
+    await firebase("deploy", "--only", "functions:openci,functions:openci-planner");
     await smokeCheck(values.PROCESS_WEBHOOK_TASK_URL, invoker, send, get);
     await send({
       url: uploadUrl(successObject),
@@ -359,7 +378,7 @@ export async function deployFunctions({
       data: JSON.stringify({ ...record, completedAt: new Date().toISOString() }),
     });
     finishedDeployment = true;
-    log(`Functions deployed successfully for ${record.tag} (${sha}).`);
+    log(`SQL Connect and Functions deployed successfully for ${record.tag} (${sha}).`);
     return "deployed";
   } finally {
     try {
@@ -374,7 +393,9 @@ export async function deployFunctions({
           method: "DELETE",
         });
       } else {
-        log("Production lock retained. Inspect Functions operations before recovery.");
+        log(
+          "Production lock retained. Inspect SQL Connect and Functions operations before recovery.",
+        );
       }
     }
   }
@@ -387,7 +408,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
   } catch {
     // Google SDK errors may include request headers. Do not print raw errors.
-    console.error("Functions CD failed. Check the preceding stage and production deployment lock.");
+    console.error(
+      "Firebase release CD failed. Check the preceding stage and production deployment lock.",
+    );
     process.exitCode = 1;
   }
 }

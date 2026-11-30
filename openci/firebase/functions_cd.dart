@@ -7,7 +7,7 @@ import '../generated/paths.g.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
-    workflowName: 'Firebase Functions CD',
+    workflowName: 'Firebase SQL Connect and Functions CD',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_47_8.value,
     ciTriggers: [CITrigger.release()],
@@ -39,6 +39,7 @@ Future<void> main() async {
   await ci.run('$tools npm run check --workspace firebase');
   await ci.run('$tools npm test --workspace firebase');
   await ci.run('$tools npm run test:workflow-context --workspace firebase');
+  await ci.run('$tools node firebase/scripts/test-dataconnect.mjs');
   final planner = WorkspacePaths.root.firebase.dartFunctions;
   await ci.dart.analyze(dir: planner, fatalInfos: true);
   await ci.dart.test(dir: planner);
