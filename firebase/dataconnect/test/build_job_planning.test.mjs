@@ -838,7 +838,6 @@ const pushWorkflowFiles = [
   "repo/dart_format.dart",
   "repo/workflow_scripts_ci.dart",
   "sdk/shared_ci.dart",
-  "sdk/virtual_ble_ci.dart",
   "sdk/workflow_cd.dart",
   "sdk/workflow_ci.dart",
   "website/ci.dart",
@@ -854,7 +853,6 @@ const prWorkflowFiles = [
   "repo/dart_format.dart",
   "repo/workflow_scripts_ci.dart",
   "sdk/shared_ci.dart",
-  "sdk/virtual_ble_ci.dart",
   "sdk/workflow_ci.dart",
   "website/ci.dart",
 ];
