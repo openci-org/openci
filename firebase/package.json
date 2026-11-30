@@ -34,6 +34,7 @@
   "devDependencies": {
     "@types/node": "^22.20.4",
     "@types/ws": "^8.18.2",
+    "dotenv": "^17.4.2",
     "typescript": "^6.0.3"
   },
   "engines": {

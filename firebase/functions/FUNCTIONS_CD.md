@@ -52,6 +52,12 @@ Provision these resources before enabling the workflow:
    `OPENCI_PLANNER_INVOKER` is set to the Node API service account from
    `OPENCI_API_SERVICE_ACCOUNT` (default `openci-functions` in this project).
    The planner continues to read its GitHub private key from Secret Manager.
+   Before taking the deployment lock, CD loads the Node parameter declarations
+   from the tested build. It fills absent parameters with their literal defaults
+   in the temporary Node dotenv and preserves explicit production overrides.
+   Parameters with a computed default need an explicit value for unattended
+   deployment. The job reports missing parameter names before contacting
+   production. Firebase resolves secret parameters through Secret Manager.
 4. Grant the executor's service account access to the two secrets. Set these
    variables in the production Functions dotenv for `buildGuestEvent`, which
    prepares the release workflow inside its VM. During migration, keep the
