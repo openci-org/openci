@@ -1,11 +1,13 @@
-# Production Functions CD
+# Production SQL Connect and Functions CD
 
 `openci/firebase/functions_cd.dart` runs when a GitHub Release is published.
 The Dart workflow lists dependency installation, formatting, analysis and tests.
 It checks the TypeScript Functions and runs Dart analysis and tests
-in `firebase/dart_functions` against the same commit. Firebase CLI 15.37.0
-then deploys the TypeScript `openci` and Dart `openci-planner` codebases to
-`openci-b1b91` under one lock. The CLI uses its `dartfunctions` experiment
+in `firebase/dart_functions` against the same commit. The SQL Connect emulator
+tests the tagged schema and operations with the committed SDKs in `demo-openci`.
+Under one production lock, CD migrates PostgreSQL, publishes the SQL Connect
+schema and connectors, and deploys the TypeScript `openci` and Dart
+`openci-planner` Functions. Firebase CLI 15.37.0 uses its `dartfunctions` experiment
 to generate the planner manifest and compile the Linux executable.
 
 The job builds and tests the tagged commit. After obtaining the shared lock,
@@ -75,11 +77,19 @@ Provision these resources before enabling the workflow:
    When rotating the dotenv, include its new numeric version in the new
    configuration so the next release uses that configuration.
 
-5. Deploy the `webhooks` and `dispatch` SQL Connect connectors so release jobs
-   carry their verified tag into the executor. Follow the guest rollout order
+5. For the initial bootstrap, deploy the `webhooks` and `dispatch` connectors so
+   release jobs carry their verified tag into the executor. Follow the guest rollout order
    in [BUILD_EXECUTOR.md](BUILD_EXECUTOR.md#configuration-and-deployment)
    before publishing a release with this workflow. Require CI on PRs and
    restrict direct pushes to `develop`.
+6. Grant the CD account the project custom role `openciReleaseSqlConnect`.
+   It permits reading the existing Cloud SQL database metadata, listing SQL
+   Connect locations, reading/listing services and schemas, updating the schema,
+   reading/listing/creating/updating connectors and reading operations. Grant
+   `roles/cloudsql.client` and `roles/cloudsql.instanceUser` with an IAM
+   condition matching `projects/openci-b1b91/instances/openci-b1b91-instance`.
+   Register `openci-functions-cd@openci-b1b91.iam` there as a Cloud IAM service
+   account with the PostgreSQL role `firebaseowner_openci-b1b91-database_public`.
 
 Do **not** register either CD credential in the team's ordinary OpenCI Secrets.
 The executor filters `FIREBASE_FUNCTIONS_CD_SERVICE_ACCOUNT_JSON_BASE64` and
@@ -120,19 +130,28 @@ to avoid creating a task or build. Once these checks pass, CD records the
 tag, commit and run identity in `production/openci/last-success.json` and releases
 the lock.
 
-Deploy any required SQL Connect schema and connector changes before publishing
-the release. Keep them compatible with both current and next Functions.
-Keep Node and planner interface changes compatible during the rollout. Firebase
-can update the two codebases at different times within one deployment.
+SQL Connect uses the tagged `firebase/dataconnect/dataconnect.yaml`. CD checks
+the live datasource and previews all configured connectors with Firebase CLI.
+It validates the tagged GraphQL schema against PostgreSQL in `COMPATIBLE`
+mode. If Firebase reports a non-destructive SQL diff, CD applies it in one
+transaction as the target schema owner and validates again. An empty diff skips
+the database connection. CD publishes the schema using its original etag,
+waits for completion, then deploys the connectors by ID with Firebase CLI.
+The release account can perform these steps using its existing database identity.
+
+Keep operations compatible with deployed Dashboard and Functions versions
+throughout the rollout. For a rename, add the replacement, move callers, and
+retire the old field in a later release. Destructive migrations and the removal
+of obsolete physical objects require a separately reviewed database change.
 
 ## Failure and recovery
 
-A failure before starting Firebase CLI releases the lock. Once CLI execution
-starts, any deploy, probe or success-record failure retains the lock and blocks
-later production updates. A multi-function deployment can be partially applied;
-failure does not mean the previous version is still serving everywhere.
+A failed preview or initial validation releases the lock. Starting the database
+transaction or publishing the schema marks the first production write. Any
+later deployment, probe or success-record failure retains the lock. PostgreSQL,
+SQL Connect and individual Functions can be at different revisions after a failure.
 
-1. Inspect the failed run and Google Cloud Functions build/update operations.
+1. Inspect the failed stage, the live SQL schema and connectors, and Functions operations.
    Confirm the old CLI/VM has stopped and all cloud operations have completed.
 2. Inspect `last-success.json` and the deployed revisions. Repair forward or
    revert the change through a PR, then publish a new release with the repair.
@@ -140,7 +159,8 @@ failure does not mean the previous version is still serving everywhere.
    generation precondition. Rerun the job for GitHub's latest stable release if needed.
 
 If OpenCI itself cannot start builds, use a clean checkout of the known-good
-commit and the same SA/ADC. Prepare both project dotenv files, including the
+commit and the same SA/ADC. Check the SQL schema and the connectors required by
+that commit. For Functions recovery, prepare both project dotenv files, including the
 Node caller in `firebase/dart_functions/.env.openci-b1b91`. Run the Functions
 checks, then run Firebase CLI 15.37.0 with `FIREBASE_CLI_EXPERIMENTS=dartfunctions`
 and `FIREBASE_SKIP_INFORMATIONAL_IAM=true`,
@@ -157,6 +177,7 @@ From the repository root, using Flutter 3.47.8:
 ```sh
 flutter pub get
 bash openci/tool/with_node.sh bash firebase/scripts/ci.sh
+bash openci/tool/with_node.sh node firebase/scripts/test-dataconnect.mjs
 ```
 
 From both `firebase/dart_functions/` and `openci/`, run `dart analyze --fatal-infos`

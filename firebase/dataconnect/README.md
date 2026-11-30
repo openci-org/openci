@@ -135,10 +135,12 @@ idempotency and managed Secrets. Functions and Dashboard have separate unit test
 
 ## Deployment and retirement
 
-The production service is `openci-b1b91-service` in `asia-northeast1`, backed by
-`openci-b1b91-instance` / `openci-b1b91-database`. Review the database diff before
-schema deployment. `COMPATIBLE` leaves obsolete physical columns/tables in place;
-retiring them requires an explicit reviewed SQL migration after connector cleanup.
+Publishing a stable GitHub Release deploys the tagged schema and all configured
+connectors to `openci-b1b91-service` in `asia-northeast1`, before Functions.
+CD applies Firebase's non-destructive `COMPATIBLE` changes to
+`openci-b1b91-instance` / `openci-b1b91-database`. Review schema changes in the
+release PR. Obsolete physical columns and tables require an explicit migration
+after callers have moved. See the [release and recovery procedure](../functions/FUNCTIONS_CD.md).
 
 Unused trial and legacy skipped-workflow storage, legacy reference CRUD, migration-only
 operations, and unused build artifact/summary metadata are removed. Existing

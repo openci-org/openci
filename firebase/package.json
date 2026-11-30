@@ -32,10 +32,13 @@
     "ws": "^8.22.0"
   },
   "devDependencies": {
+    "@google-cloud/cloud-sql-connector": "^1.13.0",
     "@types/node": "^22.20.4",
     "@types/ws": "^8.18.2",
     "dotenv": "^17.4.2",
-    "typescript": "^6.0.3"
+    "pg": "^8.23.1",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": "22"
