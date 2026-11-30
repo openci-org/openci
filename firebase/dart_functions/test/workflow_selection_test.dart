@@ -272,6 +272,7 @@ void main() {
       'Dart Functions CI',
       'Dart Format Check',
       'macOS release checks',
+      'Dashboard Linux Goldens',
       'Dashboard Web Hosting',
       'Dashboard iOS Patrol',
       'Dashboard Android Patch',
