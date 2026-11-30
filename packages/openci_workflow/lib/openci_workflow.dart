@@ -1,3 +1,4 @@
+export 'src/android_emulator.dart' show AndroidEmulator;
 export 'src/app_store_connect_keys.dart';
 export 'src/ci_trigger.dart';
 export 'src/command_runner.dart';

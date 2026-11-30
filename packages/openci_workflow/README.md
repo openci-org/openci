@@ -345,6 +345,27 @@ install them.
 
 For Flutter analysis, use `await openCI.flutter.staticAnalysis()` or pass your preferred `flutter analyze` flags to `openCI.run()`.
 
+### Launch an Android emulator
+
+`launchAndroidEmulator()` starts a fresh headless Pixel 2 and waits for Android
+to finish booting. It uses the API 35 Google APIs image for the host CPU and
+installs the image if needed. The Linux or macOS host needs the Android SDK
+command-line tools, emulator and platform-tools. Patrol also needs `adb` on
+`PATH` to run the tests.
+
+```dart
+final emulator = await openCI.launchAndroidEmulator();
+try {
+  await openCI.patrol.test(device: emulator.id);
+} finally {
+  await emulator.dispose();
+}
+```
+
+If you have already built the APKs with `prepareApk()`, pass `emulator.id` to
+Patrol's `test-without-building --debug --device <id>` command. Disposal stops the
+emulator and deletes its temporary virtual device. The SDK image stays cached.
+
 ### Launch an iOS Simulator
 
 Create a fresh simulator and wait for it to finish booting:
