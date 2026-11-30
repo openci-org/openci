@@ -21,7 +21,7 @@ void main() {
 
     await $(AuthPage).waitUntilVisible(timeout: const Duration(seconds: 30));
     expect($(Root), findsOneWidget);
-    expect($('OpenCI'), findsOneWidget);
+    expect($('GenuineCI'), findsOneWidget);
     expect($(TextFormField), findsNWidgets(2));
 
     final signInButton = $(
