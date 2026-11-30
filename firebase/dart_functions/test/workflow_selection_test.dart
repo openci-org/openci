@@ -241,7 +241,6 @@ void main() {
       'OpenCI Shared CI',
       'Dart Functions CI',
       'Dart Format Check',
-      'macOS release checks',
       'Dashboard Linux Goldens',
       'Dashboard Web Hosting',
       'Dashboard Android Patch',
@@ -264,45 +263,17 @@ void main() {
       'Dashboard iOS Patch',
     });
   });
-  test('Virtual BLE iOS E2E has no automatic triggers', () {
-    final ci = definitions.singleWhere(
-      (w) => w.workflowName == 'Virtual BLE iOS E2E',
-    );
-    expect(ci.ciTriggers, isEmpty);
-  });
+  for (final name in ['Virtual BLE iOS E2E', 'macOS release checks']) {
+    test('no automatic triggers for $name', () {
+      final workflow = definitions.singleWhere((w) => w.workflowName == name);
+      expect(workflow.ciTriggers, isEmpty);
+    });
+  }
   test('workspace resolution changes run all PR workflows', () {
     for (final path in ['pubspec.lock', 'apps/dashboard/pubspec.yaml']) {
       expect(
         plan(definitions, diff([path])).jobs,
         hasLength(pullRequestDefinitions.length),
-        reason: path,
-      );
-    }
-  });
-  test('macOS release checks never run on deployment pushes', () {
-    final ci = definitions.singleWhere(
-      (definition) => definition.workflowName == 'macOS release checks',
-    );
-    expect(ci.cancelPreviousRuns, isTrue);
-    expect(ci.matches(eventType: 'pull_request', branch: 'develop'), isTrue);
-    expect(ci.matches(eventType: 'push', branch: 'develop'), isFalse);
-  });
-  test('macOS release checks cover dashboard and release build inputs', () {
-    for (final path in [
-      'apps/dashboard/lib/main.dart',
-      'apps/dashboard/macos/Runner/Info.plist',
-      'apps/dashboard/shorebird.yaml',
-      'apps/dashboard/pubspec.yaml',
-      'packages/openci_shared/lib/openci_shared.dart',
-      'openci/dashboard/macos/ci.dart',
-      'openci/pubspec.yaml',
-      'pubspec.yaml',
-      'pubspec.lock',
-      '.fvmrc',
-    ]) {
-      expect(
-        plan(definitions, diff([path])).jobs.map((job) => job.workflowName),
-        contains('macOS release checks'),
         reason: path,
       );
     }
