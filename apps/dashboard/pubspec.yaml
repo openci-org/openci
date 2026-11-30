@@ -70,6 +70,8 @@ dev_dependencies:
 
 patrol:
   app_name: OpenCI
+  android:
+    package_name: org.openci.dashboard.prod
   ios:
     bundle_id: org.openci.dashboard.prod
 

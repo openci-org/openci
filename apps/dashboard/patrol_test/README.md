@@ -1,4 +1,4 @@
-# Dashboard Patrol tests (iOS)
+# Dashboard Patrol tests (Android and iOS)
 
 Patrol MCP is configured for Codex in the repository's `.codex/config.toml` as
 `patrol_dashboard`. Open this repository (or `apps/dashboard`) as the Codex
@@ -12,25 +12,26 @@ flutter pub get
 The server resolves the dashboard directory from the current Git checkout, so
 the same configuration works in a worktree. It uses `dart` and `flutter` from
 your PATH. The startup timeout is 60 seconds and the tool timeout is 30 minutes
-to allow the initial iOS build.
+to allow the initial native build.
 
 The login test uses the regular Dashboard Firebase client configuration in
-`lib/firebase_options.dart` and `ios/Runner/GoogleService-Info.plist`. Use a
-dedicated email/password account in that Firebase project with its own E2E team.
+`lib/firebase_options.dart` and the platform file (`android/app/google-services.json`
+or `ios/Runner/GoogleService-Info.plist`). Use a dedicated email/password account
+in that Firebase project with its own E2E team.
 For local Patrol CLI or MCP runs, set `DASHBOARD_PATROL_EMAIL` and
 `DASHBOARD_PATROL_PASSWORD` in the ignored `apps/dashboard/.patrol.env`.
 The app uses the Cloud connection to Firebase Auth and Data Connect.
 
 ## Run through MCP
 
-1. Boot an iOS simulator running iOS 26 or later.
-2. Call `devices` and select that simulator's ID.
-3. Call `run` with the following arguments, replacing `IOS_SIMULATOR_ID`:
+1. Boot a fresh Android emulator or an iOS simulator running iOS 26 or later.
+2. Call `devices` and select that device's ID.
+3. Call `run` with your device ID in place of `DEVICE_ID`.
 
    ```json
    {
-     "testFile": "patrol_test/app_startup_test.dart",
-     "device": "IOS_SIMULATOR_ID",
+     "testFile": "patrol_test/smoke_test.dart",
+     "device": "DEVICE_ID",
      "timeoutMinutes": 20
    }
    ```
@@ -38,21 +39,26 @@ The app uses the Cloud connection to Firebase Auth and Data Connect.
 4. Inspect the result with `screenshot`, `native-tree`, or `status` as needed.
 5. Call `quit` to close the develop session.
 
-Always pass an iOS device ID: MCP otherwise prefers attached Android devices,
-and this project currently configures Patrol's native test runner only for iOS.
-The MCP `run` timeout defaults to five minutes; use the longer timeout above
-for the first build.
+The MCP `run` timeout defaults to five minutes. Use the longer timeout above for
+the first build.
 
 ## Run without MCP
 
-From `apps/dashboard`, use the CLI resolved alongside `patrol_mcp`:
+From `apps/dashboard`, pass the ID of a running Android emulator (shown here) or
+iOS simulator to the CLI resolved alongside `patrol_mcp`.
 
 ```sh
 dart run patrol_cli:main doctor
-dart run patrol_cli:main test --target patrol_test/app_startup_test.dart --device IOS_SIMULATOR_ID
+dart run patrol_cli:main test --target patrol_test/smoke_test.dart --device emulator-5554
 ```
 
-## Pull request and develop push CI
+## OpenCI workflows
+
+`Dashboard Android Patrol` runs `smoke_test.dart` on Linux Large for pull
+requests that change the Android project, Patrol tests, workflow, or dependencies.
+It uses `GOOGLE_SERVICES_JSON_BASE64` for the Android build. The job builds both
+APKs, stops Gradle, then runs the test on a fresh API 35 emulator. The smoke test
+runs without a login.
 
 The `Dashboard iOS Patrol` workflow in `openci/dashboard/ios/patrol.dart`
 runs on pull requests targeting any branch and on pushes to `develop`, using
@@ -70,7 +76,7 @@ a test failure. `ci.patrol.test()` throws on failure so that cleanup can finish
 before the workflow fails.
 Patrol CLI comes from the project's resolved dependencies.
 
-To run the complete workflow locally, export `DASHBOARD_PATROL_EMAIL`,
+To run the complete iOS workflow locally, export `DASHBOARD_PATROL_EMAIL`,
 `DASHBOARD_PATROL_PASSWORD`, `FIREBASE_OPTIONS_DART_BASE64` and
 `GOOGLE_SERVICE_INFO_PLIST_BASE64`, then run this from the repository root with
 Flutter 3.47.8's Dart on `PATH`:
@@ -84,21 +90,20 @@ dart run openci/dashboard/ios/patrol.dart
 `app_startup_test.dart` calls the real Dashboard `main()` entrypoint, including
 preferences, localization, Firebase Auth initialization, and routing. It checks
 that the signed-out app renders the login form with an enabled Google sign-in button,
-then goes to the iOS home screen and returns to the same login screen. It enters
+then goes to the device's home screen and returns to the same login screen. It enters
 the test credentials, taps the email login button, and waits for `DashboardRoot`.
 That screen becomes visible after Firebase sign-in and Data Connect team selection.
 
-Run it on a dedicated, newly created iOS simulator, or one where Dashboard is
+Run it on a fresh emulator or simulator, or one where Dashboard is
 signed out with the Cloud connection selected. The test does not clear saved
 preferences or sign out an existing session. A reused authenticated or
 self-hosted session can therefore prevent the expected login screen from
 appearing.
 
 `smoke_test.dart` remains a self-contained Patrol setup check: it taps a Flutter
-button, opens the iOS home screen, returns to the app, and checks that state
+button, opens the device's home screen, returns to the app, and checks that state
 survived.
-Run it by selecting `patrol_test/smoke_test.dart` instead. It does not start
-Dashboard or cover its business flows.
+To exercise Dashboard sign-in, select `patrol_test/app_startup_test.dart`.
 
 The `RunnerUITests` target uses the app's existing Swift Package Manager
 integration. Physical iOS devices additionally require signing configuration;
