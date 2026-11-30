@@ -27,6 +27,18 @@ class PatrolCI {
     ], directory: _resolveDirectory(dir));
   }
 
+  /// Runs the debug tests built by [prepareApk] on [device].
+  /// Use the same project directory for both steps.
+  Future<void> testWithoutBuilding({
+    required String device,
+    String? dir,
+  }) async {
+    await _runCli('test-without-building', [
+      '--debug',
+      ..._deviceArguments(device),
+    ], directory: _resolveDirectory(dir));
+  }
+
   /// Builds one Debug iOS app, then runs [target] on two fresh simulators.
   ///
   /// Each app receives its peer URL in tmp/openci-virtual-ble.json. B publishes
@@ -80,9 +92,7 @@ class PatrolCI {
     bool verbose = false,
     List<String> additionalArguments = const [],
   }) async {
-    if (device.trim().isEmpty) {
-      throw ArgumentError.value(device, 'device', 'Specify a test device.');
-    }
+    final deviceArguments = _deviceArguments(device);
     final targetArguments = _targetArguments(targets);
     final values = <String, String>{};
     for (final secret in env) {
@@ -103,8 +113,7 @@ class PatrolCI {
       await _runCli(
         'test',
         [
-          '--device',
-          device,
+          ...deviceArguments,
           ...targetArguments,
           if (defines != null)
             '--dart-define-from-file=${defines.absolute.path}',
@@ -116,6 +125,13 @@ class PatrolCI {
     } finally {
       await temp?.delete(recursive: true);
     }
+  }
+
+  List<String> _deviceArguments(String device) {
+    if (device.trim().isEmpty) {
+      throw ArgumentError.value(device, 'device', 'Specify a test device.');
+    }
+    return ['--device', device];
   }
 
   List<String> _targetArguments(List<String> targets) {

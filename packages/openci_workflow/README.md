@@ -354,17 +354,17 @@ command-line tools, emulator and platform-tools. Patrol also needs `adb` on
 `PATH` to run the tests.
 
 ```dart
+await openCI.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
 final emulator = await openCI.launchAndroidEmulator();
 try {
-  await openCI.patrol.test(device: emulator.id);
+  await openCI.patrol.testWithoutBuilding(device: emulator.id);
 } finally {
   await emulator.dispose();
 }
 ```
 
-If you have already built the APKs with `prepareApk()`, pass `emulator.id` to
-Patrol's `test-without-building --debug --device <id>` command. Disposal stops the
-emulator and deletes its temporary virtual device. The SDK image stays cached.
+Disposal stops the emulator and deletes its temporary virtual device. The SDK
+image stays cached.
 
 ### Launch an iOS Simulator
 
@@ -471,8 +471,9 @@ See the [two-simulator Flutter example](https://github.com/openci-org/openci/tre
 ### Run Patrol tests
 
 To build the Android debug app and test APKs before starting an emulator, use
-`prepareApk()`. It generates the manifest for Patrol's
-`test-without-building` command. Omit `targets` to build all configured tests.
+`prepareApk()`. Omit `targets` to build all configured tests. Once a device is
+ready, call `testWithoutBuilding(device: deviceId)` from the same project
+directory to run the tests listed in the generated manifest.
 
 ```dart
 await openCI.patrol.prepareApk(
