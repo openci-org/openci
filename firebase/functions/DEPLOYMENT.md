@@ -6,13 +6,13 @@ migrating production data and changing GitHub/Stripe endpoints.
 
 ## Runtime configuration
 
-| Runtime                                             | Identity parameter                | Default account    | Resources                            |
-| --------------------------------------------------- | --------------------------------- | ------------------ | ------------------------------------ |
-| Webhook, planning trigger and API/cleanup Functions | `OPENCI_API_SERVICE_ACCOUNT`      | `openci-functions` | 256 MiB, 1 CPU, min 0                |
-| Build queue and dispatcher Functions                | `OPENCI_DISPATCH_SERVICE_ACCOUNT` | `openci-dispatch`  | 256 MiB, 1 CPU, min 0                |
-| Execution recovery Function                         | `OPENCI_RECOVERY_SERVICE_ACCOUNT` | `openci-recovery`  | 256 MiB, 1 CPU, min 0                |
-| Dart `process-webhook-task`                         | `OPENCI_PLANNER_SERVICE_ACCOUNT`  | `openci-planner`   | 128 MiB, 1 CPU, min 0                |
-| Cloud Run Job `openci-build-executor`               | Job configuration                 | `openci-executor`  | 512 MiB, 1 CPU, one task, no retries |
+| Runtime                                             | Identity parameter                | Default account    | Resources             |
+| --------------------------------------------------- | --------------------------------- | ------------------ | --------------------- |
+| Webhook, planning trigger and API/cleanup Functions | `OPENCI_API_SERVICE_ACCOUNT`      | `openci-functions` | 256 MiB, 1 CPU, min 0 |
+| Build queue and dispatcher Functions                | `OPENCI_DISPATCH_SERVICE_ACCOUNT` | `openci-dispatch`  | 256 MiB, 1 CPU, min 0 |
+| Execution recovery Function                         | `OPENCI_RECOVERY_SERVICE_ACCOUNT` | `openci-recovery`  | 256 MiB, 1 CPU, min 0 |
+| Dart `process-webhook-task`                         | `OPENCI_PLANNER_SERVICE_ACCOUNT`  | `openci-planner`   | 128 MiB, 1 CPU, min 0 |
+| Guest launcher and callback Functions               | `OPENCI_EXECUTOR_SERVICE_ACCOUNT` | `openci-executor`  | 256 MiB, 1 CPU, min 0 |
 
 Account emails end in `@openci-b1b91.iam.gserviceaccount.com`. Keep parameter
 overrides and IAM bindings consistent when using another project. Store local
@@ -21,8 +21,7 @@ nonsecret configuration in the ignored `.env.PROJECT` files in `firebase/` and
 
 128 MiB was insufficient for the Node bundle: the production cold start reached
 135 MiB and failed before serving a request. Node Functions now use 256 MiB;
-Dart retains 128 MiB. The executor Job has a 3900-second task timeout around its
-3600-second build deadline.
+Dart retains 128 MiB. The guest build deadline defaults to 3600 seconds. See the [guest rollout and legacy drain](BUILD_EXECUTOR.md#configuration-and-deployment).
 
 `githubWebhookFsc` coexists with the older `githubWebhook` deployment. Its URL is
 `https://asia-northeast1-openci-b1b91.cloudfunctions.net/githubWebhookFsc`.
@@ -51,8 +50,8 @@ Additional access is scoped as follows:
   destroy-version for managed `openci-*` secrets only.
 - Planner: the GitHub App private key only.
 - Dispatcher: GitHub App private key (also used by `queueBuildJobs`), Orchard
-  service token, Cloud Tasks enqueue on `dispatchBuildJob`,
-  act-as on itself, and `roles/run.jobsExecutorWithOverrides` on the executor Job.
+  service token, Cloud Tasks enqueue on `dispatchBuildJob` and `startBuildGuest`,
+  act-as on itself and invocation of both queues' private targets. Keep the legacy Job launch grant during draining.
 - Executor: GitHub App key, Orchard token/CA, and read-only access to managed team
   secrets (`openci-*`, excluding `openci-github-*` OAuth credentials).
 - Recovery: GitHub App key and Orchard token; `run.executions.get` and
@@ -87,7 +86,7 @@ invocation grants, not the Firebase-managed services or task queue. See
 state management.
 
 For Orchard connectivity, see [the controller deployment](../../infra/orchard/README.md).
-Only dispatcher, recovery and the Job use Direct VPC egress. All three retain
+The dispatcher, guest Functions and recovery use Direct VPC egress. They retain
 TLS verification with the configured public CA.
 
 ## Verified deployment on 2026-10-30

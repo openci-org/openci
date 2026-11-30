@@ -48,25 +48,28 @@ export class StreamingRedactor {
 }
 
 export class ExecutionLogs {
-  private sequence = 0n;
+  private sequence: bigint;
   constructor(
     private readonly dc: DataConnect,
     private readonly teamId: string,
     private readonly runId: string,
-  ) {}
+    lastSequence = "0",
+  ) {
+    this.sequence = BigInt(lastSequence);
+  }
+
+  async step(stepId: string) {
+    return (
+      await sdk.getBuildStepWriteState(this.dc, { teamId: this.teamId, runId: this.runId, stepId })
+    ).data.run?.steps[0];
+  }
 
   async start(stepId: string, name: string, stepOrder: number): Promise<void> {
     const variables = { teamId: this.teamId, runId: this.runId, stepId, name, stepOrder };
     try {
       await sdk.createBuildStep(this.dc, variables);
     } catch {
-      const step = (
-        await sdk.getBuildStepWriteState(this.dc, {
-          teamId: this.teamId,
-          runId: this.runId,
-          stepId,
-        })
-      ).data.run?.steps[0];
+      const step = await this.step(stepId);
       if (
         !step ||
         step.name !== name ||
@@ -87,25 +90,26 @@ export class ExecutionLogs {
     try {
       await sdk.updateBuildStep(this.dc, variables);
     } catch {
-      const step = (
-        await sdk.getBuildStepWriteState(this.dc, {
-          teamId: this.teamId,
-          runId: this.runId,
-          stepId,
-        })
-      ).data.run?.steps[0];
+      const step = await this.step(stepId);
       if (!step || step.status !== status || step.durationMs !== variables.durationMs)
         throw new Error("Step completion failed");
     }
   }
-  async append(stepId: string, stream: Stream, message: string): Promise<void> {
+  async append(
+    stepId: string,
+    stream: Stream,
+    message: string,
+    logId: string = randomUUID(),
+    guest?: { guestDispatchId: string; guestExecutorId: string },
+  ): Promise<void> {
     const variables = {
       teamId: this.teamId,
       runId: this.runId,
       stepId,
       stream,
       message,
-      logId: randomUUID(),
+      logId,
+      ...guest,
       source: stepId === "run_workflow" ? "workflow" : "worker",
       occurredAt: new Date().toISOString(),
     };

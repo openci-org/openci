@@ -52,8 +52,10 @@ Provision these resources before enabling the workflow:
    `OPENCI_PLANNER_INVOKER` is set to the Node API service account from
    `OPENCI_API_SERVICE_ACCOUNT` (default `openci-functions` in this project).
    The planner continues to read its GitHub private key from Secret Manager.
-4. Grant the executor's service account access to those two secret versions and
-   configure the following **executor Cloud Run Job** environment variables:
+4. Grant the executor's service account access to the two secrets. Set these
+   variables in the production Functions dotenv for `buildGuestEvent`, which
+   prepares the release workflow inside its VM. During migration, keep the
+   same settings on the Cloud Run Job for reservations it already owns.
 
    | Variable                            | Value                                                       |
    | ----------------------------------- | ----------------------------------------------------------- |
@@ -63,11 +65,14 @@ Provision these resources before enabling the workflow:
    | `OPENCI_FUNCTIONS_CD_ENV_VERSION`   | `projects/openci-b1b91/secrets/SECRET_NAME/versions/NUMBER` |
 
    Use numeric secret versions, not `latest`. Rotate keys/configuration by
-   publishing a new version and updating the corresponding executor setting.
+   publishing a new version and updating the corresponding runtime setting.
+   When rotating the dotenv, include its new numeric version in the new
+   configuration so the next release uses that configuration.
 
 5. Deploy the `webhooks` and `dispatch` SQL Connect connectors so release jobs
-   carry their verified tag into the executor. Then deploy the updated executor
-   image before publishing a release with this workflow. Require CI on PRs and
+   carry their verified tag into the executor. Follow the guest rollout order
+   in [BUILD_EXECUTOR.md](BUILD_EXECUTOR.md#configuration-and-deployment)
+   before publishing a release with this workflow. Require CI on PRs and
    restrict direct pushes to `develop`.
 
 Do **not** register either CD credential in the team's ordinary OpenCI Secrets.

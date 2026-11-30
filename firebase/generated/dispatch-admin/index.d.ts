@@ -48,6 +48,20 @@ export interface AcquireQueuedBuildCheckVariables {
   runNumber: Int64String;
 }
 
+export interface BeginGuestWorkflowData {
+  buildJobDispatch_updateMany: number;
+  buildStep_updateMany: number;
+  buildStep_insert: BuildStep_Key;
+}
+
+export interface BeginGuestWorkflowVariables {
+  id: string;
+  jobId: string;
+  executorId: string;
+  checkout: string;
+  durationMs: Int64String;
+}
+
 export interface BillingAccount_Key {
   teamId: string;
   __typename?: "BillingAccount_Key";
@@ -247,6 +261,22 @@ export interface ExpireUnstartedBuildDispatchesData {
   buildJobDispatch_updateMany: number;
 }
 
+export interface FinishGuestBuildData {
+  buildJobDispatch_updateMany: number;
+  buildStep_updateMany: number;
+}
+
+export interface FinishGuestBuildVariables {
+  id: string;
+  jobId: string;
+  executorId: string;
+  step: string;
+  durationMs: Int64String;
+  outcome: string;
+  stepSucceeded: boolean;
+  failureSummary?: string | null;
+}
+
 export interface GetActiveBuildDispatchesData {
   dispatches: ({
     id: string;
@@ -385,6 +415,10 @@ export interface GetBuildExecutionData {
     createdAt: TimestampString;
     updatedAt: TimestampString;
     finishedAt?: TimestampString | null;
+    guestControlHash?: string | null;
+    guestLogHash?: string | null;
+    guestCheckout?: string | null;
+    guestPhase?: string | null;
   } & BuildJobDispatch_Key;
   job?: {
     id: string;
@@ -413,6 +447,7 @@ export interface GetBuildExecutionData {
   run?: {
     id: string;
     runNumber?: Int64String | null;
+    lastLogSequence: Int64String;
     status: string;
     conclusion?: string | null;
   } & BuildRun_Key;
@@ -762,6 +797,20 @@ export interface MarkBuildVmRequestedData {
 export interface MarkBuildVmRequestedVariables {
   id: string;
   executorId: string;
+}
+
+export interface PrepareBuildGuestData {
+  buildJobDispatch_updateMany: number;
+  buildStep_insert: BuildStep_Key;
+}
+
+export interface PrepareBuildGuestVariables {
+  id: string;
+  jobId: string;
+  executorId: string;
+  controlHash: string;
+  logHash: string;
+  checkout: string;
 }
 
 export interface PullRequestPlanning_Key {
@@ -1353,6 +1402,42 @@ export function createGoldenJob(
   vars: CreateGoldenJobVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
+
+/** Generated Node Admin SDK operation action function for the 'PrepareBuildGuest' Mutation. Allow users to execute without passing in DataConnect. */
+export function prepareBuildGuest(
+  dc: DataConnect,
+  vars: PrepareBuildGuestVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<PrepareBuildGuestData>>;
+/** Generated Node Admin SDK operation action function for the 'PrepareBuildGuest' Mutation. Allow users to pass in custom DataConnect instances. */
+export function prepareBuildGuest(
+  vars: PrepareBuildGuestVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<PrepareBuildGuestData>>;
+
+/** Generated Node Admin SDK operation action function for the 'BeginGuestWorkflow' Mutation. Allow users to execute without passing in DataConnect. */
+export function beginGuestWorkflow(
+  dc: DataConnect,
+  vars: BeginGuestWorkflowVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<BeginGuestWorkflowData>>;
+/** Generated Node Admin SDK operation action function for the 'BeginGuestWorkflow' Mutation. Allow users to pass in custom DataConnect instances. */
+export function beginGuestWorkflow(
+  vars: BeginGuestWorkflowVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<BeginGuestWorkflowData>>;
+
+/** Generated Node Admin SDK operation action function for the 'FinishGuestBuild' Mutation. Allow users to execute without passing in DataConnect. */
+export function finishGuestBuild(
+  dc: DataConnect,
+  vars: FinishGuestBuildVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<FinishGuestBuildData>>;
+/** Generated Node Admin SDK operation action function for the 'FinishGuestBuild' Mutation. Allow users to pass in custom DataConnect instances. */
+export function finishGuestBuild(
+  vars: FinishGuestBuildVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<FinishGuestBuildData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetPullRequestCommentExecution' Query. Allow users to execute without passing in DataConnect. */
 export function getPullRequestCommentExecution(

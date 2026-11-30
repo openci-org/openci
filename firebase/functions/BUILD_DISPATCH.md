@@ -16,15 +16,12 @@ CompleteWebhookTask -> queueBuildJobs -> queued GitHub Check -> Cloud Tasks -> d
   -> acquire scheduler lease and recover unstarted reservations
   -> select the oldest eligible BuildJob from FSC and check Orchard capacity
   -> ensure the selected job's queued Check is durable, then reserve its slot
-  -> schedule recovery task, then call Cloud Run Jobs.run
-  -> Cloud Run executor (G-1605) claims the reservation and runs the build
+  -> schedule recovery and enqueue startBuildGuest for this reservation
+  -> launcher claims the reservation and boots the VM runner
 ```
 
-The Function returns after the launch operation is accepted. It does not create
-a VM, hold a WebSocket, stream logs, or wait for the workflow. The existing Dart
-worker does not implement the new executor contract. The [Cloud Run executor](BUILD_EXECUTOR.md)
-implements G-1605. Keep the existing production webhook path until deployment
-validation is complete.
+The dispatcher returns after the startup task is accepted. The launcher handles
+VM preparation; the [VM runner](BUILD_EXECUTOR.md) runs checkout and the workflow.
 
 ## Queue failure diagnostics
 
@@ -187,32 +184,13 @@ tries again. Enqueue failures retain the reservation and retry the current task.
 Cancellation releases unclaimed reservations. A claimed reservation never
 expires merely because the startup deadline passed.
 
-A separate 90-second lease serializes launch requests. An ambiguous Jobs.run
-response retains that lease; a later retry uses the same dispatch ID. Jobs.run
-has no request idempotency key, so more than one container can start. Only one
-may acquire execution through the mutation below. The Function saves the
-operation name without waiting for the execution. See the
-[Jobs.run API](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs/run).
-
-## G-1605 executor contract
-
-Cloud Run receives only `BUILD_JOB_ID` and `BUILD_DISPATCH_ID` as overrides.
-Use a single task and a single application container; configure task retries to
-zero and choose the workflow timeout on the pre-created Job.
-
-1. Read `GetBuildExecution` from the privileged `dispatch` connector and verify
-   the supplied job ID. Use its pinned `vmName`, `cpu`, `memoryMiB` and `image`.
-2. Generate a fresh process UUID and call `ClaimBuildJobExecution` with that
-   `executorId` and the full Cloud Run execution resource name. Continue only when `acquired == 1`.
-   A rejected claim, including a lost claim response, must not create a VM.
-   Even restarted containers with the same execution name must claim separately.
-3. Perform billing admission and the existing job/run transition, then create
-   the VM through Orchard using the reservation's name and size. Retrieve
-   credentials and workflow metadata server-side. This reservation alone does
-   not authorize paid execution or increment the build's run count.
-4. Own checkout, workflow execution, logs, cancellation, billing and GitHub
-   Checks. Persist the result, acquire the cleanup lease, delete the VM and close
-   billing, then call `CompleteBuildExecution` with the matching cleanup owner.
+A 90-second lease serializes launch requests. The startup task has a stable ID
+per reservation, so an ambiguous enqueue can be retried. The private
+`startBuildGuest` task receives the job ID and dispatch ID, claims the reservation
+once, verifies checkout and billing eligibility, and starts the runner in the VM.
+The [execution flow](BUILD_EXECUTOR.md) describes authenticated log batches,
+heartbeats, exit reporting and cleanup. Legacy reservations retain their stored
+Cloud Run Job identity while they drain.
 
 `recoverBuildExecutions` reconciles crashed executors and deletes their VMs before
 releasing claimed reservations. Automatically expiring a running build here
@@ -231,7 +209,6 @@ could allocate its capacity twice. Explicit terminal-job retries use
 | `ORCHARD_VM_CPU` / `ORCHARD_VM_MEMORY_MIB` | Positive integers, defaults 4 / 4096                                 |
 | `BASE_VM_NAME`                             | macOS image, default `base-macos`                                    |
 | `OPENCI_LINUX_PILOT_REPOSITORY_ID`         | One numeric GitHub.com repository ID. Empty disables Linux dispatch. |
-| `BUILD_EXECUTOR_JOB`                       | `projects/PROJECT/locations/REGION/jobs/JOB`                         |
 | `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions            |
 | `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor                       |
 
@@ -241,10 +218,10 @@ workflows to SDK 0.9.0 to select `MachineType.linuxLarge` alongside Small and
 Medium. The planner rejects the removed `linuxLatest` preset.
 
 For the internal Linux pilot, deploy the nullable dispatch machine column and
-the `dispatch` and `builds` connectors, then the executor image and Functions.
+the `dispatch` and `builds` connectors, then the guest Functions.
 Confirm the Scaleway worker advertises `org.openci.vetu-vms=2` and has a local
 `base-linux` image. For recurring postpaid runs, configure the team and repository
-on the executor Job first. Set `OPENCI_LINUX_PILOT_REPOSITORY_ID` on the queue
+on the guest Functions first. Set `OPENCI_LINUX_PILOT_REPOSITORY_ID` on the queue
 and dispatch Functions to the pilot GitHub.com repository ID, then resume the
 worker. Queued Linux jobs in that repository become eligible on the next
 notification. Small reserves 1 vCPU and 2048 MiB of RAM. Medium reserves
@@ -277,8 +254,7 @@ For Check contention handling, deploy the `dispatch` connector first, then
 Older Functions still reject an unowned lease after a zero-row acquisition, so
 the connector update is safe before the Functions rollout or rollback.
 
-Deploy the new schema tables and `dispatch` connector, then provision the G-1605
-Cloud Run Job. Enable Cloud Tasks and Cloud Run APIs. Deploy `dispatchBuildJob`
+Deploy the new schema tables and `dispatch` connector, then provision the guest launcher, callback and queue grants. Enable Cloud Tasks and Cloud Run APIs. Deploy `dispatchBuildJob`
 before enabling `queueBuildJobs` or `queueBuildDispatchOnCompletion` so the task
 queue exists before events arrive.
 
@@ -299,10 +275,9 @@ Tasks service agent role so authenticated task delivery can mint tokens. See
 
 `queueBuildJobs` and `dispatchBuildJob` need privileged FSC access to `dispatch`
 and the bound GitHub App private key. Deploy the additive BuildJob check columns
-and updated connector before these Functions. Update the executor image and recovery Function as well
+and updated connector before these Functions. Update the guest Functions and recovery Function as well
 so early failures close queued checks. The dispatcher also needs access to the bound
-Orchard secret, network reachability to the controller, and
-`roles/run.jobsExecutorWithOverrides` on the selected Job. The G-1605 executor
+Orchard secret, network reachability to the controller, and enqueue/invoke grants for the startup task (keep Jobs.run access for legacy reservations until drained). The guest Functions
 needs its own runtime IAM for FSC/billing/logs/secrets and its own Orchard
 credentials. No user-supplied destination or workflow body is accepted by the
 dispatcher. Use the [Cloud Run execution permissions](https://docs.cloud.google.com/run/docs/execute/jobs#required_roles).

@@ -206,7 +206,6 @@ export async function deployFunctions({
     "PROCESS_WEBHOOK_TASK_URL",
     "ORCHARD_API_URL",
     "ORCHARD_SERVICE_ACCOUNT_NAME",
-    "BUILD_EXECUTOR_JOB",
   ]) {
     if (!values[name]?.trim()) {
       throw new Error("Functions CD runtime configuration is incomplete");

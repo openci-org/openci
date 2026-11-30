@@ -1,0 +1,153 @@
+# The launcher and callback authenticate the guest before invoking these admin operations.
+mutation PrepareBuildGuest(
+  $id: String!
+  $jobId: String!
+  $executorId: String!
+  $controlHash: String!
+  $logHash: String!
+  $checkout: String!
+) @auth(level: NO_ACCESS) @transaction {
+  jobFence: buildJob_updateMany(
+    where: {
+      id: { eq: $jobId }
+      latestRunId: { eq_expr: "'run-' + vars.id" }
+      status: { eq: "IN_PROGRESS" }
+    }
+    data: { status: "IN_PROGRESS" }
+  ) @redact @check(expr: "this == 1", message: "Guest job is inactive")
+  jobKind: query @redact {
+    job: buildJob(id: $jobId) { goldenSourceHash }
+  }
+  buildJobDispatch_updateMany(
+    where: {
+      id: { eq: $id }
+      jobId: { eq: $jobId }
+      activeJobId: { eq: $jobId }
+      executorId: { eq: $executorId }
+      cloudRunJob: { eq: "orchard-guest" }
+      state: { eq: "running" }
+      finishedAt: { isNull: true }
+      deadlineAt: { gt_expr: "request.time" }
+      guestPhase: { isNull: true }
+    }
+    data: {
+      guestPhase_expr: "response.jobKind.job.goldenSourceHash == null ? 'checkout' : 'update_goldens'"
+      guestCheckout: $checkout
+      guestControlHash: $controlHash
+      guestLogHash: $logHash
+    }
+  ) @check(expr: "this == 1", message: "Guest is already configured or inactive")
+  buildStep_insert(
+    data: {
+      runId_expr: "'run-' + vars.id"
+      stepId_expr: "response.jobKind.job.goldenSourceHash == null ? 'checkout' : 'update_goldens'"
+      name_expr: "response.jobKind.job.goldenSourceHash == null ? 'checkout' : 'update_goldens'"
+      stepOrder: 1
+      status: "IN_PROGRESS"
+    }
+  )
+}
+
+mutation BeginGuestWorkflow(
+  $id: String!
+  $jobId: String!
+  $executorId: String!
+  $checkout: String!
+  $durationMs: Int64!
+) @auth(level: NO_ACCESS) @transaction {
+  jobFence: buildJob_updateMany(
+    where: {
+      id: { eq: $jobId }
+      latestRunId: { eq_expr: "'run-' + vars.id" }
+      status: { eq: "IN_PROGRESS" }
+    }
+    data: { status: "IN_PROGRESS" }
+  ) @redact @check(expr: "this == 1", message: "Guest job is inactive")
+  buildJobDispatch_updateMany(
+    where: {
+      id: { eq: $id }
+      jobId: { eq: $jobId }
+      activeJobId: { eq: $jobId }
+      executorId: { eq: $executorId }
+      cloudRunJob: { eq: "orchard-guest" }
+      state: { eq: "running" }
+      finishedAt: { isNull: true }
+      deadlineAt: { gt_expr: "request.time" }
+      guestPhase: { eq: "checkout" }
+    }
+    data: { guestPhase: "run_workflow", guestCheckout: $checkout, updatedAt_expr: "request.time" }
+  ) @check(expr: "this == 1", message: "Checkout is inactive")
+  buildStep_updateMany(
+    where: {
+      runId: { eq_expr: "'run-' + vars.id" }
+      stepId: { eq: "checkout" }
+      status: { eq: "IN_PROGRESS" }
+    }
+    data: { status: "SUCCESS", durationMs: $durationMs, updatedAt_expr: "request.time" }
+  ) @check(expr: "this == 1", message: "Missing checkout step")
+  buildStep_insert(
+    data: {
+      runId_expr: "'run-' + vars.id"
+      stepId: "run_workflow"
+      name: "run_workflow"
+      stepOrder: 2
+      status: "IN_PROGRESS"
+    }
+  )
+}
+
+mutation FinishGuestBuild(
+  $id: String!
+  $jobId: String!
+  $executorId: String!
+  $step: String!
+  $durationMs: Int64!
+  $outcome: String!
+  $stepSucceeded: Boolean!
+  $failureSummary: String = null
+) @auth(level: NO_ACCESS) @transaction {
+  jobFence: buildJob_updateMany(
+    where: {
+      id: { eq: $jobId }
+      latestRunId: { eq_expr: "'run-' + vars.id" }
+      status: { eq: "IN_PROGRESS" }
+    }
+    data: { status: "IN_PROGRESS" }
+  ) @redact @check(expr: "this == 1", message: "Guest job is inactive")
+  buildJobDispatch_updateMany(
+    where: {
+      id: { eq: $id }
+      jobId: { eq: $jobId }
+      activeJobId: { eq: $jobId }
+      executorId: { eq: $executorId }
+      cloudRunJob: { eq: "orchard-guest" }
+      state: { eq: "running" }
+      finishedAt: { isNull: true }
+      deadlineAt: { gt_expr: "request.time" }
+      guestPhase: { eq: $step }
+    }
+    data: {
+      state: "finishing"
+      outcome: $outcome
+      failureSummary: $failureSummary
+      resultAt_expr: "request.time"
+      updatedAt_expr: "request.time"
+    }
+  )
+    @check(
+      expr: "this == 1 && vars.outcome in ['success', 'failure'] && (vars.outcome != 'success' || vars.step in ['run_workflow', 'update_goldens'])"
+      message: "Guest result is inactive or invalid"
+    )
+  buildStep_updateMany(
+    where: {
+      runId: { eq_expr: "'run-' + vars.id" }
+      stepId: { eq: $step }
+      status: { eq: "IN_PROGRESS" }
+    }
+    data: {
+      status_expr: "vars.stepSucceeded ? 'SUCCESS' : 'FAILURE'"
+      durationMs: $durationMs
+      updatedAt_expr: "request.time"
+    }
+  ) @check(expr: "this == 1", message: "Missing active guest step")
+}

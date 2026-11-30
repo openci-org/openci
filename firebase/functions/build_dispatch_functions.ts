@@ -13,11 +13,13 @@ import {
   dispatchContinuationTaskId,
   dispatchFailureReason,
   DispatchRetry,
+  type BuildDispatch,
   validJobId,
 } from "./build_dispatch.js";
 import { DataConnectDispatchStore, getDispatchDataConnect } from "./dispatch_store.js";
 import { OrchardCapacityClient } from "./orchard_capacity.js";
 import { launchCloudRunJob } from "./cloud_run_job.js";
+import { guestBackend } from "./executor/guest_boot.js";
 import { orchardNetworkOptions } from "./orchard_network.js";
 import { dispatchServiceAccount } from "./function_identity.js";
 import { dataConnectServiceId } from "./data_connect_config.js";
@@ -34,7 +36,28 @@ const vmCpu = defineInt("ORCHARD_VM_CPU", { default: 4 });
 const vmMemory = defineInt("ORCHARD_VM_MEMORY_MIB", { default: 4096 });
 const vmImage = defineString("BASE_VM_NAME", { default: "base-macos" });
 const linuxRepository = defineString("OPENCI_LINUX_PILOT_REPOSITORY_ID", { default: "" });
-const cloudRunJob = defineString("BUILD_EXECUTOR_JOB");
+
+async function launchExecutor(dispatch: BuildDispatch): Promise<string> {
+  if (dispatch.cloudRunJob !== guestBackend) return launchCloudRunJob(dispatch);
+  const taskId = "guest-" + dispatch.id;
+  try {
+    await getFunctions()
+      .taskQueue("locations/asia-northeast1/functions/startBuildGuest")
+      .enqueue(
+        { jobId: dispatch.jobId, dispatchId: dispatch.id },
+        { id: taskId, dispatchDeadlineSeconds: 540 },
+      );
+  } catch (failure) {
+    if (
+      !failure ||
+      typeof failure !== "object" ||
+      !("code" in failure) ||
+      failure.code !== "functions/task-already-exists"
+    )
+      throw failure;
+  }
+  return taskId;
+}
 
 export function linuxPilotRepositoryId(): string {
   const id = linuxRepository.value();
@@ -338,7 +361,7 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
             cpu: vmCpu.value(),
             memoryMiB: vmMemory.value(),
             image: vmImage.value(),
-            cloudRunJob: cloudRunJob.value(),
+            cloudRunJob: guestBackend,
           },
           linuxEnabled: !!linuxRepositoryId,
           syncQueuedCheck: (selectedJobId) =>
@@ -349,7 +372,7 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
               dispatchTaskId(dispatch.jobId, dispatch.id),
               new Date(Date.parse(dispatch.startDeadline) + 1000),
             ),
-          launch: (dispatch) => launchCloudRunJob(dispatch),
+          launch: launchExecutor,
         });
       } catch (failure) {
         if (!(failure instanceof DispatchRetry)) throw failure;
