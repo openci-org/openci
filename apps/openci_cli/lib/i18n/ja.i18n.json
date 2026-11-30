@@ -4,6 +4,8 @@
     "description": "OpenCI - CI/CD およびシークレット管理コマンドラインツール",
     "version": "openci バージョン: ${version}",
     "flags": {
+      "updateGoldens": "OpenCI の Linux runner で Flutter の基準画像を生成し、手元に書き戻します。",
+      "goldenDirectory": "--update-goldens の対象 Flutter パッケージ（既定は現在のディレクトリ）。",
       "version": "ツールのバージョンを表示します。",
       "verbose": "詳細なログ出力を有効にします。",
       "checkUpdates": "対話可能な端末で更新を確認し、インストールするか選択します。"
