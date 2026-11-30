@@ -142,13 +142,32 @@ class GoldenWorkspace {
       ])
         '--exclude=$pattern',
     ]);
-    final tracked = {
-      ...await _names(root, ['ls-files', '--cached', '-z']),
-      ...untracked,
-    };
+    final paths = untracked.toSet();
+    for (final entry in await _names(root, ['ls-files', '--stage', '-z'])) {
+      final tab = entry.indexOf('\t');
+      final path = entry.substring(tab + 1);
+      if (entry.startsWith('160000 ')) {
+        throw FormatException('Git submodules are unsupported: $path');
+      }
+      final type = await FileSystemEntity.type(
+        p.join(root.path, path),
+        followLinks: false,
+      );
+      // An unstaged deletion can leave an index entry where a directory or
+      // one of its parents has been replaced in the working tree.
+      if (type != FileSystemEntityType.directory &&
+          type != FileSystemEntityType.notFound) {
+        paths.add(path);
+      }
+    }
     final baseBlobs = <String, String>{};
     if (base != null) {
-      for (final entry in await _names(root, ['ls-tree', '-rz', '--full-tree', base])) {
+      for (final entry in await _names(root, [
+        'ls-tree',
+        '-rz',
+        '--full-tree',
+        base,
+      ])) {
         final tab = entry.indexOf('\t');
         final header = entry.substring(0, tab).split(' ');
         if (header.first == '100644' || header.first == '100755') {
@@ -159,7 +178,7 @@ class GoldenWorkspace {
     final files = <Map<String, Object>>[];
     final baselines = <String, String>{};
     var bytes = 0;
-    for (final path in tracked.toList()..sort()) {
+    for (final path in paths.toList()..sort()) {
       final file = await checkedFile(root, path);
       if (!await file.exists()) continue;
       final before = await file.stat();

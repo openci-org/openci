@@ -111,6 +111,20 @@ void main() {
     },
   );
 
+  test('uses the working tree when an indexed file changes type', () async {
+    await file('removed.txt').delete();
+    await write('removed.txt/new.txt', 'file became directory');
+    await file('lib/theme.dart').delete();
+    await Directory(p.join(root.path, 'lib')).delete();
+    await write('lib', 'directory became file');
+    final snapshot = await workspace.snapshot(head);
+    final manifest = jsonDecode(utf8.decode(gzip.decode(snapshot.compressed)));
+    final files = [for (final e in manifest['files'] as List) e['path']];
+    expect(files, containsAll(['removed.txt/new.txt', 'lib']));
+    expect(files, isNot(contains('removed.txt')));
+    expect(files, isNot(contains('lib/theme.dart')));
+  });
+
   test('refuses symbolic links outside the repository', () async {
     await Link(p.join(root.path, 'linked')).create(Directory.systemTemp.path);
     await expectLater(workspace.snapshot(null), throwsFormatException);
