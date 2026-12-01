@@ -1,5 +1,5 @@
 import { onMutationExecuted } from "firebase-functions/dataconnect";
-import { error } from "firebase-functions/logger";
+import { error, warn } from "firebase-functions/logger";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { dataConnectServiceId } from "./data_connect_config.js";
@@ -49,7 +49,8 @@ export const reportSkippedWorkflowChecks = onMutationExecuted(
     service: dataConnectServiceId(),
     connector: "webhooks",
     operation: "CompleteWebhookTask",
-    retry: true,
+    // Each exclusion is already durable. The scheduled worker owns retries.
+    retry: false,
   },
   async (event) => {
     let stage = "principal";
@@ -67,12 +68,11 @@ export const reportSkippedWorkflowChecks = onMutationExecuted(
         await reportSkippedCheck(id, deps);
       }
     } catch {
-      error("Skipped Check reporting failed", {
+      warn("Skipped Check batch deferred to scheduled recovery", {
         eventId: event.id,
         stage,
         adminPrincipal: event.authType === "admin",
       });
-      throw new Error("Skipped Check reporting failed; retry required");
     }
   },
 );

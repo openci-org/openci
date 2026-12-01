@@ -91,9 +91,31 @@ mutation CompleteSkippedWorkflowCheck($id: String!, $leaseOwner: String!, $check
   ) @check(expr: "this == 1", message: "Skipped Check reporting lease is no longer active")
 }
 
-mutation RetrySkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS) {
+mutation RetrySkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS)
+@transaction {
+  expired: skippedWorkflowCheck_updateMany(
+    where: {
+      id: { eq: $id }
+      status: { eq: "pending" }
+      leaseOwner: { eq: $leaseOwner }
+      leaseExpiresAt: { gt_expr: "request.time" }
+      createdAt: { le_expr: "int(request.time) - 1800" }
+    }
+    data: {
+      status: "failed"
+      lastError: "github_check_reporting_exhausted"
+      leaseOwner: null
+      leaseExpiresAt: null
+      updatedAt_expr: "int(request.time)"
+    }
+  ) @redact
   skippedWorkflowCheck_updateMany(
-    where: { id: { eq: $id }, status: { eq: "pending" }, leaseOwner: { eq: $leaseOwner } }
+    where: {
+      id: { eq: $id }
+      status: { eq: "pending" }
+      leaseOwner: { eq: $leaseOwner }
+      leaseExpiresAt: { gt_expr: "request.time" }
+    }
     data: {
       leaseOwner: null
       leaseExpiresAt: null

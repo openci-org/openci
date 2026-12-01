@@ -66,8 +66,10 @@ The executor pins REST API version `2022-11-28`: version `2026-03-10`
 
 For an open PR, the executor checks GitHub's test merge commit against the current
 `refs/heads/<base branch>` fetched from the verified repository, rather than
-`pr.base.sha`, which can retain an older PR snapshot. Its parents must match that base SHA
-and the job's saved head SHA. A current candidate is used immediately. The
+`pr.base.sha`, which can retain an older PR snapshot. Its second parent must be the
+job's saved head. Its first parent can be the live base tip or the test merge
+advertised by an open PR for that base branch in the same repository. The latter
+must also have two parents, with the live base tip as its second parent. The
 execution pins the resolved merge SHA for checkout and records it on the dispatch.
 GitHub Checks use that test merge, with the workflow's existing check name.
 Push builds check out and report on their saved commit SHA.
@@ -90,8 +92,10 @@ disposable VM and uses `git merge-tree --write-tree` and `git commit-tree` to
 create a two-parent test merge. VM images need Git 2.38 or later. Conflicts stop
 checkout before workflow execution or team-secret reads. The generated commit
 exists only in that VM. The result appears in a comment on the originating PR.
-The completion reporter can publish the Check once GitHub provides a test merge
-for the same base branch, base SHA and head SHA. Full-history fetch and merge happen during
+The completion reporter can publish the result once GitHub provides a test merge
+of those same two commits. If GitHub composed the child on a parent PR's test merge,
+the Check requests a rerun to test that exact commit. Failed result publications
+can retry for 30 minutes from the original completion event. Full-history fetch and merge happen during
 the ordinary billed checkout step, including an attempt that finds conflicts;
 the source verification happens before billing admission.
 
