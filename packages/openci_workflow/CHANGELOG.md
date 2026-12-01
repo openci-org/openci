@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- `patrol.prepareApk()` now stops Gradle after a successful Android build to free memory before starting an emulator. Pass `stopGradleDaemon: false` to reuse the daemon for later builds.
+
 ## 0.9.2
 
 - Add `patrol.prepareApk()` to build the Android debug app and test APKs with a Patrol test manifest, and `patrol.testWithoutBuilding(device: ...)` to run those APKs on the selected device.

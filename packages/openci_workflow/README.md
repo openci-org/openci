@@ -475,10 +475,13 @@ To build the Android debug app and test APKs before starting an emulator, use
 ready, call `testWithoutBuilding(device: deviceId)` from the same project
 directory to run the tests listed in the generated manifest.
 
+`prepareApk()` runs the project's Gradle wrapper with `--stop` after a
+successful build to free memory before the emulator starts. This stops all
+daemons for the wrapper's Gradle version in the same Gradle user home. Pass
+`stopGradleDaemon: false` to reuse the daemon for later builds.
+
 ```dart
-await openCI.patrol.prepareApk(
-  targets: ['patrol_test/smoke_test.dart'],
-);
+await openCI.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
 ```
 
 `openCI.patrol.test()` runs `dart run patrol_cli:main test` using the project's

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
 
 import '../secret.dart';
 import 'virtual_ble_patrol.dart';
@@ -15,16 +16,43 @@ class PatrolCI {
   final String Function(String? dir) _resolveDirectory;
   final PatrolProcessRunner _processRunner;
 
+  /// Builds the Android debug app and test APKs with a Patrol test manifest.
+  /// Stops Gradle after a successful build to free memory for the emulator.
+  /// Set [stopGradleDaemon] to false to reuse the daemon for later builds.
   Future<void> prepareApk({
     String? dir,
     List<String> targets = const [],
+    bool stopGradleDaemon = true,
   }) async {
+    final directory = _resolveDirectory(dir);
     await _runCli('build', [
       'android',
       '--debug',
       '--emit-test-manifest',
       ..._targetArguments(targets),
-    ], directory: _resolveDirectory(dir));
+    ], directory: directory);
+
+    if (stopGradleDaemon) {
+      final android = p.absolute(directory, 'android');
+      final wrapper = p.join(
+        android,
+        Platform.isWindows ? 'gradlew.bat' : 'gradlew',
+      );
+      const arguments = ['--stop'];
+      final code = await _processRunner(
+        wrapper,
+        arguments,
+        workingDirectory: android,
+      );
+      if (code != 0) {
+        throw ProcessException(
+          wrapper,
+          arguments,
+          'Failed to stop Gradle daemons.',
+          code,
+        );
+      }
+    }
   }
 
   /// Runs the debug tests built by [prepareApk] on [device].
