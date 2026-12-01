@@ -1,12 +1,12 @@
 {
   "name": "openci-plugins",
-  "description": "OpenCI tools for investigating CI builds.",
+  "description": "OpenCI tools for investigating builds and configuring Android Patrol workflows.",
   "owner": { "name": "OpenCI" },
   "plugins": [
     {
       "name": "openci",
       "source": "./plugins/openci",
-      "description": "Investigate OpenCI build failures from a GitHub pull request or commit."
+      "description": "Investigate OpenCI build failures from a GitHub pull request or commit and configure Android Patrol test workflows."
     }
   ]
 }
