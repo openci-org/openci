@@ -217,10 +217,9 @@ Replace Small and Large in workflow files before deploying the Dart planner and
 the `webhooks` connector. Deploy the `dispatch` connector together with the
 dispatcher so both enforce the new reservation size.
 
-For the internal Linux pilot, deploy the nullable dispatch machine column and
-the `dispatch` and `builds` connectors, then the guest Functions.
-Confirm the Scaleway worker advertises `org.openci.vetu-vms=2` and has a local
-`base-linux` image. For recurring postpaid runs, configure the team and repository
+Before resuming `countryroad`, confirm it has a local `base-linux` image and
+advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard. For
+recurring postpaid runs, configure the team and repository
 on the guest Functions first. Set `OPENCI_LINUX_PILOT_REPOSITORY_ID` on the queue
 and dispatch Functions to the pilot GitHub.com repository ID, then resume the
 worker. Queued Linux jobs in that repository become eligible on the next

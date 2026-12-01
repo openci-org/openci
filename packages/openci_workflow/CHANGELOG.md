@@ -2,7 +2,7 @@
 
 ## 0.10.0
 
-- **Breaking:** Use `MachineType.linuxMedium` for all Linux workflows. It runs with 2 vCPUs and 8 GiB of RAM. Replace `linuxSmall` and `linuxLarge` in workflow definitions and remove their cases from exhaustive switches.
+- **The Linux Small and Large presets have been removed.** Use `MachineType.linuxMedium` for 2 vCPUs and 8 GiB of RAM. Replace `linuxSmall` and `linuxLarge` in workflow definitions and remove their cases from exhaustive switches.
 
 ## 0.9.3
 
