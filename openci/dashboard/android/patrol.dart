@@ -33,10 +33,7 @@ Future<void> main() async {
     fileName: 'google-services.json',
     base64Content: Secrets.googleServicesJsonBase64.value,
   );
-  await ci.patrol.prepareApk(
-    targets: ['patrol_test/smoke_test.dart'],
-    stopGradleDaemon: true,
-  );
+  await ci.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
 
   final emulator = await ci.launchAndroidEmulator();
   try {

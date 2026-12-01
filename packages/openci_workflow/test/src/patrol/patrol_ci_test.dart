@@ -118,9 +118,9 @@ dependencies:
     },
   );
 
-  test('prepares Android debug APKs with build-time test discovery', () async {
+  test('builds debug APKs with test discovery and Gradle reuse', () async {
     const build = ['build', 'android', '--debug', '--emit-test-manifest'];
-    await ci.patrol.prepareApk();
+    await ci.patrol.prepareApk(stopGradleDaemon: false);
     expect((await invocation('apps/mobile'))['args'], build);
 
     const targets = [
@@ -130,6 +130,7 @@ dependencies:
     await ci.patrol.prepareApk(
       dir: 'apps/other app',
       targets: targets,
+      stopGradleDaemon: false,
     );
     expect((await invocation('apps/other app'))['args'], [
       ...build,
@@ -140,7 +141,7 @@ dependencies:
     ]);
   });
 
-  test('stops Gradle in the selected Android project after building', () async {
+  test('stops Gradle by default in the selected Android project', () async {
     final calls = <List<String>>[];
     final patrol = PatrolCI(
       ci.resolveWorkingDirectory,
@@ -150,7 +151,7 @@ dependencies:
       },
     );
     const dir = 'apps/other app';
-    await patrol.prepareApk(dir: dir, stopGradleDaemon: true);
+    await patrol.prepareApk(dir: dir);
 
     final project = ci.resolveWorkingDirectory(dir);
     final android = p.join(project, 'android');

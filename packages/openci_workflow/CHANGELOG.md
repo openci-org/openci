@@ -2,7 +2,7 @@
 
 ## 0.9.3
 
-- Add `stopGradleDaemon` to `patrol.prepareApk()` to free memory after a successful Android build and before starting an emulator.
+- `patrol.prepareApk()` now stops Gradle after a successful Android build to free memory before starting an emulator. Pass `stopGradleDaemon: false` to reuse the daemon for later builds.
 
 ## 0.9.2
 

@@ -17,11 +17,12 @@ class PatrolCI {
   final PatrolProcessRunner _processRunner;
 
   /// Builds the Android debug app and test APKs with a Patrol test manifest.
-  /// Set [stopGradleDaemon] to free memory before starting an emulator.
+  /// Stops Gradle after a successful build to free memory for the emulator.
+  /// Set [stopGradleDaemon] to false to reuse the daemon for later builds.
   Future<void> prepareApk({
     String? dir,
     List<String> targets = const [],
-    bool stopGradleDaemon = false,
+    bool stopGradleDaemon = true,
   }) async {
     final directory = _resolveDirectory(dir);
     await _runCli('build', [
