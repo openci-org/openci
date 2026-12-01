@@ -96,21 +96,19 @@ push の場合は `PushContext`、ローカル実行の場合は `LocalContext` 
 
 ## 古いPRのCIを自動キャンセルする
 
-`openci_workflow` 0.2.3 以降と自動キャンセルに対応したサーバーで、`OpenCI.init` に `cancelPreviousRuns: true` を指定します。
+`openci_workflow` 0.10.0 では `cancelPreviousRuns` の既定値は `true` です。プランナーの更新後は、以前の SDK を使っているワークフローでも、この引数を省略すると新しく登録される PR ジョブで自動キャンセルが有効になります。新しいコミットが来ても古い実行を継続するには、`OpenCI.init` に `cancelPreviousRuns: false` を指定します。
 
 ```dart
 final ci = await OpenCI.init(
-  workflowName: 'PR checks',
+  workflowName: 'PR deployment',
   ciTriggers: [CITrigger.pullRequest(branch: 'main')],
-  cancelPreviousRuns: true,
+  cancelPreviousRuns: false,
 );
 ```
 
-新しいコミットの実行が登録されると、同じリポジトリ・PR・ワークフローファイルの、
-自動キャンセルを有効にしていた古い待機中・実行中ジョブをキャンセルします。
+同じリポジトリ・PR・ワークフローファイルで新しいコミットの実行が登録されると、
+新旧両方のジョブで自動キャンセルが有効な場合に、待機中・実行中の古いジョブをキャンセルします。
 別PR、pushによる実行、完了済みジョブ、同じコミットの再実行は対象外です。
 `paths`条件で新しい実行がスキップされた場合も、古い実行は継続します。
 
-初期値は`false`です。最後まで実行したいデプロイ用ワークフローでは無効のままにします。
-値にはリテラルの`true`か`false`を指定してください。実行中ジョブは通常約15秒で
-キャンセルを検知し、その後VMの削除とGitHub Checkの更新を行います。
+実行中のジョブは通常約15秒でキャンセルを検知し、VMを削除してGitHub Checkを更新します。

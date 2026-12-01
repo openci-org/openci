@@ -208,19 +208,25 @@ void main() {
 
   group('OpenCI.init', () {
     test(
-      'PR auto cancellation is opt in and retained by initialization',
+      'PR auto cancellation defaults to on and can be disabled',
       () async {
+        final workflow = OpenCI(
+          workflowName: 'CI',
+          ciTriggers: const [],
+          workspacePath: '.',
+        );
         final defaultCI = await OpenCI.init(
           workflowName: 'CI',
           ciTriggers: const [],
         );
-        final enabledCI = await OpenCI.init(
+        final disabledCI = await OpenCI.init(
           workflowName: 'CI',
           ciTriggers: const [],
-          cancelPreviousRuns: true,
+          cancelPreviousRuns: false,
         );
-        expect(defaultCI.cancelPreviousRuns, isFalse);
-        expect(enabledCI.cancelPreviousRuns, isTrue);
+        expect(workflow.cancelPreviousRuns, isTrue);
+        expect(defaultCI.cancelPreviousRuns, isTrue);
+        expect(disabledCI.cancelPreviousRuns, isFalse);
       },
     );
     test('retains all configured triggers as an immutable snapshot', () async {

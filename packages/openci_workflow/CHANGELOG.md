@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- `OpenCI.init()` and `OpenCI()` now default `cancelPreviousRuns` to `true`. Once the updated planner is deployed, new PR jobs supersede eligible older runs of the same workflow, including for existing workflows that omit the option. Set `cancelPreviousRuns: false` to let every revision finish.
+
 ## 0.9.3
 
 - `patrol.prepareApk()` now stops Gradle after a successful Android build to free memory before starting an emulator. Pass `stopGradleDaemon: false` to reuse the daemon for later builds.

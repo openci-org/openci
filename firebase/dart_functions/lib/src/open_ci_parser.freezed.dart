@@ -211,7 +211,7 @@ return $default(_that.workflowFileName,_that.workflowName,_that.ciTriggers,_that
 
 
 class _ParsedWorkflow extends ParsedWorkflow {
-  const _ParsedWorkflow({required this.workflowFileName, required this.workflowName, required final  List<ParsedCITrigger> ciTriggers, this.machine = MachineType.macOsLatest, this.cancelPreviousRuns = false, this.flutterVersion}): _ciTriggers = ciTriggers,super._();
+  const _ParsedWorkflow({required this.workflowFileName, required this.workflowName, required final  List<ParsedCITrigger> ciTriggers, this.machine = MachineType.macOsLatest, this.cancelPreviousRuns = OpenCI.defaultCancelPreviousRuns, this.flutterVersion}): _ciTriggers = ciTriggers,super._();
 
 
 @override final  String workflowFileName;

@@ -20,12 +20,15 @@ import 'workspace_directory.dart';
 import 'workflow_context.dart';
 
 class OpenCI {
+  /// Whether newer PR revisions supersede older runs by default.
+  static const defaultCancelPreviousRuns = true;
+
   OpenCI({
     required this.workflowName,
     required List<CITrigger> ciTriggers,
     this.machine = MachineType.macOsLatest,
     this.flutterVersion,
-    this.cancelPreviousRuns = false,
+    this.cancelPreviousRuns = defaultCancelPreviousRuns,
     this.currentWorkingDirectory,
     required this.workspacePath,
     @visibleForTesting WorkflowContext? context,
@@ -43,10 +46,10 @@ class OpenCI {
   final List<CITrigger> ciTriggers;
   final MachineType machine;
 
-  /// Cancel older opted-in runs of this workflow on the same pull request.
+  /// Cancel older eligible runs of this workflow on the same pull request.
   ///
-  /// Use a literal boolean in [init]. Push runs and runs of the same commit
-  /// are unaffected. The server applies this option; local runs are unchanged.
+  /// The planner applies this when it schedules a different commit. Pass a
+  /// literal `false` to [init] to let each revision finish.
   final bool cancelPreviousRuns;
 
   /// Flutter release selected by CI before resolving the workflow dependencies.
@@ -120,7 +123,7 @@ class OpenCI {
     required List<CITrigger> ciTriggers,
     MachineType machine = MachineType.macOsLatest,
     String? flutterVersion,
-    bool cancelPreviousRuns = false,
+    bool cancelPreviousRuns = defaultCancelPreviousRuns,
     String? currentWorkingDirectory,
     String? workspacePath,
   }) async {

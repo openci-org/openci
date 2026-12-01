@@ -1114,12 +1114,12 @@ async function autoCancelFixture(t, payloadChange = {}) {
     "pull_request",
   );
   f.github.files = [
+    { name: "ci.dart", content: source("CI", "*", "pullRequest") },
     {
-      name: "ci.dart",
+      name: "deploy.dart",
       content:
-        "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*')], cancelPreviousRuns: true); }",
+        "void main() { OpenCI.init(workflowName: 'Deploy', ciTriggers: [CITrigger.pullRequest(branch: '*')], cancelPreviousRuns: false); }",
     },
-    { name: "deploy.dart", content: source("Deploy", "*", "pullRequest") },
   ];
   return f;
 }
@@ -1176,7 +1176,7 @@ function completion(f, taskId, fence, headSha = "c".repeat(40)) {
   };
 }
 
-test("new PR revisions cancel only older opted-in jobs in the exact scope", async (t) => {
+test("new PR revisions cancel eligible older jobs by default and respect explicit opt-outs", async (t) => {
   const f = await autoCancelFixture(t);
   await invoke(f.taskId);
   const old = (await f.state()).buildJobs.find((j) => j.workflowFileName === "ci.dart");
@@ -1434,8 +1434,8 @@ test("path-skipped revisions and disabled new workflows preserve existing PR run
       {
         name: "ci.dart",
         content: disabled
-          ? source("CI", "*", "pullRequest")
-          : "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*', paths: ['mobile/**'])], cancelPreviousRuns: true); }",
+          ? "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*')], cancelPreviousRuns: false); }"
+          : "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*', paths: ['mobile/**'])]); }",
       },
     ];
     await invoke(await nextRevision(f, "c".repeat(40)));
