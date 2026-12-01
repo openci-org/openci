@@ -115,20 +115,14 @@ GitHub App subscribed to Release events with Contents read permission.
 ### Choose a worker
 
 Workflows use macOS by default. Repositories enabled for the hosted Linux pilot
-can choose from the following amd64 VMs. Linux workflows receive team secrets under
-the same conditions as macOS workflows.
-
-| Machine                   | vCPUs |   RAM |
-| ------------------------- | ----: | ----: |
-| `MachineType.linuxSmall`  |     1 | 2 GiB |
-| `MachineType.linuxMedium` |     2 | 4 GiB |
-| `MachineType.linuxLarge`  |     4 | 8 GiB |
+can select `MachineType.linuxMedium` for an amd64 VM with 2 vCPUs and 8 GiB of RAM.
+Linux workflows receive team secrets under the same conditions as macOS workflows.
 
 ```dart
 final ci = await OpenCI.init(
   workflowName: 'Linux Tests',
   ciTriggers: [CITrigger.push(branch: 'main')],
-  machine: MachineType.linuxSmall,
+  machine: MachineType.linuxMedium,
 );
 await ci.dart.test();
 ```

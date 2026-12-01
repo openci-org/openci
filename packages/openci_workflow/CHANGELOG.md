@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- **Breaking:** Use `MachineType.linuxMedium` for all Linux workflows. It runs with 2 vCPUs and 8 GiB of RAM. Replace `linuxSmall` and `linuxLarge` in workflow definitions and remove their cases from exhaustive switches.
+
 ## 0.9.3
 
 - `patrol.prepareApk()` now stops Gradle after a successful Android build to free memory before starting an emulator. Pass `stopGradleDaemon: false` to reuse the daemon for later builds.

@@ -56,7 +56,7 @@ dart run patrol_cli:main test --target patrol_test/smoke_test.dart --device emul
 
 ## OpenCI workflows
 
-`Dashboard Android Patrol` runs `smoke_test.dart` on Linux Large for pull
+`Dashboard Android Patrol` runs `smoke_test.dart` on Linux Medium for pull
 requests that change the Android project, Patrol tests, workflow, or dependencies.
 It uses `GOOGLE_SERVICES_JSON_BASE64` for the Android build. The job builds both
 APKs, stops Gradle, then runs the test on a fresh API 35 emulator. The smoke test

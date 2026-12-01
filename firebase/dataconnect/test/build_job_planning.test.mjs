@@ -344,7 +344,7 @@ test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) =>
   f.github.files[0].name = "dashboard/ios/build.dart";
   f.github.files[1].name = "sdk/build.dart";
   f.github.files[0].content = `void main() {
-    OpenCI.init(workflowName: 'First', ciTriggers: [CITrigger.push(branch: 'develop')], machine: MachineType.linuxSmall);
+    OpenCI.init(workflowName: 'First', ciTriggers: [CITrigger.push(branch: 'develop')]);
   }`;
   f.github.files[1].content = `void main() {
     OpenCI.init(workflowName: 'Second', ciTriggers: [CITrigger.push(branch: 'develop')], machine: MachineType.linuxMedium);
@@ -352,7 +352,7 @@ test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) =>
   f.github.files.push({
     name: "android/aab.dart",
     content: `void main() {
-      OpenCI.init(workflowName: 'AAB', ciTriggers: [CITrigger.push(branch: 'develop')], machine: MachineType.linuxLarge);
+      OpenCI.init(workflowName: 'AAB', ciTriggers: [CITrigger.push(branch: 'develop')], machine: .linuxMedium);
     }`,
   });
   await invokeProcessWebhookTask(dartFunctionUrl, f.taskId);
@@ -361,8 +361,8 @@ test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) =>
   assert.deepEqual(
     buildJobs.map((job) => [job.workflowFileName, job.runsOn]),
     [
-      ["android/aab.dart", "linux-large"],
-      ["dashboard/ios/build.dart", "linux-small"],
+      ["android/aab.dart", "linux-medium"],
+      ["dashboard/ios/build.dart", "macos-latest"],
       ["sdk/build.dart", "linux-medium"],
     ],
   );
@@ -508,23 +508,23 @@ test("workflow Flutter pins survive planning, SQL persistence and executor reads
   }
 });
 
-test("new plans reject the retired Linux machine", async (t) => {
+test("new plans reject retired Linux machines", async (t) => {
   const f = await fixture(t);
-  await assert.rejects(
-    sdk.completeWebhookTask(dc, {
-      id: f.taskId,
-      jobCount: 1,
-      connectionId: f.connectionId,
-      jobsJson: JSON.stringify([
-        { id: randomUUID(), name: "Build", file: "ci.dart", runsOn: "linux-latest" },
-      ]),
-      owner: "org",
-      repo: "app",
-      commitSha: sha,
-      branch: "develop",
-    }),
-    /Invalid build job batch/,
-  );
+  for (const runsOn of ["linux-small", "linux-large", "linux-latest"]) {
+    await assert.rejects(
+      sdk.completeWebhookTask(dc, {
+        id: f.taskId,
+        jobCount: 1,
+        connectionId: f.connectionId,
+        jobsJson: JSON.stringify([{ id: randomUUID(), name: "Build", file: "ci.dart", runsOn }]),
+        owner: "org",
+        repo: "app",
+        commitSha: sha,
+        branch: "develop",
+      }),
+      /Invalid build job batch/,
+    );
+  }
   assert.deepEqual((await f.state()).buildJobs, []);
 });
 

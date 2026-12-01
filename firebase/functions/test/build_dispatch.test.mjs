@@ -39,7 +39,7 @@ const vm = (name, overrides = {}) => ({
 const reserved = (vmName) => ({ vmName, ...size });
 
 test("one Linux slot admits one reservation without consuming Mac capacity", () => {
-  const linux = { cpu: 2, memoryMiB: 8192, runsOn: "linux-latest" };
+  const linux = { cpu: 2, memoryMiB: 8192, runsOn: "linux-medium" };
   const host = worker({
     name: "linux",
     runtime: "vetu",
@@ -61,8 +61,8 @@ test("one Linux slot admits one reservation without consuming Mac capacity", () 
   assert.equal(hasOrchardCapacity({ workers, vms }, reservations, size, now), true);
 });
 
-test("Linux presets share pinned capacity across reservation and VM states", () => {
-  const host = (name, cpu, memoryMiB) =>
+test("seven pinned Linux Medium reservations fill 14 vCPUs and 56 GiB", () => {
+  const host = (name, cpu, memoryMiB, slots) =>
     worker({
       name,
       runtime: "vetu",
@@ -70,50 +70,43 @@ test("Linux presets share pinned capacity across reservation and VM states", () 
       resources: {
         "org.cirruslabs.logical-cores": cpu,
         "org.cirruslabs.memory-mib": memoryMiB,
-        "org.openci.vetu-vms": 2,
+        "org.openci.vetu-vms": slots,
       },
     });
-  const hosts = [host("host-b", 3, 6144), host("host-a", 5, 10240)];
-  const snapshot = { workers: [...hosts, worker()], vms: [] };
+  const primary = host("host-a", 14, 57344, 7);
+  const other = host("host-b", 2, 8191, 1);
+  const snapshot = { workers: [primary, other, worker()], vms: [] };
   const reservations = [];
-  const next = (machine) => selectLinuxWorker(snapshot, reservations, machine, now);
-  assert.equal(next("linux-large"), "host-a");
-  for (const [runsOn, name, cpu, memoryMiB] of [
-    ["linux-small", "host-a", 1, 2048],
-    ["linux-medium", "host-a", 2, 4096],
-    ["linux-medium", "host-b", 2, 4096],
-    ["linux-latest", "host-b", 1, 2048],
-  ]) {
-    assert.equal(next(runsOn), name);
+  const next = () => selectLinuxWorker(snapshot, reservations, "linux-medium", now);
+  for (let i = 0; i < 7; i++) {
+    assert.equal(next(), "host-a");
     reservations.push({
-      orchardWorker: name,
-      cpu,
-      memoryMiB,
-      vmName: "vm-" + reservations.length,
-      runsOn,
+      orchardWorker: "host-a",
+      cpu: 2,
+      memoryMiB: 8192,
+      vmName: "vm-" + i,
+      runsOn: "linux-medium",
     });
   }
-  assert.equal(next("linux-small"), null);
+  assert.equal(next(), null);
   // The first VM appears before Orchard assigns it, then becomes running.
   snapshot.vms.push({
     name: "vm-0",
     runtime: "vetu",
     arch: "amd64",
-    cpu: 1,
-    memory: 2048,
+    cpu: 2,
+    memory: 8192,
     labels: { "org.cirruslabs.orchard.worker-name": "host-a" },
   });
-  assert.equal(next("linux-small"), null);
-  snapshot.vms[0].worker = "host-a";
-  assert.equal(next("linux-small"), null);
+  assert.equal(next(), null);
   reservations.pop();
-  assert.equal(next("linux-medium"), null);
-  assert.equal(next("linux-small"), "host-b");
-  hosts[0].scheduling_paused = true;
-  assert.equal(next("linux-small"), null);
-  reservations.splice(1, 1);
-  assert.equal(next("linux-medium"), "host-a");
-  assert.equal(next("linux-large"), "host-a");
+  assert.equal(next(), "host-a"); // The pending VM and its reservation count once.
+  snapshot.vms[0].worker = "host-a";
+  assert.equal(next(), "host-a");
+  primary.scheduling_paused = true;
+  assert.equal(next(), null);
+  other.resources["org.cirruslabs.memory-mib"] = 8192;
+  assert.equal(next(), "host-b");
 });
 
 test("dispatch diagnostics omit SDK payloads and unrecognized error fields", () => {

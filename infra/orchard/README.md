@@ -143,8 +143,7 @@ appears, run `orchard pause worker scaleway-ryzen`. Verify the pause and an
 empty VM inventory for this worker before removing the override, reloading
 systemd and restarting the service. The paused worker should advertise
 `vetu`, `amd64`, two `org.openci.vetu-vms` slots, and 12 logical cores.
-Linux Small uses 1 vCPU and 2 GiB of RAM, matching the worker defaults.
-Linux Medium uses 2 vCPUs and 4 GiB. Linux Large uses 4 vCPUs and 8 GiB.
+The dispatcher explicitly requests 2 vCPUs and 8 GiB for each Linux Medium VM.
 Confirm the dispatch rollout before resuming the worker.
 [Internal Linux dispatch settings](../../firebase/functions/BUILD_DISPATCH.md#configuration-and-rollout)
 
@@ -153,9 +152,9 @@ Confirm the dispatch rollout before resuming the worker.
 Install the Linux worker service with the countryroad override at
 `/etc/systemd/system/openci-linux-worker.service.d/20-countryroad.conf`.
 The `countryroad-worker` account connects over the Tailnet. The host advertises
-three VM slots, 14 logical cores and 24 GiB of memory to Orchard. All Linux
-presets share this capacity. It fits three concurrent Linux Large jobs at
-4 vCPUs and 8 GiB each. [Countryroad systemd override](openci-linux-worker-countryroad.conf)
+seven VM slots, 14 logical cores and 56 GiB of memory to Orchard. This fits
+seven concurrent Linux Medium jobs at 2 vCPUs and 8 GiB each.
+[Countryroad systemd override](openci-linux-worker-countryroad.conf)
 
 ## Tailnet access
 

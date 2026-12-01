@@ -7,7 +7,7 @@ Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
     workflowName: 'Dashboard Android Patrol',
-    machine: MachineType.linuxLarge,
+    machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_47_8.value,
     currentWorkingDirectory: dashboard,
     cancelPreviousRuns: true,
