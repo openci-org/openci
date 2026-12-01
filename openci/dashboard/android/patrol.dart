@@ -33,9 +33,10 @@ Future<void> main() async {
     fileName: 'google-services.json',
     base64Content: Secrets.googleServicesJsonBase64.value,
   );
-  await ci.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
-  // Free the Gradle daemon's memory before booting Android on the 8 GiB worker.
-  await ci.run('./gradlew --stop', workingDirectory: dashboard.android);
+  await ci.patrol.prepareApk(
+    targets: ['patrol_test/smoke_test.dart'],
+    stopGradleDaemon: true,
+  );
 
   final emulator = await ci.launchAndroidEmulator();
   try {

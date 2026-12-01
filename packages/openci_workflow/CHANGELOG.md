@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- Add `stopGradleDaemon` to `patrol.prepareApk()` to free memory after a successful Android build and before starting an emulator.
+
 ## 0.9.2
 
 - Add `patrol.prepareApk()` to build the Android debug app and test APKs with a Patrol test manifest, and `patrol.testWithoutBuilding(device: ...)` to run those APKs on the selected device.

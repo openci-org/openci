@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:openci_workflow/openci_workflow.dart';
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 void main() {
@@ -138,6 +139,60 @@ dependencies:
       targets.last,
     ]);
   });
+
+  test('stops Gradle in the selected Android project after building', () async {
+    final calls = <List<String>>[];
+    final patrol = PatrolCI(
+      ci.resolveWorkingDirectory,
+      processRunner: (executable, args, {required workingDirectory}) async {
+        calls.add([executable, workingDirectory, ...args]);
+        return 0;
+      },
+    );
+    const dir = 'apps/other app';
+    await patrol.prepareApk(dir: dir, stopGradleDaemon: true);
+
+    final project = ci.resolveWorkingDirectory(dir);
+    final android = p.join(project, 'android');
+    final wrapper = Platform.isWindows ? 'gradlew.bat' : 'gradlew';
+    expect(calls, [
+      [
+        'dart',
+        project,
+        'run',
+        'patrol_cli:main',
+        'build',
+        'android',
+        '--debug',
+        '--emit-test-manifest',
+      ],
+      [p.join(android, wrapper), android, '--stop'],
+    ]);
+  });
+
+  test(
+    'propagates the first failure when building and stopping Gradle',
+    () async {
+      for (final failedStep in ['build', '--stop']) {
+        final steps = <String>[];
+        final patrol = PatrolCI(
+          (_) => workspace.path,
+          processRunner: (executable, args, {required workingDirectory}) async {
+            final step = executable == 'dart' ? 'build' : args.single;
+            steps.add(step);
+            return step == failedStep ? 23 : 0;
+          },
+        );
+        await expectLater(
+          patrol.prepareApk(stopGradleDaemon: true),
+          throwsA(
+            isA<ProcessException>().having((e) => e.errorCode, 'exit code', 23),
+          ),
+        );
+        expect(steps, ['build', if (failedStep == '--stop') '--stop']);
+      }
+    },
+  );
 
   test('runs prebuilt debug tests in the build project directory', () async {
     for (final (dir, expectedDir, device) in [
