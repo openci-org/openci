@@ -58,7 +58,7 @@ type CheckDispatch = Pick<
   | "pullRequestMergeSha"
 >;
 type ResolvedCheckTarget =
-  | CheckTarget
+  | (CheckTarget & { baseMergeSha?: string })
   | { sha: null; reason: "obsolete" | "pending" | "base_changed" };
 
 async function readBaseSha(
@@ -83,6 +83,72 @@ async function readBaseSha(
   )
     throw new Error("Untrusted pull request base ref");
   return data.object.sha;
+}
+
+/** Read the base parent only from the advertised two-parent merge of this head. */
+async function readMergeBase(
+  request: GitHubRequest,
+  repo: { owner: string; repo: string },
+  mergeSha: string,
+  headSha: string,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  const { data: commit } = await request("GET /repos/{owner}/{repo}/git/commits/{commit_sha}", {
+    ...repo,
+    commit_sha: mergeSha,
+    request: { signal },
+  }).catch((error: unknown) => {
+    signal.throwIfAborted();
+    // The PR can advertise its merge before the Git object is readable.
+    if (hasStatus(error, 404)) return { data: null };
+    throw new PullRequestCheckoutError("unavailable");
+  });
+  if (
+    commit?.sha === mergeSha &&
+    commit.parents?.length === 2 &&
+    commit.parents[1].sha === headSha &&
+    /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(commit.parents[0].sha)
+  )
+    return commit.parents[0].sha;
+  return undefined;
+}
+
+async function isParentTestMerge(
+  request: GitHubRequest,
+  repo: { owner: string; repo: string },
+  repositoryId: number | bigint,
+  child: PullRequestBase & { number: number },
+  mergeSha: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  for (let page = 1; ; page++) {
+    const { data: pulls } = await request("GET /repos/{owner}/{repo}/pulls", {
+      ...repo,
+      state: "open",
+      head: `${repo.owner}:${child.baseBranch}`,
+      page,
+      per_page: 100,
+      request: { signal },
+    }).catch((error: unknown) => {
+      signal.throwIfAborted();
+      if (hasStatus(error, 404)) return { data: [] };
+      throw new PullRequestCheckoutError("unavailable");
+    });
+    if (
+      pulls.some(
+        (parent) =>
+          parent.number !== child.number &&
+          parent.state === "open" &&
+          parent.head.repo?.id === repositoryId &&
+          parent.base.repo?.id === repositoryId &&
+          parent.head.ref === child.baseBranch &&
+          parent.head.sha === child.baseSha &&
+          parent.merge_commit_sha === mergeSha,
+      )
+    )
+      return (await readMergeBase(request, repo, mergeSha, child.baseSha, signal)) !== undefined;
+    if (pulls.length < 100) return false;
+  }
 }
 
 export interface GitHubOptions {
@@ -515,30 +581,30 @@ export class ExecutionGitHub {
         const mergeSha = pr.merge_commit_sha;
         if (pr.mergeable === true && mergeSha && /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(mergeSha)) {
           observation.mergeSha = mergeSha;
-          const { data: commit } = await client
-            .request("GET /repos/{owner}/{repo}/git/commits/{commit_sha}", {
-              owner: job.owner,
-              repo: job.repo,
-              commit_sha: mergeSha,
-              request: { signal: readinessSignal },
-            })
-            .catch((error: unknown) => {
-              readinessSignal.throwIfAborted();
-              // GitHub can advertise the merge SHA before the Git object is
-              // readable. A missing synthetic object can use the local merge.
-              if ((error as { status?: number })?.status === 404) return { data: null };
-              throw new PullRequestCheckoutError("unavailable");
-            });
-          // A stale merge ref can survive a base/head update. Only use the
-          // candidate whose parents match the PR revision we just observed.
-          if (
-            commit?.sha === mergeSha &&
-            commit.parents?.length === 2 &&
-            /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(commit.parents[0].sha) &&
-            commit.parents[1].sha === pr.head.sha
-          ) {
-            observation.mergeBaseSha = commit.parents[0].sha;
-            if (commit.parents[0].sha === baseSha) return { ...candidate, checkoutSha: mergeSha };
+          const repository = { owner: job.owner, repo: job.repo };
+          const mergeBase = await readMergeBase(
+            client.request,
+            repository,
+            mergeSha,
+            pr.head.sha,
+            readinessSignal,
+          );
+          if (mergeBase) {
+            observation.mergeBaseSha = mergeBase;
+            if (mergeBase === baseSha) return { ...candidate, checkoutSha: mergeSha };
+            // GitHub can compose the child on its parent PR's test merge.
+            // The advertised parent merge must itself contain the live base tip.
+            if (
+              await isParentTestMerge(
+                client.request,
+                repository,
+                repo.id,
+                candidate,
+                mergeBase,
+                readinessSignal,
+              )
+            )
+              return { ...candidate, baseMergeSha: mergeBase, checkoutSha: mergeSha };
             readiness.reason = "stale_merge";
           }
         }
@@ -670,6 +736,7 @@ export class ExecutionGitHub {
       throw new Error("Invalid pull request test merge");
     return {
       sha: checkout.checkoutSha,
+      baseMergeSha: checkout.baseMergeSha,
       pullRequest: { ...pullRequest, baseSha: checkout.baseSha },
     };
   }
@@ -749,6 +816,12 @@ export class ExecutionGitHub {
         },
       );
     }
+    // A local merge used the direct branch tip. Its tree can differ from
+    // GitHub's stacked merge even when the recorded head and base still match.
+    const needsStackedRun =
+      !!target.baseMergeSha &&
+      context?.checkout?.checkoutSha !== target.sha &&
+      (outcome === "success" || outcome === "failure" || outcome === "timed_out");
     const output =
       outcome === "failure" && dispatch.failureSummary
         ? {
@@ -775,10 +848,20 @@ export class ExecutionGitHub {
       outcome
         ? {
             status: "completed",
-            conclusion: outcome === "blocked" ? "neutral" : outcome,
+            conclusion: needsStackedRun
+              ? "action_required"
+              : outcome === "blocked"
+                ? "neutral"
+                : outcome,
             completed_at: new Date(dispatch.resultAt ?? dispatch.updatedAt).toISOString(),
             details_url,
-            output,
+            output: needsStackedRun
+              ? {
+                  title: "Rerun on the stacked pull request merge",
+                  summary:
+                    "This build tested the direct base branch. Rerun the workflow to test the merge that includes the parent pull request.",
+                }
+              : output,
           }
         : { status: "in_progress", details_url, output },
       { retryPending: context?.retryPending, beforeWrite: context?.beforeWrite },

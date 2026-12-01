@@ -1056,6 +1056,42 @@ test("skipped patch checks recover from SQL without replanning or creating jobs"
   assert.equal(f.github.changedFilesCalls, 1);
 });
 
+test("a failed skipped Check leaves recovery after thirty minutes, while an old pending Check can still succeed", async (t) => {
+  const f = await fixture(t);
+  await configurePathWorkflows(f, ["dashboard/android/patch.dart", "dashboard/ios/patch.dart"]);
+  f.github.changedFiles = [{ filename: "README.md" }];
+  await invoke(f.taskId);
+  const {
+    skippedWorkflowChecks: [failed, delivered],
+  } = await skippedState(f);
+  for (const { id } of [failed, delivered]) {
+    await graphql(
+      'mutation Age($id: String!) { skippedWorkflowCheck_update(id: $id, data: { createdAt_expr: "int(request.time) - 1800" }) }',
+      { id },
+    );
+  }
+  const store = new DataConnectSkippedCheckStore(dc);
+  assert.equal(await store.claim(failed.id, "owner"), true);
+  await store.retry(failed.id, "stale-owner");
+  assert.equal((await store.get(failed.id)).leaseOwner, "owner");
+  await store.retry(failed.id, "owner");
+  await store.retry(failed.id, "owner");
+  const { skippedWorkflowCheck } = await graphql(
+    "query Failed($id: String!) { skippedWorkflowCheck(id: $id) { status lastError leaseOwner leaseExpiresAt } }",
+    { id: failed.id },
+  );
+  assert.deepEqual(skippedWorkflowCheck, {
+    status: "failed",
+    lastError: "github_check_reporting_exhausted",
+    leaseOwner: null,
+    leaseExpiresAt: null,
+  });
+  assert.equal(await store.claim(failed.id, "retry"), false);
+  assert.ok(!(await store.pending()).includes(failed.id));
+  await reportSkippedCheck(delivered.id, { store, report: async () => "42" });
+  assert.equal((await store.get(delivered.id)).status, "reported");
+});
+
 test("PR filtering and base retargets use the full PR diff with scoped PR-read permissions", async (t) => {
   for (const action of ["synchronize", "edited"]) {
     const f = await fixture(

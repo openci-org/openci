@@ -90,7 +90,14 @@ export async function retirePullRequestCheck(
 
 export type CheckUpdate = {
   status: "queued" | "in_progress" | "completed";
-  conclusion?: "success" | "failure" | "cancelled" | "timed_out" | "neutral" | "skipped";
+  conclusion?:
+    | "success"
+    | "failure"
+    | "cancelled"
+    | "timed_out"
+    | "neutral"
+    | "skipped"
+    | "action_required";
   started_at?: string;
   completed_at?: string;
   details_url?: string;
@@ -122,7 +129,8 @@ export async function writeCheckRun(
   const qualifiedId = scope + externalId;
   const sharedId = `shared-pr-merge:${target.sha}`;
   let mergeScope = target.pullRequest ? await testMergeScope(request, repo, target) : "unique";
-  const prior: { id: number | bigint; conclusion?: string | null }[] = [];
+  const prior: { id: number | bigint; conclusion?: string | null; external_id?: string | null }[] =
+    [];
   let id: number | bigint | undefined =
     !target.pullRequest && savedId ? BigInt(savedId) : undefined;
   if (!id) {
@@ -183,7 +191,7 @@ export async function writeCheckRun(
       });
     }
     for (const check of prior) {
-      if (check.conclusion === "action_required") continue;
+      if (check.conclusion === "action_required" && check.external_id === sharedId) continue;
       await beforeWrite?.();
       await request("PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}", {
         ...repo,

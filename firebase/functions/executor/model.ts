@@ -31,6 +31,8 @@ export type ResolvedCheckout =
       baseBranch: string;
       headSha: string;
       baseSha: string;
+      /** The parent's verified test merge when GitHub composes a stacked PR. */
+      baseMergeSha?: string;
       checkoutSha: string;
     };
 
