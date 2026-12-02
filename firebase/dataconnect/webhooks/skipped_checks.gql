@@ -29,42 +29,19 @@ query GetSkippedWorkflowCheck($id: String!) @auth(level: NO_ACCESS) {
   }
 }
 
-query GetPendingSkippedWorkflowChecks @auth(level: NO_ACCESS) {
-  checks: skippedWorkflowChecks(
-    where: {
-      _and: [
-        { status: { eq: "pending" }, nextAttemptAt: { le_expr: "request.time" } }
-        {
-          _or: [
-            { leaseExpiresAt: { isNull: true } }
-            { leaseExpiresAt: { le_expr: "request.time" } }
-          ]
-        }
-      ]
-    }
-    orderBy: [{ nextAttemptAt: ASC }, { id: ASC }]
-    limit: 50
-  ) {
-    id
-  }
-}
-
 mutation ClaimSkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS) {
   claimed: skippedWorkflowCheck_updateMany(
     where: {
-      _and: [
-        { id: { eq: $id }, status: { eq: "pending" }, nextAttemptAt: { le_expr: "request.time" } }
-        {
-          _or: [
-            { leaseExpiresAt: { isNull: true } }
-            { leaseExpiresAt: { le_expr: "request.time" } }
-          ]
-        }
-      ]
+      id: { eq: $id }
+      status: { eq: "pending" }
+      leaseOwner: { isNull: true }
+      lastError: { isNull: true }
     }
     data: {
       leaseOwner: $leaseOwner
       leaseExpiresAt_expr: "request.time + duration('300s')"
+      # A lost acknowledgment or an interrupted sender consumes this attempt.
+      lastError: "github_check_reporting_unconfirmed"
       updatedAt_expr: "int(request.time)"
     }
   )
@@ -74,12 +51,7 @@ mutation CompleteSkippedWorkflowCheck($id: String!, $leaseOwner: String!, $check
 @auth(level: NO_ACCESS)
 @transaction {
   skippedWorkflowCheck_updateMany(
-    where: {
-      id: { eq: $id }
-      status: { eq: "pending" }
-      leaseOwner: { eq: $leaseOwner }
-      leaseExpiresAt: { gt_expr: "request.time" }
-    }
+    where: { id: { eq: $id }, status: { eq: "pending" }, leaseOwner: { eq: $leaseOwner } }
     data: {
       status_expr: "vars.checkRunId == null ? 'superseded' : 'reported'"
       checkRunId: $checkRunId
@@ -88,38 +60,17 @@ mutation CompleteSkippedWorkflowCheck($id: String!, $leaseOwner: String!, $check
       lastError: null
       updatedAt_expr: "int(request.time)"
     }
-  ) @check(expr: "this == 1", message: "Skipped Check reporting lease is no longer active")
+  ) @check(expr: "this == 1", message: "Skipped Check is no longer owned by this sender")
 }
 
-mutation RetrySkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS)
-@transaction {
-  expired: skippedWorkflowCheck_updateMany(
-    where: {
-      id: { eq: $id }
-      status: { eq: "pending" }
-      leaseOwner: { eq: $leaseOwner }
-      leaseExpiresAt: { gt_expr: "request.time" }
-      createdAt: { le_expr: "int(request.time) - 1800" }
-    }
+# Older Functions still call this operation while the new release rolls out.
+mutation RetrySkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS) {
+  skippedWorkflowCheck_updateMany(
+    where: { id: { eq: $id }, status: { eq: "pending" }, leaseOwner: { eq: $leaseOwner } }
     data: {
       status: "failed"
-      lastError: "github_check_reporting_exhausted"
       leaseOwner: null
       leaseExpiresAt: null
-      updatedAt_expr: "int(request.time)"
-    }
-  ) @redact
-  skippedWorkflowCheck_updateMany(
-    where: {
-      id: { eq: $id }
-      status: { eq: "pending" }
-      leaseOwner: { eq: $leaseOwner }
-      leaseExpiresAt: { gt_expr: "request.time" }
-    }
-    data: {
-      leaseOwner: null
-      leaseExpiresAt: null
-      nextAttemptAt_expr: "request.time + duration('60s')"
       lastError: "github_check_reporting_failed"
       updatedAt_expr: "int(request.time)"
     }

@@ -56,6 +56,19 @@ export interface BillingExecution_Key {
   __typename?: "BillingExecution_Key";
 }
 
+export interface BillingMonthlyStatementRun_Key {
+  teamId: string;
+  month: DateString;
+  runId: string;
+  __typename?: "BillingMonthlyStatementRun_Key";
+}
+
+export interface BillingMonthlyStatement_Key {
+  teamId: string;
+  month: DateString;
+  __typename?: "BillingMonthlyStatement_Key";
+}
+
 export interface BillingPeriod_Key {
   id: string;
   __typename?: "BillingPeriod_Key";
@@ -166,12 +179,6 @@ export interface CreateWebhookTaskVariables {
   eventType: string;
   payload: string;
   receivedAt: Int64String;
-}
-
-export interface GetPendingSkippedWorkflowChecksData {
-  checks: ({
-    id: string;
-  } & SkippedWorkflowCheck_Key)[];
 }
 
 export interface GetSkippedWorkflowCheckData {
@@ -419,16 +426,6 @@ export function getSkippedWorkflowCheck(
   vars: GetSkippedWorkflowCheckVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<GetSkippedWorkflowCheckData>>;
-
-/** Generated Node Admin SDK operation action function for the 'GetPendingSkippedWorkflowChecks' Query. Allow users to execute without passing in DataConnect. */
-export function getPendingSkippedWorkflowChecks(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPendingSkippedWorkflowChecksData>>;
-/** Generated Node Admin SDK operation action function for the 'GetPendingSkippedWorkflowChecks' Query. Allow users to pass in custom DataConnect instances. */
-export function getPendingSkippedWorkflowChecks(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPendingSkippedWorkflowChecksData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ClaimSkippedWorkflowCheck' Mutation. Allow users to execute without passing in DataConnect. */
 export function claimSkippedWorkflowCheck(
