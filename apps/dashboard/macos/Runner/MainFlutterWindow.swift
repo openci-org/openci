@@ -9,6 +9,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    _ = AppleSignIn(registrar: flutterViewController.registrar(forPlugin: "AppleSignIn"), window: self)
 
     super.awakeFromNib()
   }

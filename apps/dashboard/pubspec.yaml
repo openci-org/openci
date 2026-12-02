@@ -42,7 +42,6 @@ dependencies:
   riverpod_annotation: ^4.0.2
   sentry_flutter: ^9.20.0
   shared_preferences: ^2.5.5
-  sign_in_with_apple: ^8.2.0
   slang: ^4.19.0
   slang_flutter: ^4.19.0
   skeletonizer: ^2.1.3

@@ -1,47 +1,49 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:flutter/services.dart';
+
+const _appleChannel = MethodChannel('org.openci.dashboard/apple_sign_in');
 
 bool get supportsAppleSignIn =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
 
 Future<({OAuthCredential credential, String authorizationCode})?>
-_requestAppleCredential(List<AppleIDAuthorizationScopes> scopes) async {
-  final nonce = generateNonce();
-  try {
-    final response = await SignInWithApple.getAppleIDCredential(
-      scopes: scopes,
-      nonce: sha256.convert(utf8.encode(nonce)).toString(),
-    );
-    final token = response.identityToken;
-    if (token == null || token.isEmpty) {
-      throw FirebaseAuthException(code: 'invalid-credential');
-    }
-    return (
-      credential: AppleAuthProvider.credentialWithIDToken(
-        token,
-        nonce,
-        AppleFullPersonName(
-          givenName: response.givenName,
-          familyName: response.familyName,
-        ),
-      ),
-      authorizationCode: response.authorizationCode,
-    );
-  } on SignInWithAppleAuthorizationException catch (error) {
-    if (error.code == AuthorizationErrorCode.canceled) return null;
-    throw FirebaseAuthException(code: 'apple-sign-in-failed');
+_requestAppleCredential({required bool requestProfile}) async {
+  final random = Random.secure();
+  final nonce = base64UrlEncode(
+    List<int>.generate(32, (_) => random.nextInt(256)),
+  ).replaceAll('=', '');
+  final response = await _appleChannel.invokeMapMethod<String, String>(
+    'requestCredential',
+    {
+      'requestProfile': requestProfile,
+      'nonce': sha256.convert(utf8.encode(nonce)).toString(),
+    },
+  );
+  if (response == null) return null; // The user dismissed the Apple sheet.
+  final token = response['identityToken'];
+  if (token == null || token.isEmpty) {
+    throw FirebaseAuthException(code: 'invalid-credential');
   }
+  return (
+    credential: AppleAuthProvider.credentialWithIDToken(
+      token,
+      nonce,
+      AppleFullPersonName(
+        givenName: response['givenName'],
+        familyName: response['familyName'],
+      ),
+    ),
+    authorizationCode: response['authorizationCode'] ?? '',
+  );
 }
 
 Future<UserCredential?> signInWithApple(FirebaseAuth auth) async {
-  final result = await _requestAppleCredential([
-    AppleIDAuthorizationScopes.email,
-    AppleIDAuthorizationScopes.fullName,
-  ]);
+  final result = await _requestAppleCredential(requestProfile: true);
   if (result == null) return null;
   return auth.signInWithCredential(result.credential);
 }
@@ -49,7 +51,7 @@ Future<UserCredential?> signInWithApple(FirebaseAuth auth) async {
 /// Refresh consent for the same user and revoke the grant before deletion.
 /// Returns false when the user dismisses Apple's prompt.
 Future<bool> revokeAppleAuthorization(FirebaseAuth auth, User user) async {
-  final result = await _requestAppleCredential([]);
+  final result = await _requestAppleCredential(requestProfile: false);
   if (result == null) return false;
   if (result.authorizationCode.isEmpty) {
     throw FirebaseAuthException(code: 'invalid-credential');

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/apple_sign_in.dart';
+import 'package:dashboard/auth/apple_sign_in_button.dart';
 import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/auth/google_sign_in.dart';
 import 'package:dashboard/auth/self_hosted_setup_form.dart';
@@ -25,7 +26,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
@@ -239,13 +239,8 @@ class AuthPage extends HookConsumerWidget {
                                   ),
                                   const SizedBox(height: 12),
                                   if (supportsAppleSignIn)
-                                    SignInWithAppleButton(
-                                      text: context.t.auth.continueWithApple,
-                                      style:
-                                          Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? SignInWithAppleButtonStyle.white
-                                          : SignInWithAppleButtonStyle.black,
+                                    AppleSignInButton(
+                                      label: context.t.auth.continueWithApple,
                                       onPressed: canSignIn
                                           ? () => signIn(signInWithApple)
                                           : null,

@@ -11,9 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel(
-    'com.aboutyou.dart_packages.sign_in_with_apple',
-  );
+  const channel = MethodChannel('org.openci.dashboard/apple_sign_in');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final requests = <Map<Object?, Object?>>[];
@@ -23,10 +21,9 @@ void main() {
     auth = _Auth();
     requests.clear();
     messenger.setMockMethodCallHandler(channel, (call) async {
-      expect(call.method, 'performAuthorizationRequest');
-      requests.add((call.arguments as List).single as Map<Object?, Object?>);
+      expect(call.method, 'requestCredential');
+      requests.add(call.arguments as Map<Object?, Object?>);
       return {
-        'type': 'appleid',
         'identityToken': 'identity',
         'authorizationCode': 'grant',
       };
@@ -48,7 +45,7 @@ void main() {
           requests[i]['nonce'],
           sha256.convert(utf8.encode(credential.rawNonce!)).toString(),
         );
-        expect(requests[i]['scopes'], ['email', 'fullName']);
+        expect(requests[i]['requestProfile'], isTrue);
       }
     },
   );
@@ -59,16 +56,14 @@ void main() {
       final user = _User(auth.events);
       expect(await revokeAppleAuthorization(auth, user), isTrue);
       expect(auth.events, ['reauthenticate', 'revoke grant']);
-      expect(requests.single['scopes'], isEmpty);
+      expect(requests.single['requestProfile'], isFalse);
     },
   );
 
   test(
     'canceling the Apple prompt leaves sign-in and deletion untouched',
     () async {
-      messenger.setMockMethodCallHandler(channel, (_) async {
-        throw PlatformException(code: 'authorization-error/canceled');
-      });
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
       expect(await signInWithApple(auth), isNull);
       expect(await revokeAppleAuthorization(auth, _User(auth.events)), isFalse);
       expect(auth.credentials, isEmpty);
