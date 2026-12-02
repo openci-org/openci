@@ -463,9 +463,12 @@ function mockDispatcher(t, reason = "capacity_unavailable") {
   t.mock.method(store, "expireUnstarted", async () => {});
   t.mock.method(store, "read", async () => state);
   t.mock.method(store, "active", async () => (state.dispatch ? [state.dispatch] : []));
-  t.mock.method(store, "oldestQueued", async () =>
-    reason !== "queue_pending" && state.job.status === "QUEUED" && !state.dispatch
-      ? { id: state.job.id }
+  t.mock.method(store, "oldestQueued", async (machines) =>
+    reason !== "queue_pending" &&
+    state.job.status === "QUEUED" &&
+    !state.dispatch &&
+    machines.includes(state.job.runsOn)
+      ? state.job
       : null,
   );
   t.mock.method(store, "acquireScheduler", async () => reason !== "scheduler_busy");
@@ -561,7 +564,9 @@ test("recovery targets the FIFO selection while the shared retry tracks the wait
   t.mock.method(QueuedChecks.prototype, "sync", async (jobId) => checked.push(jobId));
   const store = DataConnectDispatchStore.prototype;
   t.mock.method(store, "read", async (jobId) => (jobId === "oldest" ? selected : source));
-  t.mock.method(store, "oldestQueued", async () => ({ id: "oldest" }));
+  t.mock.method(store, "oldestQueued", async (machines) =>
+    machines.includes(selected.job.runsOn) ? selected.job : null,
+  );
   t.mock.method(store, "reserve", async (_owner, dispatch) => {
     assert.deepEqual(checked, ["newer", "oldest"]);
     selected.dispatch = {
@@ -818,7 +823,8 @@ test("a single wakeup fills two slots with the default CPU allocation in FIFO or
   t.mock.method(
     store,
     "oldestQueued",
-    async () => jobs.find((job) => !reservations.has(job.id)) ?? null,
+    async (machines) =>
+      jobs.find((job) => machines.includes(job.runsOn) && !reservations.has(job.id)) ?? null,
   );
   t.mock.method(store, "reserve", async (_owner, dispatch) => {
     reservations.set(dispatch.jobId, {

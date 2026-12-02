@@ -40,7 +40,10 @@ mutation ConsumeBuildDispatchRetry($taskId: String!) @auth(level: NO_ACCESS) {
   )
 }
 
-query GetPendingBuildDispatchWork($linuxRepositoryIds: [Int64!]! = []) @auth(level: NO_ACCESS) {
+query GetPendingBuildDispatchWork(
+  $sharedMachines: [String!]! = ["macos-latest"]
+  $linuxRepositoryIds: [Int64!]! = []
+) @auth(level: NO_ACCESS) {
   # Include temporarily excluded jobs (check leases, blocked cooldown, startup).
   # They still need a future notification even when FIFO cannot select them yet.
   queuedJob: buildJob(
@@ -50,7 +53,7 @@ query GetPendingBuildDispatchWork($linuxRepositoryIds: [Int64!]! = []) @auth(lev
           { status: { eq: "QUEUED" } }
           {
             _or: [
-              { runsOn: { eq: "macos-latest" } }
+              { runsOn: { in: $sharedMachines } }
               {
                 runsOn: { in: ["linux-small", "linux-medium", "linux-large", "linux-latest"] }
                 githubBaseUrl: { eq: "https://github.com" }

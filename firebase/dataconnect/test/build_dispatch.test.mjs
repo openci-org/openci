@@ -150,19 +150,6 @@ test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jo
   const historical = await fixture(t, { runsOn: "linux-small", createdAt: "0" });
   const medium = await fixture(t, { runsOn: "linux-medium", createdAt: "1" });
   const mac = await fixture(t, { createdAt: "2" });
-  await graphql(
-    `
-      mutation PilotJobs($ids: [String!]!) {
-        buildJob_updateMany(
-          where: { id: { in: $ids } }
-          data: { githubBaseUrl: "https://github.com", repositoryId: 101 }
-        )
-      }
-    `,
-    { ids: [historical.jobId, medium.jobId] },
-  );
-  medium.dependencies.store = new DataConnectDispatchStore(dc, "101");
-  medium.dependencies.linuxEnabled = true;
   assert.equal(await medium.run(), true);
   assert.equal((await mac.state()).dispatch.runsOn, "macos-latest");
 
@@ -207,20 +194,20 @@ test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jo
 for (const runsOn of ["linux-medium", "linux-small", "linux-large", "linux-latest"]) {
   test(`a ${runsOn} reservation enforces admission, size and the claimed OS`, async (t) => {
     const f = await fixture(t, { runsOn });
-    assert.equal(await store.acquireScheduler("pilot"), true);
+    assert.equal(await store.acquireScheduler("scheduler"), true);
     const id = randomUUID();
-    const reserve = (linuxRepositoryIds, cpu = 2, memoryMiB = 8192) =>
+    const reserve = (scope, cpu = 2, memoryMiB = 8192) =>
       sdk.reserveBuildJobDispatch(dc, {
         ...configuration,
         cpu,
-        owner: "pilot",
+        owner: "scheduler",
         id,
         jobId: f.jobId,
         vmName: `openci-${id}`,
         runsOn,
         memoryMiB,
         image: "base-linux",
-        linuxRepositoryIds,
+        ...scope,
       });
     await graphql(
       `
@@ -230,12 +217,13 @@ for (const runsOn of ["linux-medium", "linux-small", "linux-large", "linux-lates
       `,
       { id: f.jobId },
     );
-    await assert.rejects(reserve([]), /Machine unavailable/);
-    await assert.rejects(reserve(["102"]), /Machine unavailable/);
-    await assert.rejects(reserve(["101"], 4), /Resources do not match/);
-    await assert.rejects(reserve(["101"], 2, 4096), /Resources do not match/);
+    await assert.rejects(reserve({}), /Machine unavailable/);
+    await assert.rejects(reserve({ linuxRepositoryIds: ["102"] }), /Machine unavailable/);
+    const shared = { sharedMachines: [runsOn] };
+    await assert.rejects(reserve(shared, 4), /Resources do not match/);
+    await assert.rejects(reserve(shared, 2, 4096), /Resources do not match/);
     assert.equal((await f.state()).dispatch, null);
-    await reserve(["101"]);
+    await reserve(shared);
     await updateDispatch(id, { runsOn: null });
     await assert.rejects(claim(id), /no longer queued/);
     await graphql(

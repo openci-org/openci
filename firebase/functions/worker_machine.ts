@@ -23,6 +23,7 @@ export const orchardMachines = {
 } as const;
 
 export type WorkerMachine = keyof typeof orchardMachines;
+export const workerMachines = Object.keys(orchardMachines) as WorkerMachine[];
 
 export function isWorkerMachine(value: unknown): value is WorkerMachine {
   return typeof value === "string" && Object.hasOwn(orchardMachines, value);
@@ -30,17 +31,4 @@ export function isWorkerMachine(value: unknown): value is WorkerMachine {
 
 export function isLinuxMachine(value: unknown): boolean {
   return isWorkerMachine(value) && orchardMachines[value].os === "linux";
-}
-
-export function isDispatchEnabled(
-  job: { runsOn?: string | null; repositoryId?: string | null; githubBaseUrl?: string | null },
-  linuxRepositoryId: string,
-): boolean {
-  return (
-    job.runsOn === "macos-latest" ||
-    (isLinuxMachine(job.runsOn) &&
-      !!linuxRepositoryId &&
-      job.repositoryId === linuxRepositoryId &&
-      job.githubBaseUrl === "https://github.com")
-  );
 }

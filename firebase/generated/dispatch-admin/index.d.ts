@@ -590,6 +590,7 @@ export interface GetOldestQueuedBuildJobData {
 export interface GetOldestQueuedBuildJobVariables {
   excludedJobIds: string[];
   machines?: string[];
+  sharedMachines?: string[];
   linuxRepositoryIds?: Int64String[];
 }
 
@@ -604,6 +605,7 @@ export interface GetPendingBuildDispatchWorkData {
 }
 
 export interface GetPendingBuildDispatchWorkVariables {
+  sharedMachines?: string[];
   linuxRepositoryIds?: Int64String[];
 }
 
@@ -942,6 +944,7 @@ export interface ReserveBuildJobDispatchVariables {
   vmName: string;
   runsOn?: string;
   orchardWorker?: string | null;
+  sharedMachines?: string[];
   linuxRepositoryIds?: Int64String[];
   cpu: number;
   memoryMiB: number;

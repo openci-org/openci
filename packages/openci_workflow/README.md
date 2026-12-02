@@ -114,8 +114,8 @@ GitHub App subscribed to Release events with Contents read permission.
 
 ### Choose a worker
 
-Workflows use macOS by default. Repositories enabled for the hosted Linux pilot
-can select `MachineType.linuxMedium` for an amd64 VM with 2 vCPUs and 8 GiB of RAM.
+Workflows use macOS by default. Set `machine: MachineType.linuxMedium`
+to run on an amd64 Linux VM with 2 vCPUs and 8 GiB of RAM.
 Linux workflows receive team secrets under the same conditions as macOS workflows.
 
 ```dart
