@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { requireGoogleSignup } from "../../lib/functions/auth_signup_policy.js";
 
+async function registerWithGoogle(email) {
+  await requireGoogleSignup.run({
+    additionalUserInfo: { providerId: "google.com" },
+    data: { email },
+  });
+}
+
 test("restricts creation only, leaving existing password sign-ins unaffected", () => {
   assert.equal(
     requireGoogleSignup.__endpoint.blockingTrigger.eventType,
@@ -12,6 +19,25 @@ test("restricts creation only, leaving existing password sign-ins unaffected", (
 test("allows a new Google user", async () => {
   await requireGoogleSignup.run({ additionalUserInfo: { providerId: "google.com" } });
 });
+
+for (const email of ["exampleuser.12345@gmail.com", "ExampleUser.01234@GMAIL.COM"]) {
+  test(`rejects new Google signup for ${email}`, async () => {
+    await assert.rejects(registerWithGoogle(email), { code: "permission-denied" });
+  });
+}
+
+for (const email of [
+  "exampleuser12345@gmail.com",
+  "exampleuser.1234@gmail.com",
+  "exampleuser.123456@gmail.com",
+  "first.last.12345@gmail.com",
+  "exampleuser.12345@example.com",
+  "exampleuser.12345@gmail.com.example.org",
+]) {
+  test(`allows new Google signup for ${email}`, async () => {
+    await registerWithGoogle(email);
+  });
+}
 
 for (const providerId of ["password", "emailLink", "anonymous", "github.com", undefined]) {
   test(`rejects new accounts from ${providerId ?? "missing provider"}`, async () => {
