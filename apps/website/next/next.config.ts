@@ -14,7 +14,8 @@ export default function nextConfig(phase: string): NextConfig {
           return {
             beforeFiles: [
               {
-                source: "/:locale(en|ja)/:section(blog|docs|pricing)/:path*",
+                source:
+                  "/:locale(en|ja)/:section(blog|docs|pricing|privacy-policy|terms-of-service)/:path*",
                 destination: `${content}/:locale/:section/:path*/`,
               },
             ],

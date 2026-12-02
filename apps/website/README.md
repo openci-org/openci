@@ -8,7 +8,7 @@
 
 Node.js **22.23.4以上**とnpmを使用します。rootの `.node-version` に対応する
 Vite+やNodeバージョンマネージャーでバージョンを選択してください。
-rootのnpm workspaceには `apps/website`（`openci-website`）と `apps/website/next`（`landing-page`）があり、`package-lock.json` を共有します。開発サーバーはNext.jsでLPを表示し、料金・ブログ・Docsを同時に起動したAstroへ転送します。
+rootのnpm workspaceには `apps/website`（`openci-website`）と `apps/website/next`（`landing-page`）があり、`package-lock.json` を共有します。開発サーバーはNext.jsでLPを表示し、料金・ブログ・Docs・利用規約・プライバシーポリシーを同時に起動したAstroへ転送します。
 
 ```sh
 npm ci --workspace openci-website --workspace landing-page --include-workspace-root
