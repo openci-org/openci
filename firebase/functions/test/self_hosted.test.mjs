@@ -307,37 +307,15 @@ function postpaidLinuxFixture(contextChange) {
   return f;
 }
 
-test("only the approved first Linux run can use its existing postpaid billing", async () => {
-  for (const [approvedId, retryCount, runCount, allowed] of [
-    ["job", 0, "0", true],
-    ["another", 0, "0", false],
-    ["job", 1, "0", false],
-    ["job", 0, "1", false],
+test("postpaid teams can run and retry Linux workflows on their connected repositories", async () => {
+  for (const [teamId, repositoryId, retryCount, runCount] of [
+    ["team", "101", 0, "0"],
+    ["another-team", "102", 0, "0"],
+    ["another-team", "102", 1, "1"],
   ]) {
-    const f = postpaidLinuxFixture();
-    f.job.retryCount = retryCount;
-    f.job.runCount = runCount;
-    f.dependencies.configuration.linuxPostpaidPilotJobId = approvedId;
-    await f.run();
-    assert.equal(f.dispatch.outcome, allowed ? "success" : "failure");
-    assert.equal(f.calls.includes("period"), allowed);
-    assert.equal(f.calls.includes("admit"), allowed);
-    assert.equal(f.calls.includes("start"), allowed);
-    assert.equal(f.calls.includes("create"), allowed);
-    assert.equal(f.calls.includes("secrets"), allowed);
-  }
-});
-
-test("an approved team and repository can run successive and retried postpaid Linux jobs", async () => {
-  for (const [jobId, retryCount, runCount] of [
-    ["first", 0, "0"],
-    ["second", 0, "0"],
-    ["second", 1, "1"],
-  ]) {
-    const f = postpaidLinuxFixture();
-    f.dependencies.configuration.linuxPostpaidPilotTeamId = "team";
-    f.dependencies.configuration.linuxPilotRepositoryId = "12345";
-    f.job.id = f.dispatch.jobId = jobId;
+    const f = postpaidLinuxFixture({ team: { id: teamId } });
+    f.job.teamId = f.dispatch.teamId = teamId;
+    f.job.repositoryId = repositoryId;
     f.job.retryCount = retryCount;
     f.job.runCount = runCount;
     await f.run();
@@ -360,20 +338,9 @@ test("an approved team and repository can run successive and retried postpaid Li
   }
 });
 
-test("recurring Linux admission requires both IDs and the saved GitHub.com host", async () => {
-  for (const [teamId, repositoryId, jobHost] of [
-    [undefined, undefined, "https://github.com"],
-    [undefined, "12345", "https://github.com"],
-    ["team", "", "https://github.com"],
-    ["other-team", "12345", "https://github.com"],
-    ["team", "67890", "https://github.com"],
-    ["team", "12345", "https://github.example"],
-    ["team", "12345", null],
-  ]) {
-    const f = postpaidLinuxFixture();
-    f.dependencies.configuration.linuxPostpaidPilotTeamId = teamId;
-    f.dependencies.configuration.linuxPilotRepositoryId = repositoryId;
-    f.job.githubBaseUrl = jobHost;
+test("Linux execution requires an active team and repository connection", async () => {
+  for (const context of [{ team: null }, { connection: null }]) {
+    const f = postpaidLinuxFixture(context);
     await f.run();
     assert.equal(f.dispatch.outcome, "failure");
     assert.ok(!f.calls.includes("period"));
@@ -382,10 +349,8 @@ test("recurring Linux admission requires both IDs and the saved GitHub.com host"
   }
 });
 
-test("recurring Linux admission still requires a confirmed card before requesting a VM", async () => {
+test("postpaid Linux jobs require a confirmed card before requesting a VM", async () => {
   const f = postpaidLinuxFixture({ customer: { stripeCustomerId: "cus_1", livemode: false } });
-  f.dependencies.configuration.linuxPostpaidPilotTeamId = "team";
-  f.dependencies.configuration.linuxPilotRepositoryId = "12345";
   const billing = new ExecutionBilling({});
   f.dependencies.billing.period = billing.period.bind(billing);
   f.dependencies.verifyCard = async (teamId, livemode) => {

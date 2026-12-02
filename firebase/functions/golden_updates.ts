@@ -1,16 +1,18 @@
 import { createHash } from "node:crypto";
 import { getStorage } from "firebase-admin/storage";
+import { defineString } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import * as sdk from "@openci/dispatch-admin";
 import { getDispatchDataConnect } from "./dispatch_store.js";
 import { dispatchServiceAccount } from "./function_identity.js";
 import { dispatchTaskId } from "./build_dispatch.js";
-import { enqueue, linuxPilotRepositoryId } from "./build_dispatch_functions.js";
+import { enqueue } from "./build_dispatch_functions.js";
 import { goldenBucketName, sourceObject, resultObject } from "./golden_storage.js";
 
 const hashPattern = /^[a-f0-9]{64}$/;
 const commitPattern = /^[a-f0-9]{40}$/;
 const inputLimit = 129 * 1024 * 1024;
+const goldenRepository = defineString("OPENCI_LINUX_PILOT_REPOSITORY_ID", { default: "" });
 
 export function goldenConnection(data: sdk.GetGoldenAccessData, team: string, name: string) {
   if (!data.member) return null;
@@ -68,9 +70,13 @@ export const goldenUpdates = onCall(
       !["prepare", "upload", "start", "status"].includes(data.action)
     )
       throw new HttpsError("invalid-argument", "Invalid golden request");
-    const repositoryId = linuxPilotRepositoryId();
+    const repositoryId = goldenRepository.value();
     const appId = process.env.GITHUB_APP_ID;
-    if (!repositoryId || !appId)
+    if (
+      !/^[1-9][0-9]{0,18}$/.test(repositoryId) ||
+      BigInt(repositoryId) > 9223372036854775807n ||
+      !appId
+    )
       throw new HttpsError("failed-precondition", "Linux golden updates are not enabled");
     try {
       const dc = getDispatchDataConnect();

@@ -5,7 +5,12 @@ import {
   type OrchardSnapshot,
   type VmSize,
 } from "./orchard_capacity.js";
-import { isWorkerMachine, orchardMachines, type WorkerMachine } from "./worker_machine.js";
+import {
+  isWorkerMachine,
+  orchardMachines,
+  workerMachines,
+  type WorkerMachine,
+} from "./worker_machine.js";
 
 interface QueuedJob {
   id: string;
@@ -150,7 +155,6 @@ interface DispatchDependencies {
   store: DispatchStore;
   snapshot: () => Promise<OrchardSnapshot>;
   configuration: DispatchConfiguration;
-  linuxEnabled?: boolean;
   syncQueuedCheck: (jobId: string) => Promise<void>;
   enqueueRecovery: (dispatch: BuildDispatch) => Promise<void>;
   launch: (dispatch: BuildDispatch) => Promise<string>;
@@ -206,10 +210,8 @@ export async function dispatchBuildJob(dependencies: DispatchDependencies): Prom
 }
 
 async function selectQueuedJob(dependencies: DispatchDependencies) {
-  const { store, configuration, linuxEnabled } = dependencies;
-  const machines: WorkerMachine[] = linuxEnabled
-    ? (Object.keys(orchardMachines) as WorkerMachine[])
-    : ["macos-latest"];
+  const { store, configuration } = dependencies;
+  const machines = [...workerMachines];
   let job = await store.oldestQueued(machines);
   if (!job) return null;
   const [snapshot, reservations] = await Promise.all([dependencies.snapshot(), store.active()]);

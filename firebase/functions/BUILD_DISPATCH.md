@@ -87,8 +87,8 @@ owner before using a repository-scoped checks-write token.
 ## Queue order
 
 Cloud Tasks deliveries wake the dispatcher. New reservations select eligible
-`QUEUED` jobs by `createdAt`, then `id`, across macOS and any enabled Linux
-repository. When the oldest job's pool is full or offline, the other pool
+`QUEUED` jobs by `createdAt`, then `id`, across macOS and Linux for all
+connected repositories. When the oldest job's pool is full or offline, the other pool
 can take its oldest eligible job. The scheduler lease covers expiration, selection, capacity
 checks and reservation. This orders capacity allocation; concurrent VMs can
 start or finish their workflows in a different order.
@@ -140,7 +140,7 @@ from other Orchard clients.
 
 `BuildDispatchScheduler` serializes capacity snapshots with a 90-second lease.
 The reservation transaction verifies the current owner and lease, and requires
-a `QUEUED` job matching the requested machine and repository admission. `BuildJobDispatch.activeJobId` is unique while a
+a `QUEUED` job matching the requested machine. `BuildJobDispatch.activeJobId` is unique while a
 reservation is open. Closed attempts retain history and clear this key.
 
 If no capacity exists, or the scheduler/launch lease is busy, the job stays
@@ -200,33 +200,32 @@ could allocate its capacity twice. Explicit terminal-job retries use
 
 ## Configuration and rollout
 
-| Parameter                                  | Value                                                                |
-| ------------------------------------------ | -------------------------------------------------------------------- |
-| `ORCHARD_API_URL`                          | Private HTTPS controller URL (`https://10.77.0.2:443` on GCP)        |
-| `ORCHARD_SERVICE_ACCOUNT_NAME`             | Orchard account with workers/VMs read access                         |
-| `ORCHARD_SERVICE_ACCOUNT_TOKEN`            | Bound Secret Manager secret                                          |
-| `ORCHARD_CA_CERT`                          | Optional trusted PEM CA; TLS verification stays enabled              |
-| `ORCHARD_VM_CPU` / `ORCHARD_VM_MEMORY_MIB` | Positive integers, defaults 4 / 4096                                 |
-| `BASE_VM_NAME`                             | macOS image, default `base-macos`                                    |
-| `OPENCI_LINUX_PILOT_REPOSITORY_ID`         | One numeric GitHub.com repository ID. Empty disables Linux dispatch. |
-| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions            |
-| `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor                       |
+| Parameter                                  | Value                                                         |
+| ------------------------------------------ | ------------------------------------------------------------- |
+| `ORCHARD_API_URL`                          | Private HTTPS controller URL (`https://10.77.0.2:443` on GCP) |
+| `ORCHARD_SERVICE_ACCOUNT_NAME`             | Orchard account with workers/VMs read access                  |
+| `ORCHARD_SERVICE_ACCOUNT_TOKEN`            | Bound Secret Manager secret                                   |
+| `ORCHARD_CA_CERT`                          | Optional trusted PEM CA; TLS verification stays enabled       |
+| `ORCHARD_VM_CPU` / `ORCHARD_VM_MEMORY_MIB` | Positive integers, defaults 4 / 4096                          |
+| `BASE_VM_NAME`                             | macOS image, default `base-macos`                             |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions     |
+| `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor                |
 
 With workflow SDK 0.10.0, `MachineType.linuxMedium` is the only Linux preset.
 Replace Small and Large in workflow files before deploying the Dart planner and
 the `webhooks` connector. Deploy the `dispatch` connector together with the
 dispatcher so both enforce the new reservation size.
 
+Release CD deploys the `dispatch` connector and then `startBuildGuest` before
+updating `dispatchBuildJob`. Older dispatchers keep their repository scope
+until the new executor can admit jobs from every team.
+
 Before resuming `countryroad`, confirm it has a local `base-linux` image and
-advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard. For
-recurring postpaid runs, configure the team and repository
-on the guest Functions first. Set `OPENCI_LINUX_PILOT_REPOSITORY_ID` on the queue
-and dispatch Functions to the pilot GitHub.com repository ID, then resume the
-worker. Queued Linux jobs in that repository become eligible on the next
-notification. All new Linux reservations request 2 vCPUs and 8192 MiB, including
+advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard.
+The next dispatch notification picks up previously queued Linux jobs across
+repositories. All new Linux reservations request 2 vCPUs and 8192 MiB, including
 queued jobs and retries with historical Linux labels. The reservation records
 the worker name and the executor requests that worker's Orchard label.
-Clearing the parameter stops new Linux reservations.
 Existing reservations retain their configuration and finish through normal recovery.
 The executor checks postpaid eligibility before starting billing or requesting a
 VM. [Linux executor configuration](./BUILD_EXECUTOR.md#configuration-and-deployment)

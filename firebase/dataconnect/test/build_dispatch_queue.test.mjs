@@ -4,6 +4,7 @@ import { after, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getDataConnect } from "firebase-admin/data-connect";
 import * as sdk from "@openci/dispatch-admin";
+import { DataConnectDispatchStore } from "../../lib/functions/dispatch_store.js";
 
 const host = process.env.DATA_CONNECT_EMULATOR_HOST;
 assert.match(host ?? "", /^(127\.0\.0\.1|localhost):\d+$/, "Start the SQL Connect emulator first");
@@ -100,6 +101,17 @@ async function oldestQueuedJob(machines, linuxRepositoryIds) {
   ).data.job;
 }
 
+async function finishJob(job) {
+  await graphql(
+    `
+      mutation Finish($id: String!) {
+        buildJob_update(id: $id, data: { status: "SUCCESS" })
+      }
+    `,
+    { id: job.id },
+  );
+}
+
 test("an empty dispatch queue returns no job", async () => {
   assert.equal(await oldestQueuedJob(), null);
 });
@@ -122,7 +134,25 @@ test("the oldest creation time wins regardless of insertion order or later updat
   });
 });
 
-test("selection and wake-ups admit only the configured GitHub.com Linux repository", async (t) => {
+for (const githubBaseUrl of ["https://github.com", "https://github.example"]) {
+  test(`selection and wake-ups include queued Linux repositories on ${githubBaseUrl}`, async (t) => {
+    const store = new DataConnectDispatchStore(dc);
+    const [first, second] = await seedJobs(t, [
+      { id: "first", runsOn: "linux-medium", repositoryId: "102", githubBaseUrl },
+      { id: "second", runsOn: "linux-medium", repositoryId: "103", githubBaseUrl, createdAt: "2" },
+      { id: "unsupported", runsOn: "ubuntu-latest", createdAt: "0" },
+    ]);
+    assert.equal((await store.oldestQueued()).id, first.id);
+    await finishJob(first);
+    assert.equal((await store.oldestQueued()).id, second.id);
+    assert.equal((await store.pendingWork()).queuedJob.id, second.id);
+    await finishJob(second);
+    assert.equal(await store.oldestQueued(), null);
+    assert.equal((await store.pendingWork()).queuedJob, null);
+  });
+}
+
+test("older dispatchers that pass repository IDs retain their original scope", async (t) => {
   const pilot = {
     runsOn: "linux-small",
     repositoryId: "101",
@@ -135,30 +165,19 @@ test("selection and wake-ups admit only the configured GitHub.com Linux reposito
     { id: "mac", createdAt: "3" },
   ]);
   const machines = ["linux-small", "linux-medium", "linux-large", "linux-latest", "macos-latest"];
-  assert.equal((await oldestQueuedJob()).id, mac.id);
-  assert.equal((await oldestQueuedJob(machines)).id, mac.id);
+  assert.equal((await oldestQueuedJob(["macos-latest"])).id, mac.id);
+  assert.equal((await oldestQueuedJob(machines, [])).id, mac.id);
   assert.equal((await oldestQueuedJob(machines, ["101"])).id, allowed.id);
-  await graphql(
-    `
-      mutation ($id: String!) {
-        buildJob_update(id: $id, data: { status: "SUCCESS" })
-      }
-    `,
-    { id: mac.id },
+  await finishJob(mac);
+  assert.equal(
+    (await sdk.getPendingBuildDispatchWork(dc, { linuxRepositoryIds: [] })).data.queuedJob,
+    null,
   );
-  assert.equal((await sdk.getPendingBuildDispatchWork(dc)).data.queuedJob, null);
   assert.equal(
     (await sdk.getPendingBuildDispatchWork(dc, { linuxRepositoryIds: ["101"] })).data.queuedJob.id,
     allowed.id,
   );
-  await graphql(
-    `
-      mutation ($id: String!) {
-        buildJob_update(id: $id, data: { status: "SUCCESS" })
-      }
-    `,
-    { id: allowed.id },
-  );
+  await finishJob(allowed);
   assert.equal(await oldestQueuedJob(machines, ["101"]), null);
   assert.equal(
     (await sdk.getPendingBuildDispatchWork(dc, { linuxRepositoryIds: ["101"] })).data.queuedJob,

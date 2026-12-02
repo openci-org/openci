@@ -243,7 +243,7 @@ dispatches when diagnosing cleanup delays. Explicit retries use the
 
 Deploy the additive SQL Connect schema and the `dispatch` and `logs` connectors first.
 Deploy `startBuildGuest`, `buildGuestEvent` and `recoverBuildExecutions` with
-the same Orchard, GitHub, billing, Functions CD and pilot settings used by the
+the same Orchard, GitHub, billing and Functions CD settings used by the
 existing executor. The two new Functions use `OPENCI_EXECUTOR_SERVICE_ACCOUNT`.
 The dispatcher needs enqueue access to the new queue and invoker access to its
 private target. The guest endpoint accepts public HTTPS with its own per-attempt
@@ -274,23 +274,14 @@ GitHub Check in staging.
 | `BILLING_COMPLIMENTARY_PRO_TEAM_IDS`              | Optional comma-separated approved team IDs                                                 |
 | `SECRET_MANAGER_PROJECT`                          | Project ID or number exactly matching stored secret version paths; defaults to FSC project |
 
-The Linux pilot uses `base-linux` on Vetu/amd64 with the vCPU count and memory
+Linux workflows use `base-linux` on Vetu/amd64 with the vCPU count and memory
 from the job's reservation. Checkout and workflow execution share
 `/home/admin/openci-build`. The image supplies FVM, Java 17 and the Android SDK.
 After checkout, the executor loads team secrets for the workflow and masks their
 values in its logs, as it does on macOS.
-Hosted teams in `BILLING_COMPLIMENTARY_PRO_TEAM_IDS` use their existing allowance.
-Configure postpaid admission on the guest Functions before enabling Linux dispatch.
-
-- For recurring runs, set `OPENCI_LINUX_POSTPAID_PILOT_TEAM_ID` to one OpenCI
-  team ID and `OPENCI_LINUX_PILOT_REPOSITORY_ID` to the same numeric GitHub.com
-  repository ID configured on the dispatch Functions. Both values must match
-  the saved job. New jobs and explicit retries use normal card verification,
-  postpaid admission and usage metering. Clearing either value on the guest Functions
-  disables recurring admission for new executions.
-- For a single approved first run, set `OPENCI_LINUX_POSTPAID_PILOT_JOB_ID`
-  to the queued build job's ID. This approval applies only when both its retry
-  count and run count are zero. Clear the setting once the execution starts.
+All connected teams can select Linux Medium. Hosted teams in
+`BILLING_COMPLIMENTARY_PRO_TEAM_IDS` use their existing allowance. Postpaid
+runs and retries use the same card verification and usage admission as macOS.
 
 For macOS, `ORCHARD_USE_WORKER_MEMORY=true` lets Orchard choose the VM's
 memory from the selected worker's `--default-memory`. For example, two slots on
@@ -322,7 +313,7 @@ Apply the private golden transfer bucket and signing grants in
 `infra/orchard/goldens.tf`, then deploy the SQL Connect schema and
 `dispatch` connector. Deploy the executor image with its bundled
 `golden_guest.py` before exposing the `goldenUpdates` callable. Configure
-the callable with the dispatcher's `OPENCI_LINUX_PILOT_REPOSITORY_ID` and
+the callable with the golden repository's `OPENCI_LINUX_PILOT_REPOSITORY_ID` and
 `GITHUB_APP_ID`. The CLI can then submit a working tree for that repository.
 
 Golden jobs use the normal Linux Medium reservation, billing, logs and VM

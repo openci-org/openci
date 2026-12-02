@@ -7,7 +7,7 @@ const queryError = () =>
   Object.assign(new Error("private database details"), { code: "data-connect/query-error" });
 const busy = (error) => error instanceof DispatchRetry && error.reason === "check_publication_busy";
 
-function fixture(linuxRepositoryId) {
+function fixture() {
   const state = {
     job: {
       id: "job",
@@ -47,7 +47,7 @@ function fixture(linuxRepositoryId) {
       return "100";
     },
   };
-  const checks = new QueuedChecks(store, github, linuxRepositoryId);
+  const checks = new QueuedChecks(store, github);
   const competingLease = () => {
     state.job.checkOwner = "other";
     state.job.checkLeaseUntil = new Date(Date.now() + 300_000).toISOString();
@@ -55,17 +55,17 @@ function fixture(linuxRepositoryId) {
   return { state, store, github, checks, calls, competingLease };
 }
 
-test("publishes a new Linux Check only for the enabled GitHub.com repository", async () => {
-  for (const [runsOn, configured, repositoryId, githubBaseUrl, published] of [
-    ["linux-small", "", "101", "https://github.com", false],
-    ["linux-medium", "101", "102", "https://github.com", false],
-    ["linux-small", "101", "101", "https://github.example", false],
-    ["linux-small", "101", "101", "https://github.com", true],
-    ["linux-medium", "101", "101", "https://github.com", true],
-    ["linux-large", "101", "101", "https://github.com", true],
-    ["linux-latest", "101", "101", "https://github.com", true],
+test("publishes queued Checks for supported Linux machines across connected repositories", async () => {
+  for (const [runsOn, repositoryId, githubBaseUrl, published] of [
+    ["linux-medium", "101", "https://github.com", true],
+    ["linux-medium", "102", "https://github.com", true],
+    ["linux-medium", "101", "https://github.example", true],
+    ["linux-small", "101", "https://github.com", true],
+    ["linux-large", "101", "https://github.com", true],
+    ["linux-latest", "101", "https://github.com", true],
+    ["ubuntu-latest", "101", "https://github.com", false],
   ]) {
-    const f = fixture(configured);
+    const f = fixture();
     Object.assign(f.state.job, { runsOn, repositoryId, githubBaseUrl });
     await f.checks.sync("job");
     assert.deepEqual(f.calls, published ? ["acquire", "github"] : []);

@@ -137,6 +137,8 @@ mode. If Firebase reports a non-destructive SQL diff, CD applies it in one
 transaction as the target schema owner and validates again. An empty diff skips
 the database connection. CD publishes the schema using its original etag,
 waits for completion, then deploys the connectors by ID with Firebase CLI.
+CD deploys `startBuildGuest` before the remaining Functions so the executor
+can admit all jobs selected by the updated dispatcher.
 The release account can perform these steps using its existing database identity.
 
 Keep operations compatible with deployed Dashboard and Functions versions

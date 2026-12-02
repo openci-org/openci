@@ -368,6 +368,8 @@ export async function deployFunctions({
     });
     log(`Deploying the SQL Connect connectors for ${record.tag}.`);
     await firebase("deploy", "--only", sql.targets);
+    log(`Deploying the guest executor before the dispatcher for ${record.tag}.`);
+    await firebase("deploy", "--only", "functions:openci:startBuildGuest");
     log(`Deploying TypeScript and Dart Functions for ${record.tag}.`);
     await firebase("deploy", "--only", "functions:openci,functions:openci-planner");
     await smokeCheck(values.PROCESS_WEBHOOK_TASK_URL, invoker, send, get);

@@ -87,9 +87,12 @@ query GetBuildDispatchExclusions @auth(level: NO_ACCESS) {
 
 # Pass every jobId from GetBuildDispatchExclusions. Selection does not reserve
 # capacity: ReserveBuildJobDispatch must still validate the job and lease.
+# Current dispatchers pass all supported machines in sharedMachines. Its macOS
+# default preserves older dispatchers' Linux scope during a rolling deployment.
 query GetOldestQueuedBuildJob(
   $excludedJobIds: [String!]!
   $machines: [String!]! = ["macos-latest"]
+  $sharedMachines: [String!]! = ["macos-latest"]
   $linuxRepositoryIds: [Int64!]! = []
 ) @auth(level: NO_ACCESS) {
   job: buildJob(
@@ -99,7 +102,7 @@ query GetOldestQueuedBuildJob(
           { id: { nin: $excludedJobIds }, status: { eq: "QUEUED" }, runsOn: { in: $machines } }
           {
             _or: [
-              { runsOn: { eq: "macos-latest" } }
+              { runsOn: { in: $sharedMachines } }
               {
                 runsOn: { in: ["linux-small", "linux-medium", "linux-large", "linux-latest"] }
                 githubBaseUrl: { eq: "https://github.com" }
@@ -154,6 +157,7 @@ mutation ReserveBuildJobDispatch(
   $vmName: String!
   $runsOn: String! = "macos-latest"
   $orchardWorker: String
+  $sharedMachines: [String!]! = ["macos-latest"]
   $linuxRepositoryIds: [Int64!]! = []
   $cpu: Int!
   $memoryMiB: Int!
@@ -183,7 +187,7 @@ mutation ReserveBuildJobDispatch(
   query @redact {
     job: buildJob(id: $jobId)
       @check(
-        expr: "vars.runsOn == 'macos-latest' || (vars.runsOn in ['linux-small', 'linux-medium', 'linux-large', 'linux-latest'] && this.githubBaseUrl == 'https://github.com' && this.repositoryId in vars.linuxRepositoryIds)"
+        expr: "vars.runsOn == 'macos-latest' || (vars.runsOn in ['linux-small', 'linux-medium', 'linux-large', 'linux-latest'] && (vars.runsOn in vars.sharedMachines || (this.githubBaseUrl == 'https://github.com' && this.repositoryId in vars.linuxRepositoryIds)))"
         message: "Machine unavailable for this repository"
       )
       @check(

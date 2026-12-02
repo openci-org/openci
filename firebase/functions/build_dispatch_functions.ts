@@ -24,7 +24,7 @@ import { orchardNetworkOptions } from "./orchard_network.js";
 import { dispatchServiceAccount } from "./function_identity.js";
 import { dataConnectServiceId } from "./data_connect_config.js";
 import { queuedChecks } from "./queued_checks.js";
-import { isDispatchEnabled } from "./worker_machine.js";
+import { isWorkerMachine } from "./worker_machine.js";
 import { BuildQueueEnqueueError, buildQueueFailureReason } from "./build_queue_error.js";
 
 const orchardUrl = defineString("ORCHARD_API_URL");
@@ -35,7 +35,6 @@ const orchardCa = defineString("ORCHARD_CA_CERT", { default: "" });
 const vmCpu = defineInt("ORCHARD_VM_CPU", { default: 4 });
 const vmMemory = defineInt("ORCHARD_VM_MEMORY_MIB", { default: 4096 });
 const vmImage = defineString("BASE_VM_NAME", { default: "base-macos" });
-const linuxRepository = defineString("OPENCI_LINUX_PILOT_REPOSITORY_ID", { default: "" });
 
 async function launchExecutor(dispatch: BuildDispatch): Promise<string> {
   if (dispatch.cloudRunJob !== guestBackend) return launchCloudRunJob(dispatch);
@@ -57,12 +56,6 @@ async function launchExecutor(dispatch: BuildDispatch): Promise<string> {
       throw failure;
   }
   return taskId;
-}
-
-export function linuxPilotRepositoryId(): string {
-  const id = linuxRepository.value();
-  // An invalid pilot setting must not send an invalid Int64 to the shared macOS queue.
-  return /^[1-9][0-9]{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n ? id : "";
 }
 
 export async function enqueue(
@@ -112,7 +105,7 @@ export const queueBuildJobs = onMutationExecuted(
         stage = "queued_check_sync";
         let checkDeferred = false;
         try {
-          await queuedChecks(getDispatchDataConnect(), linuxPilotRepositoryId()).sync(id);
+          await queuedChecks(getDispatchDataConnect()).sync(id);
         } catch (failure) {
           if (!(failure instanceof DispatchRetry) || failure.reason !== "check_publication_busy")
             throw failure;
@@ -312,18 +305,16 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
     }
     try {
       const continuationId = dispatchContinuationTaskId(request.id);
-      const linuxRepositoryId = linuxPilotRepositoryId();
       const dc = getDispatchDataConnect();
-      const store = new DataConnectDispatchStore(dc, linuxRepositoryId);
+      const store = new DataConnectDispatchStore(dc);
       let awaitingJobId: string | undefined;
       if (jobId) {
         const { job } = await store.read(jobId);
         if (job?.status === "CANCELLED") await store.cancelUnstarted(jobId);
-        if (job?.status === "QUEUED" && isDispatchEnabled(job, linuxRepositoryId))
-          awaitingJobId = jobId;
+        if (job?.status === "QUEUED" && isWorkerMachine(job.runsOn)) awaitingJobId = jobId;
         // Also handles legacy per-job retries already queued before deployment.
         try {
-          await queuedChecks(dc, linuxRepositoryId).sync(jobId);
+          await queuedChecks(dc).sync(jobId);
         } catch (failure) {
           if (!(failure instanceof DispatchRetry) || failure.reason !== "check_publication_busy")
             throw failure;
@@ -363,9 +354,7 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
             image: vmImage.value(),
             cloudRunJob: guestBackend,
           },
-          linuxEnabled: !!linuxRepositoryId,
-          syncQueuedCheck: (selectedJobId) =>
-            queuedChecks(dc, linuxRepositoryId).sync(selectedJobId),
+          syncQueuedCheck: (selectedJobId) => queuedChecks(dc).sync(selectedJobId),
           enqueueRecovery: (dispatch) =>
             enqueue(
               { jobId: dispatch.jobId },

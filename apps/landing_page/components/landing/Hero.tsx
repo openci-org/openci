@@ -42,8 +42,7 @@ export function Hero({ locale }: { locale: Locale }) {
   const facts = [
     ...cloudRunners.map((runner) => ({
       value: `${formatMinuteRate(locale, runner)} / ${t("分", "min")}`,
-      label:
-        runner === "Linux" ? t("Linux（試験提供中）", "Linux (pilot)") : "macOS (Apple Silicon)",
+      label: runner === "Linux" ? "Linux (amd64)" : "macOS (Apple Silicon)",
     })),
     {
       value: "Dart 100%",
