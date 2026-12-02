@@ -177,29 +177,6 @@ export interface DeleteExpiredGitHubConnectionSessionVariables {
   id: string;
 }
 
-export interface GetActiveGitHubConnectionData {
-  connection?: {
-    id: string;
-    teamId: string;
-    githubApiBaseUrl: string;
-    githubAppId: Int64String;
-    installationId: Int64String;
-    repositoryId?: Int64String | null;
-    repositoryName?: string | null;
-    accountId: Int64String;
-    accountType: string;
-    accountLogin: string;
-    status: string;
-    verifiedAt: Int64String;
-  } & GitHubConnection_Key;
-}
-
-export interface GetActiveGitHubConnectionVariables {
-  githubApiBaseUrl: string;
-  githubAppId: Int64String;
-  installationId: Int64String;
-}
-
 export interface GetExpiredGitHubConnectionCredentialsData {
   requests: ({
     id: string;
@@ -408,18 +385,6 @@ export function getUnavailableGitHubRepositories(
   vars: GetUnavailableGitHubRepositoriesVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<GetUnavailableGitHubRepositoriesData>>;
-
-/** Generated Node Admin SDK operation action function for the 'GetActiveGitHubConnection' Query. Allow users to execute without passing in DataConnect. */
-export function getActiveGitHubConnection(
-  dc: DataConnect,
-  vars: GetActiveGitHubConnectionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetActiveGitHubConnectionData>>;
-/** Generated Node Admin SDK operation action function for the 'GetActiveGitHubConnection' Query. Allow users to pass in custom DataConnect instances. */
-export function getActiveGitHubConnection(
-  vars: GetActiveGitHubConnectionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetActiveGitHubConnectionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetGitHubRepositoryConnection' Query. Allow users to execute without passing in DataConnect. */
 export function getGitHubRepositoryConnection(

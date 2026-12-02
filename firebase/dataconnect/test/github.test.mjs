@@ -276,7 +276,7 @@ async function storedSession(s) {
   ).gitHubConnectionSession;
 }
 
-test("active lookups match host and app beyond the default 100 rows", async (t) => {
+test("repository lookups find legacy installations by host and app beyond 100 rows", async (t) => {
   const f = await fixture(t);
   const rows = Array.from({ length: 101 }, (_, i) => ({
     id: randomUUID(),
@@ -300,29 +300,20 @@ test("active lookups match host and app beyond the default 100 rows", async (t) 
       { rows: rows.slice(offset, offset + 100) },
     );
   }
-  assert.equal(
-    (await sdk.getActiveGitHubConnection(dc, installationKey(f, "101"))).data.connection
-      .accountLogin,
-    "user-100",
-  );
-  assert.equal(
-    (await sdk.getActiveGitHubConnection(dc, installationKey(f, "1"))).data.connection.teamId,
-    f.teamId,
-  );
-  assert.equal(
-    (await sdk.getActiveGitHubConnection(dc, { ...installationKey(f, "1"), githubAppId: "0" })).data
-      .connection,
-    null,
-  );
-  assert.equal(
-    (
-      await sdk.getActiveGitHubConnection(dc, {
-        ...installationKey(f, "1"),
-        githubApiBaseUrl: "https://other.example/api/v3",
-      })
-    ).data.connection,
-    null,
-  );
+  const last = (await sdk.getGitHubRepositoryConnection(dc, repositoryKey(f, "101"))).data;
+  assert.equal(last.connection, null);
+  assert.equal(last.legacyConnection.accountLogin, "user-100");
+  const key = repositoryKey(f, "1");
+  const first = (await sdk.getGitHubRepositoryConnection(dc, key)).data.legacyConnection;
+  assert.equal(first.teamId, f.teamId);
+  assert.equal(first.status, "active");
+  for (const other of [
+    { githubAppId: "0" },
+    { githubApiBaseUrl: "https://other.example/api/v3" },
+  ]) {
+    const result = (await sdk.getGitHubRepositoryConnection(dc, { ...key, ...other })).data;
+    assert.deepEqual(result, { connection: null, legacyConnection: null });
+  }
   for (const status of ["suspended", "removed"]) {
     await graphql(
       `
@@ -332,10 +323,8 @@ test("active lookups match host and app beyond the default 100 rows", async (t) 
       `,
       { id: rows[0].id, status },
     );
-    assert.equal(
-      (await sdk.getActiveGitHubConnection(dc, installationKey(f, "1"))).data.connection,
-      null,
-    );
+    const result = (await sdk.getGitHubRepositoryConnection(dc, key)).data;
+    assert.equal(result.legacyConnection.status, status);
   }
 });
 
@@ -652,8 +641,7 @@ test("different teams can connect distinct repositories in the same installation
   assert.equal(second.connection.teamId, other.teamId);
   assert.notEqual(first.connection.id, second.connection.id);
   assert.equal(first.legacyConnection, null);
-  // An old installation-only caller cannot accidentally select either team's repo.
-  assert.equal((await sdk.getActiveGitHubConnection(dc, installationKey(f))).data.connection, null);
+  assert.equal(second.legacyConnection, null);
   const store = new GitHubConnectionStore(dc, {
     apiBaseUrl: f.githubApiBaseUrl,
     appId: f.githubAppId,
@@ -706,8 +694,6 @@ test("legacy installation claims cannot be taken or widened by repository confir
   assert.equal(result.connection.status, "active");
   assert.equal(result.legacyConnection.id, id);
   assert.equal(result.legacyConnection.status, "suspended");
-  // A Write user only re-enables the selected repo, never the legacy whole organization.
-  assert.equal((await sdk.getActiveGitHubConnection(dc, installationKey(f))).data.connection, null);
 });
 
 test("repository claims survive transfers and legacy callers cannot create whole-installation grants", async (t) => {
@@ -882,8 +868,8 @@ test("cleanup exposes expired paths only and never deletes active credentials", 
 test("CommonJS SDK supports the default DataConnect instance", async (t) => {
   const f = await fixture(t);
   const commonjs = createRequire(import.meta.url)("@openci/github-admin");
-  assert.equal(
-    (await commonjs.getActiveGitHubConnection(installationKey(f))).data.connection,
-    null,
-  );
+  assert.deepEqual((await commonjs.getGitHubRepositoryConnection(repositoryKey(f))).data, {
+    connection: null,
+    legacyConnection: null,
+  });
 });

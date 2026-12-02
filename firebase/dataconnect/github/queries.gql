@@ -57,28 +57,6 @@ query GetUnavailableGitHubRepositories(
   }
 }
 
-# Functions supplies the operator-configured host/app, then verifies live GitHub
-# permissions before minting a token or serving repository data.
-query GetActiveGitHubConnection(
-  $githubApiBaseUrl: String!
-  $githubAppId: Int64!
-  $installationId: Int64!
-) @auth(level: NO_ACCESS) {
-  connection: gitHubConnection(
-    first: {
-      where: {
-        githubApiBaseUrl: { eq: $githubApiBaseUrl }
-        githubAppId: { eq: $githubAppId }
-        installationId: { eq: $installationId }
-        repositoryId: { isNull: true }
-        status: { eq: "active" }
-      }
-    }
-  ) {
-    ...GitHubConnectionMetadata
-  }
-}
-
 # Prefer an exact repository claim, including its inactive state. Only fall back
 # to a legacy owner-verified installation when no repository claim exists.
 query GetGitHubRepositoryConnection(

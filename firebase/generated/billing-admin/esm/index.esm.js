@@ -86,26 +86,6 @@ export function confirmBillingCardReady(dcOrVarsOrOptions, varsOrOptions, option
   return dcInstance.executeMutation("ConfirmBillingCardReady", inputVars, inputOpts);
 }
 
-export function createBillingCheckoutCreation(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeMutation("CreateBillingCheckoutCreation", inputVars, inputOpts);
-}
-
-export function recordBillingCheckoutSession(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeMutation("RecordBillingCheckoutSession", inputVars, inputOpts);
-}
-
 export function closeBillingCheckoutCreation(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

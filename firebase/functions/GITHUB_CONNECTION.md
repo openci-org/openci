@@ -127,9 +127,8 @@ Deploy in this order:
    between listing/confirmation, other-team conflicts, and a sibling repository
    remaining unconnected. Production IAM/OAuth and deployment need live checks.
 
-Old installation-only planner/executor lookups explicitly exclude repository
-rows, so mixed versions fail closed for new connections. Old confirmation
-clients fail because repository identity is now required. Do not roll back the
+Upgrade any planner that still uses the installation-only lookup before deploying
+this connector. Confirmation requires a repository ID. Do not roll back the
 connector scope guards while repository rows exist, or restore the former
 installation-unique constraint without a reviewed data migration. This source
 change performs no live deployment or GitHub App configuration changes.
