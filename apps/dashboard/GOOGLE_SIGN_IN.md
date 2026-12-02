@@ -11,6 +11,9 @@ and rejects direct password sign-up API requests. It is not a
 sign-in hook. Keep the Email/Password provider enabled for existing users. Admin
 SDK provisioning is an administrative path, not public registration.
 
+The creation hook also rejects `gmail.com` addresses whose local part consists
+of ASCII letters, a dot, and exactly five digits. It matches case-insensitively.
+
 ## Before merging or deploying
 
 1. Enable Google in each Firebase project's Authentication providers and
