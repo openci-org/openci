@@ -140,9 +140,7 @@ function fixture(t) {
     tokens++;
     return { request, token: "fixture" };
   });
-  const deliveries = [];
-  const report = (enqueue = async (delivery) => deliveries.push(delivery)) =>
-    reportCompletedPullRequest(job.id, current.latest.id, store, github, enqueue);
+  const report = () => reportCompletedPullRequest(job.id, current.latest.id, store, github);
   function next(outcome, commit = current.job.commitSha) {
     current.latest = {
       ...current.latest,
@@ -162,7 +160,6 @@ function fixture(t) {
     flags,
     store,
     github,
-    deliveries,
     report,
     next,
     logsRead: () => logsRead,
@@ -232,47 +229,28 @@ test("a checkout conflict before the run posts its reason and log on the origina
   assert.equal(f.logsRead(), 0);
 });
 
-test("a base update requests the live revision idempotently without publishing stale results", async (t) => {
+test("a base-only update leaves the completed PR run in place on repeated delivery", async (t) => {
   const f = fixture(t);
-  f.next("success");
   Object.assign(f.current.latest, {
-    checkRunId: null,
     pullRequestBaseBranch: "main",
     pullRequestBaseSha: f.pr.base.sha,
   });
   f.flags.baseTip = "c".repeat(40);
-  await assert.rejects(
-    f.report(async (delivery) => {
-      f.deliveries.push(delivery);
-      throw new Error("acknowledgement lost");
-    }),
-    /acknowledgement lost/,
-  );
   await Promise.all([f.report(), f.report()]);
-  f.next("failure");
-  f.current.job.workflowFileName = "other.dart";
-  f.current.latest.checkRunId = "42";
-  await f.report();
-  assert.equal(f.deliveries.length, 4);
-  assert.deepEqual(f.deliveries.slice(0, 3), Array(3).fill(f.deliveries[0]));
-  assert.equal(f.deliveries[3].payload, f.deliveries[0].payload);
-  assert.notEqual(f.deliveries[3].deliveryId, f.deliveries[0].deliveryId);
-  const payload = JSON.parse(f.deliveries[0].payload);
-  assert.equal(payload.openci_team_id, job.teamId);
-  assert.deepEqual(payload.pull_request.base, {
-    ref: "main",
-    sha: f.flags.baseTip,
-    repo: { id: 10 },
-  });
-  assert.deepEqual(payload.pull_request.head, { ref: "feature", sha, repo: { id: 10 } });
   assert.equal(f.writes.length, 0);
   assert.equal(f.logsRead(), 0);
-  f.flags.baseTip = "d".repeat(40);
+  f.current.latest.checkRunId = null;
+  const lateCheck = t.mock.method(f.github, "check", async (_job, dispatch, _outcome, context) => {
+    await context.beforeWrite();
+    assert.equal(dispatch.pullRequestBaseSha, f.pr.base.sha);
+    return null;
+  });
   await f.report();
-  assert.notEqual(f.deliveries.at(-1).deliveryId, f.deliveries[0].deliveryId);
+  assert.equal(lateCheck.mock.callCount(), 1);
+  assert.deepEqual(f.writes, []);
 });
 
-test("closed, retargeted, forked and superseded PRs do not request a base revalidation", async (t) => {
+test("closed, retargeted, forked and superseded PRs do not receive an obsolete comment", async (t) => {
   const f = fixture(t);
   Object.assign(f.current.latest, {
     pullRequestBaseBranch: "main",
@@ -290,7 +268,6 @@ test("closed, retargeted, forked and superseded PRs do not request a base revali
   f.pr.head.repo.id = 10;
   f.pr.head.sha = "d".repeat(40);
   await f.report();
-  assert.deepEqual(f.deliveries, []);
   assert.deepEqual(f.writes, []);
 });
 

@@ -1,5 +1,11 @@
 import { PullRequestCheckoutError, type MergeReadinessDiagnostics } from "./checkout_error.js";
-import { retirePullRequestCheck, writeCheckRun, type CheckTarget } from "./check_run.js";
+import {
+  retireAmbiguousHeadCheck,
+  retirePullRequestCheck,
+  writeCheckRun,
+  type CheckTarget,
+  type PendingCheckTarget,
+} from "./check_run.js";
 import {
   qrPublicationFailure,
   publishPullRequestQrCodes,
@@ -58,9 +64,7 @@ type CheckDispatch = Pick<
   | "pullRequestBaseBranch"
   | "pullRequestMergeSha"
 >;
-type ResolvedCheckTarget =
-  | (CheckTarget & { baseMergeSha?: string })
-  | { sha: null; reason: "obsolete" | "pending" | "base_changed" };
+type ResolvedCheckTarget = (CheckTarget & { baseMergeSha?: string }) | PendingCheckTarget;
 
 async function readBaseSha(
   request: GitHubRequest,
@@ -408,21 +412,18 @@ export class ExecutionGitHub {
         connection.accountId,
         { expectedBase: { baseSha: check.comparisonBaseSha, baseBranch } },
       );
-      if (target.sha === null) {
-        if (target.reason === "pending") throw new Error("Pull request test merge is pending");
-        return null;
-      }
     } else if (event.eventType !== "push" && event.eventType !== "release") {
       throw new Error("Unknown skipped Check event");
     }
     const at = new Date(Number(check.createdAt) * 1000).toISOString();
+    const key = `skipped-${check.id}`;
     return writeCheckRun(
       request,
       this.options.appId,
       { owner: check.owner, repo: check.repo },
       target,
       check.workflowName,
-      `skipped-${check.id}`,
+      key,
       check.checkRunId,
       {
         status: "completed",
@@ -435,6 +436,7 @@ export class ExecutionGitHub {
         },
       },
       {
+        headKey: key,
         retryPending: true,
         beforeWrite: () => {
           if (leaseExpiresAt - Date.now() < 15000)
@@ -691,6 +693,16 @@ export class ExecutionGitHub {
     };
   }
 
+  private checkPullRequest(job: CheckoutJob) {
+    const number = Number(job.pullRequestNumber);
+    if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
+    return {
+      number,
+      headSha: job.commitSha!.toLowerCase(),
+      pullsUrl: `${this.options.baseUrl}/${encodeURIComponent(job.owner)}/${encodeURIComponent(job.repo)}/pulls`,
+    };
+  }
+
   private async checkTarget(
     job: CheckoutJob,
     accountId: string | undefined,
@@ -703,18 +715,11 @@ export class ExecutionGitHub {
     } = {},
   ): Promise<ResolvedCheckTarget> {
     if (job.pullRequestNumber === null) return { sha: job.commitSha! };
-    const headSha = job.commitSha!.toLowerCase();
-    const number = Number(job.pullRequestNumber);
-    if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
-    const pullRequest = {
-      number,
-      headSha,
-      pullsUrl: `${this.options.baseUrl}/${encodeURIComponent(job.owner)}/${encodeURIComponent(job.repo)}/pulls`,
-    };
+    const pullRequest = this.checkPullRequest(job);
     if (options.mergeSha && options.expectedBase) {
       if (
         !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(options.mergeSha) ||
-        options.mergeSha === headSha ||
+        options.mergeSha === pullRequest.headSha ||
         options.mergeSha === options.expectedBase.baseSha
       )
         throw new Error("Invalid stored pull request test merge");
@@ -749,11 +754,19 @@ export class ExecutionGitHub {
       expectedBase &&
       (checkout.baseSha !== expectedBase.baseSha || checkout.baseBranch !== expectedBase.baseBranch)
     )
+      return checkout.baseBranch === expectedBase.baseBranch
+        ? {
+            sha: null,
+            reason: "base_changed",
+            pullRequest: { ...pullRequest, baseSha: expectedBase.baseSha },
+          }
+        : { sha: null, reason: "obsolete" };
+    if (checkout.checkoutSha === null)
       return {
         sha: null,
-        reason: checkout.baseBranch === expectedBase.baseBranch ? "base_changed" : "obsolete",
+        reason: "pending",
+        pullRequest: { ...pullRequest, baseSha: checkout.baseSha },
       };
-    if (checkout.checkoutSha === null) return { sha: null, reason: "pending" };
     if (checkout.checkoutSha === checkout.headSha || checkout.checkoutSha === checkout.baseSha)
       throw new Error("Invalid pull request test merge");
     return {
@@ -807,11 +820,17 @@ export class ExecutionGitHub {
           dispatch.checkRunId,
         );
       }
-      if (target.reason === "base_changed" && context?.retryPending)
-        throw new Error("Pull request base changed during check publication");
-      if (target.reason === "pending" && context?.retryPending)
-        throw new Error("Pull request test merge is pending");
-      return null;
+      if (
+        !target.pullRequest ||
+        !dispatch.runId ||
+        !outcome ||
+        !expectedBase ||
+        outcome === "card_required"
+      ) {
+        if (target.reason === "pending" && context?.retryPending)
+          throw new Error("Pull request test merge is pending");
+        return null;
+      }
     }
     const { request } = await this.client(
       job,
@@ -843,6 +862,7 @@ export class ExecutionGitHub {
     // A local merge used the direct branch tip. Its tree can differ from
     // GitHub's stacked merge even when the recorded head and base still match.
     const needsStackedRun =
+      target.sha !== null &&
       !!target.baseMergeSha &&
       context?.checkout?.checkoutSha !== target.sha &&
       (outcome === "success" || outcome === "failure" || outcome === "timed_out");
@@ -888,7 +908,18 @@ export class ExecutionGitHub {
               : output,
           }
         : { status: "in_progress", details_url, output },
-      { retryPending: context?.retryPending, beforeWrite: context?.beforeWrite },
+      {
+        beforeWrite: context?.beforeWrite,
+        retryPending: context?.retryPending,
+        // A completed local merge may be reported before its GitHub counterpart exists.
+        // Use the attempt identity again when the completion reporter finds that counterpart.
+        headKey:
+          expectedBase &&
+          !dispatch.pullRequestMergeSha &&
+          (target.sha === null || !dispatch.checkRunId)
+            ? `local:${dispatch.runId}`
+            : undefined,
+      },
     );
   }
 
@@ -932,6 +963,14 @@ export class ExecutionGitHub {
     }
     const target = await this.checkTarget(job, accountId, { signal, retryMerge });
     if (target.sha === null) {
+      if (job.pullRequestNumber && !cancellingPullRequest)
+        await retireAmbiguousHeadCheck(
+          request,
+          this.options.appId,
+          { owner: job.owner, repo: job.repo },
+          this.checkPullRequest(job),
+          job.workflowName!,
+        );
       if (savedId && job.pullRequestNumber)
         await retirePullRequestCheck(
           request,

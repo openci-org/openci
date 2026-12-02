@@ -14,7 +14,6 @@ import * as sdk from "@openci/webhooks-admin";
 import { getBuildExecution, getSupersededBuildJobs } from "@openci/dispatch-admin";
 import { invokeProcessWebhookTask } from "../../lib/functions/build_job_planning.js";
 import { enqueueWebhook } from "../../lib/functions/webhook_queue.js";
-import { reportCompletedPullRequest } from "../../lib/functions/pull_request_result_function.js";
 import { createdBuildJobIds, dispatchBuildJob } from "../../lib/functions/build_dispatch.js";
 import { reportSkippedCheck, reportSkippedChecks } from "../../lib/functions/skipped_checks.js";
 import { DataConnectSkippedCheckStore } from "../../lib/functions/skipped_check_store.js";
@@ -1586,7 +1585,7 @@ async function changedContext(f, change) {
   return taskId;
 }
 
-test("a stale completion replans the current base once and coalesces with a real PR delivery", async (t) => {
+test("a previously queued base revalidation still coalesces with a real PR delivery", async (t) => {
   const f = await autoCancelFixture(t);
   f.github.files = ["website", "android"].map((name) => ({
     name: name + ".dart",
@@ -1600,47 +1599,17 @@ test("a stale completion replans the current base once and coalesces with a real
     { id: original.id },
   );
   const [finished] = (await f.state()).buildJobs;
-  const latest = {
-    id: "dispatch",
-    teamId: f.teamId,
-    runId: "original",
-    outcome: "success",
-    finishedAt: "2026-01-02T00:01:00Z",
-    pullRequestBaseBranch: "main",
-    pullRequestBaseSha: beforeSha,
-  };
-  const store = {
-    pullRequestCommentExecution: async () => ({ job: finished, latest }),
-    context: async () => ({ connection: { accountId: "20" } }),
-  };
-  const baseAtCompletion = "c".repeat(40);
-  const github = {
-    options: { apiBaseUrl: githubUrl, appId: "1" },
-    currentPullRequestRevision: async () => ({
-      number: 7,
-      repositoryId: 10,
-      head: { ref: "feature", sha },
-      base: { ref: "main", sha: baseAtCompletion },
-    }),
-  };
-  const deliveries = new Set();
-  const persist = async (delivery) => {
-    await enqueueWebhook(dc, delivery);
-    deliveries.add(delivery.deliveryId);
-  };
-  await Promise.all(
-    [1, 2].map(() => reportCompletedPullRequest(original.id, latest.id, store, github, persist)),
-  );
-  assert.equal(deliveries.size, 1);
-  const recovery = (await sdk.getWebhookTaskByDeliveryId(dc, { deliveryId: [...deliveries][0] }))
-    .data.webhookTask;
-  f.taskIds.push(recovery.id);
+  const recoveryId = await changedContext(f, (payload) => {
+    payload.action = "openci_base_changed";
+    payload.openci_team_id = f.teamId;
+    payload.pull_request.base.sha = "c".repeat(40);
+  });
 
   // The base advances again while the task waits. PR metadata still shows the
   // original base; the authoritative branch and the pinned diff select the new validation.
   f.github.baseTip = "d".repeat(40);
-  await invoke(recovery.id);
-  assert.equal(await invoke(recovery.id), "duplicate");
+  await invoke(recoveryId);
+  assert.equal(await invoke(recoveryId), "duplicate");
   const { buildJobs } = await f.state();
   assert.deepEqual(
     buildJobs.find((j) => j.id === original.id),
@@ -1652,7 +1621,7 @@ test("a stale completion replans the current base once and coalesces with a real
       .map((j) => [j.workflowName, j.status, j.commitSha]),
     [["website", "QUEUED", sha]],
   );
-  const skips = (await skippedState({ taskId: recovery.id })).skippedWorkflowChecks;
+  const skips = (await skippedState({ taskId: recoveryId })).skippedWorkflowChecks;
   assert.deepEqual(
     skips.map((check) => [check.workflowName, check.comparisonBaseSha]),
     [["android", f.github.baseTip]],

@@ -71,7 +71,12 @@ job's saved head. Its first parent can be the live base tip or the test merge
 advertised by an open PR for that base branch in the same repository. The latter
 must also have two parents, with the live base tip as its second parent. The
 execution pins the resolved merge SHA for checkout and records it on the dispatch.
-GitHub Checks use that test merge, with the workflow's existing check name.
+The required GitHub Check uses that test merge and the workflow's existing name.
+The PR head also has a `<workflow> (PR run)` check with the run's status,
+tested base, and a link to the check on the test merge. GitHub keeps this
+record in the Checks tab when the target branch advances. If multiple open
+PRs share a head commit, its shared record is neutral and each PR's test
+merge carries its own result.
 Push builds check out and report on their saved commit SHA.
 
 If the candidate is stale or unavailable (including HTTP 404), or GitHub has not
@@ -99,14 +104,10 @@ can retry for 30 minutes from the original completion event. Full-history fetch 
 the ordinary billed checkout step, including an attempt that finds conflicts;
 the source verification happens before billing admission.
 
-On completion, the reporter reads the open PR and its target branch ref. If the
-head and target branch still match and the target SHA has moved, it requests a
-fresh plan for that pair and suppresses the obsolete result comment. Redelivery
-of the completion reuses the same durable request. The planner rechecks the live ref,
-reapplies workflow path filters and reuses the same job keys as a GitHub webhook
-for the same revision. The replacement publishes its own check on the matching
-GitHub test merge. Deploy the webhooks connector and Dart planner before the
-updated completion reporter.
+The run records the base that it tested. A push to the target branch alone
+leaves the PR run in place, including when the push happens during CI. Updating
+the PR branch triggers validation of the new revision. The completion reporter
+checks the live target before posting a result comment.
 
 Operator logs record `pull_request_checkout_stale_merge` or
 `pull_request_checkout_not_ready`, with attempt count, elapsed time, the latest

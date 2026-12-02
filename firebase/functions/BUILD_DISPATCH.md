@@ -43,7 +43,8 @@ and retry recovery in production before considering the investigation complete.
 ## GitHub Check lifecycle
 
 Checks are visible while jobs wait for VM capacity. PR checks use GitHub's verified
-test merge for the PR. When that merge is unavailable the job can still start.
+test merge for the PR and record the run on the PR head for the Checks tab.
+When the test merge is unavailable the job can still start.
 Push and release checks use the event commit. Publication saves the ID and
 next run number on BuildJob. A five-minute per-job lease serializes publication
 and prevents reservation creation while the GitHub request is in flight. GitHub
