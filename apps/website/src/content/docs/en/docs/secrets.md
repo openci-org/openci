@@ -22,6 +22,8 @@ openci register secret
 
 Registering a secret with an existing name updates its value.
 
+In Claude Code or Codex, you can give the assistant the name and enter the value in your local browser. [Register a team secret with MCP](/en/docs/mcp/#register-a-team-secret)
+
 ## List secret names
 
 View registered names without displaying their values.

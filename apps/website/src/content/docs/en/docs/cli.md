@@ -1,6 +1,6 @@
 ---
 title: CLI reference
-description: Use OpenCI from your terminal. Commands for installation, login, and switching teams.
+description: Install the OpenCI CLI, sign in, switch teams, manage secrets, and generate definitions for your workflows.
 ---
 
 ## Install
@@ -16,10 +16,16 @@ If the command is not found, check the [Dart PATH configuration](https://dart.de
 
 ## Log in
 
-`openci login` accepts an existing OpenCI email/password account. Enter your OpenCI email and password at the prompts. If you sign in only with Google, use the [web dashboard](https://dashboard.openci.org/) to manage your team's secrets. You can also run `openci sync --paths` locally without signing in.
+Run `openci login` and enter the email address and password for your existing OpenCI account. If you sign in only with Google, you can manage your team’s secrets in the [web dashboard](https://dashboard.openci.org/).
 
 ```sh
 openci login
+```
+
+If you belong to multiple teams, the CLI lists their names and IDs. Replace `TEAM_ID` with the ID of the team you want and complete login.
+
+```sh
+openci login --team-id TEAM_ID
 ```
 
 To use another server, specify its HTTPS URL.
@@ -40,69 +46,46 @@ openci status
 
 ## Switch teams
 
-Select a team interactively. Use the arrow keys to move, Enter to select, and Esc to cancel.
+The team list marks your current team with `*`. To switch, run `openci switch team` in a terminal, select a team with the arrow keys, and press Enter. Press Esc to cancel.
 
 ```sh
+openci list teams
 openci switch team
 ```
 
-Secret commands will then operate on the newly selected team.
+Secret commands and MCP job searches use the team you select here.
 
 ## Investigate CI failures with Codex or Claude Code
 
-The OpenCI plugin includes the `investigate-ci` skill and starts the local MCP server with `openci mcp`. Install OpenCI CLI 0.9.0 or later on the client’s `PATH`, run `openci login`, and check the active team with `openci status`. To change teams, run `openci switch team`.
+Paste a PR URL into chat to find the failed step and read the logs around it. [MCP for Claude Code and Codex](/en/docs/mcp/)
 
-### Install in Codex
-
-```sh
-codex plugin marketplace add openci-org/openci
-codex plugin add openci@openci-plugins
-```
-
-### Install in Claude Code
-
-```sh
-claude plugin marketplace add openci-org/openci
-claude plugin install openci@openci-plugins
-```
-
-### Ask about a failed build
-
-Start a new chat in your client, paste a GitHub PR URL, and ask “Which step failed? Show me the log lines that explain it.” The skill uses `find_jobs` to locate the job and `get_job_logs` to read the failed step. Include the full commit SHA to investigate a specific revision.
-
-### Register the MCP server directly
-
-To use just the MCP tools, run the command for your client. The plugin already registers this server.
-
-**Codex**
-
-```sh
-codex mcp add openci -- openci mcp
-```
-
-**Claude Code**
-
-```sh
-claude mcp add --scope user openci -- openci mcp
-```
+- <a id="install-in-claude-code" href="/en/docs/mcp/#claude-code">Install the plugin in Claude Code</a>
+- <a id="install-in-codex" href="/en/docs/mcp/#codex">Install the plugin in Codex</a>
+- <a id="ask-about-a-failed-build" href="/en/docs/mcp/#investigate-a-failed-pull-request">Ask about a failed PR or the logs before a retry</a>
+- <a id="register-the-mcp-server-directly" href="/en/docs/mcp/#register-the-mcp-server-directly">Register the MCP server directly</a>
 
 ## Commands
 
-| Command                      | Purpose                                          |
-| ---------------------------- | ------------------------------------------------ |
-| `openci login`               | Log in to a remote environment                   |
-| `openci status`              | Check your current profile and team              |
-| `openci mcp`                 | Start a local MCP server for jobs and logs       |
-| `openci switch team`         | Switch the active team                           |
-| `openci list secrets`        | List secret names                                |
-| `openci register secret`     | Register or update a secret                      |
-| `openci register secretFile` | Register a file as Base64                        |
-| `openci sync`                | Generate secret definitions and workspace paths  |
-| `openci sync --secrets`      | Generate secret definitions only                 |
-| `openci sync --paths`        | Generate workspace paths only; no login required |
-| `openci update`              | Update the CLI                                   |
+| Command                            | Purpose                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `openci login`                     | Log in to a remote environment                                                                                    |
+| `openci status`                    | Check your current profile and team                                                                               |
+| `openci list teams`                | List your teams by name and ID                                                                                    |
+| `openci switch team`               | Switch the active team                                                                                            |
+| `openci mcp`                       | Start the MCP server for job searches, logs, and secret registration                                              |
+| `openci list secrets`              | List secret names                                                                                                 |
+| `openci register secret`           | Register or update a secret                                                                                       |
+| `openci register secretFile`       | Register a file as Base64                                                                                         |
+| `openci delete secret SECRET_NAME` | Delete the named secret from the team                                                                             |
+| `openci sync`                      | Generate secret definitions and workspace paths                                                                   |
+| `openci sync --secrets`            | Generate secret definitions only                                                                                  |
+| `openci sync --paths`              | Generate workspace paths locally without signing in                                                               |
+| `openci --update-goldens`          | Render Flutter golden images on Linux and write them back to the local package. Use `--dir` to select the package |
+| `openci setup asc-keys`            | Prepare an App Store Connect API key and an iOS certificate private key on an Apple Silicon Mac                   |
+| `openci setup ios-certificate-key` | Prepare the iOS certificate private key                                                                           |
+| `openci update`                    | Update the CLI                                                                                                    |
 
-Run `openci sync` from your workflow checkout. Files generated by `sync` are saved under `openci/generated/`. Import `generated/secrets.g.dart` and `generated/paths.g.dart` in your workflows.
+Run `openci sync` from your workflow checkout. Files generated by `sync` are saved under `openci/generated/`. Import `generated/secrets.g.dart` and `generated/paths.g.dart` in your workflows. For a walkthrough of registering a value and using it in a workflow, see [Manage secrets](/en/docs/secrets/).
 
 ## Language and updates
 
@@ -113,8 +96,9 @@ openci use japanese
 openci use english
 ```
 
-To update to the latest stable release, run:
+Check the installed version and update to the latest stable release on pub.dev.
 
 ```sh
+openci --version
 openci update
 ```
