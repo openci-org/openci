@@ -22,6 +22,24 @@ for (const providerId of ["google.com", "apple.com"]) {
   });
 }
 
+test("accepts Apple's private relay address during initial registration", async () => {
+  await requireGoogleSignup.run({
+    additionalUserInfo: { providerId: "apple.com" },
+    data: { email: "example@privaterelay.appleid.com" },
+  });
+});
+
+test("applies the existing signup restriction when an Apple user shares their email", async () => {
+  await assert.rejects(
+    async () =>
+      requireGoogleSignup.run({
+        additionalUserInfo: { providerId: "apple.com" },
+        data: { email: "exampleuser.12345@gmail.com" },
+      }),
+    { code: "permission-denied" },
+  );
+});
+
 for (const email of ["exampleuser.12345@gmail.com", "ExampleUser.01234@GMAIL.COM"]) {
   test(`rejects new Google signup for ${email}`, async () => {
     await assert.rejects(registerWithGoogle(email), { code: "permission-denied" });
