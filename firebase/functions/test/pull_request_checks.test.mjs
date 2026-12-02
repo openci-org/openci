@@ -108,20 +108,72 @@ function fixture(t) {
     }
   };
   t.mock.method(github, "client", async () => ({ request }));
-  async function queue({ job, dispatch }) {
+  async function queue({ job, dispatch }, retryMerge) {
     dispatch.checkRunId = await github.queuedCheck(
       job,
       `queued-${job.id}-${job.retryCount}`,
       null,
       "4",
       signal,
+      retryMerge,
     );
     return dispatch.checkRunId;
   }
   const result = ({ job, dispatch }, outcome) =>
     github.check(job, dispatch, outcome, { accountId: "4" });
-  return { github, pull, stack, runs, patches, queue, result };
+  return { github, pull, stack, mergeBases, runs, patches, queue, result };
 }
+
+test("a retry checks out the original GitHub merge after the base advances and completes a fresh Check on it", async (t) => {
+  const f = fixture(t);
+  const p = f.pull(1, "main", "b", "c");
+  const first = await f.github.resolveCheckout(p.job, "4");
+  const retryMerge = {
+    mergeSha: first.checkoutSha,
+    baseBranch: first.baseBranch,
+    baseSha: first.baseSha,
+  };
+  await f.queue(p);
+  p.dispatch.pullRequestMergeSha = first.checkoutSha;
+  await f.result(p, "failure");
+
+  f.mergeBases.set(first.checkoutSha, first.baseSha);
+  p.pr.base.sha = "d".repeat(40);
+  assert.equal((await f.github.resolveCheckout(p.job, "4")).checkoutSha, null);
+  p.job.retryCount = 3;
+  p.job.runCount = "3";
+  const local = { ...p.dispatch, checkRunId: null, pullRequestMergeSha: null };
+  assert.equal(await f.github.check(p.job, local, "success", { accountId: "4", retryMerge }), null);
+  p.dispatch = { runId: "run-retry", updatedAt: new Date().toISOString() };
+  assert.equal(await f.queue(p, retryMerge), "2");
+  assert.equal(f.runs[1].status, "queued");
+  assert.equal(
+    await f.github.check(p.job, p.dispatch, "card_required", { accountId: "4", retryMerge }),
+    "2",
+  );
+  assert.equal(f.runs[1].output.title, "Waiting for a billing card");
+  const checkout = await f.github.resolveCheckout(p.job, "4", signal, retryMerge);
+  assert.deepEqual(checkout, first);
+  assert.equal(
+    await f.github.check(p.job, p.dispatch, undefined, { accountId: "4", checkout }),
+    "2",
+  );
+  assert.equal(f.runs[1].status, "in_progress");
+  Object.assign(p.dispatch, {
+    pullRequestBaseBranch: checkout.baseBranch,
+    pullRequestBaseSha: checkout.baseSha,
+    pullRequestMergeSha: checkout.checkoutSha,
+  });
+  assert.equal(await f.result(p, "success"), "2");
+  assert.equal(await f.result(p, "success"), "2");
+  assert.deepEqual(
+    f.runs.map((run) => [run.name, run.head_sha, run.conclusion]),
+    [
+      ["CI", first.checkoutSha, "failure"],
+      ["CI", checkout.checkoutSha, "success"],
+    ],
+  );
+});
 
 test("a stacked PR queues, runs and completes one Check on the exact merge selected for checkout", async (t) => {
   const f = fixture(t);

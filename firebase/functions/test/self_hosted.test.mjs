@@ -364,14 +364,22 @@ test("postpaid Linux jobs require a confirmed card before requesting a VM", asyn
   assert.deepEqual(f.calls, ["verify", "verifyCard", "close", "complete"]);
 });
 
-test("PR builds check out the resolved merge SHA and report checks on the saved head SHA", async () => {
-  const f = executionFixture(true);
-  f.job.pullRequestNumber = "7";
+test("a manual PR retry passes its verified merge to checkout and runs the workflow on that SHA", async () => {
   const mergeSha = "c".repeat(40);
-  f.dependencies.github.resolveCheckout = async (job, accountId, signal) => {
+  const retryMerge = { baseSha: "b".repeat(40), baseBranch: "develop", mergeSha };
+  const f = executionFixture(true, { retryMerge });
+  f.job.pullRequestNumber = "7";
+  f.job.retryCount = 1;
+  const contextForJob = f.dependencies.store.context;
+  f.dependencies.store.context = (...args) => {
+    assert.equal(args[5], f.job.id);
+    return contextForJob(...args);
+  };
+  f.dependencies.github.resolveCheckout = async (job, accountId, signal, previousMerge) => {
     assert.equal(job.pullRequestNumber, "7");
     assert.equal(accountId, "1");
     assert.equal(signal.aborted, false);
+    assert.deepEqual(previousMerge, retryMerge);
     return {
       event: "pull_request",
       number: 7,
@@ -379,7 +387,7 @@ test("PR builds check out the resolved merge SHA and report checks on the saved 
       baseBranch: "develop",
       headSha: job.commitSha,
       baseSha: "b".repeat(40),
-      checkoutSha: mergeSha,
+      checkoutSha: previousMerge.mergeSha,
     };
   };
 

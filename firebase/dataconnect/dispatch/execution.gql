@@ -50,9 +50,28 @@ query GetBuildExecutorContext(
   $appId: Int64!
   $apiBaseUrl: String!
   $repositoryId: Int64 = null
+  $retryJobId: String! = ""
 ) @auth(level: NO_ACCESS) {
   team: team(id: $teamId) {
     id
+  }
+  # A later local merge or unstarted reservation has no GitHub merge to retry.
+  retryMerge: buildJobDispatch(
+    first: {
+      where: {
+        jobId: { eq: $retryJobId }
+        teamId: { eq: $teamId }
+        finishedAt: { isNull: false }
+        pullRequestMergeSha: { isNull: false }
+        pullRequestBaseSha: { isNull: false }
+        pullRequestBaseBranch: { isNull: false }
+      }
+      orderBy: [{ createdAt: DESC }, { id: DESC }]
+    }
+  ) {
+    mergeSha: pullRequestMergeSha
+    baseSha: pullRequestBaseSha
+    baseBranch: pullRequestBaseBranch
   }
   connection: gitHubConnection(
     first: {

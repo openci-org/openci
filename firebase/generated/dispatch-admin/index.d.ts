@@ -474,6 +474,11 @@ export interface GetBuildExecutorContextData {
   team?: {
     id: string;
   } & Team_Key;
+  retryMerge?: {
+    mergeSha?: string | null;
+    baseSha?: string | null;
+    baseBranch?: string | null;
+  };
   connection?: {
     id: string;
     accountId: Int64String;
@@ -517,6 +522,7 @@ export interface GetBuildExecutorContextVariables {
   appId: Int64String;
   apiBaseUrl: string;
   repositoryId?: Int64String | null;
+  retryJobId?: string;
 }
 
 export interface GetFinishedBuildExecutionsForVmsData {

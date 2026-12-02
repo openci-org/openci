@@ -128,6 +128,46 @@ function staleFixture() {
   return f;
 }
 
+test("a retry follows a replacement GitHub merge and cannot reuse the pin after retargeting or a head change", async () => {
+  const f = staleFixture();
+  f.job.retryCount = 1;
+  const retryMerge = { baseBranch: f.pr.base.ref, baseSha, mergeSha };
+  const checkout = () => f.github.resolveCheckout(f.job, "10", undefined, retryMerge);
+  retryMerge.baseBranch = "old-target";
+  expect(await checkout()).toMatchObject({ checkoutSha: null, baseSha: f.baseRef.object.sha });
+  retryMerge.baseBranch = f.pr.base.ref;
+  const replacement = "e".repeat(40);
+  f.pr.merge_commit_sha = replacement;
+  f.commits.set(replacement, {
+    sha: replacement,
+    parents: [{ sha: f.baseRef.object.sha }, { sha: headSha }],
+  });
+  expect(await checkout()).toMatchObject({
+    checkoutSha: replacement,
+    baseSha: f.baseRef.object.sha,
+  });
+  f.pr.merge_commit_sha = mergeSha;
+  f.commits.get(mergeSha)!.parents.reverse();
+  expect(await checkout()).toMatchObject({ checkoutSha: null });
+  f.pr.head.sha = replacement;
+  await expect(checkout()).rejects.toMatchObject({ reason: "head_changed" });
+});
+
+test("a retry preserves the original stacked merge and direct base while GitHub still advertises it", async () => {
+  const f = staleFixture();
+  f.job.retryCount = 1;
+  const parentMerge = "e".repeat(40);
+  f.commits.get(mergeSha)!.parents[0].sha = parentMerge;
+  f.pr.mergeable = null;
+  const retryMerge = { baseBranch: f.pr.base.ref, baseSha, mergeSha };
+  expect(await f.github.resolveCheckout(f.job, "10", undefined, retryMerge)).toMatchObject({
+    checkoutSha: mergeSha,
+    baseSha,
+    baseMergeSha: parentMerge,
+    headSha,
+  });
+});
+
 test.each([
   "stale merge",
   "closed",

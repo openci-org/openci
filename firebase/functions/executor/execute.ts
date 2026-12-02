@@ -11,6 +11,7 @@ import {
   checkoutScript,
   localMergeConflictExitCode,
   prQrOutputReady,
+  pullRequestRetryJobId,
   ExecutionStopped,
   identity,
   validateJob,
@@ -105,25 +106,26 @@ export async function cleanupExecution(
     (dispatch.outcome !== "blocked" || state.run?.runNumber)
   ) {
     validateJob(state.job, dispatch);
-    const connection =
+    const context =
       state.job.pullRequestNumber &&
       !dispatch.pullRequestMergeSha &&
       (dispatch.pullRequestBaseSha || dispatch.outcome === "card_required")
-        ? (
-            await store.context(
-              state.job.teamId!,
-              state.job.installationId!,
-              github.options.appId,
-              github.options.apiBaseUrl,
-              state.job.repositoryId,
-            )
-          ).connection
+        ? await store.context(
+            state.job.teamId!,
+            state.job.installationId!,
+            github.options.appId,
+            github.options.apiBaseUrl,
+            state.job.repositoryId,
+            dispatch.outcome === "card_required" ? pullRequestRetryJobId(state.job) : undefined,
+          )
         : undefined;
     const checkRunId = await github.check(
       state.job,
       dispatch,
       dispatch.outcome as Outcome,
-      connection ? { accountId: connection.accountId } : undefined,
+      context?.connection
+        ? { accountId: context.connection.accountId, retryMerge: context.retryMerge }
+        : undefined,
     );
     if (checkRunId || dispatch.checkRunId) await store.check(id, checkRunId, dispatch.checkRunId);
   }
@@ -207,13 +209,14 @@ export async function executeBuild(
       github.options.appId,
       github.options.apiBaseUrl,
       job.repositoryId,
+      pullRequestRetryJobId(job),
     );
     if (!context.team || !context.connection) throw new Error("GitHub connection is not active");
     // Guard existing/queued/rerun jobs as well as newly planned ones. A failed
     // check is terminal (not the billing "blocked" outcome, which requeues).
     const checkoutPlan = job.goldenSourceHash
       ? undefined
-      : await github.resolveCheckout(job, context.connection.accountId, signal);
+      : await github.resolveCheckout(job, context.connection.accountId, signal, context.retryMerge);
     signal.throwIfAborted();
     if (checkoutPlan?.checkoutSha === null)
       dependencies.report(

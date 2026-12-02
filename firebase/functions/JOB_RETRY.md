@@ -44,6 +44,10 @@ This is a SQL Connect API, not a new callable Function or REST router.
 - Each retry gets a fresh GitHub Check, including jobs cancelled before their
   first run. Queued Check identities include `retryCount`; normal initial jobs
   retain their existing identities.
+- For a PR retry, the queue and executor reuse the last verified GitHub test
+  merge for this job while GitHub still advertises it for the same PR head and
+  base branch. The lookup skips intervening local-merge attempts. If
+  GitHub has switched to a new merge, the retry validates the new checkout.
 
 `queueRetriedBuildJob` listens only to `builds/RetryBuildJob`. It accepts successful
 user/Admin events and durably enqueues the normal dispatcher with a task ID derived

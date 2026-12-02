@@ -80,6 +80,7 @@ export class ExecutionStore {
     appId: string,
     apiBaseUrl: string,
     repositoryId?: string | null,
+    retryJobId?: string,
   ) {
     return resolveExecutionContext(
       (
@@ -89,6 +90,7 @@ export class ExecutionStore {
           appId,
           apiBaseUrl,
           repositoryId,
+          retryJobId,
         })
       ).data,
     );
