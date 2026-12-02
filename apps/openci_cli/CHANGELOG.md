@@ -1,4 +1,4 @@
-## Unreleased
+## 0.11.0
 
 - Add the `register_secret` MCP tool. Enter the value in a masked local
   browser form to create or update a secret for the active team.

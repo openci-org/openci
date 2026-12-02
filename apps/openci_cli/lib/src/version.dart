@@ -1,1 +1,1 @@
-const String openCIVersion = '0.10.0';
+const String openCIVersion = '0.11.0';

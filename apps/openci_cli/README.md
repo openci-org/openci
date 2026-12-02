@@ -100,9 +100,10 @@ log says. Include the full commit SHA to select a specific revision. The
   the returned `run_id` with a cursor. To inspect a retry, use its stored
   OpenCI run ID. Search can include up to three recent attempts when the
   server has the search query installed.
-- `register_secret` accepts a name such as `API_TOKEN`. The CLI opens a
-  one-time form in your local desktop browser. Check the team and name, enter
-  the single-line value in the masked field, and choose **Save secret**.
+- With CLI 0.11.0 or later, `register_secret` accepts a name such as
+  `API_TOKEN` and opens a one-time form in your local desktop browser.
+  Check the team and name, enter the single-line value in the masked field,
+  and choose **Save secret**.
   Saving updates any existing secret of the same name. The MCP client receives
   the result. To use a new name in generated workflow code, run
   `openci sync --secrets` in that checkout.
