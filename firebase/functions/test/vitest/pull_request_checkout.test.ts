@@ -51,6 +51,7 @@ function fixture(apiBaseUrl = "https://api.github.com", baseUrl = "https://githu
     base: { repo: repository, sha: baseSha, ref: "develop" },
   };
   const pullRequests: (typeof pr)[] = [];
+  const parentPulls: (typeof pr)[] = [];
   const commits = new Map([
     [mergeSha, { sha: mergeSha, parents: [{ sha: baseSha }, { sha: headSha }] }],
   ]);
@@ -86,6 +87,12 @@ function fixture(apiBaseUrl = "https://api.github.com", baseUrl = "https://githu
         });
       }
       if (path === "/repos/org/app") return Response.json(repository);
+      if (path.startsWith("/repos/org/app/pulls?")) {
+        const query = new URL(address).searchParams;
+        expect(query.get("state")).toBe("open");
+        expect(query.get("head")).toBe(`org:${pr.base.ref}`);
+        return Response.json(parentPulls);
+      }
       if (path === "/repos/org/app/pulls/7") {
         // This field is absent in API version 2026-03-10.
         const data = { ...(pullRequests.shift() ?? pr) };
@@ -112,7 +119,7 @@ function fixture(apiBaseUrl = "https://api.github.com", baseUrl = "https://githu
     }),
   );
   const github = new ExecutionGitHub({ appId: "1", privateKey, apiBaseUrl, baseUrl });
-  return { github, job, pr, pullRequests, commits, calls, baseRef, headRef };
+  return { github, job, pr, pullRequests, parentPulls, commits, calls, baseRef, headRef };
 }
 
 function staleFixture() {
@@ -120,6 +127,41 @@ function staleFixture() {
   f.baseRef.object.sha = "d".repeat(40);
   return f;
 }
+
+test.each([
+  "stale merge",
+  "closed",
+  "fork",
+  "different branch",
+  "moved head",
+  "wrong parents",
+  "missing object",
+])("an unverified parent PR cannot authorize a stacked checkout: %s", async (scenario) => {
+  const f = fixture();
+  const parentMerge = "d".repeat(40);
+  const upstream = "e".repeat(40);
+  const parent = {
+    ...structuredClone(f.pr),
+    number: 6,
+    head: structuredClone(f.pr.base),
+    merge_commit_sha: parentMerge,
+  };
+  f.commits.set(mergeSha, { sha: mergeSha, parents: [{ sha: parentMerge }, { sha: headSha }] });
+  f.commits.set(parentMerge, { sha: parentMerge, parents: [{ sha: upstream }, { sha: baseSha }] });
+  f.parentPulls.push(parent);
+  if (scenario === "stale merge") parent.merge_commit_sha = upstream;
+  if (scenario === "closed") parent.state = "closed";
+  if (scenario === "fork") parent.head.repo.id++;
+  if (scenario === "different branch") parent.head.ref = "other";
+  if (scenario === "moved head") parent.head.sha = upstream;
+  if (scenario === "wrong parents") f.commits.get(parentMerge)!.parents.reverse();
+  if (scenario === "missing object") f.commits.delete(parentMerge);
+  expect(await f.github.resolveCheckout(f.job, "10")).toMatchObject({
+    baseSha,
+    headSha,
+    checkoutSha: null,
+  });
+});
 
 test.each([
   ["https://api.github.com", "https://github.com"],
@@ -379,12 +421,14 @@ test.each([
   ["/git/commits/", 401],
   ["/git/commits/", 403],
   ["/git/commits/", 500],
+  ["/repos/org/app/pulls?", 503],
 ] as const)("ソースを検証できない API エラーを準備遅延と扱わない %s %i", async (path, status) => {
   const f = staleFixture();
   const fetch = vi.mocked(globalThis.fetch);
   const original = fetch.getMockImplementation()!;
   fetch.mockImplementation(async (url, init) => {
-    const requestPath = decodeURIComponent(new URL(String(url)).pathname);
+    const endpoint = new URL(String(url));
+    const requestPath = decodeURIComponent(endpoint.pathname + endpoint.search);
     const matches = path === "/repos/org/app" ? requestPath === path : requestPath.includes(path);
     return matches ? Response.json({ message: "private body" }, { status }) : original(url, init);
   });

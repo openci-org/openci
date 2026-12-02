@@ -96,7 +96,7 @@ A push produces a `PushContext` and a local invocation produces a `LocalContext`
 
 ## Cancel older PR runs
 
-`cancelPreviousRuns` defaults to `true` in `openci_workflow` 0.10.0. Once the updated planner is deployed, it applies this default to newly scheduled PR jobs for any workflow that omits the argument, including workflows using an older SDK. To keep earlier runs when a new commit arrives, pass a literal `false` to `OpenCI.init`.
+`cancelPreviousRuns` defaults to `true` in `openci_workflow` 0.11.0. Once the updated planner is deployed, it applies this default to newly scheduled PR jobs for any workflow that omits the argument, including workflows using an older SDK. To keep earlier runs when a new commit arrives, pass a literal `false` to `OpenCI.init`.
 
 ```dart
 final ci = await OpenCI.init(

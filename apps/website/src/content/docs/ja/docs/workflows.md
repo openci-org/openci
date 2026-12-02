@@ -96,7 +96,7 @@ push の場合は `PushContext`、ローカル実行の場合は `LocalContext` 
 
 ## 古いPRのCIを自動キャンセルする
 
-`openci_workflow` 0.10.0 では `cancelPreviousRuns` の既定値は `true` です。プランナーの更新後は、以前の SDK を使っているワークフローでも、この引数を省略すると新しく登録される PR ジョブで自動キャンセルが有効になります。新しいコミットが来ても古い実行を継続するには、`OpenCI.init` に `cancelPreviousRuns: false` を指定します。
+`openci_workflow` 0.11.0 では `cancelPreviousRuns` の既定値は `true` です。プランナーの更新後は、以前の SDK を使っているワークフローでも、この引数を省略すると新しく登録される PR ジョブで自動キャンセルが有効になります。新しいコミットが来ても古い実行を継続するには、`OpenCI.init` に `cancelPreviousRuns: false` を指定します。
 
 ```dart
 final ci = await OpenCI.init(

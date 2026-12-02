@@ -146,11 +146,10 @@ const claim = (id, executorId = randomUUID()) =>
   sdk.claimBuildJobExecution(dc, { id, executorId, executionName: "test-execution" });
 const past = "2000-01-01T00:00:00Z";
 
-test("dispatch reserves fixed Linux sizes and shares Vetu capacity across presets", async (t) => {
-  const large = await fixture(t, { runsOn: "linux-large", createdAt: "0" });
+test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jobs", async (t) => {
+  const historical = await fixture(t, { runsOn: "linux-small", createdAt: "0" });
   const medium = await fixture(t, { runsOn: "linux-medium", createdAt: "1" });
   const mac = await fixture(t, { createdAt: "2" });
-  const small = await fixture(t, { runsOn: "linux-small", createdAt: "3" });
   await graphql(
     `
       mutation PilotJobs($ids: [String!]!) {
@@ -160,89 +159,57 @@ test("dispatch reserves fixed Linux sizes and shares Vetu capacity across preset
         )
       }
     `,
-    { ids: [large.jobId, medium.jobId, small.jobId] },
+    { ids: [historical.jobId, medium.jobId] },
   );
   medium.dependencies.store = new DataConnectDispatchStore(dc, "101");
   medium.dependencies.linuxEnabled = true;
   assert.equal(await medium.run(), true);
   assert.equal((await mac.state()).dispatch.runsOn, "macos-latest");
-  assert.equal((await medium.state()).dispatch, null);
-  let availableSlots = 2;
-  let availableCores = 2;
-  let availableMemoryMiB = 2047;
+
+  const resources = {
+    "org.cirruslabs.logical-cores": 2,
+    "org.cirruslabs.memory-mib": 8191,
+    "org.openci.vetu-vms": 2,
+  };
   medium.dependencies.snapshot = async () => ({
     workers: [
       {
         name: "linux",
-        defaultCPU: 7,
-        defaultMemory: 6656,
         runtime: "vetu",
         arch: "amd64",
         last_seen: new Date().toISOString(),
-        resources: {
-          "org.cirruslabs.logical-cores": availableCores,
-          "org.cirruslabs.memory-mib": availableMemoryMiB,
-          "org.openci.vetu-vms": availableSlots,
-        },
+        resources,
       },
     ],
     vms: [],
   });
-  await assert.rejects(
-    medium.run(),
-    (error) => error instanceof DispatchRetry && error.reason === "capacity_unavailable",
-  );
-  assert.equal((await small.state()).dispatch, null);
-  availableMemoryMiB = 2048;
+  const capacityUnavailable = (error) =>
+    error instanceof DispatchRetry && error.reason === "capacity_unavailable";
+  await assert.rejects(medium.run(), capacityUnavailable);
+  resources["org.cirruslabs.memory-mib"] = 16384;
   assert.equal(await medium.run(), true);
-  const smallDispatch = (await small.state()).dispatch;
-  assert.equal(smallDispatch.runsOn, "linux-small");
-  assert.equal(smallDispatch.orchardWorker, "linux");
-  assert.equal(smallDispatch.cpu, 1);
-  assert.equal(smallDispatch.memoryMiB, 2048);
-  assert.equal(medium.launched.at(-1).jobId, small.jobId);
-  assert.equal((await medium.state()).dispatch, null);
-  // The Small reservation still consumes one of the worker's two cores.
-  availableMemoryMiB = 6144;
-  await assert.rejects(
-    medium.run(),
-    (error) => error instanceof DispatchRetry && error.reason === "capacity_unavailable",
-  );
-  availableCores = 3;
+  const previous = (await historical.state()).dispatch;
+  assert.equal(previous.runsOn, "linux-small");
+  assert.equal(previous.cpu, 2);
+  assert.equal(previous.memoryMiB, 8192);
+  await assert.rejects(medium.run(), capacityUnavailable);
+  resources["org.cirruslabs.logical-cores"] = 4;
   assert.equal(await medium.run(), true);
   const dispatch = (await medium.state()).dispatch;
   assert.equal(dispatch.runsOn, "linux-medium");
   assert.equal(dispatch.image, "base-linux");
   assert.equal(dispatch.orchardWorker, "linux");
   assert.equal(dispatch.cpu, 2);
-  assert.equal(dispatch.memoryMiB, 4096);
+  assert.equal(dispatch.memoryMiB, 8192);
   assert.equal((await claim(dispatch.id)).data.acquired, 1);
-  assert.equal((await large.state()).dispatch, null);
-
-  // Existing Small and Medium reservations consume 3 cores and 6144 MiB.
-  availableSlots = 3;
-  availableCores = 7;
-  availableMemoryMiB = 6144 + 8191;
-  await assert.rejects(medium.run(), (error) => error.reason === "capacity_unavailable");
-  availableMemoryMiB++;
-  assert.equal(await medium.run(), true);
-  const largeDispatch = (await large.state()).dispatch;
-  assert.equal(largeDispatch.runsOn, "linux-large");
-  assert.equal(largeDispatch.orchardWorker, "linux");
-  assert.equal(largeDispatch.cpu, 4);
-  assert.equal(largeDispatch.memoryMiB, 8192);
-  assert.equal((await claim(largeDispatch.id)).data.acquired, 1);
 });
 
-for (const [runsOn, expectedCpu, expectedMemory] of [
-  ["linux-small", 1, 2048],
-  ["linux-large", 4, 8192],
-]) {
+for (const runsOn of ["linux-medium", "linux-small", "linux-large", "linux-latest"]) {
   test(`a ${runsOn} reservation enforces admission, size and the claimed OS`, async (t) => {
     const f = await fixture(t, { runsOn });
     assert.equal(await store.acquireScheduler("pilot"), true);
     const id = randomUUID();
-    const reserve = (linuxRepositoryIds, cpu = expectedCpu, memoryMiB = expectedMemory) =>
+    const reserve = (linuxRepositoryIds, cpu = 2, memoryMiB = 8192) =>
       sdk.reserveBuildJobDispatch(dc, {
         ...configuration,
         cpu,
@@ -265,11 +232,8 @@ for (const [runsOn, expectedCpu, expectedMemory] of [
     );
     await assert.rejects(reserve([]), /Machine unavailable/);
     await assert.rejects(reserve(["102"]), /Machine unavailable/);
-    await assert.rejects(reserve(["101"], expectedCpu + 1), /Resources do not match/);
-    await assert.rejects(
-      reserve(["101"], expectedCpu, expectedMemory - 1),
-      /Resources do not match/,
-    );
+    await assert.rejects(reserve(["101"], 4), /Resources do not match/);
+    await assert.rejects(reserve(["101"], 2, 4096), /Resources do not match/);
     assert.equal((await f.state()).dispatch, null);
     await reserve(["101"]);
     await updateDispatch(id, { runsOn: null });

@@ -4,12 +4,9 @@ import 'package:test/test.dart';
 void main() {
   group('workflow machine', () {
     for (final entry in {
-      'MachineType.linuxSmall': 'linux-small',
-      '.linuxSmall': 'linux-small',
+      'MachineType.linuxMedium': 'linux-medium',
       '(sdk.MachineType.linuxMedium)': 'linux-medium',
       '.linuxMedium': 'linux-medium',
-      'MachineType.linuxLarge': 'linux-large',
-      '.linuxLarge': 'linux-large',
       'MachineType.macOsLatest': 'macos-latest',
       'existingMachineVariable': 'macos-latest',
       'legacyConfig.machine()': 'macos-latest',
@@ -23,6 +20,10 @@ void main() {
       });
     }
     for (final source in [
+      'MachineType.linuxSmall',
+      '.linuxSmall',
+      '(sdk.MachineType.linuxLarge)',
+      '.linuxLarge',
       'MachineType.linuxLatest',
       '(sdk.MachineType.linuxLatest)',
       '.linuxLatest',

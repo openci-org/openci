@@ -14,6 +14,7 @@ function fixture(t) {
     apiBaseUrl: "https://git.example/api/v3",
   });
   const pulls = new Map();
+  const mergeBases = new Map();
   const runs = [];
   const patches = [];
   function pull(number, branch, base, merge) {
@@ -51,6 +52,12 @@ function fixture(t) {
     };
     return { job, pr, dispatch };
   }
+  function stack(child) {
+    const parent = pull(2, "main", "d", "e");
+    parent.pr.head = { ...child.pr.base };
+    mergeBases.set(child.pr.merge_commit_sha, parent.pr.merge_commit_sha);
+    return parent;
+  }
   const request = async (route, args) => {
     if (route === "DELETE /installation/token") return {};
     assert.equal(args.owner, "org");
@@ -72,7 +79,8 @@ function fixture(t) {
       }
       case "GET /repos/{owner}/{repo}/git/commits/{commit_sha}": {
         const pr = [...pulls.values()].find((pr) => pr.merge_commit_sha === args.commit_sha);
-        return { data: { sha: args.commit_sha, parents: [pr.base, pr.head] } };
+        const base = mergeBases.get(args.commit_sha) ?? pr.base.sha;
+        return { data: { sha: args.commit_sha, parents: [{ sha: base }, pr.head] } };
       }
       case "GET /repos/{owner}/{repo}/commits/{ref}/check-runs": {
         assert.notEqual(args.ref, head);
@@ -112,8 +120,44 @@ function fixture(t) {
   }
   const result = ({ job, dispatch }, outcome) =>
     github.check(job, dispatch, outcome, { accountId: "4" });
-  return { github, pull, runs, patches, queue, result };
+  return { github, pull, stack, runs, patches, queue, result };
 }
+
+test("a stacked PR queues, runs and completes one Check on the exact merge selected for checkout", async (t) => {
+  const f = fixture(t);
+  const child = f.pull(1, "feature/parent", "b", "c");
+  const parent = f.stack(child);
+  const checkout = await f.github.resolveCheckout(child.job, "4");
+  assert.equal(checkout.checkoutSha, child.pr.merge_commit_sha);
+  assert.equal(checkout.baseMergeSha, parent.pr.merge_commit_sha);
+  assert.equal(checkout.baseSha, parent.pr.head.sha);
+  assert.equal(await f.queue(child), "1");
+  assert.equal(f.runs[0].status, "queued");
+  child.dispatch.pullRequestMergeSha = checkout.checkoutSha;
+  assert.equal(await f.result(child), "1");
+  assert.equal(f.runs[0].status, "in_progress");
+  parent.pr.merge_commit_sha = "f".repeat(40);
+  assert.equal(await f.result(child, "success"), "1");
+  assert.deepEqual(
+    f.runs.map((run) => [run.head_sha, run.conclusion]),
+    [[checkout.checkoutSha, "success"]],
+  );
+});
+
+test("a completed local merge requests a rerun on the stacked merge and reconciles redelivery", async (t) => {
+  const f = fixture(t);
+  const child = f.pull(1, "feature/parent", "b", "c");
+  f.stack(child);
+  const report = () =>
+    f.github.check(child.job, child.dispatch, "success", { accountId: "4", retryPending: true });
+  assert.equal(await report(), "1");
+  assert.equal(await report(), "1");
+  assert.deepEqual(
+    f.runs.map((run) => [run.head_sha, run.conclusion]),
+    [[child.pr.merge_commit_sha, "action_required"]],
+  );
+  assert.match(f.runs[0].output.summary, /rerun/i);
+});
 
 test("a conflicting sibling cannot publish a failed check on the successful PR's head or test merge", async (t) => {
   const f = fixture(t);
@@ -200,9 +244,10 @@ test("a replacement validation publishes success on the new test merge and leave
   );
 });
 
-test("path exclusions publish a skipped check only for the originating PR and comparison base", async (t) => {
+test("path exclusions publish a skipped check on the child test merge for the stored comparison base", async (t) => {
   const f = fixture(t);
   const p = f.pull(1, "base-one", "b", "c");
+  f.stack(p);
   const check = {
     id: "skipped",
     owner: "org",
@@ -226,6 +271,7 @@ test("path exclusions publish a skipped check only for the originating PR and co
       payload: JSON.stringify({ number: 1, pull_request: p.pr }),
     },
   };
+  assert.equal(await f.github.skippedCheck(check), "1");
   assert.equal(await f.github.skippedCheck(check), "1");
   p.pr.mergeable = null;
   await assert.rejects(f.github.skippedCheck(check), /pending/);
@@ -261,6 +307,21 @@ test("an identical synthetic commit cannot carry results for two pull requests",
     f.runs.map((r) => [r.head_sha, r.conclusion]),
     [[first.pr.merge_commit_sha, "action_required"]],
   );
+});
+
+test("a rerun request also acquires the shared marker when another PR shares its merge", async (t) => {
+  const f = fixture(t);
+  const child = f.pull(1, "feature/parent", "b", "c");
+  f.stack(child);
+  assert.equal(await f.result(child, "success"), "1");
+  assert.equal(f.runs[0].conclusion, "action_required");
+  const sibling = f.pull(3, "other-base", "b", "c");
+  assert.equal(await f.queue(child), null);
+  assert.equal(f.runs[0].external_id, `shared-pr-merge:${child.pr.merge_commit_sha}`);
+  sibling.pr.state = "closed";
+  child.dispatch.pullRequestMergeSha = child.pr.merge_commit_sha;
+  assert.equal(await f.result(child, "success"), null);
+  assert.equal(f.runs[0].conclusion, "action_required");
 });
 
 test("retargeting retires only the previous queued check for the same PR", async (t) => {

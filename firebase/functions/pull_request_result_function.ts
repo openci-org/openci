@@ -176,8 +176,11 @@ export const reportPullRequestBuildResult = onMutationExecuted(
     retry: true,
   },
   async (event) => {
+    if (event.authType !== "admin") {
+      warn("Unexpected pull request result principal", { eventId: event.id });
+      return;
+    }
     try {
-      if (event.authType !== "admin") throw new Error("Unexpected mutation principal");
       const { errors, data, variables } = event.data.payload;
       if (
         errors?.length ||
@@ -194,8 +197,10 @@ export const reportPullRequestBuildResult = onMutationExecuted(
         !validJobId(variables.jobId) ||
         !("id" in variables) ||
         !validJobId(variables.id)
-      )
-        throw new Error("Invalid completed execution");
+      ) {
+        warn("Invalid completed execution", { eventId: event.id });
+        return;
+      }
       await reportCompletedPullRequest(
         variables.jobId,
         variables.id,
@@ -219,11 +224,18 @@ export const reportPullRequestBuildResult = onMutationExecuted(
             cause.message,
           ))
       ) {
-        warn("Pull request comment unavailable", { eventId: event.id, status });
+        warn("Pull request result publication unavailable", { eventId: event.id, status });
         return;
       }
-      error("Pull request comment publication failed", { eventId: event.id, status });
-      throw new Error("Pull request comment publication requires retry");
+      // Eventarc preserves the CloudEvent time across deliveries. Even an old
+      // event gets one attempt to reconcile an already-created Check or comment.
+      const eventAge = Date.now() - Date.parse(event.time);
+      if (!(eventAge >= 0 && eventAge < 30 * 60_000)) {
+        warn("Pull request result publication retries exhausted", { eventId: event.id, status });
+        return;
+      }
+      error("Pull request result publication failed", { eventId: event.id, status });
+      throw new Error("Pull request result publication requires retry");
     }
   },
 );

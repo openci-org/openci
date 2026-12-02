@@ -6,36 +6,18 @@ import 'package:test/test.dart';
 
 void main() {
   test(
-    'OpenCI.init defaults to macOS and accepts the Linux presets',
+    'OpenCI.init defaults to macOS and accepts Linux Medium',
     () async {
       final mac = await OpenCI.init(workflowName: 'Default', ciTriggers: []);
-      final small = await OpenCI.init(
-        workflowName: 'Lint',
-        ciTriggers: [],
-        machine: MachineType.linuxSmall,
-      );
       final medium = await OpenCI.init(
         workflowName: 'Build',
         ciTriggers: [],
         machine: .linuxMedium,
       );
 
-      final large = await OpenCI.init(
-        workflowName: 'Android',
-        ciTriggers: [],
-        machine: MachineType.linuxLarge,
-      );
-
       expect(mac.machine, MachineType.macOsLatest);
-      expect(small.machine.runsOn, 'linux-small');
       expect(medium.machine.runsOn, 'linux-medium');
-      expect(large.machine.runsOn, 'linux-large');
-      expect(MachineType.values, [
-        mac.machine,
-        small.machine,
-        medium.machine,
-        large.machine,
-      ]);
+      expect(MachineType.values, [mac.machine, medium.machine]);
     },
   );
 

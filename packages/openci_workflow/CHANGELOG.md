@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.10.0
+## 0.11.0
 
 - `OpenCI.init()` and `OpenCI()` now default `cancelPreviousRuns` to `true`. Once the updated planner is deployed, new PR jobs supersede eligible older runs of the same workflow, including for existing workflows that omit the option. Set `cancelPreviousRuns: false` to let every revision finish.
+
+## 0.10.0
+
+- **The Linux Small and Large presets have been removed.** Use `MachineType.linuxMedium` for 2 vCPUs and 8 GiB of RAM. Replace `linuxSmall` and `linuxLarge` in workflow definitions and remove their cases from exhaustive switches.
 
 ## 0.9.3
 

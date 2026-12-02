@@ -212,24 +212,20 @@ could allocate its capacity twice. Explicit terminal-job retries use
 | `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions            |
 | `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor                       |
 
-To roll out the Linux presets, deploy the executor and the `webhooks`, `dispatch`,
-`builds`, and `billing` connectors, then the dispatcher and Dart planner. Update
-workflows to SDK 0.9.0 to select `MachineType.linuxLarge` alongside Small and
-Medium. The planner rejects the removed `linuxLatest` preset.
+With workflow SDK 0.10.0, `MachineType.linuxMedium` is the only Linux preset.
+Replace Small and Large in workflow files before deploying the Dart planner and
+the `webhooks` connector. Deploy the `dispatch` connector together with the
+dispatcher so both enforce the new reservation size.
 
-For the internal Linux pilot, deploy the nullable dispatch machine column and
-the `dispatch` and `builds` connectors, then the guest Functions.
-Confirm the Scaleway worker advertises `org.openci.vetu-vms=2` and has a local
-`base-linux` image. For recurring postpaid runs, configure the team and repository
+Before resuming `countryroad`, confirm it has a local `base-linux` image and
+advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard. For
+recurring postpaid runs, configure the team and repository
 on the guest Functions first. Set `OPENCI_LINUX_PILOT_REPOSITORY_ID` on the queue
 and dispatch Functions to the pilot GitHub.com repository ID, then resume the
 worker. Queued Linux jobs in that repository become eligible on the next
-notification. Small reserves 1 vCPU and 2048 MiB of RAM. Medium reserves
-2 vCPUs and 4096 MiB, and Large reserves 4 vCPUs and 8192 MiB. The presets
-share the Vetu worker pool. A Small job can run
-while an older Medium job waits for resources. The reservation records the worker
-name and the executor requests that worker's Orchard label. A historical
-`linux-latest` job uses Small on its next reservation.
+notification. All new Linux reservations request 2 vCPUs and 8192 MiB, including
+queued jobs and retries with historical Linux labels. The reservation records
+the worker name and the executor requests that worker's Orchard label.
 Clearing the parameter stops new Linux reservations.
 Existing reservations retain their configuration and finish through normal recovery.
 The executor checks postpaid eligibility before starting billing or requesting a

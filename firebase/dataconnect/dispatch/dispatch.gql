@@ -187,11 +187,7 @@ mutation ReserveBuildJobDispatch(
         message: "Machine unavailable for this repository"
       )
       @check(
-        expr: """
-          (vars.runsOn != 'linux-small' || (vars.cpu == 1 && vars.memoryMiB == 2048)) &&
-          (vars.runsOn != 'linux-medium' || (vars.cpu == 2 && vars.memoryMiB == 4096)) &&
-          (vars.runsOn != 'linux-large' || (vars.cpu == 4 && vars.memoryMiB == 8192))
-          """
+        expr: "vars.runsOn == 'macos-latest' || (vars.cpu == 2 && vars.memoryMiB == 8192)"
         message: "Resources do not match the Linux machine preset"
       ) {
       githubBaseUrl

@@ -636,8 +636,8 @@ test("Orchard reconciles a lost VM create response without issuing a second POST
   assert.equal(posts, 1);
 });
 
-test("creates and verifies Vetu VMs at the selected Linux size", async (t) => {
-  const small = { ...dispatch, ...orchardMachines["linux-small"].vm, runsOn: "linux-small" };
+test("creates Linux Medium VMs and honors sizes in existing reservations", async (t) => {
+  const medium = { ...dispatch, ...orchardMachines["linux-medium"].vm, runsOn: "linux-medium" };
   let observed, override;
   const calls = [];
   const f = await controller(
@@ -657,44 +657,36 @@ test("creates and verifies Vetu VMs at the selected Linux size", async (t) => {
     { useWorkerMemory: true },
   );
   const signal = new AbortController().signal;
-  await f.client.create(small, signal);
+  await f.client.create(medium, signal);
   assert.deepEqual(observed, {
-    name: small.vmName,
+    name: medium.vmName,
     image: "base-linux",
     headless: true,
     os: "linux",
     runtime: "vetu",
     arch: "amd64",
     imagePullPolicy: "IfNotPresent",
-    cpu: 1,
-    memory: 2048,
+    cpu: 2,
+    memory: 8192,
     resources: {
-      "org.cirruslabs.logical-cores": 1,
-      "org.cirruslabs.memory-mib": 2048,
+      "org.cirruslabs.logical-cores": 2,
+      "org.cirruslabs.memory-mib": 8192,
       "org.openci.vetu-vms": 1,
     },
   });
   assert.deepEqual(calls, [
     ["POST", "/v1/vms"],
-    ["GET", `/v1/vms/${small.vmName}`],
+    ["GET", `/v1/vms/${medium.vmName}`],
   ]);
-  const medium = {
-    ...dispatch,
-    ...orchardMachines["linux-medium"].vm,
-    runsOn: "linux-medium",
-    vmName: "medium-linux",
-  };
-  const large = {
-    ...dispatch,
-    ...orchardMachines["linux-large"].vm,
-    runsOn: "linux-large",
-    vmName: "large-linux",
-  };
-  for (const [reservation, cpu, memory] of [
-    [medium, 2, 4096],
-    [large, 4, 8192],
+  for (const [runsOn, cpu, memory] of [
+    ["linux-small", 1, 2048],
+    ["linux-medium", 2, 4096],
+    ["linux-large", 4, 8192],
   ]) {
-    await f.client.create(reservation, signal);
+    await f.client.create(
+      { ...medium, vmName: `previous-${runsOn}`, runsOn, cpu, memoryMiB: memory },
+      signal,
+    );
     assert.equal(observed.cpu, cpu);
     assert.equal(observed.resources["org.cirruslabs.logical-cores"], cpu);
     assert.equal(observed.memory, memory);
@@ -703,7 +695,7 @@ test("creates and verifies Vetu VMs at the selected Linux size", async (t) => {
   override = { cpu: 1 };
   await assert.rejects(f.client.create(medium, signal), /could not be confirmed/);
   override = { memory: 4096 };
-  await assert.rejects(f.client.create(small, signal), /could not be confirmed/);
+  await assert.rejects(f.client.create(medium, signal), /could not be confirmed/);
   const pinned = { ...medium, orchardWorker: "worker-a" };
   override = { worker: "worker-a" };
   await f.client.create(pinned, signal);

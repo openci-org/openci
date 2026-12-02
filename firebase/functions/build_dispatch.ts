@@ -213,7 +213,7 @@ async function selectQueuedJob(dependencies: DispatchDependencies) {
   let job = await store.oldestQueued(machines);
   if (!job) return null;
   const [snapshot, reservations] = await Promise.all([dependencies.snapshot(), store.active()]);
-  // A waiting Medium job can yield to a Small job that fits on the same worker.
+  // A full Linux pool can still yield to a queued macOS job, and vice versa.
   while (job) {
     const runsOn: string = job.runsOn ?? "macos-latest";
     const index = machines.findIndex((candidate) => candidate === runsOn);

@@ -48,9 +48,11 @@ Checks-write token. Before creating a Check it searches all relevant pages for
 its App and stable `external_id`, so an ambiguous create response is reconciled
 on retry. Existing executor Checks are not modified by skipped reporting.
 
-Failures schedule the row for retry after one minute. The minute-scheduled
-`recoverSkippedWorkflowChecks` also recovers expired leases and missed Eventarc
-delivery. Terminal writes are fenced by lease owner and expiry. Logs and stored
+The minute-scheduled `recoverSkippedWorkflowChecks` retries failed rows after
+one minute and recovers expired leases and missed Eventarc deliveries. A failed
+attempt at least 30 minutes after row creation marks the row `failed` and records
+`github_check_reporting_exhausted`. A delayed first delivery can still succeed.
+Terminal writes are fenced by lease owner and expiry. Logs and stored
 errors exclude SDK/HTTP exceptions, tokens and private source. GitHub has no
 create-Check idempotency key: SQL leasing and API reconciliation bound duplicate
 risk; an ambiguous response is never treated as successful delivery.

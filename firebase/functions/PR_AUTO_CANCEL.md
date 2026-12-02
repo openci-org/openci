@@ -1,6 +1,6 @@
 # PR auto cancellation
 
-`OpenCI.init()` defaults `cancelPreviousRuns` to `true` in SDK 0.10.0.
+`OpenCI.init()` defaults `cancelPreviousRuns` to `true` in SDK 0.11.0.
 The updated Dart planner applies that default to newly scheduled PR jobs when
 the workflow source omits the argument, regardless of the workflow's SDK version.
 Pass a literal `false` to keep older runs when a new commit arrives. Both the

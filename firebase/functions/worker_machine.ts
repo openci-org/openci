@@ -1,14 +1,11 @@
 export const orchardWorkerNameLabel = "org.cirruslabs.orchard.worker-name";
 
-const linuxPlatform = {
+const linuxMedium = {
   os: "linux",
   runtime: "vetu",
   arch: "amd64",
   slots: "org.openci.vetu-vms",
-} as const;
-const linuxSmall = {
-  ...linuxPlatform,
-  vm: { cpu: 1, memoryMiB: 2048, image: "base-linux" },
+  vm: { cpu: 2, memoryMiB: 8192, image: "base-linux" },
 } as const;
 
 export const orchardMachines = {
@@ -18,17 +15,11 @@ export const orchardMachines = {
     arch: "arm64",
     slots: "org.cirruslabs.tart-vms",
   },
-  "linux-small": linuxSmall,
-  "linux-medium": {
-    ...linuxPlatform,
-    vm: { cpu: 2, memoryMiB: 4096, image: "base-linux" },
-  },
-  "linux-large": {
-    ...linuxPlatform,
-    vm: { cpu: 4, memoryMiB: 8192, image: "base-linux" },
-  },
-  // Old jobs retain their stored machine when retried.
-  "linux-latest": linuxSmall,
+  "linux-medium": linuxMedium,
+  // Queued jobs and retries keep their stored labels. New plans accept only Linux Medium.
+  "linux-small": linuxMedium,
+  "linux-large": linuxMedium,
+  "linux-latest": linuxMedium,
 } as const;
 
 export type WorkerMachine = keyof typeof orchardMachines;

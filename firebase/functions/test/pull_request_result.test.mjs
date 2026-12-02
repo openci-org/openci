@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { deleteApp, getApps, initializeApp } from "firebase-admin/app";
 import { ExecutionGitHub } from "../../lib/functions/executor/github.js";
+import { ExecutionStore } from "../../lib/functions/executor/store.js";
 import { failedPullRequestComment } from "../../lib/functions/pull_request_failure.js";
 import {
   reportCompletedPullRequest,
@@ -443,8 +445,36 @@ test("failed or superseded completion events are ignored and client principals c
     ...event,
     data: { payload: { errors: [{ message: "rolled back" }] } },
   });
-  await assert.rejects(
-    reportPullRequestBuildResult.run({ ...event, authType: "app_user" }),
-    /requires retry/u,
-  );
+  await reportPullRequestBuildResult.run({ ...event, authType: "app_user" });
+});
+
+test("transient result failures only retry within thirty minutes of the original delivery", async (t) => {
+  initializeApp({ projectId: "demo-openci" });
+  t.after(() => Promise.all(getApps().map(deleteApp)));
+  t.mock.method(ExecutionStore.prototype, "pullRequestCommentExecution", async () => {
+    throw new Error("temporary store failure");
+  });
+  const oldAppId = process.env.GITHUB_APP_ID;
+  const oldKey = process.env.GITHUB_APP_PRIVATE_KEY;
+  process.env.GITHUB_APP_ID = "1";
+  process.env.GITHUB_APP_PRIVATE_KEY = "test-key";
+  t.after(() => {
+    if (oldAppId === undefined) delete process.env.GITHUB_APP_ID;
+    else process.env.GITHUB_APP_ID = oldAppId;
+    if (oldKey === undefined) delete process.env.GITHUB_APP_PRIVATE_KEY;
+    else process.env.GITHUB_APP_PRIVATE_KEY = oldKey;
+  });
+  const start = Date.now();
+  const now = t.mock.method(Date, "now", () => start + 30 * 60_000 - 1);
+  const event = {
+    id: "event",
+    time: new Date(start).toISOString(),
+    authType: "admin",
+    data: { payload: { data: { completed: 1 }, variables: { id: "attempt", jobId: "job" } } },
+  };
+  await assert.rejects(reportPullRequestBuildResult.run(event), /requires retry/u);
+  now.mock.mockImplementation(() => start + 30 * 60_000);
+  await reportPullRequestBuildResult.run(event);
+  await reportPullRequestBuildResult.run({ ...event, time: "invalid" });
+  assert.equal(ExecutionStore.prototype.pullRequestCommentExecution.mock.callCount(), 3);
 });
