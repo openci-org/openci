@@ -4,6 +4,7 @@ dist/
 .dart_tool/
 build/
 node_modules/
+/next/
 /content/
 public/
 *.log

@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { type Locale, locales, translator } from "../../../website/src/lib/i18n";
-import { navigationLinks } from "../../../website/src/lib/product-links";
-import { languageHref } from "../../../website/src/lib/language-url";
+import { type Locale, locales, translator } from "../../../src/lib/i18n";
+import { navigationLinks } from "../../../src/lib/product-links";
+import { languageHref } from "../../../src/lib/language-url";
 import { BrandMark, Icon } from "./Icon";
 
 function subscribeLocation(callback: () => void) {

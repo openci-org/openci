@@ -1,6 +1,6 @@
 import { Playground } from "./Playground";
-import { translator, type Locale } from "../../../website/src/lib/i18n";
-import { cloudRunners, formatMinuteRate } from "../../../website/src/lib/pricing";
+import { translator, type Locale } from "../../../src/lib/i18n";
+import { cloudRunners, formatMinuteRate } from "../../../src/lib/pricing";
 import { Icon } from "./Icon";
 
 export function Hero({ locale }: { locale: Locale }) {

@@ -1,6 +1,6 @@
 # OpenCI product website
 
-製品LPは `apps/landing_page` のNext.js App RouterとReactで実装しています。料金ページ・ブログはAstro、DocsはStarlightで生成します。両方を静的にビルドして同じドメインで公開します。
+製品LP・Studio・過去のリリースは `apps/website/next/` のNext.js App RouterとReactで実装しています。料金ページ・ブログはAstro、DocsはStarlightで生成します。両方を静的にビルドして同じドメインで公開します。
 製品LP、料金ページ、ブログはレインボーのロゴと青を使います。公開URLは `https://openci.org` です。
 写真の撮影者と配布元はフッター、同梱フォント（Geist・Geist Mono、Lora、Noto Serif JP）のライセンスは `public/licenses/*-OFL.txt` に記載しています。
 
@@ -8,7 +8,7 @@
 
 Node.js **22.23.4以上**とnpmを使用します。rootの `.node-version` に対応する
 Vite+やNodeバージョンマネージャーでバージョンを選択してください。
-このアプリはrootのnpm workspaceに含まれ、`package-lock.json` を共有します。開発サーバーはNext.jsでLPを表示し、料金・ブログ・Docsを同時に起動したAstroへ転送します。
+rootのnpm workspaceには `apps/website`（`openci-website`）と `apps/website/next`（`landing-page`）があり、`package-lock.json` を共有します。開発サーバーはNext.jsでLPを表示し、料金・ブログ・Docs・利用規約・プライバシーポリシーを同時に起動したAstroへ転送します。
 
 ```sh
 npm ci --workspace openci-website --workspace landing-page --include-workspace-root
@@ -134,7 +134,7 @@ firebase deploy --only hosting:website --project openci-b1b91
 
 - `src/pages/`: URLとページ生成
 - `src/layouts/`: HTMLメタ情報・ブログ・Docsの共通レイアウト
-- `../landing_page/components/landing/`: 製品LP、CI実行デモ、料金試算
+- `next/components/landing/`: 製品LP、CI実行デモ、料金試算
 - `src/components/`: 料金、言語切替、ナビゲーション、コードの表示部品
 - `src/assets/fonts/`: OGP画像生成用のフォントとライセンス
 - `src/lib/`: 言語、記事情報、ナビゲーション、Markdown処理

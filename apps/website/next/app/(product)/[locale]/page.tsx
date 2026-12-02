@@ -11,7 +11,7 @@ import {
   siteOrigin,
   siteTitle,
   translator,
-} from "../../../../website/src/lib/i18n";
+} from "../../../../src/lib/i18n";
 import { Header, DisplayPreferences } from "../../../components/landing/Chrome";
 import { Hero } from "../../../components/landing/Hero";
 import { WorkflowExamples } from "../../../components/landing/WorkflowExamples";

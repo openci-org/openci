@@ -2,7 +2,7 @@ import { accessSync, cpSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const content = "dist";
-const next = "../landing_page/out";
+const next = "next/out";
 
 function filesIn(directory) {
   return readdirSync(directory, { recursive: true }).filter((path) =>
@@ -18,9 +18,7 @@ const pages = ["en", "ja", "studio", "_next"].flatMap((directory) =>
 const root = readdirSync(next).filter(
   (path) => path === "index.html" || path.endsWith(".txt"),
 );
-const assets = filesIn("../landing_page/public").filter(
-  (path) => path !== "favicon.png",
-);
+const assets = filesIn("next/public").filter((path) => path !== "favicon.png");
 for (const path of [...pages, ...assets, ...root]) {
   cpSync(join(next, path), join(content, path), {
     force: false,

@@ -1,6 +1,6 @@
-import { footerGroups } from "../../../website/src/lib/product-links";
+import { footerGroups } from "../../../src/lib/product-links";
 import { BrandMark } from "./Icon";
-import { translator, type Locale } from "../../../website/src/lib/i18n";
+import { translator, type Locale } from "../../../src/lib/i18n";
 
 export function Footer({ locale }: { locale: Locale }) {
   const t = translator(locale);

@@ -6,7 +6,7 @@ import {
   siteImageAlt,
   siteOrigin,
   translator,
-} from "../../../../../website/src/lib/i18n";
+} from "../../../../../src/lib/i18n";
 import { DisplayPreferences, Header } from "../../../../components/landing/Chrome";
 import { Footer } from "../../../../components/landing/Footer";
 import { SpecialThanksPage } from "../../../../components/landing/SpecialThanksPage";

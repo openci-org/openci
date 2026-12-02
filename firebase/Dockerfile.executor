@@ -1,8 +1,8 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY apps/landing_page/package.json apps/landing_page/package.json
 COPY apps/website/package.json apps/website/package.json
+COPY apps/website/next/package.json apps/website/next/package.json
 COPY firebase/package.json firebase/package.json
 COPY firebase/generated firebase/generated
 RUN npm ci --workspace firebase --include-workspace-root=false --ignore-scripts

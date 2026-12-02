@@ -8,8 +8,8 @@
     { "name": "openci_shared", "path": "packages/openci_shared" },
     { "name": "workflows", "path": "openci" },
     { "name": "firebase", "path": "firebase" },
-    { "name": "landing_page", "path": "apps/landing_page" },
     { "name": "website", "path": "apps/website" },
+    { "name": "website/next", "path": "apps/website/next" },
   ],
   "settings": {
     "dart.flutterSdkPath": ".fvm/flutter_sdk",

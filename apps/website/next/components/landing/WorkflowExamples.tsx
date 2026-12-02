@@ -1,10 +1,10 @@
 "use client";
 import Image from "next/image";
-import editorCover from "../../../website/public/images/landing/guide-start.webp";
+import editorCover from "../../../public/images/landing/guide-start.webp";
 import { useState } from "react";
 import { moveTab, CopyCode } from "./controls";
 import { workflowCode } from "./workflow-code";
-import { translator, type Locale } from "../../../website/src/lib/i18n";
+import { translator, type Locale } from "../../../src/lib/i18n";
 import { Icon } from "./Icon";
 
 export function WorkflowExamples({

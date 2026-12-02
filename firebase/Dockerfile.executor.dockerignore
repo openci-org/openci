@@ -2,10 +2,10 @@
 !package.json
 !package-lock.json
 !apps/
-!apps/landing_page/
-!apps/landing_page/package.json
 !apps/website/
 !apps/website/package.json
+!apps/website/next/
+!apps/website/next/package.json
 !firebase/
 !firebase/package.json
 !firebase/tsconfig.json

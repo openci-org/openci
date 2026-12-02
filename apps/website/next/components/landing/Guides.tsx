@@ -1,8 +1,8 @@
 import Image from "next/image";
-import startCover from "../../../website/public/images/landing/guide-start.webp";
-import signingCover from "../../../website/public/images/landing/guide-signing.webp";
-import hostingCover from "../../../website/public/images/landing/guide-hosting.webp";
-import { translator, type Locale } from "../../../website/src/lib/i18n";
+import startCover from "../../../public/images/landing/guide-start.webp";
+import signingCover from "../../../public/images/landing/guide-signing.webp";
+import hostingCover from "../../../public/images/landing/guide-hosting.webp";
+import { translator, type Locale } from "../../../src/lib/i18n";
 import { Icon } from "./Icon";
 
 export function Guides({ locale }: { locale: Locale }) {

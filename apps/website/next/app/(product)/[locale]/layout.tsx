@@ -1,18 +1,18 @@
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { locales } from "../../../../website/src/lib/i18n";
+import { locales } from "../../../../src/lib/i18n";
 import "../../../components/landing/home.css";
 
 const geist = localFont({
-  src: "../../../../website/public/fonts/geist.ttf",
+  src: "../../../../public/fonts/geist.ttf",
   variable: "--home-sans",
   weight: "100 900",
   display: "swap",
   preload: false,
 });
 const mono = localFont({
-  src: "../../../../website/public/fonts/geist-mono.ttf",
+  src: "../../../../public/fonts/geist-mono.ttf",
   variable: "--home-mono",
   weight: "100 900",
   display: "swap",
@@ -20,9 +20,9 @@ const mono = localFont({
 });
 const lora = localFont({
   src: [
-    { path: "../../../../website/public/fonts/lora.ttf", weight: "400 700", style: "normal" },
+    { path: "../../../../public/fonts/lora.ttf", weight: "400 700", style: "normal" },
     {
-      path: "../../../../website/public/fonts/lora-italic.ttf",
+      path: "../../../../public/fonts/lora-italic.ttf",
       weight: "400 700",
       style: "italic",
     },
@@ -31,7 +31,7 @@ const lora = localFont({
   display: "swap",
 });
 const mincho = localFont({
-  src: "../../../../website/public/fonts/mincho-hero.ttf",
+  src: "../../../../public/fonts/mincho-hero.ttf",
   variable: "--home-mincho",
   display: "swap",
   preload: false,
