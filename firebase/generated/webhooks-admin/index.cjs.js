@@ -95,18 +95,6 @@ function getSkippedWorkflowCheck(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.getSkippedWorkflowCheck = getSkippedWorkflowCheck;
 
-function getPendingSkippedWorkflowChecks(dcOrOptions, options) {
-  const { dc: dcInstance, options: inputOpts } = validateAdminArgs(
-    connectorConfig,
-    dcOrOptions,
-    options,
-    undefined,
-  );
-  dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetPendingSkippedWorkflowChecks", undefined, inputOpts);
-}
-exports.getPendingSkippedWorkflowChecks = getPendingSkippedWorkflowChecks;
-
 function claimSkippedWorkflowCheck(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

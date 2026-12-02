@@ -16,7 +16,7 @@ import { invokeProcessWebhookTask } from "../../lib/functions/build_job_planning
 import { enqueueWebhook } from "../../lib/functions/webhook_queue.js";
 import { reportCompletedPullRequest } from "../../lib/functions/pull_request_result_function.js";
 import { createdBuildJobIds, dispatchBuildJob } from "../../lib/functions/build_dispatch.js";
-import { reportSkippedCheck, recoverSkippedChecks } from "../../lib/functions/skipped_checks.js";
+import { reportSkippedCheck, reportSkippedChecks } from "../../lib/functions/skipped_checks.js";
 import { DataConnectSkippedCheckStore } from "../../lib/functions/skipped_check_store.js";
 import {
   DataConnectDispatchStore,
@@ -872,17 +872,13 @@ async function configurePathWorkflows(f, workflowFiles) {
   );
 }
 
+const skippedCheckFields =
+  "id status workflowName workflowFileName commitSha comparisonBaseSha leaseOwner lastError checkRunId";
+
 async function skippedState(f) {
   return graphql(
-    "query Skips($id: String!) { webhookTask(id: $id) { status pathFilterReason } skippedWorkflowChecks(where: { webhookTaskId: { eq: $id } }, orderBy: { workflowFileName: ASC }) { id status workflowName workflowFileName commitSha comparisonBaseSha leaseOwner checkRunId } }",
+    `query Skips($id: String!) { webhookTask(id: $id) { status pathFilterReason } skippedWorkflowChecks(where: { webhookTaskId: { eq: $id } }, orderBy: { workflowFileName: ASC }) { ${skippedCheckFields} } }`,
     { id: f.taskId },
-  );
-}
-
-async function makeDue(id) {
-  await graphql(
-    'mutation Due($id: String!) { skippedWorkflowCheck_update(id: $id, data: { nextAttemptAt: "2000-01-01T00:00:00Z", leaseExpiresAt: "2000-01-01T00:00:00Z" }) }',
-    { id },
   );
 }
 
@@ -961,31 +957,38 @@ test("invalid skipped batches roll back jobs and task completion together", asyn
   assert.deepEqual((await skippedState(f)).skippedWorkflowChecks, []);
 });
 
-test("skipped Check leases fence concurrent senders, expire, and reject unauthenticated access", async (t) => {
+test("only the original skipped Check sender can record the outcome, even after expiry", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f);
   await invoke(f.taskId);
   const [row] = (await skippedState(f)).skippedWorkflowChecks;
+  const owners = ["one", "two"];
   const claims = await Promise.all(
-    ["one", "two"].map((leaseOwner) =>
-      sdk.claimSkippedWorkflowCheck(dc, { id: row.id, leaseOwner }),
-    ),
+    owners.map((leaseOwner) => sdk.claimSkippedWorkflowCheck(dc, { id: row.id, leaseOwner })),
   );
   assert.equal(claims.filter((r) => r.data.claimed === 1).length, 1);
+  const leaseOwner = owners[claims.findIndex((r) => r.data.claimed === 1)];
   await assert.rejects(
     sdk.completeSkippedWorkflowCheck(dc, { id: row.id, leaseOwner: "wrong", checkRunId: "42" }),
   );
-  await makeDue(row.id);
+  const store = new DataConnectSkippedCheckStore(dc);
+  await store.fail(row.id, "wrong");
+  assert.equal((await store.get(row.id)).leaseOwner, leaseOwner);
+  await graphql(
+    'mutation Expire($id: String!) { skippedWorkflowCheck_update(id: $id, data: { leaseExpiresAt: "2000-01-01T00:00:00Z" }) }',
+    { id: row.id },
+  );
   assert.equal(
     (await sdk.claimSkippedWorkflowCheck(dc, { id: row.id, leaseOwner: "recovery" })).data.claimed,
-    1,
+    0,
   );
   await sdk.completeSkippedWorkflowCheck(dc, {
     id: row.id,
-    leaseOwner: "recovery",
+    leaseOwner,
     checkRunId: "42",
   });
-  const reported = (await sdk.getSkippedWorkflowCheck(dc, { id: row.id })).data.check;
+  await store.fail(row.id, leaseOwner);
+  const reported = await store.get(row.id);
   assert.equal(reported.status, "reported");
   assert.equal(reported.checkRunId, "42");
   assert.equal(
@@ -997,7 +1000,6 @@ test("skipped Check leases fence concurrent senders, expire, and reject unauthen
     { authClaims: { sub: "user", firebase: { sign_in_provider: "password" } } },
   ]) {
     await assert.rejects(sdk.getSkippedWorkflowCheck(dc, { id: row.id }, { impersonate }));
-    await assert.rejects(sdk.getPendingSkippedWorkflowChecks(dc, { impersonate }));
     await assert.rejects(
       sdk.claimSkippedWorkflowCheck(dc, { id: row.id, leaseOwner: "user" }, { impersonate }),
     );
@@ -1014,7 +1016,7 @@ test("skipped Check leases fence concurrent senders, expire, and reject unauthen
   }
 });
 
-test("skipped patch checks recover from SQL without replanning or creating jobs", async (t) => {
+test("a failed skipped Check is final and other workflows in the same event still report", async (t) => {
   const f = await fixture(t);
   const patchFiles = ["dashboard/android/patch.dart", "dashboard/ios/patch.dart"];
   await configurePathWorkflows(f, patchFiles);
@@ -1025,30 +1027,39 @@ test("skipped patch checks recover from SQL without replanning or creating jobs"
     skippedWorkflowChecks.map((check) => check.workflowFileName),
     patchFiles,
   );
-  const [row] = skippedWorkflowChecks;
+  const ids = skippedWorkflowChecks.map((check) => check.id);
+  const attempts = [];
   const deps = {
     store: new DataConnectSkippedCheckStore(dc),
-    report: async () => {
-      throw new Error("GitHub unavailable");
+    report: async (check) => {
+      attempts.push(check.id);
+      if (check.id === ids[0]) throw new Error("GitHub unavailable");
+      return "42";
     },
   };
-  await assert.rejects(reportSkippedCheck(row.id, deps));
-  assert.equal(
-    (await sdk.getSkippedWorkflowCheck(dc, { id: row.id })).data.check.status,
-    "pending",
-  );
-  assert.equal(
-    (await sdk.getPendingSkippedWorkflowChecks(dc)).data.checks.some((c) => c.id === row.id),
-    false,
-  );
-  await makeDue(row.id);
-  deps.report = async () => "42";
   const errors = [];
-  await recoverSkippedChecks(deps, (id) => errors.push(id));
-  assert.deepEqual(errors, []);
-  assert.equal(
-    (await sdk.getSkippedWorkflowCheck(dc, { id: row.id })).data.check.status,
-    "reported",
+  await reportSkippedChecks(ids, deps, (id) => errors.push(id));
+  await reportSkippedChecks(ids, deps, (id) => errors.push(id));
+  assert.deepEqual(errors, [ids[0]]);
+  assert.deepEqual(attempts, ids);
+  assert.deepEqual(
+    (await skippedState(f)).skippedWorkflowChecks.map(
+      ({ status, lastError, leaseOwner, checkRunId }) => ({
+        status,
+        lastError,
+        leaseOwner,
+        checkRunId,
+      }),
+    ),
+    [
+      {
+        status: "failed",
+        lastError: "github_check_reporting_failed",
+        leaseOwner: null,
+        checkRunId: null,
+      },
+      { status: "reported", lastError: null, leaseOwner: null, checkRunId: "42" },
+    ],
   );
   const { buildJobs } = await f.state();
   assert.deepEqual(buildJobs, []);
@@ -1056,40 +1067,37 @@ test("skipped patch checks recover from SQL without replanning or creating jobs"
   assert.equal(f.github.changedFilesCalls, 1);
 });
 
-test("a failed skipped Check leaves recovery after thirty minutes, while an old pending Check can still succeed", async (t) => {
+test("old retry rows and abandoned senders cannot send again, while a delayed first delivery can finish", async (t) => {
   const f = await fixture(t);
-  await configurePathWorkflows(f, ["dashboard/android/patch.dart", "dashboard/ios/patch.dart"]);
+  await configurePathWorkflows(f, [
+    "dashboard/android/patch.dart",
+    "dashboard/ios/patch.dart",
+    "website/ci.dart",
+  ]);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
   const {
-    skippedWorkflowChecks: [failed, delivered],
+    skippedWorkflowChecks: [failed, interrupted, delayed],
   } = await skippedState(f);
-  for (const { id } of [failed, delivered]) {
-    await graphql(
-      'mutation Age($id: String!) { skippedWorkflowCheck_update(id: $id, data: { createdAt_expr: "int(request.time) - 1800" }) }',
-      { id },
-    );
-  }
-  const store = new DataConnectSkippedCheckStore(dc);
-  assert.equal(await store.claim(failed.id, "owner"), true);
-  await store.retry(failed.id, "stale-owner");
-  assert.equal((await store.get(failed.id)).leaseOwner, "owner");
-  await store.retry(failed.id, "owner");
-  await store.retry(failed.id, "owner");
-  const { skippedWorkflowCheck } = await graphql(
-    "query Failed($id: String!) { skippedWorkflowCheck(id: $id) { status lastError leaseOwner leaseExpiresAt } }",
+  await graphql(
+    'mutation OldRetry($id: String!) { skippedWorkflowCheck_update(id: $id, data: { lastError: "github_check_reporting_failed", nextAttemptAt: "2000-01-01T00:00:00Z" }) }',
     { id: failed.id },
   );
-  assert.deepEqual(skippedWorkflowCheck, {
-    status: "failed",
-    lastError: "github_check_reporting_exhausted",
-    leaseOwner: null,
-    leaseExpiresAt: null,
-  });
+  await graphql(
+    'mutation OldLease($id: String!) { skippedWorkflowCheck_update(id: $id, data: { leaseOwner: "interrupted", leaseExpiresAt: "2000-01-01T00:00:00Z" }) }',
+    { id: interrupted.id },
+  );
+  await graphql(
+    'mutation OldEvent($id: String!) { skippedWorkflowCheck_update(id: $id, data: { createdAt_expr: "int(request.time) - 1800" }) }',
+    { id: delayed.id },
+  );
+  const store = new DataConnectSkippedCheckStore(dc);
   assert.equal(await store.claim(failed.id, "retry"), false);
-  assert.ok(!(await store.pending()).includes(failed.id));
-  await reportSkippedCheck(delivered.id, { store, report: async () => "42" });
-  assert.equal((await store.get(delivered.id)).status, "reported");
+  assert.equal(await store.claim(interrupted.id, "retry"), false);
+  await store.fail(interrupted.id, "interrupted");
+  assert.equal((await store.get(interrupted.id)).status, "failed");
+  await reportSkippedCheck(delayed.id, { store, report: async () => null });
+  assert.equal((await store.get(delayed.id)).status, "superseded");
 });
 
 test("PR filtering and base retargets use the full PR diff with scoped PR-read permissions", async (t) => {
@@ -1776,7 +1784,7 @@ test("equivalent skipped plans retain one outbox row and its reported Check", as
   const before = (await skippedState(f)).skippedWorkflowChecks;
   await invoke(await nextRevision(f, sha));
   const state = await graphql(
-    "query Skips($connectionId: String!) { skippedWorkflowChecks(where: { connectionId: { eq: $connectionId } }) { id status workflowName workflowFileName commitSha comparisonBaseSha leaseOwner checkRunId } }",
+    `query Skips($connectionId: String!) { skippedWorkflowChecks(where: { connectionId: { eq: $connectionId } }) { ${skippedCheckFields} } }`,
     { connectionId: f.connectionId },
   );
   assert.deepEqual(state.skippedWorkflowChecks, before);

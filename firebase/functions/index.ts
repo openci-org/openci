@@ -25,10 +25,7 @@ export {
 export { startBuildGuest, buildGuestEvent } from "./build_guest_functions.js";
 export { recoverBuildExecutions } from "./build_recovery_functions.js";
 export { reportPullRequestBuildResult } from "./pull_request_result_function.js";
-export {
-  reportSkippedWorkflowChecks,
-  recoverSkippedWorkflowChecks,
-} from "./skipped_check_functions.js";
+export { reportSkippedWorkflowChecks } from "./skipped_check_functions.js";
 export { expireBuildLogs } from "./log_retention_functions.js";
 export { notifyAuthUserCreated } from "./auth_signup_functions.js";
 export { requireGoogleSignup } from "./auth_signup_policy.js";

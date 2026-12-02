@@ -7,8 +7,7 @@ export interface SkippedCheckStore {
   claim(id: string, leaseOwner: string): Promise<boolean>;
   get(id: string): Promise<SkippedCheck | null>;
   complete(id: string, leaseOwner: string, checkRunId: string | null): Promise<void>;
-  retry(id: string, leaseOwner: string): Promise<void>;
-  pending(): Promise<string[]>;
+  fail(id: string, leaseOwner: string): Promise<void>;
 }
 
 export interface SkippedCheckDependencies {
@@ -41,28 +40,25 @@ export async function reportSkippedCheck(
 ): Promise<void> {
   const owner = randomUUID();
   if (!(await store.claim(id, owner))) return;
+  let checkRunId: string | null;
   try {
     const check = await store.get(id);
     if (!check || check.status !== "pending" || check.leaseOwner !== owner)
       throw new Error("Skipped Check lease is no longer active");
-    const checkRunId = await report(check);
-    await store.complete(id, owner, checkRunId);
+    checkRunId = await report(check);
   } catch {
-    // A lost GitHub create response is reconciled by external_id on retry.
-    // A failed retry write is recovered when the original lease expires.
-    await store.retry(id, owner);
-    throw new Error("Skipped Check reporting failed; retry required");
+    await store.fail(id, owner);
+    throw new Error("Skipped Check publication failed");
   }
+  await store.complete(id, owner, checkRunId);
 }
 
-export async function recoverSkippedChecks(
+export async function reportSkippedChecks(
+  ids: string[],
   dependencies: SkippedCheckDependencies,
   onError: (id: string) => void,
-  budgetMs = 180000,
 ): Promise<void> {
-  const deadline = Date.now() + budgetMs;
-  for (const id of await dependencies.store.pending()) {
-    if (Date.now() >= deadline) break;
+  for (const id of ids) {
     try {
       await reportSkippedCheck(id, dependencies);
     } catch {

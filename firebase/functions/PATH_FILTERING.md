@@ -35,27 +35,23 @@ retain the existing zero-job behavior.
 
 `CompleteWebhookTask` atomically publishes runnable BuildJobs, inserts a
 `SkippedWorkflowCheck` per excluded workflow and completes the task. The skipped
-row ID derives from task ID and workflow filename. Transaction rollback and the
-conditional pending-to-completed transition protect concurrent/lost-response
-retries. Skipped workflows have no BuildJob, BuildRun, dispatch, VM or billing
+row ID is stable across equivalent PR plans. Other events use the task ID and
+workflow filename. Transaction rollback and the conditional pending-to-completed
+transition protect concurrent or duplicate deliveries. Skipped workflows have no BuildJob, BuildRun, dispatch, VM or billing
 execution. Their records cascade with the webhook task or GitHub connection.
 
-`reportSkippedWorkflowChecks` consumes only successful completion events. It
-claims a five-minute SQL lease, verifies the active connection and App/host,
-and reports the existing workflow Check name on the planned SHA with
-`status: completed` and `conclusion: skipped`. It requests a repository-scoped
-Checks-write token. Before creating a Check it searches all relevant pages for
-its App and stable `external_id`, so an ambiguous create response is reconciled
-on retry. Existing executor Checks are not modified by skipped reporting.
+`reportSkippedWorkflowChecks` handles each exclusion in the completion event
+once. It claims the row in SQL before calling GitHub, verifies the connection
+and requests a repository-scoped Checks-write token. It looks up the workflow
+Check by App and `external_id`, then creates or updates it with
+`status: completed` and `conclusion: skipped`.
 
-The minute-scheduled `recoverSkippedWorkflowChecks` retries failed rows after
-one minute and recovers expired leases and missed Eventarc deliveries. A failed
-attempt at least 30 minutes after row creation marks the row `failed` and records
-`github_check_reporting_exhausted`. A delayed first delivery can still succeed.
-Terminal writes are fenced by lease owner and expiry. Logs and stored
-errors exclude SDK/HTTP exceptions, tokens and private source. GitHub has no
-create-Check idempotency key: SQL leasing and API reconciliation bound duplicate
-risk; an ambiguous response is never treated as successful delivery.
+A GitHub error, including a lost response, marks that notification `failed`
+with `github_check_reporting_failed`. The reporter continues with the next
+workflow in the event. If the sender stops before saving the outcome, the claim
+retains `github_check_reporting_unconfirmed`. An expired claim, a previously
+failed attempt or a duplicate event cannot send the same notification again.
+If GitHub never received the Check, a PR requiring it can remain blocked.
 
 ## This repository's dependency matrix
 
@@ -85,14 +81,25 @@ workflow package, and run the Firebase Node format/check/test scripts. Generate
 connector SDKs, format generated sources, and run the SQL Connect emulator tests
 for planning, webhooks and dispatch. Planning integration tests use the actual
 Dart HTTP Function, local GitHub fixture and SQL database, including the real
-workflow files, transactional rollback, leases, authorization and reporting retry.
+workflow files, transactional rollback, authorization and single-attempt reporting.
 
-Deploy in this order:
+For an existing installation, retire the old scheduled function before releasing
+the updated connector and Functions. Production CD handles deletions in a
+separate reviewed rollout. Run this command from the repository root.
+
+```sh
+npm exec --package=firebase-tools@15.37.0 -- firebase functions:delete openci:recoverSkippedWorkflowChecks --region asia-northeast1 --project openci-b1b91 --config firebase/firebase.json
+```
+
+Verify that its Cloud Scheduler job
+`firebase-schedule-recoverSkippedWorkflowChecks-asia-northeast1` was removed.
+
+Deploy the path-filtering components in the following order.
 
 1. Review/apply the additive SQL schema and deploy the `webhooks` connector.
    Existing planners remain compatible through default empty skipped inputs.
-2. Deploy `reportSkippedWorkflowChecks` and `recoverSkippedWorkflowChecks` from
-   the Node codebase. They use `OPENCI_API_SERVICE_ACCOUNT`, `GITHUB_APP_ID`,
+2. Deploy `reportSkippedWorkflowChecks` from the Node codebase.
+   It uses `OPENCI_API_SERVICE_ACCOUNT`, `GITHUB_APP_ID`,
    `GITHUB_API_BASE_URL`, `GITHUB_BASE_URL` and `GITHUB_APP_PRIVATE_KEY`. Reconcile
    the new Eventarc target's invocation grant in `infra/orchard/runtime_iam.tf`.
 3. Deploy the Dart planner. Its GitHub installation needs `contents:read` and
@@ -103,6 +110,5 @@ Deploy in this order:
    no resources and that required checks permit the merge.
 
 Rollback by removing `paths` conditions (or restoring the old planner).
-Keep the connector and reporters until pending skipped notifications are drained;
-do not drop the outbox during rollback. Local emulator results do not establish
-production Eventarc/IAM delivery or actual usage savings.
+Keep the connector and reporter available for in-flight events during rollback.
+Verify Eventarc delivery and billed usage in production.

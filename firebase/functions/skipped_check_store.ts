@@ -3,7 +3,6 @@ import {
   connectorConfig,
   claimSkippedWorkflowCheck,
   completeSkippedWorkflowCheck,
-  getPendingSkippedWorkflowChecks,
   getSkippedWorkflowCheck,
   retrySkippedWorkflowCheck,
 } from "@openci/webhooks-admin";
@@ -22,10 +21,7 @@ export class DataConnectSkippedCheckStore implements SkippedCheckStore {
   async complete(id: string, leaseOwner: string, checkRunId: string | null) {
     await completeSkippedWorkflowCheck(this.dc, { id, leaseOwner, checkRunId });
   }
-  async retry(id: string, leaseOwner: string) {
+  async fail(id: string, leaseOwner: string) {
     await retrySkippedWorkflowCheck(this.dc, { id, leaseOwner });
-  }
-  async pending() {
-    return (await getPendingSkippedWorkflowChecks(this.dc)).data.checks.map((check) => check.id);
   }
 }
