@@ -59,7 +59,7 @@ class _Translations$cli$ja extends Translations$cli$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get mcpDescription => 'ビルド調査用のローカルMCPサーバーを起動します。';
+	@override String get mcpDescription => 'ビルドの調査とシークレット登録ができるローカル MCP サーバーを起動します。';
 	@override String get description => 'OpenCI - CI/CD およびシークレット管理コマンドラインツール';
 	@override String version({required Object version}) => 'openci バージョン: ${version}';
 	@override late final _Translations$cli$flags$ja flags = _Translations$cli$flags$ja._(_root);
@@ -331,6 +331,7 @@ class _Translations$register$secret$ja extends Translations$register$secret$en {
 	@override String requestFailed({required Object status}) => 'シークレットを登録できませんでした（HTTP ${status}）。';
 	@override String get saveFailed => 'シークレットを登録できませんでした。サーバーの接続状態を確認してください。';
 	@override String saved({required Object teamId, required Object name}) => 'チーム${teamId}にシークレット${name}を保存しました。';
+	@override late final _Translations$register$secret$browser$ja browser = _Translations$register$secret$browser$ja._(_root);
 }
 
 // Path: register.secretFile
@@ -491,6 +492,23 @@ class _Translations$sync$secrets$ja extends Translations$sync$secrets$en {
 	@override String saved({required Object path}) => 'シークレット定義を生成しました: ${path}';
 }
 
+// Path: register.secret.browser
+class _Translations$register$secret$browser$ja extends Translations$register$secret$browser$en {
+	_Translations$register$secret$browser$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'OpenCI にシークレットを登録';
+	@override String destination({required Object teamId, required Object name}) => 'チーム「${teamId}」に「${name}」を保存します。同名のシークレットがあれば値を更新します。';
+	@override String get value => 'シークレットの値';
+	@override String get save => '保存';
+	@override String get cancel => 'キャンセル';
+	@override String get invalidValue => '64 KiB 以内で空でない値を入力してください。';
+	@override String get submitted => '値を受け取りました。保存結果は MCP クライアントで確認できます。';
+	@override String get cancelled => '登録をキャンセルしました。このタブを閉じられます。';
+}
+
 /// The flat map containing all translations for locale <ja>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -499,7 +517,7 @@ class _Translations$sync$secrets$ja extends Translations$sync$secrets$en {
 extension on TranslationsJa {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
-			'cli.mcpDescription' => 'ビルド調査用のローカルMCPサーバーを起動します。',
+			'cli.mcpDescription' => 'ビルドの調査とシークレット登録ができるローカル MCP サーバーを起動します。',
 			'cli.description' => 'OpenCI - CI/CD およびシークレット管理コマンドラインツール',
 			'cli.version' => ({required Object version}) => 'openci バージョン: ${version}',
 			'cli.flags.updateGoldens' => 'OpenCI の Linux runner で Flutter の基準画像を生成し、手元に書き戻します。',
@@ -598,6 +616,14 @@ extension on TranslationsJa {
 			'register.secret.requestFailed' => ({required Object status}) => 'シークレットを登録できませんでした（HTTP ${status}）。',
 			'register.secret.saveFailed' => 'シークレットを登録できませんでした。サーバーの接続状態を確認してください。',
 			'register.secret.saved' => ({required Object teamId, required Object name}) => 'チーム${teamId}にシークレット${name}を保存しました。',
+			'register.secret.browser.title' => 'OpenCI にシークレットを登録',
+			'register.secret.browser.destination' => ({required Object teamId, required Object name}) => 'チーム「${teamId}」に「${name}」を保存します。同名のシークレットがあれば値を更新します。',
+			'register.secret.browser.value' => 'シークレットの値',
+			'register.secret.browser.save' => '保存',
+			'register.secret.browser.cancel' => 'キャンセル',
+			'register.secret.browser.invalidValue' => '64 KiB 以内で空でない値を入力してください。',
+			'register.secret.browser.submitted' => '値を受け取りました。保存結果は MCP クライアントで確認できます。',
+			'register.secret.browser.cancelled' => '登録をキャンセルしました。このタブを閉じられます。',
 			'register.secretFile.description' => '対話式でファイルを選択し、内容をBase64化して現在のチームのシークレットに登録します。',
 			'register.secretFile.noArguments' => 'register secretFileに位置引数は指定できません。対話入力でファイルを選択してください。',
 			'register.secretFile.filePrompt' => 'シークレットに登録するファイルを選択',

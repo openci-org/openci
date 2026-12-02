@@ -6,16 +6,23 @@ import 'package:http/http.dart' as http;
 
 import '../auth/firebase_auth_client.dart';
 import '../credential_store/credential_config.dart';
+import '../secrets/secrets_api.dart';
 import '../version.dart';
 import 'build_api.dart';
 import 'find_jobs.dart';
 import 'job_logs.dart';
+import 'local_secret_prompt.dart';
 
 final class OpenCiMcpServer extends MCPServer with ToolsSupport {
-  OpenCiMcpServer(super.channel, this._readProfile, this._client)
-    : super.fromStreamChannel(
-        implementation: Implementation(name: 'openci', version: openCIVersion),
-      ) {
+  OpenCiMcpServer(
+    super.channel,
+    this._readProfile,
+    this._client, {
+    LocalSecretPrompt? secretPrompt,
+  }) : _secretPrompt = secretPrompt ?? LocalSecretPrompt(),
+       super.fromStreamChannel(
+         implementation: Implementation(name: 'openci', version: openCIVersion),
+       ) {
     registerTool(
       Tool(
         name: 'find_jobs',
@@ -58,34 +65,68 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       ),
       (request) => _call(request, getJobLogs),
     );
+    registerTool(
+      Tool(
+        name: 'register_secret',
+        description:
+            'Create or update a secret for the active OpenCI team. '
+            'Pass only its name. The user enters the value in a masked local browser form.',
+        annotations: ToolAnnotations(
+          readOnlyHint: false,
+          destructiveHint: true,
+        ),
+        inputSchema: _secretSchema,
+      ),
+      _registerSecret,
+      // The SDK's validation messages can echo invalid input into the chat.
+      validateArguments: false,
+    );
   }
+
+  static const _loginRequired =
+      'Run openci login in your terminal and select a team.';
+  static final _secretSchema = Schema.object(
+    properties: {
+      'name': Schema.string(
+        pattern: r'^[A-Za-z_][A-Za-z0-9_]*$',
+        maxLength: 255,
+      ),
+    },
+    required: ['name'],
+    additionalProperties: false,
+  );
 
   final Future<AuthProfile?> Function() _readProfile;
   final http.Client _client;
+  final LocalSecretPrompt _secretPrompt;
   Future<AuthProfile?>? _pendingProfile;
+
+  Future<AuthProfile?> _activeProfile() async {
+    // Concurrent calls share one refresh; the next call sees any team switch.
+    final profile = await (_pendingProfile ??= _readProfile().whenComplete(
+      () => _pendingProfile = null,
+    ));
+    if (profile == null ||
+        profile.authType != 'firebase' ||
+        profile.token.isEmpty ||
+        profile.teamId.isEmpty) {
+      return null;
+    }
+    return profile;
+  }
 
   Future<CallToolResult> _call(
     CallToolRequest request,
     Future<Map<String, Object?>> Function(BuildApi, Map<String, Object?>) read,
   ) async {
     try {
-      // Concurrent calls share one refresh; the next call sees any team switch.
-      final profile = await (_pendingProfile ??= _readProfile().whenComplete(
-        () => _pendingProfile = null,
-      ));
-      if (profile == null ||
-          profile.authType != 'firebase' ||
-          profile.token.isEmpty ||
-          profile.teamId.isEmpty) {
-        throw const BuildReadException(
-          'Run openci login in your terminal and select a team.',
-        );
-      }
+      final profile = await _activeProfile();
+      if (profile == null) return _error(_loginRequired);
       final result = await read(
         BuildApi(profile, _client),
         request.arguments ?? {},
       );
-      return CallToolResult(content: [TextContent(text: jsonEncode(result))]);
+      return _result(result);
     } on BuildReadException catch (e) {
       return _error(e.message);
     } on FirebaseAuthException {
@@ -98,6 +139,69 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       );
     }
   }
+
+  Future<CallToolResult> _registerSecret(CallToolRequest request) async {
+    try {
+      final args = request.arguments ?? {};
+      if (_secretSchema.validate(args).isNotEmpty) {
+        return _error(
+          'Pass only a valid secret name. Enter the value in the local form.',
+        );
+      }
+      final name = args['name'] as String;
+      final profile = await _activeProfile();
+      if (profile == null) return _error(_loginRequired);
+      final endpoint = secretFunctionEndpoint(profile);
+      if (!isActive) return _result({'status': 'cancelled'});
+      final value = await _secretPrompt.read(name, profile.teamId);
+      if (value == null || !isActive) return _result({'status': 'cancelled'});
+
+      final current = await _activeProfile();
+      if (current == null ||
+          current.teamId != profile.teamId ||
+          secretFunctionEndpoint(current) != endpoint) {
+        return _error(
+          'The active OpenCI team or server changed. Start registration again.',
+        );
+      }
+      if (!isActive) return _result({'status': 'cancelled'});
+      final response = await SecretsApi(
+        current,
+        client: _client,
+      ).saveSecret(current.teamId, {'name': name, 'value': value});
+      if (!response.isSuccessful) {
+        return _error(
+          'OpenCI could not save the secret (HTTP ${response.statusCode}).',
+        );
+      }
+      if (response.body?['success'] != true) {
+        return _error('OpenCI did not confirm the secret was saved.');
+      }
+      return _result({
+        'status': 'saved',
+        'name': name,
+        'team_id': current.teamId,
+      });
+    } on SecretPromptException catch (e) {
+      return _error(e.message);
+    } on FirebaseAuthException {
+      return _error(_loginRequired);
+    } catch (_) {
+      // Connection errors and malformed responses can contain submitted values.
+      return _error(
+        'Could not confirm the save. Check the active team with openci status.',
+      );
+    }
+  }
+
+  @override
+  Future<void> shutdown() {
+    _secretPrompt.cancel();
+    return super.shutdown();
+  }
+
+  CallToolResult _result(Map<String, Object?> result) =>
+      CallToolResult(content: [TextContent(text: jsonEncode(result))]);
 
   CallToolResult _error(String message) =>
       CallToolResult(isError: true, content: [TextContent(text: message)]);
