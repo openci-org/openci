@@ -216,11 +216,9 @@ Replace Small and Large in workflow files before deploying the Dart planner and
 the `webhooks` connector. Deploy the `dispatch` connector together with the
 dispatcher so both enforce the new reservation size.
 
-For the first rollout to all repositories, deploy the `dispatch` connector
-before the Functions. Older dispatchers keep their repository scope. When
-deploying the Functions together, pause Linux scheduling until both
-`startBuildGuest` and `dispatchBuildJob` serve the new release. This prevents
-an older executor from rejecting a newly eligible team's reservation.
+Release CD deploys the `dispatch` connector and then `startBuildGuest` before
+updating `dispatchBuildJob`. Older dispatchers keep their repository scope
+until the new executor can admit jobs from every team.
 
 Before resuming `countryroad`, confirm it has a local `base-linux` image and
 advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard.

@@ -228,6 +228,7 @@ async function fixture(t) {
       const stages = {
         preview: ["deploy", "--only", selectors, "--dry-run"],
         sql: ["deploy", "--only", selectors],
+        guest: ["deploy", "--only", "functions:openci:startBuildGuest"],
         functions: ["deploy", "--only", "functions:openci,functions:openci-planner"],
       };
       const stage = Object.keys(stages).find((name) => isDeepStrictEqual(stages[name], command));
@@ -380,6 +381,7 @@ test("CD migrates SQL, publishes the schema and connectors, then deploys and ver
     "publish",
     "poll",
     "sql",
+    "guest",
     "functions",
     "webhook",
     "planner",
@@ -489,14 +491,16 @@ test("concurrent deployments wait for the generation lock and fail closed when i
   assert.deepEqual(blocked.actions, []);
 });
 
-test("a migration or SQL Connect failure stops subsequent deployments and retains the lock", async (t) => {
-  for (const stage of ["migrate", "revalidate", "publish", "sql"]) {
+test("a migration, connector or guest executor failure stops dispatch deployment and retains the lock", async (t) => {
+  for (const stage of ["migrate", "revalidate", "publish", "sql", "guest"]) {
     const f = await fixture(t);
     f.fail = stage;
     await assert.rejects(f.run());
     assert.equal(
       f.actions.at(-1),
-      { migrate: "migrate", revalidate: "validate", publish: "poll", sql: "sql" }[stage],
+      { migrate: "migrate", revalidate: "validate", publish: "poll", sql: "sql", guest: "guest" }[
+        stage
+      ],
     );
     assert.ok(!f.actions.includes("functions"));
     await f.cleaned();
