@@ -57,16 +57,6 @@ export function getUnavailableGitHubRepositories(dcOrVarsOrOptions, varsOrOption
   return dcInstance.executeQuery("GetUnavailableGitHubRepositories", inputVars, inputOpts);
 }
 
-export function getActiveGitHubConnection(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetActiveGitHubConnection", inputVars, inputOpts);
-}
-
 export function getGitHubRepositoryConnection(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

@@ -55,7 +55,8 @@ GitHub OAuth requests store hashes and Secret Manager references. Functions
 verify the GitHub user, installation, App ID and host before confirming a
 connection. Confirmation checks current team membership, prevents cross-team
 installation takeover, and consumes the OAuth session atomically.
-`GetActiveGitHubConnection` provides the planner's verified installation lookup.
+The planner uses `GetGitHubRepositoryConnection` to look up the repository and
+falls back to its verified installation when the repository has no connection.
 
 See [team-member Functions](../functions/TEAMS.md) and
 [GitHub connection Functions](../functions/GITHUB_CONNECTION.md).
@@ -65,8 +66,8 @@ See [team-member Functions](../functions/TEAMS.md) and
 `GetBillingContext` returns membership-checked Customer intent, open Checkout,
 Stripe state and its period. Individual purchase/period reads support retries
 and webhook processing, including records retained after team deletion.
-Creation intents are insert-only; conditional writes preserve Stripe idempotency
-keys and original purchase parameters. Revisions serialize Stripe observations.
+Customer creation uses an idempotency key. Historical monthly-plan Checkouts
+can be read and closed. Revisions serialize Stripe observations.
 
 Billing periods retain immutable allowances. Every admission/execution write
 advances the account usage revision transactionally. `BillingUsageSnapshot` and

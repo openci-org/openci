@@ -138,8 +138,9 @@ summaries. The executor initializes a 14-day retention deadline. See [Build logs
 `CreateBillingPeriod` and the operations in `billing/customers.gql`,
 `billing/checkouts.gql`, `billing/stripe.gql`,
 `billing/deletion.gql`, `billing/admissions.gql`, and `billing/executions.gql`
-have write validations implemented. Creation intents are insert-only; Customer/Session IDs use
-conditional updates. Checkout operations derive/release the open key atomically.
+validate writes. Customer creation inserts an intent and conditionally records the
+Stripe Customer ID. Closing a historical Checkout sets its close time and clears
+its open key in the same update.
 Stripe state/event writes share a transaction, enforce period ownership and
 retention, protect ended subscriptions, and reject stale revisions. Stripe
 responses and membership must be verified by Functions. Admission/execution

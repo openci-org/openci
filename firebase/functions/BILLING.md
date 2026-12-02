@@ -27,7 +27,7 @@ remain `NO_ACCESS`; only trusted backend identities execute them.
 
 Firebase verifies the ID token. Anonymous users are rejected. Functions use the
 verified UID to check FSC membership before Stripe access and again before
-returning data. Customer/Checkout creation and team deletion recheck membership
+returning data. Customer creation, card consent and team deletion recheck membership
 inside their transactions, serialized on the team row. Every current member has
 the same billing rights, preserving the existing policy. Dashboard binds the
 callable to its active Firebase app and discards results after connection or
@@ -240,8 +240,8 @@ and usage recorded since cutover. See [the deployment report](DEPLOYMENT.md) and
 ## Validation
 
 Run Functions lint/type checks and unit tests, then the FSC emulator billing suite.
-It covers all privileged operations rejecting client credentials, concurrent
-Checkout, lost responses, membership revocation, paid/failed renewal, cancellation,
+It covers all privileged operations rejecting client credentials, open historical
+Checkouts, lost responses, membership revocation, paid/failed renewal, cancellation,
 cleanup receipts and real Admin SDK ledger writes/readback. Stripe HTTP transport is
 mocked through the official SDK. Run Dashboard billing/team tests, shared-package
 analysis/tests and a Dashboard web build after removing the REST methods.

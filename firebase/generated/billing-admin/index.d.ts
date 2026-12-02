@@ -215,23 +215,6 @@ export interface CreateBillingAdmissionVariables {
   livemode?: boolean | null;
 }
 
-export interface CreateBillingCheckoutCreationData {
-  billingCheckoutCreation_insert: BillingCheckoutCreation_Key;
-}
-
-export interface CreateBillingCheckoutCreationVariables {
-  idempotencyKey: string;
-  teamId: string;
-  userId: string;
-  planId: string;
-  stripeCustomerId: string;
-  stripePriceId: string;
-  successUrl: string;
-  cancelUrl: string;
-  livemode: boolean;
-  createdAt: Int64String;
-}
-
 export interface CreateBillingCustomerCreationData {
   billingAccount_upsert: BillingAccount_Key;
   billingCustomerCreation_insert: BillingCustomerCreation_Key;
@@ -723,23 +706,6 @@ export interface RecordBillingCardConsentVariables {
   termsVersion: string;
 }
 
-export interface RecordBillingCheckoutSessionData {
-  billingCheckoutCreation_updateMany: number;
-}
-
-export interface RecordBillingCheckoutSessionVariables {
-  idempotencyKey: string;
-  teamId: string;
-  planId: string;
-  stripeCustomerId: string;
-  stripePriceId: string;
-  successUrl: string;
-  cancelUrl: string;
-  livemode: boolean;
-  createdAt: Int64String;
-  stripeCheckoutSessionId: string;
-}
-
 export interface RecordBillingCustomerData {
   billingCustomerCreation_updateMany: number;
 }
@@ -926,30 +892,6 @@ export function confirmBillingCardReady(
   vars: ConfirmBillingCardReadyVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<ConfirmBillingCardReadyData>>;
-
-/** Generated Node Admin SDK operation action function for the 'CreateBillingCheckoutCreation' Mutation. Allow users to execute without passing in DataConnect. */
-export function createBillingCheckoutCreation(
-  dc: DataConnect,
-  vars: CreateBillingCheckoutCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingCheckoutCreationData>>;
-/** Generated Node Admin SDK operation action function for the 'CreateBillingCheckoutCreation' Mutation. Allow users to pass in custom DataConnect instances. */
-export function createBillingCheckoutCreation(
-  vars: CreateBillingCheckoutCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingCheckoutCreationData>>;
-
-/** Generated Node Admin SDK operation action function for the 'RecordBillingCheckoutSession' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBillingCheckoutSession(
-  dc: DataConnect,
-  vars: RecordBillingCheckoutSessionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingCheckoutSessionData>>;
-/** Generated Node Admin SDK operation action function for the 'RecordBillingCheckoutSession' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBillingCheckoutSession(
-  vars: RecordBillingCheckoutSessionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingCheckoutSessionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CloseBillingCheckoutCreation' Mutation. Allow users to execute without passing in DataConnect. */
 export function closeBillingCheckoutCreation(

@@ -96,22 +96,24 @@ async function customer(f) {
   return linked;
 }
 
-async function checkout(f, c) {
-  const input = {
+async function seedLegacyCheckout(f, c) {
+  const row = {
+    ...intent(f.teamId),
     idempotencyKey: randomUUID(),
-    teamId: f.teamId,
-    planId: "pro",
     stripeCustomerId: c.stripeCustomerId,
-    stripePriceId: "price_pro",
-    successUrl: "https://example.test/success",
-    cancelUrl: "https://example.test/cancel",
-    livemode: false,
+    stripeCheckoutSessionId: `cs_${randomUUID()}`,
     createdAt: "2",
+    openTeamId: f.teamId,
   };
-  await sdk.createBillingCheckoutCreation(dc, { ...input, userId: f.userId });
-  const session = { ...input, stripeCheckoutSessionId: `cs_${randomUUID()}` };
-  await sdk.recordBillingCheckoutSession(dc, session);
-  return session;
+  await graphql(
+    `
+      mutation SeedCheckout($row: BillingCheckoutCreation_Data!) {
+        billingCheckoutCreation_insert(data: $row)
+      }
+    `,
+    { row },
+  );
+  return row;
 }
 
 function closeInput(s) {
@@ -594,7 +596,7 @@ test("billing context checks membership and preserves missing billing data", asy
     stripeCustomerId: c.stripeCustomerId,
     livemode: false,
   });
-  const s = await checkout(f, c);
+  const s = await seedLegacyCheckout(f, c);
   const data = await context(f);
   assert.equal(data.customer.stripeCustomerId, c.stripeCustomerId);
   assert.equal(data.stripe.subscriptionStatus, "none");
@@ -618,7 +620,7 @@ test("billing context checks membership and preserves missing billing data", asy
 test("webhook lookups filter team and mode and include closed purchases", async (t) => {
   const f = await fixture(t);
   const c = await customer(f);
-  const s = await checkout(f, c);
+  const s = await seedLegacyCheckout(f, c);
   await sdk.closeBillingCheckoutCreation(dc, closeInput(s));
   const key = { teamId: f.teamId, idempotencyKey: s.idempotencyKey, livemode: false };
   const stored = (await sdk.getBillingCheckoutCreation(dc, key)).data.checkout;
@@ -743,7 +745,7 @@ test("pending Customer creation and open Checkouts prevent team deletion", async
   };
   await sdk.recordBillingCustomer(dc, c);
   await assert.rejects(sdk.deleteBillingTeam(dc, stale));
-  const s = await checkout(f, c);
+  const s = await seedLegacyCheckout(f, c);
   await assert.rejects(sdk.deleteBillingTeam(dc, deletion(f, await context(f))));
   await sdk.closeBillingCheckoutCreation(dc, closeInput(s));
   await sdk.deleteBillingTeam(dc, deletion(f, await context(f)));
@@ -806,28 +808,6 @@ test("concurrent Customer creation and deletion cannot both commit", async (t) =
       idempotencyKey: randomUUID(),
       livemode: false,
       createdAt: "1",
-    }),
-  ]);
-  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
-});
-
-test("concurrent Checkout creation and deletion cannot both commit", async (t) => {
-  const f = await fixture(t);
-  const c = await customer(f);
-  const observed = await context(f);
-  const results = await Promise.allSettled([
-    sdk.deleteBillingTeam(dc, deletion(f, observed)),
-    sdk.createBillingCheckoutCreation(dc, {
-      teamId: f.teamId,
-      userId: f.userId,
-      idempotencyKey: randomUUID(),
-      livemode: false,
-      createdAt: "2",
-      planId: "pro",
-      stripeCustomerId: c.stripeCustomerId,
-      stripePriceId: "price_pro",
-      successUrl: "https://example.test/success",
-      cancelUrl: "https://example.test/cancel",
     }),
   ]);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
@@ -962,14 +942,6 @@ test("all billing SDK operations reject Firebase clients, including team members
   const identity = { ...team, jobId: "job", workerHost: "worker", runId: "run" };
   const execution = { ...identity, expectedUsageRevision: "0", atMs: "1000" };
   const c = { ...team, livemode: false, idempotencyKey: "key", stripeCustomerId: "customer" };
-  const s = {
-    ...c,
-    planId: "pro",
-    stripePriceId: "price",
-    successUrl: "https://example.test/success",
-    cancelUrl: "https://example.test/cancel",
-    createdAt: "1",
-  };
   const cases = [
     [sdk.getBillingContext, member],
     [sdk.getBillingMembership, member],
@@ -1000,8 +972,6 @@ test("all billing SDK operations reject Firebase clients, including team members
       { ...member, idempotencyKey: "key", livemode: false, createdAt: "1" },
     ],
     [sdk.recordBillingCustomer, c],
-    [sdk.createBillingCheckoutCreation, { ...s, userId: f.userId }],
-    [sdk.recordBillingCheckoutSession, { ...s, stripeCheckoutSessionId: "session" }],
     [sdk.closeBillingCheckoutCreation, { ...c, stripeCheckoutSessionId: "session", closedAt: "2" }],
     [sdk.getBillingStripeState, { ...team, livemode: false }],
     [sdk.getBillingStripeEvent, { eventId: "event" }],
@@ -1064,11 +1034,11 @@ test("all billing SDK operations reject Firebase clients, including team members
       );
     }
   }
-  assert.equal(cases.length, 36);
+  assert.equal(cases.length, 34);
   assert.equal((await context(f)).account, null);
 });
 
-test("creation mutations reject outsiders and membership revoked before the write", async (t) => {
+test("Customer creation rejects outsiders and members whose access was revoked", async (t) => {
   const f = await fixture(t);
   const input = {
     teamId: f.teamId,
@@ -1077,8 +1047,7 @@ test("creation mutations reject outsiders and membership revoked before the writ
     idempotencyKey: randomUUID(),
     createdAt: "1",
   };
-  await assert.rejects(sdk.createBillingCustomerCreation(dc, input));
-  const c = await customer(f);
+  await assert.rejects(sdk.createBillingCustomerCreation(dc, input), /Team access denied/);
   await graphql(
     `
       mutation Revoke($teamId: String!) {
@@ -1088,11 +1057,8 @@ test("creation mutations reject outsiders and membership revoked before the writ
     { teamId: f.teamId },
   );
   await assert.rejects(
-    sdk.createBillingCheckoutCreation(dc, {
-      ...intent(f.teamId),
-      stripeCustomerId: c.stripeCustomerId,
-      userId: f.userId,
-    }),
+    sdk.createBillingCustomerCreation(dc, { ...input, userId: f.userId }),
+    /Team access denied/,
   );
 });
 
@@ -1197,19 +1163,13 @@ test("old clients cannot purchase monthly plans for any team or create Stripe re
 test("legacy renewals still reconcile history and never authorize new CI", async (t) => {
   const f = await fixture(t);
   const c = await customer(f);
-  const i = {
-    ...intent(f.teamId),
-    idempotencyKey: randomUUID(),
-    stripeCustomerId: c.stripeCustomerId,
-  };
+  const i = await seedLegacyCheckout(f, c);
   const s = {
     ...session(i),
-    id: `cs_${f.teamId}`,
+    id: i.stripeCheckoutSessionId,
     status: "complete",
     subscription: `sub_${f.teamId}`,
   };
-  await sdk.createBillingCheckoutCreation(dc, { ...i, userId: f.userId });
-  await sdk.recordBillingCheckoutSession(dc, { ...i, stripeCheckoutSessionId: s.id });
   const sub = { ...subscription(f.teamId), id: s.subscription, customer: c.stripeCustomerId };
   sub.items.data[0].current_period_end = now + 60;
   let paid = {
