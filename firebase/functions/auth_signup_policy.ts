@@ -9,5 +9,8 @@ export const requireGoogleSignup = beforeUserCreated(
     if (event.additionalUserInfo?.providerId !== "google.com") {
       throw new HttpsError("permission-denied", "Create your account with Google.");
     }
+    if (/^[a-z]+\.[0-9]{5}@gmail\.com$/i.test(event.data?.email ?? "")) {
+      throw new HttpsError("permission-denied", "Please contact support to create your account.");
+    }
   },
 );
