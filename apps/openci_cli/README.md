@@ -89,8 +89,8 @@ claude plugin install openci@openci-plugins
 ```
 
 Start a new chat, paste a GitHub PR URL and ask which step failed and what its
-log says. Include the full commit SHA to select a specific revision. The
-[CLI guide](https://openci.org/en/docs/cli/) also covers direct MCP setup.
+log says. Include the full commit SHA to select a specific revision. For
+direct MCP setup and example prompts, see [MCP for Claude Code and Codex](https://openci.org/en/docs/mcp/).
 
 - `find_jobs` accepts a PR URL, optionally with its full commit SHA, or a
   repository and full SHA. For GitHub Enterprise use the HTTPS repository URL.

@@ -1,6 +1,6 @@
 ---
 title: CLIリファレンス
-description: ターミナルからOpenCIへ。インストール、ログイン、チームの切り替えに必要なコマンド。
+description: OpenCI CLI のインストールとログイン、チームの切り替え、シークレットとワークフロー定義の操作に使うコマンドをまとめます。
 ---
 
 ## インストール
@@ -16,10 +16,16 @@ openci --help
 
 ## ログイン
 
-`openci login` は、OpenCI にメールアドレスとパスワードで登録済みのアカウントに対応しています。プロンプトに OpenCI のメールアドレスとパスワードを入力します。Google ログインのみを使っている方は、[Web ダッシュボード](https://dashboard.openci.org/)でチームのシークレットを管理できます。`openci sync --paths` はログインせずにローカルで実行できます。
+`openci login` を実行し、OpenCI に登録済みのメールアドレスとパスワードを入力します。Google ログインのみを使っている方は、チームのシークレットを [Web ダッシュボード](https://dashboard.openci.org/)で管理できます。
 
 ```sh
 openci login
+```
+
+複数のチームに所属している場合、CLI にチーム名と ID が表示されます。`TEAM_ID` を使いたいチームの ID に置き換えて、ログインを完了します。
+
+```sh
+openci login --team-id TEAM_ID
 ```
 
 別のサーバーを使う場合は、HTTPSのURLを指定します。
@@ -40,69 +46,46 @@ openci status
 
 ## チームを切り替える
 
-対話形式でチームを選びます。矢印キーで移動し、Enterで決定します。Escでキャンセルできます。
+所属チームの一覧では、現在のチームに `*` が付きます。切り替えるにはターミナルで `openci switch team` を実行し、矢印キーで選んで Enter で確定します。Esc でキャンセルできます。
 
 ```sh
+openci list teams
 openci switch team
 ```
 
-シークレット関連のコマンドは、切り替え後のチームに対して実行されます。
+シークレットの操作と MCP からのジョブ検索には、ここで選んだチームが使われます。
 
 ## Codex・Claude Code で CI の失敗を調べる
 
-OpenCI プラグインには共通の調査用 Skill `investigate-ci` が含まれ、`openci mcp` でローカル MCP サーバーが起動します。クライアントの `PATH` から OpenCI CLI 0.9.0 以降を実行できる状態で `openci login` してください。`openci status` で調査対象のチームを確認し、必要に応じて `openci switch team` で切り替えます。
+PR の URL をチャットに貼ると、失敗したステップと前後のログを調べられます。[Claude Code・Codex と MCP](/ja/docs/mcp/)
 
-### Codex にインストールする
-
-```sh
-codex plugin marketplace add openci-org/openci
-codex plugin add openci@openci-plugins
-```
-
-### Claude Code にインストールする
-
-```sh
-claude plugin marketplace add openci-org/openci
-claude plugin install openci@openci-plugins
-```
-
-### 失敗したビルドについて質問する
-
-新しいチャットに GitHub の PR URL を貼り、「どのステップで失敗した？ 原因がわかるログの行も見せて」と依頼します。Skill は `find_jobs` でジョブを探し、`get_job_logs` で失敗したステップのログを読みます。特定のコミットを調べるときは、完全な SHA を添えてください。
-
-### MCP サーバーを直接登録する
-
-MCP ツールだけを使う場合は、利用するクライアントのコマンドを実行します。プラグインをインストール済みなら、サーバーは登録済みです。
-
-**Codex**
-
-```sh
-codex mcp add openci -- openci mcp
-```
-
-**Claude Code**
-
-```sh
-claude mcp add --scope user openci -- openci mcp
-```
+- <a id="claude-code-にインストールする" href="/ja/docs/mcp/#claude-code">Claude Code にプラグインを入れる</a>
+- <a id="codex-にインストールする" href="/ja/docs/mcp/#codex">Codex にプラグインを入れる</a>
+- <a id="失敗したビルドについて質問する" href="/ja/docs/mcp/#pr-の失敗を調べる">失敗した PR や再実行前のログについて質問する</a>
+- <a id="mcp-サーバーを直接登録する" href="/ja/docs/mcp/#mcp-サーバーを直接登録する">MCP サーバーを直接登録する</a>
 
 ## コマンド一覧
 
-| コマンド                     | 用途                                         |
-| ---------------------------- | -------------------------------------------- |
-| `openci login`               | リモート環境にログイン                       |
-| `openci status`              | 現在のプロファイルとチームを確認             |
-| `openci mcp`                 | ジョブとログを読む MCP サーバーを起動        |
-| `openci switch team`         | 操作対象のチームを切り替え                   |
-| `openci list secrets`        | シークレット名を一覧表示                     |
-| `openci register secret`     | シークレットを登録・更新                     |
-| `openci register secretFile` | ファイルをBase64で登録                       |
-| `openci sync`                | シークレット定義とワークスペースパスを生成   |
-| `openci sync --secrets`      | シークレット定義のみを生成                   |
-| `openci sync --paths`        | ワークスペースパスのみを生成（ログイン不要） |
-| `openci update`              | CLIを更新                                    |
+| コマンド                           | 用途                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `openci login`                     | リモート環境にログイン                                                                         |
+| `openci status`                    | 現在のプロファイルとチームを確認                                                               |
+| `openci list teams`                | 所属チームの名前と ID を表示                                                                   |
+| `openci switch team`               | 操作対象のチームを切り替え                                                                     |
+| `openci mcp`                       | ジョブの検索、ログの取得、シークレットの登録に使う MCP サーバーを起動                          |
+| `openci list secrets`              | シークレット名を一覧表示                                                                       |
+| `openci register secret`           | シークレットを登録・更新                                                                       |
+| `openci register secretFile`       | ファイルをBase64で登録                                                                         |
+| `openci delete secret SECRET_NAME` | 指定した名前のシークレットをチームから削除                                                     |
+| `openci sync`                      | シークレット定義とワークスペースパスを生成                                                     |
+| `openci sync --secrets`            | シークレット定義のみを生成                                                                     |
+| `openci sync --paths`              | ワークスペースパスのみを生成（ログイン不要）                                                   |
+| `openci --update-goldens`          | Linux で Flutter の golden 画像を生成し、手元のパッケージに書き戻す。対象は `--dir` で指定可能 |
+| `openci setup asc-keys`            | Apple Silicon Mac で App Store Connect API キーと iOS 証明書用の秘密鍵を準備                   |
+| `openci setup ios-certificate-key` | iOS 証明書用の秘密鍵を準備                                                                     |
+| `openci update`                    | CLIを更新                                                                                      |
 
-`openci sync` はワークフローの作業コピーで実行します。`sync` の生成ファイルは `openci/generated/` に保存されます。ワークフローでは `generated/secrets.g.dart` と `generated/paths.g.dart` を import してください。
+`openci sync` はワークフローの作業コピーで実行します。`sync` の生成ファイルは `openci/generated/` に保存されます。ワークフローでは `generated/secrets.g.dart` と `generated/paths.g.dart` を import してください。値の登録からワークフローで参照するまでの手順は[シークレットの管理](/ja/docs/secrets/)を参照してください。
 
 ## 表示言語と更新
 
@@ -113,8 +96,9 @@ openci use japanese
 openci use english
 ```
 
-最新の安定版に更新するには、次のコマンドを使います。
+インストール済みのバージョンを確認し、pub.dev の最新安定版に更新できます。
 
 ```sh
+openci --version
 openci update
 ```

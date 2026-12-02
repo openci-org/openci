@@ -75,7 +75,7 @@ test("both homepage footers link to the published legal documents in their langu
     }
   }
 });
-test("Starlight retains all sixteen documentation URLs and indexes both languages", () => {
+test("Starlight retains the documentation URLs and indexes both languages", () => {
   const guides = [
     "",
     "quickstart/",
@@ -84,6 +84,7 @@ test("Starlight retains all sixteen documentation URLs and indexes both language
     "flutter/",
     "secrets/",
     "cli/",
+    "mcp/",
     "self-hosting/",
   ];
   const index = JSON.parse(read("dist/pagefind/pagefind-entry.json"));

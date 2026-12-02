@@ -70,7 +70,7 @@ export default defineConfig({
         {
           label: "Environment and tools",
           translations: { ja: "環境とツール" },
-          items: ["docs/cli", "docs/self-hosting"],
+          items: ["docs/cli", "docs/mcp", "docs/self-hosting"],
         },
       ],
       head: [
