@@ -56,8 +56,8 @@ class Translations$cli$en {
 
 	// Translations
 
-	/// en: 'Start a local MCP server for OpenCI build investigations.'
-	String get mcpDescription => 'Start a local MCP server for OpenCI build investigations.';
+	/// en: 'Start a local MCP server for OpenCI builds and secret registration.'
+	String get mcpDescription => 'Start a local MCP server for OpenCI builds and secret registration.';
 
 	/// en: 'OpenCI command-line tool for managing CI/CD and secrets.'
 	String get description => 'OpenCI command-line tool for managing CI/CD and secrets.';
@@ -549,6 +549,8 @@ class Translations$register$secret$en {
 
 	/// en: 'Saved secret ${name} for team ${teamId}.'
 	String saved({required Object name, required Object teamId}) => 'Saved secret ${name} for team ${teamId}.';
+
+	late final Translations$register$secret$browser$en browser = Translations$register$secret$browser$en.internal(_root);
 }
 
 // Path: register.secretFile
@@ -917,6 +919,39 @@ class Translations$sync$secrets$en {
 	String saved({required Object path}) => 'Generated secret definitions: ${path}';
 }
 
+// Path: register.secret.browser
+class Translations$register$secret$browser$en {
+	Translations$register$secret$browser$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Register an OpenCI secret'
+	String get title => 'Register an OpenCI secret';
+
+	/// en: 'Save ${name} to team ${teamId}. Saving replaces any existing value.'
+	String destination({required Object name, required Object teamId}) => 'Save ${name} to team ${teamId}. Saving replaces any existing value.';
+
+	/// en: 'Secret value'
+	String get value => 'Secret value';
+
+	/// en: 'Save secret'
+	String get save => 'Save secret';
+
+	/// en: 'Cancel'
+	String get cancel => 'Cancel';
+
+	/// en: 'Enter a non-empty value of up to 64 KiB.'
+	String get invalidValue => 'Enter a non-empty value of up to 64 KiB.';
+
+	/// en: 'Value received. Return to your MCP client for the save result.'
+	String get submitted => 'Value received. Return to your MCP client for the save result.';
+
+	/// en: 'Registration cancelled. You can close this tab.'
+	String get cancelled => 'Registration cancelled. You can close this tab.';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -925,7 +960,7 @@ class Translations$sync$secrets$en {
 extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
-			'cli.mcpDescription' => 'Start a local MCP server for OpenCI build investigations.',
+			'cli.mcpDescription' => 'Start a local MCP server for OpenCI builds and secret registration.',
 			'cli.description' => 'OpenCI command-line tool for managing CI/CD and secrets.',
 			'cli.version' => ({required Object version}) => 'openci version: ${version}',
 			'cli.flags.updateGoldens' => 'Generate Flutter golden PNGs on an OpenCI Linux runner and write them back locally.',
@@ -1024,6 +1059,14 @@ extension on Translations {
 			'register.secret.requestFailed' => ({required Object status}) => 'Could not register the secret (HTTP ${status}).',
 			'register.secret.saveFailed' => 'Could not register the secret. Check the server connection.',
 			'register.secret.saved' => ({required Object name, required Object teamId}) => 'Saved secret ${name} for team ${teamId}.',
+			'register.secret.browser.title' => 'Register an OpenCI secret',
+			'register.secret.browser.destination' => ({required Object name, required Object teamId}) => 'Save ${name} to team ${teamId}. Saving replaces any existing value.',
+			'register.secret.browser.value' => 'Secret value',
+			'register.secret.browser.save' => 'Save secret',
+			'register.secret.browser.cancel' => 'Cancel',
+			'register.secret.browser.invalidValue' => 'Enter a non-empty value of up to 64 KiB.',
+			'register.secret.browser.submitted' => 'Value received. Return to your MCP client for the save result.',
+			'register.secret.browser.cancelled' => 'Registration cancelled. You can close this tab.',
 			'register.secretFile.description' => 'Choose a file interactively and register its Base64 contents for the active team.',
 			'register.secretFile.noArguments' => 'register secretFile does not accept positional arguments. Choose a file at the prompt.',
 			'register.secretFile.filePrompt' => 'Select a secret file',

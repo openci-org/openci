@@ -36,8 +36,30 @@ void main() {
       final tools = await connection.listTools(ListToolsRequest());
       expect(
         tools.tools.map((t) => t.name),
-        unorderedEquals(['find_jobs', 'get_job_logs']),
+        unorderedEquals(['find_jobs', 'get_job_logs', 'register_secret']),
       );
+      final register = tools.tools.singleWhere(
+        (t) => t.name == 'register_secret',
+      );
+      expect(register.inputSchema.properties!.keys, ['name']);
+      expect(register.toolAnnotations!.readOnlyHint, isFalse);
+      expect(register.toolAnnotations!.destructiveHint, isTrue);
+      for (final args in [
+        {'name': 'API_TOKEN', 'value': 'invalid-private-input'},
+        {
+          'name': ['invalid-private-input'],
+        },
+        {'name': 'invalid-private-input'},
+        <String, Object?>{},
+      ]) {
+        final invalid = await connection.callTool(
+          CallToolRequest(name: 'register_secret', arguments: args),
+        );
+        expect(invalid.isError, isTrue);
+        final message = (invalid.content.single as TextContent).text;
+        expect(message, contains('Pass only'));
+        expect(message, isNot(contains('invalid-private-input')));
+      }
       final badSearch = await connection.callTool(
         CallToolRequest(name: 'find_jobs', arguments: {'commit_sha': 'short'}),
       );

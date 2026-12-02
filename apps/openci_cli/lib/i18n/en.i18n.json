@@ -1,6 +1,6 @@
 {
   "cli": {
-    "mcpDescription": "Start a local MCP server for OpenCI build investigations.",
+    "mcpDescription": "Start a local MCP server for OpenCI builds and secret registration.",
     "description": "OpenCI command-line tool for managing CI/CD and secrets.",
     "version": "openci version: ${version}",
     "flags": {
@@ -121,7 +121,17 @@
       "inputFailed": "Could not read the secret name or value. Retry in an interactive terminal.",
       "requestFailed": "Could not register the secret (HTTP ${status}).",
       "saveFailed": "Could not register the secret. Check the server connection.",
-      "saved": "Saved secret ${name} for team ${teamId}."
+      "saved": "Saved secret ${name} for team ${teamId}.",
+      "browser": {
+        "title": "Register an OpenCI secret",
+        "destination": "Save ${name} to team ${teamId}. Saving replaces any existing value.",
+        "value": "Secret value",
+        "save": "Save secret",
+        "cancel": "Cancel",
+        "invalidValue": "Enter a non-empty value of up to 64 KiB.",
+        "submitted": "Value received. Return to your MCP client for the save result.",
+        "cancelled": "Registration cancelled. You can close this tab."
+      }
     },
     "secretFile": {
       "description": "Choose a file interactively and register its Base64 contents for the active team.",

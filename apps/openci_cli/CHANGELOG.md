@@ -1,3 +1,8 @@
+## Unreleased
+
+- Add the `register_secret` MCP tool. Enter the value in a masked local
+  browser form to create or update a secret for the active team.
+
 ## 0.10.0
 
 - Add `openci --update-goldens` to render Flutter golden PNGs on an OpenCI

@@ -1,6 +1,6 @@
 {
   "cli": {
-    "mcpDescription": "ビルド調査用のローカルMCPサーバーを起動します。",
+    "mcpDescription": "ビルドの調査とシークレット登録ができるローカル MCP サーバーを起動します。",
     "description": "OpenCI - CI/CD およびシークレット管理コマンドラインツール",
     "version": "openci バージョン: ${version}",
     "flags": {
@@ -121,7 +121,17 @@
       "inputFailed": "シークレット名または値を読み取れませんでした。対話可能な端末で再試行してください。",
       "requestFailed": "シークレットを登録できませんでした（HTTP ${status}）。",
       "saveFailed": "シークレットを登録できませんでした。サーバーの接続状態を確認してください。",
-      "saved": "チーム${teamId}にシークレット${name}を保存しました。"
+      "saved": "チーム${teamId}にシークレット${name}を保存しました。",
+      "browser": {
+        "title": "OpenCI にシークレットを登録",
+        "destination": "チーム「${teamId}」に「${name}」を保存します。同名のシークレットがあれば値を更新します。",
+        "value": "シークレットの値",
+        "save": "保存",
+        "cancel": "キャンセル",
+        "invalidValue": "64 KiB 以内で空でない値を入力してください。",
+        "submitted": "値を受け取りました。保存結果は MCP クライアントで確認できます。",
+        "cancelled": "登録をキャンセルしました。このタブを閉じられます。"
+      }
     },
     "secretFile": {
       "description": "対話式でファイルを選択し、内容をBase64化して現在のチームのシークレットに登録します。",
