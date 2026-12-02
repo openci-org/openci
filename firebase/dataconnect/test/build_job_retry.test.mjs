@@ -420,6 +420,57 @@ test("unfinished dispatches and active Check publication prevent requeue atomica
   assert.equal((await f.state()).job.checkOwner ?? null, null);
 });
 
+test("PR retries find this job's verified merge across later local and unstarted attempts", async (t) => {
+  const f = await fixture(t, { pullRequestNumber: "7", retryCount: 2, runCount: "3" });
+  const baseSha = "b".repeat(40);
+  const mergeSha = "c".repeat(40);
+  for (const [index, fields] of [
+    { pullRequestBaseSha: baseSha, pullRequestBaseBranch: "main", pullRequestMergeSha: mergeSha },
+    { pullRequestBaseSha: "d".repeat(40), pullRequestBaseBranch: "main" },
+    {},
+  ].entries()) {
+    const id = randomUUID();
+    const at = new Date(Date.UTC(2026, 0, index + 1)).toISOString();
+    await graphql(
+      "mutation ($data: BuildJobDispatch_Data!) { buildJobDispatch_insert(data: $data) }",
+      {
+        data: {
+          id,
+          jobId: f.id,
+          teamId: f.teamId,
+          vmName: id,
+          cpu: 2,
+          memoryMiB: 8192,
+          image: "base",
+          cloudRunJob: "executor",
+          state: "finished",
+          createdAt: at,
+          updatedAt: at,
+          startDeadline: at,
+          finishedAt: at,
+          ...fields,
+        },
+      },
+    );
+  }
+  await f.retry(2);
+  const store = new QueuedCheckStore(dispatchDc);
+  const options = { appId: "1", apiBaseUrl: "https://api.github.com" };
+  const context = await store.context(f.teamId, "2", options.appId, options.apiBaseUrl);
+  assert.equal(context.retryMerge ?? null, null);
+  const checks = new QueuedChecks(store, {
+    options,
+    queuedCheck: async (_job, externalId, savedId, _account, _signal, retryMerge) => {
+      assert.deepEqual(retryMerge, { baseSha, baseBranch: "main", mergeSha });
+      assert.equal(savedId, null);
+      assert.equal(externalId, `build-job:${f.id}:run:4:retry:3`);
+      return "456";
+    },
+  });
+  await checks.sync(f.id);
+  assert.equal((await f.state()).job.checkRunId, "456");
+});
+
 test("a retried job gets a fresh queued Check and the normal executor allocates its next run", async (t) => {
   const f = await fixture(t, { status: "CANCELLED", runCount: "0", latestRunId: null });
   await f.retry();

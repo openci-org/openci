@@ -21,6 +21,10 @@ export function queuedCheckExternalId(job: Pick<Job, "id" | "runCount" | "retryC
   return job.retryCount ? `${base}:retry:${job.retryCount}` : base;
 }
 
+export function pullRequestRetryJobId(job: Pick<Job, "id" | "pullRequestNumber" | "retryCount">) {
+  return job.pullRequestNumber && job.retryCount > 0 ? job.id : undefined;
+}
+
 /** Verified event metadata and the commit actually checked out. */
 export type ResolvedCheckout =
   | { event: "push"; branch: string; commitSha: string; checkoutSha: string }

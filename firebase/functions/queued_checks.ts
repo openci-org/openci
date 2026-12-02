@@ -5,7 +5,7 @@ import { buildGitHub, type ExecutionGitHub } from "./executor/github.js";
 import { DispatchRetry } from "./build_dispatch.js";
 import { isWorkerMachine } from "./worker_machine.js";
 import { resolveExecutionContext } from "./executor/store.js";
-import { queuedCheckExternalId } from "./executor/model.js";
+import { pullRequestRetryJobId, queuedCheckExternalId } from "./executor/model.js";
 
 export class QueuedCheckStore {
   constructor(readonly dc: DataConnect) {}
@@ -28,6 +28,7 @@ export class QueuedCheckStore {
     appId: string,
     apiBaseUrl: string,
     repositoryId?: string | null,
+    retryJobId?: string,
   ) {
     return resolveExecutionContext(
       (
@@ -37,6 +38,7 @@ export class QueuedCheckStore {
           appId,
           apiBaseUrl,
           repositoryId,
+          retryJobId,
         })
       ).data,
     );
@@ -129,6 +131,7 @@ export class QueuedChecks {
       this.github.options.appId,
       this.github.options.apiBaseUrl,
       current.repositoryId,
+      pullRequestRetryJobId(current),
     );
     if (!context.team || !context.connection) throw new Error("GitHub connection is inactive");
     if (Date.parse(current.checkLeaseUntil) - Date.now() < 60_000)
@@ -141,6 +144,7 @@ export class QueuedChecks {
       current.checkRunNumber === runNumber ? (current.checkRunId ?? null) : null,
       context.connection.accountId,
       signal,
+      context.retryMerge,
     );
     if (checkRunId) {
       await this.store.record(jobId, owner, runNumber, checkRunId);
@@ -153,6 +157,7 @@ export class QueuedChecks {
           checkRunId,
           context.connection.accountId,
           signal,
+          context.retryMerge,
         );
     }
     // Keep the lease after ambiguous failures; only successful publication releases it.

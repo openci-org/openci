@@ -14,6 +14,7 @@ import {
 } from "./pull_request_comment.js";
 import {
   queuedCheckExternalId,
+  type Context,
   type Dispatch,
   type Job,
   type Outcome,
@@ -466,11 +467,12 @@ export class ExecutionGitHub {
     }
   }
 
-  /** Use a current GitHub merge, or immediately prepare a verified local merge. */
+  /** Select the GitHub test merge, or prepare a local merge from verified refs. */
   async resolveCheckout(
     job: CheckoutJob,
     accountId: string,
     signal?: AbortSignal,
+    retryMerge?: Context["retryMerge"],
   ): Promise<CheckoutPlan> {
     signal?.throwIfAborted();
     if (!/^[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?$/.test(job.commitSha ?? ""))
@@ -579,7 +581,15 @@ export class ExecutionGitHub {
         };
         checkDeadline();
         const mergeSha = pr.merge_commit_sha;
-        if (pr.mergeable === true && mergeSha && /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(mergeSha)) {
+        const retryBase =
+          retryMerge && retryMerge.mergeSha === mergeSha && retryMerge.baseBranch === pr.base.ref
+            ? retryMerge.baseSha
+            : undefined;
+        if (
+          (pr.mergeable === true || retryBase) &&
+          mergeSha &&
+          /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(mergeSha)
+        ) {
           observation.mergeSha = mergeSha;
           const repository = { owner: job.owner, repo: job.repo };
           const mergeBase = await readMergeBase(
@@ -592,6 +602,15 @@ export class ExecutionGitHub {
           if (mergeBase) {
             observation.mergeBaseSha = mergeBase;
             if (mergeBase === baseSha) return { ...candidate, checkoutSha: mergeSha };
+            // GitHub can keep evaluating the same test merge after the base
+            // moves. A manual retry may check out that exact, previously verified tree.
+            if (retryBase)
+              return {
+                ...candidate,
+                baseSha: retryBase,
+                ...(mergeBase !== retryBase && { baseMergeSha: mergeBase }),
+                checkoutSha: mergeSha,
+              };
             // GitHub can compose the child on its parent PR's test merge.
             // The advertised parent merge must itself contain the live base tip.
             if (
@@ -679,6 +698,7 @@ export class ExecutionGitHub {
       checkout?: CheckoutPlan;
       expectedBase?: PullRequestBase;
       mergeSha?: string | null;
+      retryMerge?: Context["retryMerge"];
       signal?: AbortSignal;
     } = {},
   ): Promise<ResolvedCheckTarget> {
@@ -706,7 +726,9 @@ export class ExecutionGitHub {
     if (!accountId) return { sha: null, reason: "obsolete" };
     let checkout: CheckoutPlan;
     try {
-      checkout = options.checkout ?? (await this.resolveCheckout(job, accountId, options.signal));
+      checkout =
+        options.checkout ??
+        (await this.resolveCheckout(job, accountId, options.signal, options.retryMerge));
     } catch (error) {
       if (!(error instanceof PullRequestCheckoutError)) throw error;
       return {
@@ -748,6 +770,7 @@ export class ExecutionGitHub {
     context?: {
       accountId: string;
       checkout?: CheckoutPlan;
+      retryMerge?: Context["retryMerge"];
       retryPending?: boolean;
       beforeWrite?: () => Promise<void>;
       signal?: AbortSignal;
@@ -767,6 +790,7 @@ export class ExecutionGitHub {
         ? { sha: null, reason: "obsolete" }
         : await this.checkTarget(job, context?.accountId, {
             ...context,
+            retryMerge: outcome === "card_required" ? context?.retryMerge : undefined,
             expectedBase,
             mergeSha: dispatch.pullRequestMergeSha,
           });
@@ -875,6 +899,7 @@ export class ExecutionGitHub {
     savedId: string | null,
     accountId: string,
     signal: AbortSignal,
+    retryMerge?: Context["retryMerge"],
   ): Promise<string | null> {
     const { request } = await this.client(
       job,
@@ -905,7 +930,7 @@ export class ExecutionGitHub {
       );
       return null;
     }
-    const target = await this.checkTarget(job, accountId, { signal });
+    const target = await this.checkTarget(job, accountId, { signal, retryMerge });
     if (target.sha === null) {
       if (savedId && job.pullRequestNumber)
         await retirePullRequestCheck(
