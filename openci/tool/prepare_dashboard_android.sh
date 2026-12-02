@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Limit Gradle and Kotlin to the Linux Large VM's 8 GiB.
+# Limit Gradle and Kotlin to the Linux Medium VM's 8 GiB.
 gradle_home=${GRADLE_USER_HOME:-"$HOME/.gradle"}
 mkdir -p "$gradle_home"
 cat >> "$gradle_home/gradle.properties" <<'PROPERTIES'
