@@ -207,6 +207,9 @@ class Translations$auth$en {
   /// en: 'Continue with Google'
   String get continueWithGoogle => 'Continue with Google';
 
+  /// en: 'Continue with Apple'
+  String get continueWithApple => 'Continue with Apple';
+
   /// en: 'New accounts sign up with Google.'
   String get googleSignupOnly => 'New accounts sign up with Google.';
 
@@ -214,9 +217,9 @@ class Translations$auth$en {
   String get existingEmailAccount =>
       'Already have an email and password account?';
 
-  /// en: 'This email is already registered. Sign in with your existing email address and password.'
+  /// en: 'This email is already registered. Use your original sign-in method.'
   String get googleAccountConflict =>
-      'This email is already registered. Sign in with your existing email address and password.';
+      'This email is already registered. Use your original sign-in method.';
 
   /// en: 'Allow pop-ups for this site, then try Google sign-in again.'
   String get googlePopupBlocked =>
@@ -1244,11 +1247,12 @@ extension on Translations {
         'Could not complete authentication. Please try again.',
       'auth.advancedOptions' => 'Advanced options',
       'auth.continueWithGoogle' => 'Continue with Google',
+      'auth.continueWithApple' => 'Continue with Apple',
       'auth.googleSignupOnly' => 'New accounts sign up with Google.',
       'auth.existingEmailAccount' =>
         'Already have an email and password account?',
       'auth.googleAccountConflict' =>
-        'This email is already registered. Sign in with your existing email address and password.',
+        'This email is already registered. Use your original sign-in method.',
       'auth.googlePopupBlocked' =>
         'Allow pop-ups for this site, then try Google sign-in again.',
       'secrets.noSecrets' => 'No secrets found',

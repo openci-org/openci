@@ -9,9 +9,11 @@ test("restricts creation only, leaving existing password sign-ins unaffected", (
   );
 });
 
-test("allows a new Google user", async () => {
-  await requireGoogleSignup.run({ additionalUserInfo: { providerId: "google.com" } });
-});
+for (const providerId of ["google.com", "apple.com"]) {
+  test(`allows a new ${providerId} user`, async () => {
+    await requireGoogleSignup.run({ additionalUserInfo: { providerId } });
+  });
+}
 
 for (const providerId of ["password", "emailLink", "anonymous", "github.com", undefined]) {
   test(`rejects new accounts from ${providerId ?? "missing provider"}`, async () => {

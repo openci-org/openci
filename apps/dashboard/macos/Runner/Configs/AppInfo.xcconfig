@@ -9,7 +9,7 @@ PRODUCT_NAME = OpenCI
 #include? "../../Flutter/GoogleSignIn.xcconfig"
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = org.openci.dashboard
+PRODUCT_BUNDLE_IDENTIFIER = org.openci.dashboard.prod
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 org.openci. All rights reserved.

@@ -12,10 +12,12 @@ import 'package:dashboard/connections/connection_store_provider.dart';
 import 'package:dashboard/connections/local_development_connection.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 void main() {
   for (final (localMode, locale) in [
@@ -112,6 +114,23 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'Mac offers Apple alongside Google with the same terms requirement',
+    (tester) async {
+      await _pumpSignup(tester);
+      final apple = find.byType(SignInWithAppleButton);
+      expect(find.text(t.auth.continueWithApple), findsOneWidget);
+      expect(find.text(t.auth.googleSignupOnly), findsNothing);
+      expect(tester.widget<SignInWithAppleButton>(apple).onPressed, isNotNull);
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SignInWithAppleButton>(apple).onPressed, isNull);
+    },
+    skip: kIsWeb,
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   for (final profileId in ['cloud', 'company', localDevelopmentProfileId]) {
     testWidgets('$profileId registers with Google in the selected connection', (

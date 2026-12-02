@@ -1,13 +1,14 @@
 import { beforeUserCreated, HttpsError } from "firebase-functions/v2/identity";
 import { apiServiceAccount } from "./function_identity.js";
 
-// Only registration is restricted. Existing password users must still be able
-// to sign in, so this must never be registered as a beforeSignIn handler.
+// Keep the deployed trigger name so existing Identity Platform registrations
+// receive the new policy. Existing password accounts can still sign in.
 export const requireGoogleSignup = beforeUserCreated(
   { region: "asia-northeast1", serviceAccount: apiServiceAccount },
   (event) => {
-    if (event.additionalUserInfo?.providerId !== "google.com") {
-      throw new HttpsError("permission-denied", "Create your account with Google.");
+    const providerId = event.additionalUserInfo?.providerId;
+    if (providerId !== "google.com" && providerId !== "apple.com") {
+      throw new HttpsError("permission-denied", "Create your account with Google or Apple.");
     }
   },
 );
