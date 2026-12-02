@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/auth/apple_sign_in.dart';
+import 'package:dashboard/auth/apple_sign_in_button.dart';
 import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/auth/google_sign_in.dart';
 import 'package:dashboard/auth/self_hosted_setup_form.dart';
@@ -17,6 +19,7 @@ import 'package:dashboard/settings/language_selector.dart';
 import 'package:dashboard/utilities/error_message.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +47,28 @@ class AuthPage extends HookConsumerWidget {
     final store = ref.watch(connectionStoreProvider);
     final activeProfile = ref.watch(activeConnectionProfileProvider(store));
     final localDevelopment = ref.watch(localDevelopmentConnectionProvider);
+    final canSignIn =
+        isAgreed.value &&
+        !isLoading.value &&
+        activeProfile.hasValue &&
+        !activeProfile.isLoading;
+
+    Future<void> signIn(
+      Future<UserCredential?> Function(FirebaseAuth) method,
+    ) async {
+      if (isLoading.value) return;
+      isLoading.value = true;
+      try {
+        final auth = await ref.read(firebaseAuthProvider.future);
+        await method(auth);
+      } catch (error) {
+        if (context.mounted) {
+          context.showSnackBarMessage(context.errorText(error));
+        }
+      } finally {
+        if (context.mounted) isLoading.value = false;
+      }
+    }
 
     return Scaffold(
       body: Stack(
@@ -201,46 +226,33 @@ class AuthPage extends HookConsumerWidget {
                                   const SizedBox(height: 24),
 
                                   FilledButton(
-                                    onPressed:
-                                        isAgreed.value &&
-                                            !isLoading.value &&
-                                            activeProfile.hasValue &&
-                                            !activeProfile.isLoading
-                                        ? () async {
-                                            isLoading.value = true;
-                                            final googleSignIn = ref.read(
-                                              googleSignInProvider,
-                                            );
-                                            try {
-                                              final auth = await ref.read(
-                                                firebaseAuthProvider.future,
-                                              );
-                                              await googleSignIn.signIn(auth);
-                                            } catch (error) {
-                                              if (context.mounted) {
-                                                context.showSnackBarMessage(
-                                                  context.errorText(error),
-                                                );
-                                              }
-                                            } finally {
-                                              if (context.mounted) {
-                                                isLoading.value = false;
-                                              }
-                                            }
-                                          }
+                                    onPressed: canSignIn
+                                        ? () => signIn(
+                                            ref
+                                                .read(googleSignInProvider)
+                                                .signIn,
+                                          )
                                         : null,
                                     child: Text(
                                       context.t.auth.continueWithGoogle,
                                     ),
                                   ),
                                   const SizedBox(height: 12),
-                                  Text(
-                                    context.t.auth.googleSignupOnly,
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
+                                  if (supportsAppleSignIn)
+                                    AppleSignInButton(
+                                      label: context.t.auth.continueWithApple,
+                                      onPressed: canSignIn
+                                          ? () => signIn(signInWithApple)
+                                          : null,
+                                    )
+                                  else
+                                    Text(
+                                      context.t.auth.googleSignupOnly,
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
                                   const SizedBox(height: 24),
                                   const Divider(),
                                   const SizedBox(height: 12),

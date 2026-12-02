@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/auth/apple_sign_in.dart';
 import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/billing/billing_identity.dart';
 import 'package:dashboard/connections/active_connection_profile_provider.dart';
@@ -641,6 +642,12 @@ class _DeleteAccountButton extends ConsumerWidget {
       final user = auth.currentUser;
       if (user == null) {
         throw Exception(context.t.settings.noUserSignedIn);
+      }
+      if (supportsAppleSignIn &&
+          user.providerData.any(
+            (provider) => provider.providerId == 'apple.com',
+          )) {
+        if (!await revokeAppleAuthorization(auth, user)) return;
       }
       await user.delete();
       if (!context.mounted) return;

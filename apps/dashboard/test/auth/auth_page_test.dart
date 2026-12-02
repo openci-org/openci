@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/auth/apple_sign_in_button.dart';
 import 'package:dashboard/auth/auth_page.dart';
 import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/auth/google_sign_in.dart';
@@ -12,7 +13,9 @@ import 'package:dashboard/connections/connection_store_provider.dart';
 import 'package:dashboard/connections/local_development_connection.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -112,6 +115,37 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'Mac offers Apple alongside Google with the same terms requirement',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        SystemChannels.platform_views,
+        (_) async => null,
+      );
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(
+          SystemChannels.platform_views,
+          null,
+        ),
+      );
+      await _pumpSignup(tester);
+      final apple = find.byType(AppleSignInButton);
+      expect(
+        tester.widget<AppleSignInButton>(apple).label,
+        t.auth.continueWithApple,
+      );
+      expect(find.text(t.auth.googleSignupOnly), findsNothing);
+      expect(tester.widget<AppleSignInButton>(apple).onPressed, isNotNull);
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppleSignInButton>(apple).onPressed, isNull);
+    },
+    skip: kIsWeb,
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   for (final profileId in ['cloud', 'company', localDevelopmentProfileId]) {
     testWidgets('$profileId registers with Google in the selected connection', (

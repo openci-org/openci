@@ -187,12 +187,13 @@ class _Translations$auth$ja extends Translations$auth$en {
   @override
   String get continueWithGoogle => 'Google で続行';
   @override
+  String get continueWithApple => 'Appleで続ける';
+  @override
   String get googleSignupOnly => '新規登録には Google アカウントを使用します。';
   @override
   String get existingEmailAccount => 'メールアドレスとパスワードで登録済みの方';
   @override
-  String get googleAccountConflict =>
-      'このメールアドレスは登録済みです。これまでのメールアドレスとパスワードでログインしてください。';
+  String get googleAccountConflict => 'このメールアドレスは登録済みです。これまでと同じ方法でログインしてください。';
   @override
   String get googlePopupBlocked => 'このサイトのポップアップを許可して、Google ログインをやり直してください。';
 }
@@ -933,10 +934,10 @@ extension on TranslationsJa {
       'auth.operationFailed' => '認証を完了できませんでした。もう一度お試しください。',
       'auth.advancedOptions' => '詳細設定',
       'auth.continueWithGoogle' => 'Google で続行',
+      'auth.continueWithApple' => 'Appleで続ける',
       'auth.googleSignupOnly' => '新規登録には Google アカウントを使用します。',
       'auth.existingEmailAccount' => 'メールアドレスとパスワードで登録済みの方',
-      'auth.googleAccountConflict' =>
-        'このメールアドレスは登録済みです。これまでのメールアドレスとパスワードでログインしてください。',
+      'auth.googleAccountConflict' => 'このメールアドレスは登録済みです。これまでと同じ方法でログインしてください。',
       'auth.googlePopupBlocked' => 'このサイトのポップアップを許可して、Google ログインをやり直してください。',
       'secrets.noSecrets' => 'シークレットが見つかりません',
       'secrets.addSecret' => 'シークレット追加',

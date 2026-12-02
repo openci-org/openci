@@ -77,9 +77,10 @@
     "operationFailed": "Could not complete authentication. Please try again.",
     "advancedOptions": "Advanced options",
     "continueWithGoogle": "Continue with Google",
+    "continueWithApple": "Continue with Apple",
     "googleSignupOnly": "New accounts sign up with Google.",
     "existingEmailAccount": "Already have an email and password account?",
-    "googleAccountConflict": "This email is already registered. Sign in with your existing email address and password.",
+    "googleAccountConflict": "This email is already registered. Use your original sign-in method.",
     "googlePopupBlocked": "Allow pop-ups for this site, then try Google sign-in again."
   },
   "secrets": {

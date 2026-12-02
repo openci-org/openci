@@ -16,8 +16,28 @@ test("restricts creation only, leaving existing password sign-ins unaffected", (
   );
 });
 
-test("allows a new Google user", async () => {
-  await requireGoogleSignup.run({ additionalUserInfo: { providerId: "google.com" } });
+for (const providerId of ["google.com", "apple.com"]) {
+  test(`allows a new ${providerId} user`, async () => {
+    await requireGoogleSignup.run({ additionalUserInfo: { providerId } });
+  });
+}
+
+test("accepts Apple's private relay address during initial registration", async () => {
+  await requireGoogleSignup.run({
+    additionalUserInfo: { providerId: "apple.com" },
+    data: { email: "example@privaterelay.appleid.com" },
+  });
+});
+
+test("applies the existing signup restriction when an Apple user shares their email", async () => {
+  await assert.rejects(
+    async () =>
+      requireGoogleSignup.run({
+        additionalUserInfo: { providerId: "apple.com" },
+        data: { email: "exampleuser.12345@gmail.com" },
+      }),
+    { code: "permission-denied" },
+  );
 });
 
 for (const email of ["exampleuser.12345@gmail.com", "ExampleUser.01234@GMAIL.COM"]) {

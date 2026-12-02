@@ -1,12 +1,13 @@
-# Google registration rollout
+# Dashboard sign-in
 
 Every connection offers Google registration and Google sign-in, including Cloud,
 self-hosted projects, and the local Auth emulator. Existing
 email/password users can still sign in from the same page, including from the
 CLI. There is no email/password registration action in any connection mode.
 
-The `requireGoogleSignup` Identity Platform blocking function rejects non-Google
-**user creation**, including direct password sign-up API requests. It is not a
+The macOS app also offers Sign in with Apple. The `requireGoogleSignup`
+Identity Platform blocking function allows Google and Apple **user creation**
+and rejects direct password sign-up API requests. It is not a
 sign-in hook. Keep the Email/Password provider enabled for existing users. Admin
 SDK provisioning is an administrative path, not public registration.
 
@@ -25,7 +26,9 @@ of ASCII letters, a dot, and exactly five digits. It matches case-insensitively.
    OAuth to that project's Authentication authorized domains. For Cloud this
    includes `dashboard.openci.org`. Keep the existing authorized domains.
 3. Regenerate `lib/firebase_options.dart` using FlutterFire after enabling Google.
-   Both the `ios` and `macos` options must contain their own `iosClientId`.
+   The store builds share the Firebase Apple app registered for
+   `org.openci.dashboard.prod`. Both the `ios` and `macos` options must
+   contain that app's `iosBundleId` and `iosClientId`.
    Refresh the `FIREBASE_OPTIONS_DART_BASE64` build secret with this file.
 4. Download fresh native Firebase configuration files. Refresh the existing
    iOS plist and Android `google-services.json` build secrets. Register Android
@@ -61,6 +64,15 @@ of ASCII letters, a dot, and exactly five digits. It matches case-insensitively.
    accounts once the function is deployed.
 
 ## Verification
+
+For the Mac App Store build, enable Sign in with Apple on the production Apple
+App ID and sign with a profile containing this capability and Associated Domains.
+Enable Apple's provider in Firebase Authentication and configure its Apple OAuth
+credentials for token revocation. Self-hosted projects using the Mac app also
+need this provider. Deploy the updated `requireGoogleSignup` before distributing
+the build. Test a first sign-in using Hide My Email, a returning sign-in, and
+revocation when deleting a test account. See
+[Firebase's Apple setup](https://firebase.google.com/docs/auth/ios/apple).
 
 - A first Google sign-in creates and selects one initial team.
 - An authenticated account without a team resumes setup, even if Firebase no
