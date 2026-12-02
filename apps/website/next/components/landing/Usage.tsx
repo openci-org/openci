@@ -1,11 +1,7 @@
 "use client";
 import { useState } from "react";
-import { type Locale, translator } from "../../../website/src/lib/i18n";
-import {
-  cloudRunners,
-  formatMinuteRate,
-  formatRuntimeEstimate,
-} from "../../../website/src/lib/pricing";
+import { type Locale, translator } from "../../../src/lib/i18n";
+import { cloudRunners, formatMinuteRate, formatRuntimeEstimate } from "../../../src/lib/pricing";
 import { Icon } from "./Icon";
 
 export function Usage({ locale }: { locale: Locale }) {

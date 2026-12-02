@@ -4,10 +4,8 @@ import { fileURLToPath } from "node:url";
 import { dev } from "astro";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
-const landing = fileURLToPath(new URL("../../landing_page/", import.meta.url));
-const next = createRequire(
-  new URL("../../landing_page/package.json", import.meta.url),
-);
+const landing = fileURLToPath(new URL("../next/", import.meta.url));
+const next = createRequire(new URL("../next/package.json", import.meta.url));
 const content = await dev({
   root: site,
   server: { host: "127.0.0.1", port: 0 },

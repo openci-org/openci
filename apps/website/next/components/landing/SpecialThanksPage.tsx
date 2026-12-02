@@ -1,4 +1,4 @@
-import { translator, type Locale } from "../../../website/src/lib/i18n";
+import { translator, type Locale } from "../../../src/lib/i18n";
 import { Icon } from "./Icon";
 import { hardwareSupporters, infraSupporters, monthlySponsors, pickText } from "./thanks-data";
 

@@ -1,6 +1,6 @@
 import Image from "next/image";
-import brand from "../../../website/public/favicon.png";
-import { icons, marketingIcons } from "../../../website/src/lib/icons";
+import brand from "../../../public/favicon.png";
+import { icons, marketingIcons } from "../../../src/lib/icons";
 
 export function Icon({ name, marketing = false }: { name: string; marketing?: boolean }) {
   return (

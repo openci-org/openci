@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { moveTab } from "./controls";
-import { translator, type Locale } from "../../../website/src/lib/i18n";
+import { translator, type Locale } from "../../../src/lib/i18n";
 import { Icon } from "./Icon";
 
 export function RunJourney({ locale }: { locale: Locale }) {

@@ -1,4 +1,4 @@
-@import "../../../website/src/styles/landing.css";
+@import "../../../src/styles/landing.css";
 @import "./sections.css";
 
 :root.landing-home {

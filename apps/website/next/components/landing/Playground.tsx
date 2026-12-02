@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { type Locale, translator } from "../../../website/src/lib/i18n";
+import { type Locale, translator } from "../../../src/lib/i18n";
 import { Icon } from "./Icon";
 import { Landscape } from "./Landscape";
 

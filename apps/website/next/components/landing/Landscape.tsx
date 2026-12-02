@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import lakePhoto from "../../../website/public/images/blog/blanca-lake.jpg";
+import lakePhoto from "../../../public/images/blog/blanca-lake.jpg";
 import { useEffect, useRef } from "react";
 
 // A short palette gives the forest, granite and water distinct pixel tones.

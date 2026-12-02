@@ -1,4 +1,4 @@
-import type { Locale } from "../../../website/src/lib/i18n";
+import type { Locale } from "../../../src/lib/i18n";
 
 export interface LocalizedText {
   ja: string;

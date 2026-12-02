@@ -2,9 +2,9 @@
   "name": "openci",
   "private": true,
   "workspaces": [
-    "apps/landing_page",
-    "firebase",
-    "apps/website"
+    "apps/website",
+    "apps/website/next",
+    "firebase"
   ],
   "scripts": {
     "build": "vp run --filter '*' --filter '!openci' --filter '!landing-page' build",
