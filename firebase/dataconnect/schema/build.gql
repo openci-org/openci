@@ -50,6 +50,8 @@ type BuildJob
   checkLeaseUntil: Timestamp @col(name: "check_lease_until")
   # The shared retry owns cancellation notification until a reservation takes over.
   dispatchRetryPending: Boolean! @col(name: "dispatch_retry_pending") @default(value: false)
+  # A manual retry must keep the cancelled attempt's Check until dispatch has synchronized it.
+  cancellationSyncPending: Boolean! @col(name: "cancellation_sync_pending") @default(value: false)
   createdAt: Int64! @col(name: "created_at")
   updatedAt: Int64! @col(name: "updated_at")
   completedAt: Int64 @col(name: "completed_at")

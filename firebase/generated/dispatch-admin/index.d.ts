@@ -12,6 +12,15 @@ export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
 
+export interface AcknowledgeBuildJobCancellationData {
+  buildJob_updateMany: number;
+}
+
+export interface AcknowledgeBuildJobCancellationVariables {
+  jobId: string;
+  retryCount: number;
+}
+
 export interface AcquireBuildDispatchLaunchData {
   acquired: number;
 }
@@ -329,6 +338,8 @@ export interface GetBuildDispatchStateData {
   job?: {
     id: string;
     status: string;
+    retryCount: number;
+    cancellationSyncPending: boolean;
     runsOn?: string | null;
     githubBaseUrl?: string | null;
     repositoryId?: Int64String | null;
@@ -1185,6 +1196,18 @@ export function cancelUnstartedBuildDispatch(
   vars: CancelUnstartedBuildDispatchVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<CancelUnstartedBuildDispatchData>>;
+
+/** Generated Node Admin SDK operation action function for the 'AcknowledgeBuildJobCancellation' Mutation. Allow users to execute without passing in DataConnect. */
+export function acknowledgeBuildJobCancellation(
+  dc: DataConnect,
+  vars: AcknowledgeBuildJobCancellationVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<AcknowledgeBuildJobCancellationData>>;
+/** Generated Node Admin SDK operation action function for the 'AcknowledgeBuildJobCancellation' Mutation. Allow users to pass in custom DataConnect instances. */
+export function acknowledgeBuildJobCancellation(
+  vars: AcknowledgeBuildJobCancellationVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<AcknowledgeBuildJobCancellationData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildDispatchLaunch' Mutation. Allow users to execute without passing in DataConnect. */
 export function acquireBuildDispatchLaunch(

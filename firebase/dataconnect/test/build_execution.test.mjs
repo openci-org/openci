@@ -4,6 +4,7 @@ import { after, test } from "node:test";
 import { deleteApp, getApps, initializeApp } from "firebase-admin/app";
 import * as dispatchSdk from "@openci/dispatch-admin";
 import * as billingSdk from "@openci/billing-admin";
+import * as buildsSdk from "@openci/builds-admin";
 import * as logsSdk from "@openci/logs-admin";
 import * as webhookSdk from "@openci/webhooks-admin";
 import { guestEvent } from "../../lib/functions/executor/guest_events.js";
@@ -27,6 +28,7 @@ const service = `http://${host}/v1/projects/demo-openci/locations/asia-northeast
 const app = initializeApp({ projectId: "demo-openci" });
 const dc = isolatedConnector(dispatchSdk.connectorConfig, app);
 const billingDc = isolatedConnector(billingSdk.connectorConfig, app);
+const buildsDc = isolatedConnector(buildsSdk.connectorConfig, app);
 const logsDc = isolatedConnector(logsSdk.connectorConfig, app);
 const webhookDc = isolatedConnector(webhookSdk.connectorConfig, app);
 const store = new ExecutionStore(dc);
@@ -1607,12 +1609,36 @@ test("a full golden snapshot uses its own guest step without checkout, team secr
   assert.deepEqual(f.checks, []);
 });
 
-test("cancelled guest cannot append after cancellation and is reclaimed on its next heartbeat", async (t) => {
+test("a member can cancel a running guest and its next heartbeat closes the run", async (t) => {
   const { f, send } = await runningGuest(t);
-  await alterJob(f.jobId, { status: "CANCELLED" });
+  const user = randomUUID();
+  await graphql(
+    "mutation($team: String!, $user: String!) { teamMember_insert(data: {teamId: $team, userId: $user}) }",
+    { team: f.teamId, user },
+  );
+  const cancelled = await buildsSdk.cancelBuildJob(
+    buildsDc,
+    { teamId: f.teamId, id: f.jobId, expectedRetryCount: 0 },
+    { impersonate: { authClaims: { sub: user, firebase: { sign_in_provider: "password" } } } },
+  );
+  assert.equal(cancelled.data.cancelled, 1);
+  assert.equal(
+    (
+      await send("logs", {
+        step: "checkout",
+        entries: [{ id: randomUUID(), stream: "stdout", message: "after cancellation" }],
+      })
+    ).status,
+    410,
+  );
   assert.equal((await send("heartbeat")).status, 410);
-  assert.equal((await f.state()).dispatch.outcome, "cancelled");
-  assert.equal((await f.state()).dispatch.activeJobId, null);
+  const state = await f.state();
+  assert.equal(state.dispatch.outcome, "cancelled");
+  assert.equal(state.dispatch.activeJobId, null);
+  assert.equal(state.run.conclusion, "cancelled");
+  assert.equal((await f.billingState()).outcome, "cancelled");
+  assert.equal(f.checks.at(-1), "cancelled");
+  assert.ok(state.dispatch.vmDeletedAt);
   assert.ok(!f.calls.includes("stop-cloud-run"));
 });
 

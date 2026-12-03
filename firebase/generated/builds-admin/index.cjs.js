@@ -18,6 +18,17 @@ function retryBuildJob(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.retryBuildJob = retryBuildJob;
 
+function cancelBuildJob(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("CancelBuildJob", inputVars, inputOpts);
+}
+exports.cancelBuildJob = cancelBuildJob;
+
 function getBuildJobs(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

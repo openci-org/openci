@@ -41,6 +41,8 @@ query GetBuildDispatchState($jobId: String!) @auth(level: NO_ACCESS) {
   job: buildJob(id: $jobId) {
     id
     status
+    retryCount
+    cancellationSyncPending
     runsOn
     githubBaseUrl
     repositoryId
@@ -276,6 +278,19 @@ mutation CancelUnstartedBuildDispatch($jobId: String!) @auth(level: NO_ACCESS) @
       finishedAt_expr: "request.time"
       updatedAt_expr: "request.time"
     }
+  )
+}
+
+# Clearing this flag permits RetryBuildJob to replace the queued Check identity.
+mutation AcknowledgeBuildJobCancellation($jobId: String!, $retryCount: Int!) @auth(level: NO_ACCESS) {
+  buildJob_updateMany(
+    where: {
+      id: { eq: $jobId }
+      status: { eq: "CANCELLED" }
+      retryCount: { eq: $retryCount }
+      cancellationSyncPending: { eq: true }
+    }
+    data: { cancellationSyncPending: false }
   )
 }
 

@@ -94,6 +94,24 @@ export interface BuildStep_Key {
   __typename?: "BuildStep_Key";
 }
 
+export interface CancelBuildJobData {
+  cancelled: number;
+  result?: {
+    job?: {
+      id: string;
+      status: string;
+      retryCount: number;
+      cancellationSyncPending: boolean;
+    } & BuildJob_Key;
+  };
+}
+
+export interface CancelBuildJobVariables {
+  teamId: string;
+  id: string;
+  expectedRetryCount: number;
+}
+
 export interface FindBuildJobsData {
   jobs?: unknown[] | null;
 }
@@ -266,6 +284,18 @@ export function retryBuildJob(
   vars: RetryBuildJobVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<RetryBuildJobData>>;
+
+/** Generated Node Admin SDK operation action function for the 'CancelBuildJob' Mutation. Allow users to execute without passing in DataConnect. */
+export function cancelBuildJob(
+  dc: DataConnect,
+  vars: CancelBuildJobVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<CancelBuildJobData>>;
+/** Generated Node Admin SDK operation action function for the 'CancelBuildJob' Mutation. Allow users to pass in custom DataConnect instances. */
+export function cancelBuildJob(
+  vars: CancelBuildJobVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<CancelBuildJobData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBuildJobs' Query. Allow users to execute without passing in DataConnect. */
 export function getBuildJobs(

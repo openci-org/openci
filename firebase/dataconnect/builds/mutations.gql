@@ -66,6 +66,7 @@ mutation RetryBuildJob($id: String!, $expectedRetryCount: Int!)
           status: { in: ["SUCCESS", "FAILURE", "CANCELLED", "TIMED_OUT"] }
           runsOn: { in: ["macos-latest", "linux-small", "linux-medium", "linux-large", "linux-latest"] }
           retryCount: { eq: $expectedRetryCount }
+          cancellationSyncPending: { eq: false }
         }
         {
           _or: [
@@ -112,6 +113,78 @@ mutation RetryBuildJob($id: String!, $expectedRetryCount: Int!)
       retryCount
       runCount
       latestRunId
+    }
+  }
+}
+
+mutation CancelBuildJob($teamId: String!, $id: String!, $expectedRetryCount: Int!)
+@auth(level: USER)
+@transaction {
+  # Hold the membership row until commit so removal cannot race authorization.
+  teamMember_updateMany(
+    where: { teamId: { eq: $teamId }, userId: { eq_expr: "auth.uid" } }
+    data: { userId_expr: "auth.uid" }
+  ) @redact
+    @check(expr: "this == 1", message: "Team access denied")
+    @check(
+      expr: "vars.id.matches('^[!-~]{1,255}$') && vars.expectedRetryCount >= 0"
+      message: "Invalid job or retry count"
+    )
+  target: query @redact {
+    job: buildJob(first: { where: { id: { eq: $id }, teamId: { eq: $teamId } } })
+      @check(expr: "this != null", message: "Job not found in the active team") {
+      id
+    }
+  }
+  # A claimed executor locks its dispatch before the job when starting a run.
+  # An unclaimed reservation has to lock the still-queued job before it can start.
+  claimed: buildJobDispatch_updateMany(
+    where: {
+      activeJobId: { eq_expr: "response.target.job.id" }
+      executorId: { isNull: false }
+      finishedAt: { isNull: true }
+    }
+    data: { activeJobId: $id }
+  ) @redact
+  cancelled: buildJob_updateMany(
+    where: {
+      id: { eq: $id }
+      teamId: { eq: $teamId }
+      retryCount: { eq: $expectedRetryCount }
+      status: { in: ["QUEUED", "IN_PROGRESS"] }
+    }
+    data: {
+      status: "CANCELLED"
+      cancellationSyncPending: true
+      updatedAt_expr: "int(request.time)"
+      completedAt_expr: "int(request.time)"
+    }
+  )
+  result: query {
+    dispatch: buildJobDispatch(first: { where: { activeJobId: { eq: $id } } })
+      @redact
+      # A reservation claimed between the two locks must be observed again.
+      @check(
+        expr: "response.cancelled == 0 || this == null || this.executorId == null || response.claimed == 1"
+        message: "Job changed or cannot be cancelled"
+      )
+      @check(
+        expr: "response.cancelled == 0 || this == null || this.state != 'finishing' || this.outcome == 'blocked'"
+        message: "The executor has already recorded the result"
+      ) {
+      executorId
+      state
+      outcome
+    }
+    job: buildJob(first: { where: { id: { eq: $id }, teamId: { eq: $teamId } } })
+      @check(
+        expr: "this != null && this.retryCount == vars.expectedRetryCount && this.status == 'CANCELLED'"
+        message: "Job changed or cannot be cancelled"
+      ) {
+      id
+      status
+      retryCount
+      cancellationSyncPending
     }
   }
 }

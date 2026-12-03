@@ -176,6 +176,17 @@ function cancelUnstartedBuildDispatch(dcOrVarsOrOptions, varsOrOptions, options)
 }
 exports.cancelUnstartedBuildDispatch = cancelUnstartedBuildDispatch;
 
+function acknowledgeBuildJobCancellation(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("AcknowledgeBuildJobCancellation", inputVars, inputOpts);
+}
+exports.acknowledgeBuildJobCancellation = acknowledgeBuildJobCancellation;
+
 function acquireBuildDispatchLaunch(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,
