@@ -9,7 +9,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Firebase SQL Connect and Functions CD',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8.value,
+    flutterVersion: FlutterVersion.v3_47_8,
     ciTriggers: [CITrigger.release()],
   );
 

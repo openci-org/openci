@@ -189,6 +189,21 @@ void main() {
   });
 
   group('OpenCI.init', () {
+    test('retains the selected FlutterVersion and defaults to null', () async {
+      final selected = await OpenCI.init(
+        workflowName: 'Pinned SDK',
+        ciTriggers: [],
+        flutterVersion: .v3_47_8,
+      );
+      final imageDefault = await OpenCI.init(
+        workflowName: 'Image SDK',
+        ciTriggers: [],
+      );
+
+      expect(selected.flutterVersion, FlutterVersion.v3_47_8);
+      expect(imageDefault.flutterVersion, isNull);
+    });
+
     test(
       'PR auto cancellation defaults to on and can be disabled',
       () async {

@@ -7,7 +7,7 @@ Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
     workflowName: 'macOS release checks',
-    flutterVersion: FlutterVersion.v3_47_8.value,
+    flutterVersion: FlutterVersion.v3_47_8,
     cancelPreviousRuns: true,
     currentWorkingDirectory: dashboard,
     ciTriggers: [],

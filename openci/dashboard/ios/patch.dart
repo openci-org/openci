@@ -8,7 +8,7 @@ Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
     workflowName: 'Dashboard iOS Patch',
-    flutterVersion: FlutterVersion.v3_47_8.value,
+    flutterVersion: FlutterVersion.v3_47_8,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(

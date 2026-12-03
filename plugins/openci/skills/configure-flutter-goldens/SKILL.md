@@ -9,7 +9,7 @@ Use the OpenCI CLI to capture Flutter widget goldens on Linux and the workflow S
 
 ## Compare goldens on pull requests
 
-For a Flutter package at the repository root, save this workflow as `openci/goldens.dart`. OpenCI defaults to macOS, so set `machine` explicitly and match `flutterVersion` to the release used for capture.
+For a Flutter package at the repository root using `openci_workflow` 0.12.0 or later, save this workflow as `openci/goldens.dart`. OpenCI defaults to macOS, so set `machine` explicitly and match `flutterVersion` to the release used for capture.
 
 ```dart
 import 'package:openci_workflow/openci_workflow.dart';
@@ -18,7 +18,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Flutter goldens',
     machine: MachineType.linuxMedium,
-    flutterVersion: '3.47.8',
+    flutterVersion: FlutterVersion.v3_47_8,
     ciTriggers: [CITrigger.pullRequest(branch: '*')],
   );
   await ci.run('flutter test');

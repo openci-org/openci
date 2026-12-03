@@ -162,21 +162,20 @@ newer commits. `ciTriggers` continues to declare scheduling conditions independe
 
 ### Select a Flutter version
 
-With SDK 0.2.1 or later, add an exact release to the workflow:
+With `openci_workflow` 0.12.0 or later, pass a `FlutterVersion` enum literal
+directly to `OpenCI.init` so the planner can read the release before the job starts.
 
 ```dart
 final openCI = await OpenCI.init(
   workflowName: 'Flutter CI',
   ciTriggers: [CITrigger.pullRequest(branch: 'main')],
-  flutterVersion: '3.47.8',
+  flutterVersion: FlutterVersion.v3_47_8,
 );
 ```
 
 CI selects this SDK through FVM before the first `flutter pub get` and before
 running the workflow. Releases cached in the image are reused; other releases
 are installed in the job's disposable VM. Installation failures stop the job.
-Use a string literal release, including a prerelease such as `3.48.0-0.1.pre`;
-channel names and computed values are not supported.
 
 Omit `flutterVersion` or set it to `null` to use the image's default SDK.
 OpenCI does not infer this value from `.fvmrc`. The selected SDK is available to
@@ -601,7 +600,7 @@ if (Secrets.shorebirdToken.value.isEmpty) {
 }
 
 final aabPath = await openCI.shorebird.releaseAab(
-  flutterVersion: '3.47.7',
+  flutterVersion: FlutterVersion.v3_47_8,
   flavor: 'production',
   dartDefines: {'ENV': 'production'},
   additionalArguments: ['--build-number=42'],
@@ -624,7 +623,7 @@ if (Secrets.shorebirdToken.value.isEmpty) {
 }
 
 final artifacts = await openCI.shorebird.releaseAndroid(
-  flutterVersion: '3.47.7',
+  flutterVersion: FlutterVersion.v3_47_8,
   flavor: 'production',
   dartDefines: {'ENV': 'production'},
   additionalArguments: ['--build-number=42'],
@@ -728,7 +727,7 @@ final ipaPath = await openCI.shorebird.releaseIos(
     privateKeyBase64: Secrets.openciGeneratedP8Base64.value,
   ),
   certificatePrivateKey: Secrets.openciGeneratedIosCertificatePrivateKey.value,
-  flutterVersion: '3.47.7',
+  flutterVersion: FlutterVersion.v3_47_8,
   flavor: 'prod',
   dartDefines: {'ENV': 'production'},
   additionalArguments: ['--build-number=42'],
@@ -739,7 +738,7 @@ Install the [Shorebird CLI](https://docs.shorebird.dev/code-push/ci/github/) on 
 
 Register a Shorebird API key as `SHOREBIRD_TOKEN` in OpenCI Secrets and run `openci sync --secrets` to generate its accessor. Reference `Secrets.shorebirdToken` in the workflow, as above: OpenCI only injects secrets referenced by the workflow, so registering the key alone is not enough. The worker supplies this environment variable to the CLI; the helper does not put its value in the command or require a token argument. Authentication is also required for dry runs.
 
-`flutterVersion` is required: use a version or revision supported by Shorebird for your project. The helper runs `shorebird release ios`, which builds using its selected Flutter SDK; no separate system Flutter command runs beforehand. `dir` overrides the workflow directory. `dartDefines` and `additionalArguments` are passed to the release build. Each additional argument is one literal shell argument, forwarded to Flutter after `--`. The helper manages signing, export options, flavor, and release build mode, and rejects overrides of those options.
+Choose a `FlutterVersion` preset supported by Shorebird for your project. The helper passes its release number to `shorebird release ios --flutter-version`. `dir` overrides the workflow directory. `dartDefines` and `additionalArguments` are passed to the release build. Each additional argument is one literal shell argument, forwarded to Flutter after `--`. The helper manages signing, export options, flavor, and release build mode, and rejects overrides of those options.
 
 By default, this builds a signed IPA and [registers the release with Shorebird](https://docs.shorebird.dev/code-push/release/). Use a new app version/build number for each release. Set `dryRun: true` to build and validate without uploading to Shorebird. Dry runs also check for an existing release, so use an unused version/build number. The helper disables Xcode's automatic version/build-number management in ExportOptions.plist so the exported IPA matches the version recorded by Shorebird.
 

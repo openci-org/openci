@@ -53,7 +53,7 @@ void main() {
           'release',
           'ios',
           '--flutter-version',
-          '3.47.7',
+          '3.47.8',
           '--export-options-plist',
           exportPath,
         ]);
@@ -167,20 +167,6 @@ void main() {
         expect(environment.commands, isEmpty);
         expect(await environment.temporary.list().toList(), isEmpty);
       });
-    }
-
-    for (final version in ['', '  ']) {
-      test(
-        'rejects an empty Flutter version before preparing signing',
-        () async {
-          await expectLater(
-            environment.release(flutterVersion: version),
-            throwsArgumentError,
-          );
-          expect(environment.commands, isEmpty);
-          expect(await environment.temporary.list().toList(), isEmpty);
-        },
-      );
     }
 
     for (final option in [
@@ -379,7 +365,6 @@ esac
   Future<String> release({
     String bundleId = 'org.example.app',
     IosDistributionMethod distributionMethod = IosDistributionMethod.appStore,
-    String flutterVersion = '3.47.7',
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
@@ -467,7 +452,7 @@ esac
               privateKeyBase64 ?? base64Encode(utf8.encode('TEST_ASC_KEY')),
         ),
         certificatePrivateKey: 'TEST_CERT_KEY',
-        flutterVersion: flutterVersion,
+        flutterVersion: .v3_47_8,
         dir: dir,
         flavor: flavor,
         dartDefines: dartDefines,

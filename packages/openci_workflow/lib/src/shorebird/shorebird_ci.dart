@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../app_store_connect_keys.dart';
+import '../flutter/flutter_version.dart';
 import '../flutter/ios_distribution_method.dart';
 import '../ios_signing/apply_ios_provisioning_profiles.dart';
 import '../ios_signing/fetch_ios_signing_files.dart';
@@ -18,20 +19,13 @@ class ShorebirdCI {
   /// Creates one Android release and returns the absolute paths to its
   /// universal APK and app bundle.
   Future<({String apkPath, String aabPath})> releaseAndroid({
-    required String flutterVersion,
+    required FlutterVersion flutterVersion,
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
     List<String> additionalArguments = const [],
     bool dryRun = false,
   }) async {
-    if (flutterVersion.trim().isEmpty) {
-      throw ArgumentError.value(
-        flutterVersion,
-        'flutterVersion',
-        'Must specify a Shorebird Flutter version or revision.',
-      );
-    }
     for (final argument in additionalArguments) {
       final option = argument.split('=').first;
       if (const {
@@ -81,7 +75,7 @@ fi
       await _run(
         [
           'CI=true shorebird release android --artifact apk',
-          '--flutter-version ${quoteShellArgument(flutterVersion)}',
+          '--flutter-version ${quoteShellArgument(flutterVersion.value)}',
           if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
           if (dryRun) '--dry-run',
           if (dartDefines.isNotEmpty || additionalArguments.isNotEmpty) '--',
@@ -121,20 +115,13 @@ fi
   }
 
   Future<String> releaseAab({
-    required String flutterVersion,
+    required FlutterVersion flutterVersion,
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
     List<String> additionalArguments = const [],
     bool dryRun = false,
   }) async {
-    if (flutterVersion.trim().isEmpty) {
-      throw ArgumentError.value(
-        flutterVersion,
-        'flutterVersion',
-        'Must specify a Shorebird Flutter version or revision.',
-      );
-    }
     for (final argument in additionalArguments) {
       final option = argument.split('=').first;
       if (const {
@@ -180,7 +167,7 @@ fi
       await _run(
         [
           'CI=true shorebird release android --artifact aab',
-          '--flutter-version ${quoteShellArgument(flutterVersion)}',
+          '--flutter-version ${quoteShellArgument(flutterVersion.value)}',
           if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
           if (dryRun) '--dry-run',
           if (dartDefines.isNotEmpty || additionalArguments.isNotEmpty) '--',
@@ -233,7 +220,7 @@ fi
     required IosDistributionMethod distributionMethod,
     required AppStoreConnectKeys ascKeys,
     required String certificatePrivateKey,
-    required String flutterVersion,
+    required FlutterVersion flutterVersion,
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
@@ -245,13 +232,6 @@ fi
         bundleId,
         'bundleId',
         'Must specify the iOS app bundle ID for signing.',
-      );
-    }
-    if (flutterVersion.trim().isEmpty) {
-      throw ArgumentError.value(
-        flutterVersion,
-        'flutterVersion',
-        'Must specify a Shorebird Flutter version or revision.',
       );
     }
     for (final argument in additionalArguments) {
@@ -335,7 +315,7 @@ fi
       await _run(
         [
           'CI=true shorebird release ios',
-          '--flutter-version ${quoteShellArgument(flutterVersion)}',
+          '--flutter-version ${quoteShellArgument(flutterVersion.value)}',
           if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
           '--export-options-plist ${quoteShellArgument(exportOptionsPlistPath)}',
           if (dryRun) '--dry-run',

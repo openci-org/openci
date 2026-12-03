@@ -5,13 +5,13 @@ description: Flutter SDK のバージョンを指定し、単体テストと Pat
 
 ## Flutter のバージョンを指定する
 
-`OpenCI.init` の `flutterVersion` に、アプリで使うバージョンを文字列リテラルで指定します。CI は依存関係を解決する前にそのバージョンを選択します。省略時はビルドイメージの既定の SDK が使われます。ローカル実行では、手元でパスの通っている Flutter SDK を使います。
+`openci_workflow` 0.12.0 以降では、アプリで使うバージョンに対応する `FlutterVersion` の列挙値を `OpenCI.init` に直接指定します。CI は依存関係を解決する前にそのバージョンを選択します。省略時はビルドイメージの既定の SDK が使われます。ローカル実行では、手元でパスの通っている Flutter SDK を使います。
 
 ```dart
 final ci = await OpenCI.init(
   workflowName: 'Flutter CI',
   ciTriggers: [CITrigger.pullRequest(branch: 'main')],
-  flutterVersion: '3.47.8',
+  flutterVersion: FlutterVersion.v3_47_8,
 );
 ```
 

@@ -5,13 +5,13 @@ description: Pin a Flutter SDK, run unit and Patrol tests, and build Android and
 
 ## Choose the Flutter version
 
-Set `flutterVersion` in `OpenCI.init` to the release your app uses. OpenCI selects it before resolving dependencies. Give the exact version as a string literal. If you omit it, CI uses the build image's default. A local run uses the Flutter SDK on your path.
+With `openci_workflow` 0.12.0 or later, pass the `FlutterVersion` enum member for your app directly to `OpenCI.init`. OpenCI selects that release before resolving dependencies. If you omit it, CI uses the build image's default. A local run uses the Flutter SDK on your path.
 
 ```dart
 final ci = await OpenCI.init(
   workflowName: 'Flutter CI',
   ciTriggers: [CITrigger.pullRequest(branch: 'main')],
-  flutterVersion: '3.47.8',
+  flutterVersion: FlutterVersion.v3_47_8,
 );
 ```
 
