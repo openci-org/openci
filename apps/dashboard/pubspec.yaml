@@ -38,7 +38,6 @@ dependencies:
   openci_shared:
     path: ../../packages/openci_shared
   package_info_plus: ^10.1.0
-  purchases_flutter: ^10.0.2
   riverpod_annotation: ^4.0.2
   sentry_flutter: ^9.20.0
   shared_preferences: ^2.5.5

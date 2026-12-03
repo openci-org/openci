@@ -2,7 +2,7 @@
 layout: ../../layouts/LegalPage.astro
 title: Privacy Policy
 description: How OpenCI handles Google sign-in, repositories, build data and payments, and how to request access or deletion.
-updated: "2026-11-27"
+updated: "2026-12-04"
 ---
 
 This policy applies to personal information that OpenCI, Inc. (“OpenCI”, “we” or “us”) handles when you use our website, dashboard and CI/CD service.
@@ -25,7 +25,7 @@ The website and dashboard use browser storage or cookies for functions such as k
 
 ## Payments
 
-For web billing, Stripe collects the payment details you enter. We use customer and payment-method identifiers, invoices, payment status and team usage to bill the team, answer inquiries and keep accounting records. For App Store purchases, Apple handles the payment. Where in-app purchases use RevenueCat, we use your OpenCI account identifier and purchase or subscription status to enable the features you purchased.
+For web billing, Stripe collects the payment details you enter. We use customer and payment-method identifiers, invoices, payment status and team usage to bill the team, answer inquiries and keep accounting records. For App Store purchases, Apple handles the payment.
 
 ## Sharing and retention
 

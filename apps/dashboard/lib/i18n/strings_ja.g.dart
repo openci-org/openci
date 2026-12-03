@@ -73,9 +73,6 @@ class TranslationsJa extends Translations
   @override
   late final _Translations$team$ja team = _Translations$team$ja._(_root);
   @override
-  late final _Translations$subscription$ja subscription =
-      _Translations$subscription$ja._(_root);
-  @override
   late final _Translations$logs$ja logs = _Translations$logs$ja._(_root);
   @override
   late final _Translations$billing$ja billing = _Translations$billing$ja._(
@@ -314,10 +311,6 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get emailVerificationRateLimited => '操作が多すぎます。しばらく待ってからお試しください。';
   @override
-  String get subscription => 'サブスクリプション';
-  @override
-  String get manageSubscription => 'サブスクリプションプランを管理';
-  @override
   String get returnToCloud => 'OpenCI Cloudに戻す';
   @override
   String get appVersion => 'アプリバージョン';
@@ -482,59 +475,6 @@ class _Translations$team$ja extends Translations$team$en {
   String get deletedSuccess => 'チームが削除されました';
   @override
   String get cannotDeleteLastTeam => '最後のチームは削除できません。先に別のチームを作成してください。';
-}
-
-// Path: subscription
-class _Translations$subscription$ja extends Translations$subscription$en {
-  _Translations$subscription$ja._(TranslationsJa root)
-    : this._root = root,
-      super.internal(root);
-
-  final TranslationsJa _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String get title => 'サブスクリプション';
-  @override
-  String get noOfferings => '利用可能なプランがありません';
-  @override
-  String get noPackages => '利用可能なパッケージがありません';
-  @override
-  String get plans => 'プラン';
-  @override
-  String get restorePurchases => '購入を復元';
-  @override
-  String get purchaseSuccess => '購入が完了しました！';
-  @override
-  String purchaseFailed({required Object error}) => '購入に失敗: ${error}';
-  @override
-  String get restoreSuccess => '購入が正常に復元されました';
-  @override
-  String restoreFailed({required Object error}) => '復元に失敗: ${error}';
-  @override
-  String get activeSubscription => 'アクティブなサブスクリプション';
-  @override
-  String get active => '有効';
-  @override
-  String get termsOfUse => '利用規約';
-  @override
-  String get privacyPolicy => 'プライバシーポリシー';
-  @override
-  String get subscriptionTerms =>
-      'サブスクリプションは、現在の期間の終了の少なくとも24時間前までにキャンセルしない限り、自動的に更新されます。Apple IDアカウントには、現在の期間の終了前24時間以内に更新料金が請求されます。購入後は、App Storeのアカウント設定からサブスクリプションの管理・キャンセルが可能です。';
-  @override
-  String get subscriptionTermsWeb =>
-      'サブスクリプションは、現在の請求期間の終了前にキャンセルしない限り、自動的に更新されます。アカウント設定からサブスクリプションの管理・キャンセルが可能です。お支払いはStripeにより安全に処理されます。';
-  @override
-  String get perWeek => '週額';
-  @override
-  String get perMonth => '月額';
-  @override
-  String get per3Months => '3ヶ月ごと';
-  @override
-  String get per6Months => '6ヶ月ごと';
-  @override
-  String get perYear => '年額';
 }
 
 // Path: logs
@@ -987,8 +927,6 @@ extension on TranslationsJa {
       'settings.emailStillUnverified' => 'まだ確認できていません。確認メール内のリンクを開いてください。',
       'settings.emailVerificationFailed' => 'メール確認の操作に失敗しました。もう一度お試しください。',
       'settings.emailVerificationRateLimited' => '操作が多すぎます。しばらく待ってからお試しください。',
-      'settings.subscription' => 'サブスクリプション',
-      'settings.manageSubscription' => 'サブスクリプションプランを管理',
       'settings.returnToCloud' => 'OpenCI Cloudに戻す',
       'settings.appVersion' => 'アプリバージョン',
       'settings.logout' => 'ログアウト',
@@ -1079,30 +1017,6 @@ extension on TranslationsJa {
             '本当に「${teamName}」を削除しますか？この操作は元に戻せません。このチームに関連するすべてのワークフロー、シークレット、環境変数が完全に削除されます。',
       'team.deletedSuccess' => 'チームが削除されました',
       'team.cannotDeleteLastTeam' => '最後のチームは削除できません。先に別のチームを作成してください。',
-      'subscription.title' => 'サブスクリプション',
-      'subscription.noOfferings' => '利用可能なプランがありません',
-      'subscription.noPackages' => '利用可能なパッケージがありません',
-      'subscription.plans' => 'プラン',
-      'subscription.restorePurchases' => '購入を復元',
-      'subscription.purchaseSuccess' => '購入が完了しました！',
-      'subscription.purchaseFailed' =>
-        ({required Object error}) => '購入に失敗: ${error}',
-      'subscription.restoreSuccess' => '購入が正常に復元されました',
-      'subscription.restoreFailed' =>
-        ({required Object error}) => '復元に失敗: ${error}',
-      'subscription.activeSubscription' => 'アクティブなサブスクリプション',
-      'subscription.active' => '有効',
-      'subscription.termsOfUse' => '利用規約',
-      'subscription.privacyPolicy' => 'プライバシーポリシー',
-      'subscription.subscriptionTerms' =>
-        'サブスクリプションは、現在の期間の終了の少なくとも24時間前までにキャンセルしない限り、自動的に更新されます。Apple IDアカウントには、現在の期間の終了前24時間以内に更新料金が請求されます。購入後は、App Storeのアカウント設定からサブスクリプションの管理・キャンセルが可能です。',
-      'subscription.subscriptionTermsWeb' =>
-        'サブスクリプションは、現在の請求期間の終了前にキャンセルしない限り、自動的に更新されます。アカウント設定からサブスクリプションの管理・キャンセルが可能です。お支払いはStripeにより安全に処理されます。',
-      'subscription.perWeek' => '週額',
-      'subscription.perMonth' => '月額',
-      'subscription.per3Months' => '3ヶ月ごと',
-      'subscription.per6Months' => '6ヶ月ごと',
-      'subscription.perYear' => '年額',
       'logs.title' => 'CI/CDログ',
       'logs.empty' => 'アクティブなCI/CDログはありません',
       'logs.loadFailed' =>
