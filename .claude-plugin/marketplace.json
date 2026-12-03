@@ -1,12 +1,12 @@
 {
   "name": "openci-plugins",
-  "description": "OpenCI tools for investigating builds and configuring Android Patrol workflows.",
+  "description": "OpenCI tools for investigating builds and configuring Android Patrol and Linux VRT workflows.",
   "owner": { "name": "OpenCI" },
   "plugins": [
     {
       "name": "openci",
       "source": "./plugins/openci",
-      "description": "Investigate OpenCI build failures from a GitHub pull request or commit and configure Android Patrol test workflows."
+      "description": "Investigate OpenCI build failures and configure Flutter workflows for Android Patrol and Linux visual regression testing (VRT)."
     }
   ]
 }
