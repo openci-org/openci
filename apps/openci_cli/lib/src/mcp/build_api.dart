@@ -48,6 +48,37 @@ class BuildApi {
     'expectedRetryCount': expectedRetryCount,
   });
 
+  Future<Map<String, Object?>> cancelBuildJob({
+    required String jobId,
+    required int expectedRetryCount,
+  }) async {
+    final data = await _execute('executeMutation', 'builds', 'CancelBuildJob', {
+      'teamId': profile.teamId,
+      'id': jobId,
+      'expectedRetryCount': expectedRetryCount,
+    });
+    if (data case {
+      'cancelled': 0 || 1,
+      'result': {
+        'job': {
+          'id': final id,
+          'status': 'CANCELLED',
+          'retryCount': final count,
+        },
+      },
+    } when id == jobId && count == expectedRetryCount) {
+      return {
+        'job_id': jobId,
+        'status': 'CANCELLED',
+        'retry_count': expectedRetryCount,
+        'dashboard_url': ?dashboardUrl(jobId),
+      };
+    }
+    throw const BuildReadException(
+      'OpenCI did not confirm cancellation. Check the job with find_jobs.',
+    );
+  }
+
   Future<Map<String, dynamic>> _execute(
     String rpcMethod,
     String connector,
@@ -110,6 +141,21 @@ class BuildApi {
           throw const BuildReadException(
             'Run not found for this job and team.',
           );
+        }
+        if (operation == 'CancelBuildJob' && message is String) {
+          if (message.contains('Job not found in the active team')) {
+            throw const BuildReadException(
+              'Job not found in the active OpenCI team.',
+            );
+          }
+          if (message.contains('Job changed or cannot be cancelled') ||
+              message.contains(
+                'The executor has already recorded the result',
+              )) {
+            throw const BuildReadException(
+              'This attempt can no longer be cancelled. Refresh the job with find_jobs.',
+            );
+          }
         }
       }
       throw BuildReadException('OpenCI could not complete $operation.');

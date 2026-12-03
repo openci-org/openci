@@ -124,6 +124,8 @@ async function fixture(t, overrides = {}) {
     original: job,
     retry: (expectedRetryCount = 0, options = asUser(userId)) =>
       builds.retryBuildJob(dc, { id, expectedRetryCount }, options),
+    cancel: (expectedRetryCount = 0, options = asUser(userId)) =>
+      builds.cancelBuildJob(dc, { id, teamId, expectedRetryCount }, options),
     alter: (data) =>
       graphql(
         "mutation($id: String!, $data: BuildJob_Data!) { buildJob_update(id: $id, data: $data) }",
@@ -167,6 +169,102 @@ async function fixture(t, overrides = {}) {
       ),
   };
 }
+
+for (const status of ["QUEUED", "IN_PROGRESS"]) {
+  test(`cancelling a job in ${status} preserves history and cannot cancel its next retry`, async (t) => {
+    const f = await fixture(t, { status, completedAt: null });
+    const before = await f.state();
+    const results = await Promise.all([f.cancel(), f.cancel()]);
+    assert.deepEqual(results.map((r) => r.data.cancelled).sort(), [0, 1]);
+    for (const r of results)
+      assert.deepEqual(r.data.result.job, {
+        id: f.id,
+        status: "CANCELLED",
+        retryCount: 0,
+        cancellationSyncPending: true,
+      });
+    const cancelled = await f.state();
+    assert.deepEqual(cancelled.run, before.run);
+    assert.equal(cancelled.job.latestRunId, f.runId);
+    assert.ok(Number(cancelled.job.completedAt) > 0);
+    const ack = (retryCount, options) =>
+      dispatch.acknowledgeBuildJobCancellation(dispatchDc, { jobId: f.id, retryCount }, options);
+    await assert.rejects(ack(0, asUser(f.userId)));
+    assert.equal((await ack(1)).data.buildJob_updateMany, 0);
+    await assert.rejects(f.retry(), /not ready to retry/);
+    assert.equal((await ack(0)).data.buildJob_updateMany, 1);
+    assert.equal((await f.cancel()).data.result.job.cancellationSyncPending, false);
+    await f.retry();
+    await assert.rejects(f.cancel(0), /Job changed or cannot be cancelled/);
+    assert.equal((await f.state()).job.status, "QUEUED");
+    assert.equal((await f.cancel(1)).data.cancelled, 1);
+    assert.equal((await ack(0)).data.buildJob_updateMany, 0);
+  });
+}
+
+test("cancellation requires membership in the selected team and an active attempt", async (t) => {
+  const f = await fixture(t, { status: "QUEUED" });
+  const other = await fixture(t, { status: "QUEUED" });
+  await graphql(
+    "mutation($team: String!, $uid: String!) { teamMember_insert(data: { teamId: $team, userId: $uid }) }",
+    { team: other.teamId, uid: f.userId },
+  );
+  await assert.rejects(
+    builds.cancelBuildJob(
+      dc,
+      { id: f.id, teamId: other.teamId, expectedRetryCount: 0 },
+      asUser(f.userId),
+    ),
+    /Job not found in the active team/,
+  );
+  for (const options of [
+    asUser(other.userId),
+    asUser(f.userId, "anonymous"),
+    { impersonate: { unauthenticated: true } },
+  ])
+    await assert.rejects(f.cancel(0, options));
+  assert.equal((await f.state()).job.status, "QUEUED");
+  for (const status of ["SUCCESS", "FAILURE", "TIMED_OUT", "SKIPPED"]) {
+    await f.alter({ status });
+    await assert.rejects(f.cancel(), /Job changed or cannot be cancelled/);
+    assert.equal((await f.state()).job.status, status);
+  }
+});
+
+test("cancellation rolls back if the executor already recorded its final outcome", async (t) => {
+  const f = await fixture(t, { status: "IN_PROGRESS" });
+  const now = new Date().toISOString();
+  await graphql(
+    "mutation($data: BuildJobDispatch_Data!) { buildJobDispatch_insert(data: $data) }",
+    {
+      data: {
+        id: f.id,
+        jobId: f.id,
+        activeJobId: f.id,
+        teamId: f.teamId,
+        vmName: f.id,
+        cpu: 2,
+        memoryMiB: 4096,
+        image: "base",
+        cloudRunJob: "executor",
+        executorId: "worker",
+        state: "finishing",
+        outcome: "success",
+        startDeadline: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+    },
+  );
+  const before = await f.state();
+  await assert.rejects(f.cancel(), /already recorded the result/);
+  assert.deepEqual(await f.state(), before);
+  await graphql(
+    'mutation($id: String!) { buildJobDispatch_update(id: $id, data: { outcome: "blocked" }) }',
+    { id: f.id },
+  );
+  assert.equal((await f.cancel()).data.cancelled, 1);
+});
 
 for (const status of ["SUCCESS", "FAILURE", "CANCELLED", "TIMED_OUT"]) {
   test(`${status} retries preserve job identity, pinned revision and previous run`, async (t) => {

@@ -205,3 +205,16 @@ final ref = BuildsConnector.instance.retryBuildJob(
 ).ref();
 ref.execute();
 ```
+
+### CancelBuildJob
+
+Pass the selected team ID, job ID and observed retry count to cancel the current attempt. The result includes the job’s status and retry count.
+
+```dart
+final result = await BuildsConnector.instance.cancelBuildJob(
+  teamId: teamId,
+  id: jobId,
+  expectedRetryCount: retryCount,
+).execute();
+final job = result.data.result?.job;
+```

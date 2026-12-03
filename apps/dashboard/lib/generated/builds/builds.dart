@@ -6,6 +6,8 @@ import 'dart:convert';
 
 part 'retry_build_job.dart';
 
+part 'cancel_build_job.dart';
+
 part 'get_build_jobs.dart';
 
 part 'get_build_job.dart';
@@ -27,6 +29,19 @@ class BuildsConnector {
   }) {
     return RetryBuildJobVariablesBuilder(
       dataConnect,
+      id: id,
+      expectedRetryCount: expectedRetryCount,
+    );
+  }
+
+  CancelBuildJobVariablesBuilder cancelBuildJob({
+    required String teamId,
+    required String id,
+    required int expectedRetryCount,
+  }) {
+    return CancelBuildJobVariablesBuilder(
+      dataConnect,
+      teamId: teamId,
       id: id,
       expectedRetryCount: expectedRetryCount,
     );

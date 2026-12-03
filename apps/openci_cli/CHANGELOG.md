@@ -1,3 +1,7 @@
+## 0.12.0
+
+- Add the `cancel_job` MCP tool to cancel a queued or running job in the active team.
+
 ## 0.11.0
 
 - Add the `register_secret` MCP tool. Enter the value in a masked local

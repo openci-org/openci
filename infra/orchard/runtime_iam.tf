@@ -3,6 +3,7 @@ locals {
     createbuildjobs                = "openci-functions"
     queuebuildjobs                 = "openci-dispatch"
     queueretriedbuildjob           = "openci-dispatch"
+    queuecancelledbuildjob         = "openci-dispatch"
     queuebuilddispatchoncompletion = "openci-dispatch"
     reportskippedworkflowchecks    = "openci-functions"
     reportpullrequestbuildresult   = "openci-dispatch"

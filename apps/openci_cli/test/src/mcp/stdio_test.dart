@@ -36,8 +36,30 @@ void main() {
       final tools = await connection.listTools(ListToolsRequest());
       expect(
         tools.tools.map((t) => t.name),
-        unorderedEquals(['find_jobs', 'get_job_logs', 'register_secret']),
+        unorderedEquals([
+          'find_jobs',
+          'get_job_logs',
+          'cancel_job',
+          'register_secret',
+        ]),
       );
+      final cancel = tools.tools.singleWhere((t) => t.name == 'cancel_job');
+      expect(cancel.toolAnnotations!.readOnlyHint, isFalse);
+      expect(cancel.toolAnnotations!.destructiveHint, isTrue);
+      expect(cancel.toolAnnotations!.idempotentHint, isTrue);
+      for (final args in [
+        {'job_id': 'job'},
+        {'job_id': '', 'expected_retry_count': 0},
+        {'job_id': 'job', 'expected_retry_count': -1},
+        {'job_id': 'job', 'expected_retry_count': 1.5},
+        {'job_id': 'job', 'expected_retry_count': 2147483648},
+        {'job_id': 'job', 'expected_retry_count': 0, 'team_id': 'other'},
+      ]) {
+        final invalid = await connection.callTool(
+          CallToolRequest(name: 'cancel_job', arguments: args),
+        );
+        expect(invalid.isError, isTrue);
+      }
       final register = tools.tools.singleWhere(
         (t) => t.name == 'register_secret',
       );

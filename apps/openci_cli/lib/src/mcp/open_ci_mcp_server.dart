@@ -67,6 +67,42 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
     );
     registerTool(
       Tool(
+        name: 'cancel_job',
+        description:
+            'Cancel one QUEUED or IN_PROGRESS job in the active OpenCI team.',
+        annotations: ToolAnnotations(
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: true,
+        ),
+        inputSchema: Schema.object(
+          properties: {
+            'job_id': Schema.string(
+              pattern: r'^[!-~]+$',
+              minLength: 1,
+              maxLength: 255,
+            ),
+            'expected_retry_count': Schema.int(
+              description:
+                  'Pass the retry_count from find_jobs. Keep it when repeating this request.',
+              minimum: 0,
+              maximum: 2147483647,
+            ),
+          },
+          required: ['job_id', 'expected_retry_count'],
+          additionalProperties: false,
+        ),
+      ),
+      (request) => _call(
+        request,
+        (api, args) => api.cancelBuildJob(
+          jobId: args['job_id'] as String,
+          expectedRetryCount: args['expected_retry_count'] as int,
+        ),
+      ),
+    );
+    registerTool(
+      Tool(
         name: 'register_secret',
         description:
             'Create or update a secret for the active OpenCI team. '
@@ -117,12 +153,13 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
 
   Future<CallToolResult> _call(
     CallToolRequest request,
-    Future<Map<String, Object?>> Function(BuildApi, Map<String, Object?>) read,
+    Future<Map<String, Object?>> Function(BuildApi, Map<String, Object?>)
+    operation,
   ) async {
     try {
       final profile = await _activeProfile();
       if (profile == null) return _error(_loginRequired);
-      final result = await read(
+      final result = await operation(
         BuildApi(profile, _client),
         request.arguments ?? {},
       );
@@ -132,10 +169,12 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
     } on FirebaseAuthException {
       return _error('Sign in again with openci login.');
     } on TimeoutException {
-      return _error('The OpenCI request timed out. Retry the read.');
+      return _error(
+        'The OpenCI request timed out. Check the job with find_jobs.',
+      );
     } catch (_) {
       return _error(
-        'Could not read OpenCI data. Check your connection and openci status.',
+        'Could not complete the OpenCI request. Check your connection and openci status.',
       );
     }
   }

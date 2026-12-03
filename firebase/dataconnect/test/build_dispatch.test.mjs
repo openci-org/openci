@@ -264,6 +264,8 @@ test("full capacity keeps the job queued without a reservation or launch", async
     job: {
       id: f.jobId,
       status: "QUEUED",
+      retryCount: 0,
+      cancellationSyncPending: false,
       runsOn: "macos-latest",
       githubBaseUrl: null,
       repositoryId: null,
