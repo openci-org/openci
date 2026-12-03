@@ -18,7 +18,10 @@
         "functions/test",
         "functions/integration_test"
       ],
-      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build",
+        "bash \"$RESOURCE_DIR/scripts/prepare-orchard-tailnet.sh\" \"$RESOURCE_DIR\" \"$GCLOUD_PROJECT\""
+      ]
     },
     {
       "source": "dart_functions",

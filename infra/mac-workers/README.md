@@ -1,7 +1,8 @@
 # Mac worker configuration
 
-Ansible manages the six physical Mac minis connected to the GCP Orchard
-Controller. Run it from an operator machine on the same Tailnet. The existing
+Ansible manages the six physical Mac minis in the inventory. The production
+Orchard controller runs on countryroad. Run Ansible from an operator machine
+on the same Tailnet. The existing
 SSH keys, runtime versions, VM slots and Tart data directories are preserved.
 The managed registrations use `openci-worker-<inventory name>`.
 
@@ -87,7 +88,7 @@ ansible-playbook site.yml --limit hobbydevelop --diff --ask-become-pass \
 Before changing the service, the play checks the Controller's
 `scheduling_paused` flag, the absence of assigned VMs, and local Tart's running VM
 list. A worker name not yet registered with the Controller is also allowed after
-these checks. Controller requests verify `../orchard/controller-ca.crt`, do not
+these checks. Controller requests verify `../orchard/countryroad/controller-ca.crt`, do not
 follow redirects, and hide authentication data from output. The play never
 resumes scheduling automatically: verify a fresh Controller heartbeat and the
 expected resources, then resume the worker. On failure it stays paused.

@@ -9,6 +9,7 @@ import { ExecutionGitHub } from "./github.js";
 import { ExecutionLogs } from "./logs.js";
 import { goldenInput, goldenUpload, updateGoldenImages } from "./goldens.js";
 import { OrchardExecutor } from "./orchard.js";
+import { orchardTailnetTransport } from "../orchard_tailnet.js";
 import { loadSecrets, stopCloudRunExecution } from "./google.js";
 import { functionsCdSecretReferences } from "./functions_cd_secrets.js";
 import type { ExecutorDependencies } from "./execute.js";
@@ -19,6 +20,7 @@ import { dashboardOrigin } from "../links.js";
 export function runtime(
   environment: NodeJS.ProcessEnv,
   report: ExecutorDependencies["report"],
+  orchardRole: "executor" | "recovery" = "executor",
 ): ExecutorDependencies {
   const required = (key: string) => {
     const value = environment[key];
@@ -65,6 +67,7 @@ export function runtime(
   });
   const orchard = new OrchardExecutor({
     url: required("ORCHARD_API_URL"),
+    connect: orchardTailnetTransport(required("ORCHARD_API_URL"), orchardRole, environment),
     account: required("ORCHARD_SERVICE_ACCOUNT_NAME"),
     token: required("ORCHARD_SERVICE_ACCOUNT_TOKEN"),
     ca: environment.ORCHARD_CA_CERT,

@@ -201,16 +201,17 @@ could allocate its capacity twice. Explicit terminal-job retries use
 
 ## Configuration and rollout
 
-| Parameter                                  | Value                                                         |
-| ------------------------------------------ | ------------------------------------------------------------- |
-| `ORCHARD_API_URL`                          | Private HTTPS controller URL (`https://10.77.0.2:443` on GCP) |
-| `ORCHARD_SERVICE_ACCOUNT_NAME`             | Orchard account with workers/VMs read access                  |
-| `ORCHARD_SERVICE_ACCOUNT_TOKEN`            | Bound Secret Manager secret                                   |
-| `ORCHARD_CA_CERT`                          | Optional trusted PEM CA; TLS verification stays enabled       |
-| `ORCHARD_VM_CPU` / `ORCHARD_VM_MEMORY_MIB` | Positive integers, defaults 4 / 4096                          |
-| `BASE_VM_NAME`                             | macOS image, default `base-macos`                             |
-| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions     |
-| `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor                |
+| Parameter                                  | Value                                                      |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| `ORCHARD_API_URL`                          | Private HTTPS controller URL                               |
+| `ORCHARD_TAILNET_CONFIG`                   | Optional federated transport configuration for this origin |
+| `ORCHARD_SERVICE_ACCOUNT_NAME`             | Orchard account with workers/VMs read access               |
+| `ORCHARD_SERVICE_ACCOUNT_TOKEN`            | Bound Secret Manager secret                                |
+| `ORCHARD_CA_CERT`                          | Optional trusted PEM CA; TLS verification stays enabled    |
+| `ORCHARD_VM_CPU` / `ORCHARD_VM_MEMORY_MIB` | Positive integers, defaults 4 / 4096                       |
+| `BASE_VM_NAME`                             | macOS image, default `base-macos`                          |
+| `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions  |
+| `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor             |
 
 With workflow SDK 0.10.0, `MachineType.linuxMedium` is the only Linux preset.
 Replace Small and Large in workflow files before deploying the Dart planner and

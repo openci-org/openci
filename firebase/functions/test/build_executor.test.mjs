@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createServer } from "node:http";
+import { Agent, createServer } from "node:http";
 import { generateKeyPairSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { WebSocketServer } from "ws";
@@ -547,6 +547,53 @@ async function controller(t, onSocket, handler, options = {}) {
     requests,
   };
 }
+
+test("Orchard sends both its API and exec connection through the configured agent", async (t) => {
+  const paths = [];
+  class TrackingAgent extends Agent {
+    addRequest(request, options) {
+      paths.push(request.path.split("?")[0]);
+      assert.equal(options.servername, "controller.test");
+      super.addRequest(request, options);
+    }
+  }
+  const agent = new TrackingAgent();
+  t.after(() => agent.destroy());
+  const signal = AbortSignal.timeout(3000);
+  let connections = 0;
+  const f = await controller(
+    t,
+    (ws) => {
+      ws.once("message", () => ws.send(JSON.stringify({ type: "exit", exit: { code: 0 } })));
+    },
+    undefined,
+    {
+      connect: async (requestSignal) => {
+        assert.equal(requestSignal, signal);
+        connections++;
+        return { agent, servername: "controller.test" };
+      },
+    },
+  );
+  assert.equal(await f.client.getVm("vm", signal), undefined);
+  assert.equal(await f.client.exec("vm", "true", async () => {}, signal), 0);
+  assert.deepEqual(paths, ["/v1/vms/vm", "/v1/vms/vm/exec"]);
+  assert.equal(connections, 2);
+});
+
+test("cancelling during transport startup never sends the guest command", async (t) => {
+  const f = await controller(t, () => {}, undefined, {
+    connect: (signal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+      ),
+  });
+  const abort = new AbortController();
+  const running = f.client.exec("vm", "workflow", async () => {}, abort.signal);
+  abort.abort();
+  await assert.rejects(running, /Command interrupted/);
+  assert.equal(f.requests.length, 0);
+});
 
 test("Orchard streams large scripts over stdin and preserves both output channels and exit status", async (t) => {
   const script =

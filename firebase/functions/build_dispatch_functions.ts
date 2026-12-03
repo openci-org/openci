@@ -4,6 +4,7 @@ import { onMutationExecuted } from "firebase-functions/dataconnect";
 import { error, info } from "firebase-functions/logger";
 import { defineInt, defineSecret, defineString } from "firebase-functions/params";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
+import { orchardTailnetTransport } from "./orchard_tailnet.js";
 import {
   createdBuildJobIds,
   dispatchBuildJob as executeDispatch,
@@ -382,6 +383,7 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
       }
       const orchard = new OrchardCapacityClient({
         url: orchardUrl.value(),
+        connect: orchardTailnetTransport(orchardUrl.value(), "dispatch", process.env),
         account: orchardAccount.value(),
         token: orchardToken.value(),
         ca: orchardCa.value(),

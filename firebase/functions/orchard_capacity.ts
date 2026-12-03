@@ -1,5 +1,6 @@
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import type { OrchardTransport } from "./orchard_tailnet.js";
 import {
   isWorkerMachine,
   orchardMachines,
@@ -180,6 +181,7 @@ export class OrchardCapacityClient {
       account: string;
       token: string;
       ca?: string;
+      connect?: OrchardTransport;
       allowLocalHttp?: boolean;
     },
   ) {
@@ -206,13 +208,15 @@ export class OrchardCapacityClient {
     return { workers, vms };
   }
 
-  private read(resource: "workers" | "vms"): Promise<Record<string, unknown>[]> {
+  private async read(resource: "workers" | "vms"): Promise<Record<string, unknown>[]> {
     const url = new URL(`${this.base.href.replace(/\/+$/, "")}/v1/${resource}`);
+    const transport = await this.options.connect?.();
     return new Promise((resolve, reject) => {
       const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(
         url,
         {
           method: "GET",
+          ...transport,
           ca: this.options.ca || undefined,
           rejectUnauthorized: true,
           headers: {

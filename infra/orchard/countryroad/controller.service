@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenCI Orchard controller on countryroad
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/openci-orchard-controller
+Environment=ORCHARD_HOME=%h/.local/share/openci-orchard-controller/home
+EnvironmentFile=%h/.local/share/openci-orchard-controller/controller.env
+EnvironmentFile=%h/.local/share/openci-orchard-controller/listen.env
+ExecStart=/usr/local/bin/orchard controller run --listen=${ORCHARD_LISTEN} --data-dir=%h/.local/share/openci-orchard-controller/db --controller-cert=%h/.local/share/openci-orchard-controller/controller.crt --controller-key=%h/.local/share/openci-orchard-controller/controller.key
+Restart=always
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -9,8 +9,9 @@ ansible_ssh_common_args: >-
 mac_admin_authorized_keys:
   - "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') + '/.ssh/id_ed25519.pub') }}"
 
-orchard_worker_controller_url: https://orchard-controller-gcp.tail4beb18.ts.net:443
-# Operator-side checks also work when that machine has MagicDNS disabled.
-orchard_worker_api_url: https://100.66.22.93:443
-orchard_worker_controller_ca: "{{ playbook_dir }}/../orchard/controller-ca.crt"
+orchard_worker_controller_url: https://100.69.233.85:16443
+orchard_worker_api_url: "{{ orchard_worker_controller_url }}"
+orchard_worker_controller_ca: "{{ playbook_dir }}/../orchard/countryroad/controller-ca.crt"
+orchard_worker_bootstrap_path: /var/db/openci-orchard-worker-switch-20261203/worker.bootstrap
+orchard_worker_ca_path: "{{ orchard_worker_bootstrap_path | dirname }}/controller.crt"
 orchard_worker_version: orchard version 0.55.0-3083b54
