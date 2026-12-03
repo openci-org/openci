@@ -914,11 +914,13 @@ test("CommonJS default SDK and admission expiry preserve queued jobs", async (t)
   });
   const job = await seedJob(f);
   const id = randomUUID();
-  await sdk.createBillingAdmission(dc, {
+  // Older executors still send the optional VM name on the wire.
+  await dc.executeMutation("CreateBillingAdmission", {
     id,
     teamId: f.teamId,
     jobId: job.id,
     workerHost: "test-worker",
+    vmName: "legacy-vm",
     periodId: p.id,
     atMs: "1000",
   });

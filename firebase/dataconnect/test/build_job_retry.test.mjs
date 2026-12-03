@@ -55,7 +55,6 @@ async function fixture(t, overrides = {}) {
     completedAt: "2",
     failureSummary: "Previous failure",
     workerHost: "old-worker",
-    vmName: "old-vm",
     checkRunId: "123",
     checkRunNumber: "1",
     supersededByTaskId: "old-webhook",
@@ -149,7 +148,6 @@ async function fixture(t, overrides = {}) {
               completedAt
               failureSummary
               workerHost
-              vmName
               checkRunId
               checkRunNumber
               checkOwner
@@ -202,7 +200,6 @@ for (const status of ["SUCCESS", "FAILURE", "CANCELLED", "TIMED_OUT"]) {
       "completedAt",
       "failureSummary",
       "workerHost",
-      "vmName",
       "checkRunId",
       "checkRunNumber",
       "checkOwner",

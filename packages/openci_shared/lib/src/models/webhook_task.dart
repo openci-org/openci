@@ -13,7 +13,6 @@ abstract class WebhookTask with _$WebhookTask {
     required String eventType,
     required String payload,
     @Default('pending') String status,
-    @Default(0) int retryCount,
     String? errorMessage,
     @DateTimeConverter() required DateTime createdAt,
     @DateTimeConverter() required DateTime updatedAt,

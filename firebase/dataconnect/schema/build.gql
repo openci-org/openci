@@ -39,7 +39,6 @@ type BuildJob
   runsOn: String @col(name: "runs_on")
   failureSummary: String @col(name: "failure_summary")
   githubBaseUrl: String @col(name: "github_base_url")
-  vmName: String @col(name: "vm_name")
   workerHost: String @col(name: "worker_host")
   installationId: String @col(name: "installation_id")
   # Pin repository identity independently of names and installation scope.

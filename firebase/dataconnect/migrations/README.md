@@ -1,10 +1,29 @@
-# Retired storage cleanup — 2026-10-31
+# SQL Connect storage migrations
+
+## Build job VM name (2026-12-03)
+
+The earlier [four-column migration](20261203_retire_unused_build_webhook_fields.sql)
+has already run in production. This follow-up removes `build_jobs.vm_name`.
+Each execution keeps its VM name in `build_job_dispatches.vm_name`.
+
+1. Release CD publishes the schema before the connectors. Before starting CD,
+   deploy the `billing`, `builds` and `dispatch` VM-name changes against the
+   existing schema. If production is behind the release, apply the connector
+   diffs to their deployed sources. Older executors can still pass the optional
+   `vmName` variable to `CreateBillingAdmission`.
+2. Release the revision through normal CD. Verify that the deployed schema
+   omits `BuildJob.vmName` and still exposes `BuildJobDispatch.vmName`.
+3. With a current Cloud SQL backup, run the [VM-name migration](20261203_retire_unused_job_vm_name.sql)
+   as the schema owner. Under lock it checks that each populated job VM name
+   occurs in a dispatch for that same job. An unmatched name aborts the transaction.
+
+## Retired storage cleanup (2026-10-31)
 
 The FSC cutover is complete. This cleanup removes definitions with no production
 callers and the corresponding unused physical storage. It does not change the
 retained billing ledger, build history or runtime operations.
 
-## Scope
+### Scope
 
 - Empty tables: `billing_trial_claims` and `skipped_workflow_reports`.
 - Unpopulated `build_jobs` columns: `app_name`, `bundle_id`,
@@ -24,7 +43,7 @@ fragments have no semantic changes. Generated SDKs were rebuilt; the unused
 Dashboard billing/GitHub SDK generators, old PostgreSQL import tools, their `pg`
 dependency and unused shared workflow-plan models were removed.
 
-## Application order
+### Application order
 
 1. Check runtime references and verify the retired tables are empty and the eight
    build columns are NULL. Preserve the two old team-column values separately.
@@ -46,7 +65,7 @@ The schema migration REST endpoint returned `UNIMPLEMENTED` in this environment.
 The reviewed SQL was applied through the Cloud SQL connector with the existing
 operator IAM identity and schema-owner membership; no IAM grants were added.
 
-## Production record
+### Production record
 
 - Project: `openci-b1b91`; region: `asia-northeast1`.
 - Service: `openci-b1b91-service`.
