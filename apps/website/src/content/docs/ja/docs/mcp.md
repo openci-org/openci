@@ -17,7 +17,11 @@ openci status
 
 ## プラグインをインストールする
 
-利用するクライアントのコマンドをターミナルで実行します。OpenCI プラグインには MCP サーバーの設定と、失敗したビルドの調査手順をまとめた `investigate-ci` スキルが含まれます。Flutter プロジェクトでは、同梱の `configure-android-patrol` スキルで、Android エミュレーターで Patrol テストを実行するワークフローの作成やレビューも依頼できます。
+利用するクライアントのコマンドをターミナルで実行します。OpenCI プラグインには MCP サーバーの設定と次のスキルが含まれます。
+
+- `investigate-ci` は、ジョブの状態とログを使ってビルドの失敗を調べます。
+- `configure-android-patrol` は、Android エミュレーターで Flutter の Patrol テストを実行するワークフローの作成やレビューに使えます。
+- `configure-flutter-goldens` は、Flutter の VRT（ビジュアルリグレッションテスト）で、基準画像を Linux で撮影し、PR ごとに Linux のワークフローで比較する方法を説明します。
 
 ### Claude Code
 
