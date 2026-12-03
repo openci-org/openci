@@ -109,5 +109,24 @@ export function cardFixture(dc, f) {
       secret,
     );
   }
-  return { api, service, input, customerId, start, status, sessions, state, complete, webhook };
+  async function register() {
+    await start();
+    const [session] = sessions.values();
+    complete(session);
+    assert.equal(await webhook(session), 204);
+    return session.id;
+  }
+  return {
+    api,
+    service,
+    input,
+    customerId,
+    register,
+    start,
+    status,
+    sessions,
+    state,
+    complete,
+    webhook,
+  };
 }

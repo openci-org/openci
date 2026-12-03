@@ -11,7 +11,7 @@ The legacy servers and their one-time data import tools have been retired.
 | Connector  | Current callers                     | Client access                                                                               |
 | ---------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
 | `teams`    | Dashboard and team-member Functions | `GetMyTeams`, `GetTeamMembers`, `CreateTeam`, `RenameTeam`; member writes use Functions     |
-| `builds`   | Dashboard and OpenCI CLI            | Members can find, read, retry and cancel individual jobs                                   |
+| `builds`   | Dashboard and OpenCI CLI            | Members can find, read, retry and cancel individual jobs                                    |
 | `logs`     | Dashboard and Cloud Run executor    | `GetBuildLogState` and `GetBuildLogs`; writes, retention and recovery reads are server-only |
 | `secrets`  | Dashboard and Secrets Functions     | `GetSecrets` exposes names and timestamps only; values and writes use Functions             |
 | `github`   | GitHub Functions and Dart planner   | All operations are server-only                                                              |
@@ -63,25 +63,23 @@ See [team-member Functions](../functions/TEAMS.md) and
 
 ## Billing and build execution
 
-`GetBillingContext` returns membership-checked Customer intent, open Checkout,
-Stripe state and its period. Individual purchase/period reads support retries
-and webhook processing, including records retained after team deletion.
-Customer creation uses an idempotency key. Historical monthly-plan Checkouts
-can be read and closed. Revisions serialize Stripe observations.
+`GetBillingContext` checks team membership and returns the customer intent, card
+setup, and historical Stripe and Checkout identities used for safe team deletion.
+Customer creation uses an idempotency key. The billing connector can close a
+historical Checkout after Functions verify that it has ended.
 
-Billing periods retain immutable allowances. Every admission/execution write
-advances the account usage revision transactionally. `BillingUsageSnapshot` and
-`BillingUsageGuard` keep quota checks consistent with concurrent reservations,
-heartbeats and terminal writes. Required composite foreign keys prevent using
-another team's period. A stale heartbeat must expire rather than extend an
-unobserved interval.
+New Cloud runs require a verified card and a postpaid period. Each admission
+checks the card session, customer and Stripe mode in the transaction that claims
+the job. Composite foreign keys bind usage to the team's period. Each
+admission/execution write advances the account usage revision. A stale heartbeat
+expires at its last observation.
 
 Job mutations trigger dispatch Functions. Cloud Tasks retry unavailable capacity;
 team members can explicitly requeue terminal jobs through
 [`RetryBuildJob`](../functions/JOB_RETRY.md), preserving run history and rejecting
 duplicate retry requests through an observed retry counter.
 Orchard and active dispatch reservations determine capacity. The executor reads
-`GetBuildExecution`, reserves paid or configured complimentary usage, runs the VM,
+`GetBuildExecution`, admits Cloud usage to the team's postpaid period, runs the VM,
 and persists logs and final status. Recovery enumerates
 `GetRecoverableBuildExecutions`; it reads and closes the associated billing work.
 `GetBillingJob` remains necessary to reconcile an individual admission.

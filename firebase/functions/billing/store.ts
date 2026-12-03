@@ -59,25 +59,9 @@ export class BillingStore {
       closedAt: String(now),
     });
   }
-  async checkout(teamId: string, idempotencyKey: string, livemode: boolean) {
-    return (await sdk.getBillingCheckoutCreation(this.dc, { teamId, idempotencyKey, livemode }))
-      .data.checkout;
-  }
   async customer(stripeCustomerId: string, livemode: boolean) {
     return (await sdk.getBillingCustomerByStripeId(this.dc, { stripeCustomerId, livemode })).data
       .customer;
-  }
-  async state(teamId: string, livemode: boolean) {
-    return (await sdk.getBillingStripeState(this.dc, { teamId, livemode })).data.billingStripeState;
-  }
-  async initialize(teamId: string, stripeCustomerId: string, livemode: boolean) {
-    await sdk.initializeBillingStripeState(this.dc, { teamId, stripeCustomerId, livemode });
-  }
-  async event(eventId: string) {
-    return (await sdk.getBillingStripeEvent(this.dc, { eventId })).data.billingStripeEvent;
-  }
-  async recordEvent(input: sdk.RecordBillingStripeEventVariables) {
-    await sdk.recordBillingStripeEvent(this.dc, input);
   }
   async ensurePeriod(period: Period) {
     let stored = (await sdk.getBillingPeriod(this.dc, { teamId: period.teamId, id: period.id }))
@@ -98,19 +82,6 @@ export class BillingStore {
       )
     )
       throw new Error("Billing period does not match its definition");
-  }
-  async available(teamId: string, periodId: string, atMs: number): Promise<bigint> {
-    const usage = (
-      await sdk.getBillingPeriodUsage(this.dc, { teamId, periodId, atMs: String(atMs) })
-    ).data.usage;
-    if (
-      !usage ||
-      typeof usage !== "object" ||
-      !("availableMillis" in usage) ||
-      !/^-?\d+$/.test(String(usage.availableMillis))
-    )
-      throw new Error("Billing usage unavailable");
-    return BigInt(String(usage.availableMillis));
   }
   async currentMonthlyUsage(teamId: string, now: number) {
     const japanDate = new Date(now + 9 * 60 * 60 * 1000);

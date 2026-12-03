@@ -63,8 +63,6 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$settings$en settings =
       Translations$settings$en.internal(_root);
   late final Translations$team$en team = Translations$team$en.internal(_root);
-  late final Translations$subscription$en subscription =
-      Translations$subscription$en.internal(_root);
   late final Translations$logs$en logs = Translations$logs$en.internal(_root);
   late final Translations$billing$en billing = Translations$billing$en.internal(
     _root,
@@ -393,12 +391,6 @@ class Translations$settings$en {
   String get emailVerificationRateLimited =>
       'Too many requests. Please try again later.';
 
-  /// en: 'Subscription'
-  String get subscription => 'Subscription';
-
-  /// en: 'Manage your subscription plan'
-  String get manageSubscription => 'Manage your subscription plan';
-
   /// en: 'Return to OpenCI Cloud'
   String get returnToCloud => 'Return to OpenCI Cloud';
 
@@ -442,8 +434,8 @@ class Translations$settings$en {
   /// en: 'Manage billing'
   String get manageBilling => 'Manage billing';
 
-  /// en: 'Team plan, invoices, and payment methods'
-  String get billingDescription => 'Team plan, invoices, and payment methods';
+  /// en: 'Team usage, invoices, and payment methods'
+  String get billingDescription => 'Team usage, invoices, and payment methods';
 
   /// en: 'Team'
   String get teamSection => 'Team';
@@ -642,78 +634,6 @@ class Translations$team$en {
       'Create another team before deleting your last team.';
 }
 
-// Path: subscription
-class Translations$subscription$en {
-  Translations$subscription$en.internal(this._root);
-
-  final Translations _root; // ignore: unused_field
-
-  // Translations
-
-  /// en: 'Subscription'
-  String get title => 'Subscription';
-
-  /// en: 'No plans available'
-  String get noOfferings => 'No plans available';
-
-  /// en: 'No packages available'
-  String get noPackages => 'No packages available';
-
-  /// en: 'Plans'
-  String get plans => 'Plans';
-
-  /// en: 'Restore purchases'
-  String get restorePurchases => 'Restore purchases';
-
-  /// en: 'Purchase completed!'
-  String get purchaseSuccess => 'Purchase completed!';
-
-  /// en: 'Purchase failed: ${error}'
-  String purchaseFailed({required Object error}) => 'Purchase failed: ${error}';
-
-  /// en: 'Purchases restored'
-  String get restoreSuccess => 'Purchases restored';
-
-  /// en: 'Could not restore purchases: ${error}'
-  String restoreFailed({required Object error}) =>
-      'Could not restore purchases: ${error}';
-
-  /// en: 'Active subscription'
-  String get activeSubscription => 'Active subscription';
-
-  /// en: 'Active'
-  String get active => 'Active';
-
-  /// en: 'Terms of Use'
-  String get termsOfUse => 'Terms of Use';
-
-  /// en: 'Privacy Policy'
-  String get privacyPolicy => 'Privacy Policy';
-
-  /// en: 'Your subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Your Apple ID account will be charged for renewal within 24 hours before the current period ends. After purchase, you can manage or cancel your subscription in your App Store account settings.'
-  String get subscriptionTerms =>
-      'Your subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Your Apple ID account will be charged for renewal within 24 hours before the current period ends. After purchase, you can manage or cancel your subscription in your App Store account settings.';
-
-  /// en: 'Your subscription renews automatically unless cancelled before the current billing period ends. You can manage or cancel your subscription in your account settings. Payments are securely processed by Stripe.'
-  String get subscriptionTermsWeb =>
-      'Your subscription renews automatically unless cancelled before the current billing period ends. You can manage or cancel your subscription in your account settings. Payments are securely processed by Stripe.';
-
-  /// en: 'per week'
-  String get perWeek => 'per week';
-
-  /// en: 'per month'
-  String get perMonth => 'per month';
-
-  /// en: 'every 3 months'
-  String get per3Months => 'every 3 months';
-
-  /// en: 'every 6 months'
-  String get per6Months => 'every 6 months';
-
-  /// en: 'per year'
-  String get perYear => 'per year';
-}
-
 // Path: logs
 class Translations$logs$en {
   Translations$logs$en.internal(this._root);
@@ -893,13 +813,6 @@ class Translations$billing$en {
   String get paymentRequired =>
       'Register a billing card for this team to start CI.';
 
-  /// en: 'No usage allowance is available to start a new CI run.'
-  String get allowanceExhausted =>
-      'No usage allowance is available to start a new CI run.';
-
-  /// en: 'Your subscription has ended.'
-  String get subscriptionEnded => 'Your subscription has ended.';
-
   /// en: 'Waiting for card setup to complete.'
   String get paymentPending => 'Waiting for card setup to complete.';
 
@@ -921,17 +834,17 @@ class Translations$billing$en {
   String get contextChanged =>
       'Your connection or account has changed. Reopen this page.';
 
-  /// en: 'A subscription already exists. Reload to check its details.'
+  /// en: 'This team has an active Stripe subscription. End it before deleting the team.'
   String get subscriptionExists =>
-      'A subscription already exists. Reload to check its details.';
+      'This team has an active Stripe subscription. End it before deleting the team.';
 
   /// en: 'Your payment is being checked. Wait a moment and reload.'
   String get checkoutPending =>
       'Your payment is being checked. Wait a moment and reload.';
 
-  /// en: 'No subscription is available to manage. Please reload.'
+  /// en: 'No billing account is available to manage. Please reload.'
   String get customerMissing =>
-      'No subscription is available to manage. Please reload.';
+      'No billing account is available to manage. Please reload.';
 
   /// en: 'Could not open Stripe. Please try again.'
   String get launchFailed => 'Could not open Stripe. Please try again.';
@@ -1311,8 +1224,6 @@ extension on Translations {
         'Could not verify your email address. Please try again.',
       'settings.emailVerificationRateLimited' =>
         'Too many requests. Please try again later.',
-      'settings.subscription' => 'Subscription',
-      'settings.manageSubscription' => 'Manage your subscription plan',
       'settings.returnToCloud' => 'Return to OpenCI Cloud',
       'settings.appVersion' => 'App version',
       'settings.logout' => 'Sign out',
@@ -1331,7 +1242,7 @@ extension on Translations {
         ({required Object error}) => 'Could not delete your account: ${error}',
       'settings.manageBilling' => 'Manage billing',
       'settings.billingDescription' =>
-        'Team plan, invoices, and payment methods',
+        'Team usage, invoices, and payment methods',
       'settings.teamSection' => 'Team',
       'settings.account' => 'Account',
       'settings.logoutDescription' => 'Sign out of your current account',
@@ -1412,30 +1323,6 @@ extension on Translations {
       'team.deletedSuccess' => 'Team deleted',
       'team.cannotDeleteLastTeam' =>
         'Create another team before deleting your last team.',
-      'subscription.title' => 'Subscription',
-      'subscription.noOfferings' => 'No plans available',
-      'subscription.noPackages' => 'No packages available',
-      'subscription.plans' => 'Plans',
-      'subscription.restorePurchases' => 'Restore purchases',
-      'subscription.purchaseSuccess' => 'Purchase completed!',
-      'subscription.purchaseFailed' =>
-        ({required Object error}) => 'Purchase failed: ${error}',
-      'subscription.restoreSuccess' => 'Purchases restored',
-      'subscription.restoreFailed' =>
-        ({required Object error}) => 'Could not restore purchases: ${error}',
-      'subscription.activeSubscription' => 'Active subscription',
-      'subscription.active' => 'Active',
-      'subscription.termsOfUse' => 'Terms of Use',
-      'subscription.privacyPolicy' => 'Privacy Policy',
-      'subscription.subscriptionTerms' =>
-        'Your subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Your Apple ID account will be charged for renewal within 24 hours before the current period ends. After purchase, you can manage or cancel your subscription in your App Store account settings.',
-      'subscription.subscriptionTermsWeb' =>
-        'Your subscription renews automatically unless cancelled before the current billing period ends. You can manage or cancel your subscription in your account settings. Payments are securely processed by Stripe.',
-      'subscription.perWeek' => 'per week',
-      'subscription.perMonth' => 'per month',
-      'subscription.per3Months' => 'every 3 months',
-      'subscription.per6Months' => 'every 6 months',
-      'subscription.perYear' => 'per year',
       'logs.title' => 'CI/CD logs',
       'logs.empty' => 'No active CI/CD logs',
       'logs.loadFailed' =>
@@ -1507,9 +1394,6 @@ extension on Translations {
       'billing.agreeAndContinue' => 'Agree and continue to Stripe',
       'billing.paymentRequired' =>
         'Register a billing card for this team to start CI.',
-      'billing.allowanceExhausted' =>
-        'No usage allowance is available to start a new CI run.',
-      'billing.subscriptionEnded' => 'Your subscription has ended.',
       'billing.paymentPending' => 'Waiting for card setup to complete.',
       'billing.ciUnavailable' =>
         'CI is currently unavailable. Wait a moment and reload.',
@@ -1520,11 +1404,11 @@ extension on Translations {
       'billing.contextChanged' =>
         'Your connection or account has changed. Reopen this page.',
       'billing.subscriptionExists' =>
-        'A subscription already exists. Reload to check its details.',
+        'This team has an active Stripe subscription. End it before deleting the team.',
       'billing.checkoutPending' =>
         'Your payment is being checked. Wait a moment and reload.',
       'billing.customerMissing' =>
-        'No subscription is available to manage. Please reload.',
+        'No billing account is available to manage. Please reload.',
       'billing.launchFailed' => 'Could not open Stripe. Please try again.',
       'billing.operationFailed' =>
         'Could not complete the billing operation. Please try again later.',

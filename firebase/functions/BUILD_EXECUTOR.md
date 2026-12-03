@@ -34,8 +34,7 @@ The run and admission IDs derive from the dispatch ID. In Cloud, the executor
 calls the private `ciCardEligibility` Function before VM creation. A confirmed
 billing card admits the team to its Japan calendar month postpaid period. A
 missing card leaves the GitHub check queued with a link to the team's billing
-page. The dispatcher resumes the same job once the card is confirmed. The
-complimentary allowlist retains its 360,000-second UTC monthly allowance.
+page. The dispatcher resumes the same job once the card is confirmed.
 Admissions, run binding, usage revisions and log IDs are re-read after ambiguous
 responses. The run count increments once.
 
@@ -272,7 +271,6 @@ GitHub Check in staging.
 | `GITHUB_API_BASE_URL`, `GITHUB_BASE_URL`          | Defaults `https://api.github.com`, `https://github.com`; no trailing slash                 |
 | `BILLING_STRIPE_LIVEMODE`                         | Required `true` or `false`, matching the billing backend                                   |
 | `BILLING_DASHBOARD_ORIGIN`                        | Optional Cloud billing link origin, defaults to `https://dashboard.openci.org`             |
-| `BILLING_COMPLIMENTARY_PRO_TEAM_IDS`              | Optional comma-separated approved team IDs                                                 |
 | `SECRET_MANAGER_PROJECT`                          | Project ID or number exactly matching stored secret version paths; defaults to FSC project |
 
 Linux workflows use `base-linux` on Vetu/amd64 with the vCPU count and memory
@@ -280,9 +278,8 @@ from the job's reservation. Checkout and workflow execution share
 `/home/admin/openci-build`. The image supplies FVM, Java 17 and the Android SDK.
 After checkout, the executor loads team secrets for the workflow and masks their
 values in its logs, as it does on macOS.
-All connected teams can select Linux Medium. Hosted teams in
-`BILLING_COMPLIMENTARY_PRO_TEAM_IDS` use their existing allowance. Postpaid
-runs and retries use the same card verification and usage admission as macOS.
+All connected teams can select Linux Medium. Cloud runs and retries use the same
+card verification and postpaid admission as macOS.
 
 For macOS, `ORCHARD_USE_WORKER_MEMORY=true` lets Orchard choose the VM's
 memory from the selected worker's `--default-memory`. For example, two slots on

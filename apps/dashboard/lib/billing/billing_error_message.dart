@@ -11,7 +11,7 @@ String billingErrorMessage(Object error, {Translations? strings}) {
     'card_consent_required' => strings.billing.cardConsentRequired,
     'context_changed' => strings.billing.contextChanged,
     'subscription_exists' => strings.billing.subscriptionExists,
-    'payment_pending' || 'checkout_conflict' => strings.billing.checkoutPending,
+    'payment_pending' => strings.billing.checkoutPending,
     'customer_missing' => strings.billing.customerMissing,
     'launch_failed' => strings.billing.launchFailed,
     _ => strings.billing.operationFailed,

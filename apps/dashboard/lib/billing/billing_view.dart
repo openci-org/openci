@@ -157,8 +157,6 @@ class BillingView extends StatelessWidget {
 String _blockMessage(BuildContext context, BillingStatus status) =>
     switch (status.blockReason) {
       'payment_required' => context.t.billing.paymentRequired,
-      'allowance_exhausted' => context.t.billing.allowanceExhausted,
-      'subscription_ended' => context.t.billing.subscriptionEnded,
       'payment_pending' => context.t.billing.paymentPending,
       _ => context.t.billing.ciUnavailable,
     };

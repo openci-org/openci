@@ -8,8 +8,8 @@ import { ExecutionStopped, identity, type Context, type Dispatch } from "./model
 interface AdmissionPeriod {
   periodId: string;
   endsAt: number;
-  cardSessionId?: string;
-  livemode?: boolean;
+  cardSessionId: string;
+  livemode: boolean;
 }
 
 export class ExecutionBilling {
@@ -32,37 +32,30 @@ export class ExecutionBilling {
     context: Context,
     teamId: string,
     livemode: boolean,
-    complimentary: Set<string>,
     verifyCard: (teamId: string, livemode: boolean) => Promise<string | null>,
   ): Promise<AdmissionPeriod> {
     if (context.team?.id !== teamId) throw new Error("Billing team mismatch");
-    const free = complimentary.has(teamId);
-    let session: string | null = null;
-    if (!free) {
-      if (context.customer?.stripeCustomerId) {
-        if (context.customer.livemode !== livemode)
-          throw new Error("Billing customer mode mismatch");
-        session = await verifyCard(teamId, livemode);
-      }
-      if (!session) throw new ExecutionStopped("card_required");
-    }
-    // Complimentary periods retain UTC. Postpaid usage follows the Japanese calendar.
-    const offset = free ? 0 : 9 * 3600_000;
+    if (!context.customer?.stripeCustomerId) throw new ExecutionStopped("card_required");
+    if (context.customer.livemode !== livemode) throw new Error("Billing customer mode mismatch");
+    const cardSessionId = await verifyCard(teamId, livemode);
+    if (!cardSessionId) throw new ExecutionStopped("card_required");
+
+    // Postpaid usage follows the Japanese calendar.
+    const offset = 9 * 3600_000;
     const date = new Date(this.now() + offset);
     const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
     const end = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
-    const periodId = `${free ? "complimentary-pro" : "postpaid"}:${teamId}:${new Date(start).toISOString().slice(0, 7)}`;
+    const periodId = `postpaid:${teamId}:${new Date(start).toISOString().slice(0, 7)}`;
     await this.store.ensurePeriod({
       id: periodId,
       teamId,
-      planId: free ? "pro" : "postpaid",
-      periodType: free ? "paid" : "postpaid",
+      planId: "postpaid",
+      periodType: "postpaid",
       startsAt: String((start - offset) / 1000),
       endsAt: String((end - offset) / 1000),
-      allowanceSeconds: free ? "360000" : null,
+      allowanceSeconds: null,
     });
-    const period = { periodId, endsAt: end - offset };
-    return session ? { ...period, cardSessionId: session, livemode } : period;
+    return { periodId, endsAt: end - offset, cardSessionId, livemode };
   }
 
   async admit(dispatch: Dispatch, period: AdmissionPeriod): Promise<void> {
@@ -96,11 +89,6 @@ export class ExecutionBilling {
         }
       }
       if (this.now() >= period.endsAt) throw new ExecutionStopped("blocked");
-      if (
-        !cardSessionId &&
-        (await this.store.available(attempt.teamId, periodId, this.now())) <= 0n
-      )
-        throw new ExecutionStopped("blocked");
       try {
         await sdk.createBillingAdmission(this.dc, {
           id,
@@ -113,7 +101,7 @@ export class ExecutionBilling {
           atMs: String(this.now()),
         });
       } catch {
-        /* Re-read the admission and budget before retrying. */
+        /* Re-read the admission before retrying. */
       }
     }
     throw new Error("Billing admission could not be confirmed");

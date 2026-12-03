@@ -64,7 +64,6 @@ export interface ExecutorDependencies {
     guestApiUrl?: string;
     timeoutSeconds: number;
     livemode: boolean;
-    complimentary: Set<string>;
     selfHosted?: boolean;
   };
   report: (reason: string, dispatchId: string, checkout?: MergeReadinessDiagnostics) => void;
@@ -233,7 +232,6 @@ export async function executeBuild(
         context,
         job.teamId!,
         configuration.livemode,
-        configuration.complimentary,
         dependencies.verifyCard,
       );
       signal.throwIfAborted();

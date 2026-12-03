@@ -73,9 +73,6 @@ class TranslationsJa extends Translations
   @override
   late final _Translations$team$ja team = _Translations$team$ja._(_root);
   @override
-  late final _Translations$subscription$ja subscription =
-      _Translations$subscription$ja._(_root);
-  @override
   late final _Translations$logs$ja logs = _Translations$logs$ja._(_root);
   @override
   late final _Translations$billing$ja billing = _Translations$billing$ja._(
@@ -314,10 +311,6 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get emailVerificationRateLimited => '操作が多すぎます。しばらく待ってからお試しください。';
   @override
-  String get subscription => 'サブスクリプション';
-  @override
-  String get manageSubscription => 'サブスクリプションプランを管理';
-  @override
   String get returnToCloud => 'OpenCI Cloudに戻す';
   @override
   String get appVersion => 'アプリバージョン';
@@ -345,7 +338,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get manageBilling => '課金を管理';
   @override
-  String get billingDescription => 'チームのプラン・請求・支払い方法';
+  String get billingDescription => 'チームの利用状況・請求履歴・支払い方法';
   @override
   String get teamSection => 'カンバン';
   @override
@@ -484,59 +477,6 @@ class _Translations$team$ja extends Translations$team$en {
   String get cannotDeleteLastTeam => '最後のチームは削除できません。先に別のチームを作成してください。';
 }
 
-// Path: subscription
-class _Translations$subscription$ja extends Translations$subscription$en {
-  _Translations$subscription$ja._(TranslationsJa root)
-    : this._root = root,
-      super.internal(root);
-
-  final TranslationsJa _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String get title => 'サブスクリプション';
-  @override
-  String get noOfferings => '利用可能なプランがありません';
-  @override
-  String get noPackages => '利用可能なパッケージがありません';
-  @override
-  String get plans => 'プラン';
-  @override
-  String get restorePurchases => '購入を復元';
-  @override
-  String get purchaseSuccess => '購入が完了しました！';
-  @override
-  String purchaseFailed({required Object error}) => '購入に失敗: ${error}';
-  @override
-  String get restoreSuccess => '購入が正常に復元されました';
-  @override
-  String restoreFailed({required Object error}) => '復元に失敗: ${error}';
-  @override
-  String get activeSubscription => 'アクティブなサブスクリプション';
-  @override
-  String get active => '有効';
-  @override
-  String get termsOfUse => '利用規約';
-  @override
-  String get privacyPolicy => 'プライバシーポリシー';
-  @override
-  String get subscriptionTerms =>
-      'サブスクリプションは、現在の期間の終了の少なくとも24時間前までにキャンセルしない限り、自動的に更新されます。Apple IDアカウントには、現在の期間の終了前24時間以内に更新料金が請求されます。購入後は、App Storeのアカウント設定からサブスクリプションの管理・キャンセルが可能です。';
-  @override
-  String get subscriptionTermsWeb =>
-      'サブスクリプションは、現在の請求期間の終了前にキャンセルしない限り、自動的に更新されます。アカウント設定からサブスクリプションの管理・キャンセルが可能です。お支払いはStripeにより安全に処理されます。';
-  @override
-  String get perWeek => '週額';
-  @override
-  String get perMonth => '月額';
-  @override
-  String get per3Months => '3ヶ月ごと';
-  @override
-  String get per6Months => '6ヶ月ごと';
-  @override
-  String get perYear => '年額';
-}
-
 // Path: logs
 class _Translations$logs$ja extends Translations$logs$en {
   _Translations$logs$ja._(TranslationsJa root)
@@ -661,10 +601,6 @@ class _Translations$billing$ja extends Translations$billing$en {
   @override
   String get paymentRequired => 'CIを開始するには、このチームの請求用カードを登録してください。';
   @override
-  String get allowanceExhausted => '新しいCIを開始できる利用枠がありません。';
-  @override
-  String get subscriptionEnded => '契約が終了しています。';
-  @override
   String get paymentPending => 'カード登録の完了を待っています。';
   @override
   String get ciUnavailable => '現在、CIを開始できません。時間をおいて再読み込みしてください。';
@@ -677,11 +613,12 @@ class _Translations$billing$ja extends Translations$billing$en {
   @override
   String get contextChanged => '接続先またはアカウントが変わりました。画面を開き直してください。';
   @override
-  String get subscriptionExists => '契約がすでにあります。再読み込みして契約を確認してください。';
+  String get subscriptionExists =>
+      'このチームには有効な Stripe の定期契約があります。チームを削除する前に契約を終了してください。';
   @override
   String get checkoutPending => '決済を確認しています。時間をおいて再読み込みしてください。';
   @override
-  String get customerMissing => '管理できる契約がありません。再読み込みしてください。';
+  String get customerMissing => '管理できる請求アカウントがありません。再読み込みしてください。';
   @override
   String get launchFailed => 'Stripeを開けませんでした。もう一度お試しください。';
   @override
@@ -987,8 +924,6 @@ extension on TranslationsJa {
       'settings.emailStillUnverified' => 'まだ確認できていません。確認メール内のリンクを開いてください。',
       'settings.emailVerificationFailed' => 'メール確認の操作に失敗しました。もう一度お試しください。',
       'settings.emailVerificationRateLimited' => '操作が多すぎます。しばらく待ってからお試しください。',
-      'settings.subscription' => 'サブスクリプション',
-      'settings.manageSubscription' => 'サブスクリプションプランを管理',
       'settings.returnToCloud' => 'OpenCI Cloudに戻す',
       'settings.appVersion' => 'アプリバージョン',
       'settings.logout' => 'ログアウト',
@@ -1005,7 +940,7 @@ extension on TranslationsJa {
       'settings.deleteFailed' =>
         ({required Object error}) => 'アカウントの削除に失敗: ${error}',
       'settings.manageBilling' => '課金を管理',
-      'settings.billingDescription' => 'チームのプラン・請求・支払い方法',
+      'settings.billingDescription' => 'チームの利用状況・請求履歴・支払い方法',
       'settings.teamSection' => 'カンバン',
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
@@ -1079,30 +1014,6 @@ extension on TranslationsJa {
             '本当に「${teamName}」を削除しますか？この操作は元に戻せません。このチームに関連するすべてのワークフロー、シークレット、環境変数が完全に削除されます。',
       'team.deletedSuccess' => 'チームが削除されました',
       'team.cannotDeleteLastTeam' => '最後のチームは削除できません。先に別のチームを作成してください。',
-      'subscription.title' => 'サブスクリプション',
-      'subscription.noOfferings' => '利用可能なプランがありません',
-      'subscription.noPackages' => '利用可能なパッケージがありません',
-      'subscription.plans' => 'プラン',
-      'subscription.restorePurchases' => '購入を復元',
-      'subscription.purchaseSuccess' => '購入が完了しました！',
-      'subscription.purchaseFailed' =>
-        ({required Object error}) => '購入に失敗: ${error}',
-      'subscription.restoreSuccess' => '購入が正常に復元されました',
-      'subscription.restoreFailed' =>
-        ({required Object error}) => '復元に失敗: ${error}',
-      'subscription.activeSubscription' => 'アクティブなサブスクリプション',
-      'subscription.active' => '有効',
-      'subscription.termsOfUse' => '利用規約',
-      'subscription.privacyPolicy' => 'プライバシーポリシー',
-      'subscription.subscriptionTerms' =>
-        'サブスクリプションは、現在の期間の終了の少なくとも24時間前までにキャンセルしない限り、自動的に更新されます。Apple IDアカウントには、現在の期間の終了前24時間以内に更新料金が請求されます。購入後は、App Storeのアカウント設定からサブスクリプションの管理・キャンセルが可能です。',
-      'subscription.subscriptionTermsWeb' =>
-        'サブスクリプションは、現在の請求期間の終了前にキャンセルしない限り、自動的に更新されます。アカウント設定からサブスクリプションの管理・キャンセルが可能です。お支払いはStripeにより安全に処理されます。',
-      'subscription.perWeek' => '週額',
-      'subscription.perMonth' => '月額',
-      'subscription.per3Months' => '3ヶ月ごと',
-      'subscription.per6Months' => '6ヶ月ごと',
-      'subscription.perYear' => '年額',
       'logs.title' => 'CI/CDログ',
       'logs.empty' => 'アクティブなCI/CDログはありません',
       'logs.loadFailed' =>
@@ -1163,17 +1074,16 @@ extension on TranslationsJa {
             'チーム「${teamName}」のCIの通常料金は1分1円（税込）です。試験提供中のLinuxには1分0.1円（税込）の割引料金を適用します。利用料は翌月に登録カードから自動決済します。カード登録時の利用料は0円です。',
       'billing.agreeAndContinue' => '同意してStripeへ',
       'billing.paymentRequired' => 'CIを開始するには、このチームの請求用カードを登録してください。',
-      'billing.allowanceExhausted' => '新しいCIを開始できる利用枠がありません。',
-      'billing.subscriptionEnded' => '契約が終了しています。',
       'billing.paymentPending' => 'カード登録の完了を待っています。',
       'billing.ciUnavailable' => '現在、CIを開始できません。時間をおいて再読み込みしてください。',
       'billing.authenticationRequired' => 'もう一度サインインしてください。',
       'billing.forbidden' => 'このチームの課金情報にアクセスできません。',
       'billing.cardConsentRequired' => '最新の料金条件を読み込み直して、もう一度同意してください。',
       'billing.contextChanged' => '接続先またはアカウントが変わりました。画面を開き直してください。',
-      'billing.subscriptionExists' => '契約がすでにあります。再読み込みして契約を確認してください。',
+      'billing.subscriptionExists' =>
+        'このチームには有効な Stripe の定期契約があります。チームを削除する前に契約を終了してください。',
       'billing.checkoutPending' => '決済を確認しています。時間をおいて再読み込みしてください。',
-      'billing.customerMissing' => '管理できる契約がありません。再読み込みしてください。',
+      'billing.customerMissing' => '管理できる請求アカウントがありません。再読み込みしてください。',
       'billing.launchFailed' => 'Stripeを開けませんでした。もう一度お試しください。',
       'billing.operationFailed' => '課金処理を完了できませんでした。時間をおいてもう一度お試しください。',
       'language.label' => '言語 / Language',

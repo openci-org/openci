@@ -48,13 +48,9 @@ void main() {
             reads++;
             return BillingStatus.fromJson({
               'billingEnabled': true,
-              'planId': null,
               'canStartCi': false,
               'blockReason': 'payment_required',
-              'paidUntil': null,
-              'canCheckout': true,
               'canManageBilling': false,
-              'cancelAtPeriodEnd': false,
             });
           }),
         ],

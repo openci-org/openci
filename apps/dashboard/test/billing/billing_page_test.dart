@@ -31,7 +31,6 @@ void main() {
   late List<http.Request> requests;
   late _Launcher launcher;
   late Future<http.Response> Function(http.Request) respond;
-  var paid = false;
   String? cardStatus;
 
   http.Response jsonResponse(Object body, {int status = 200}) => http.Response(
@@ -43,7 +42,6 @@ void main() {
   setUp(() {
     identity = (connection: cloud, userId: 'user-1');
     requests = [];
-    paid = false;
     cardStatus = null;
     final original = UrlLauncherPlatform.instance;
     launcher = _Launcher();
@@ -59,13 +57,9 @@ void main() {
       }
       return jsonResponse({
         'billingEnabled': true,
-        'planId': paid ? 'light' : null,
-        'canStartCi': paid || cardStatus == 'registered',
-        'blockReason': paid ? '' : 'payment_required',
-        'paidUntil': paid ? '2026-11-21T12:00:00Z' : null,
-        'canCheckout': !paid,
+        'canStartCi': cardStatus == 'registered',
+        'blockReason': cardStatus == 'registered' ? '' : 'payment_required',
         'canManageBilling': true,
-        'cancelAtPeriodEnd': false,
         'cardSetupStatus': ?cardStatus,
       });
     };
@@ -184,7 +178,7 @@ void main() {
     expect(find.text('CIを開始するには、このチームの請求用カードを登録してください。'), findsOneWidget);
     await tester.pump(const Duration(minutes: 10));
     expect(requests, hasLength(1));
-    paid = true;
+    cardStatus = 'registered';
     await tester.scrollUntilVisible(find.text('再読み込み'), 200);
     await tester.pump();
     await tester.tap(find.text('再読み込み'));
@@ -209,7 +203,7 @@ void main() {
     tester,
   ) async {
     await show(tester);
-    paid = true;
+    cardStatus = 'registered';
     await tester.pumpWidget(
       TranslationProvider(
         child: UncontrolledProviderScope(
