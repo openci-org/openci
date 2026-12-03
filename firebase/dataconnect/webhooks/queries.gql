@@ -7,7 +7,6 @@ query GetWebhookTaskByDeliveryId($deliveryId: String!) @auth(level: NO_ACCESS) {
     eventType
     payload
     status
-    retryCount @retired(reason: "The planning trigger handles retries")
     createdAt
     updatedAt
   }

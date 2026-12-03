@@ -40,7 +40,6 @@ fragment BuildJobFields on BuildJob {
   status
   owner
   repo
-  workflowId @retired(reason: "Job creation does not assign a workflow ID")
   workflowName
   workflowFileName
   commitSha
@@ -50,7 +49,6 @@ fragment BuildJobFields on BuildJob {
   tagName
   jobKey
   workflowJobKey
-  workflowRunId @retired(reason: "Job creation does not assign a workflow run ID")
   matrix
   matrixLabel
   needs
@@ -63,7 +61,6 @@ fragment BuildJobFields on BuildJob {
   completedAt
   githubBaseUrl
   failureSummary
-  failureSummaryStatus @retired(reason: "The failure summary is stored directly")
 }
 
 # Search within the selected team. GitHub names are case-insensitive and older
