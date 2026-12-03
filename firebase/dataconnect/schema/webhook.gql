@@ -17,7 +17,6 @@ type WebhookTask @table(name: "webhook_tasks", key: "id") @index(fields: ["statu
   eventType: String! @col(name: "event_type")
   payload: String!
   status: String! @default(value: "pending")
-  retryCount: Int64! @col(name: "retry_count") @default(value: 0)
   errorMessage: String @col(name: "error_message")
   pathFilterReason: String @col(name: "path_filter_reason")
   createdAt: Int64! @col(name: "created_at")

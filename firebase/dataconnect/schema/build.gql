@@ -12,7 +12,6 @@ type BuildJob
   workflowName: String! @col(name: "workflow_name")
   # No Team foreign key in the existing table; retain historical jobs.
   teamId: String @col(name: "team_id")
-  workflowId: String @col(name: "workflow_id")
   workflowFileName: String! @col(name: "workflow_file_name")
   # Only webhook-planned PR executions participate. Explicit reruns remain independent.
   webhookExecutionKey: String @col(name: "webhook_execution_key") @unique
@@ -36,11 +35,9 @@ type BuildJob
   workflowJobKey: String @col(name: "workflow_job_key")
   matrix: String
   matrixLabel: String @col(name: "matrix_label")
-  workflowRunId: String @col(name: "workflow_run_id")
   needs: String
   runsOn: String @col(name: "runs_on")
   failureSummary: String @col(name: "failure_summary")
-  failureSummaryStatus: String @col(name: "failure_summary_status")
   githubBaseUrl: String @col(name: "github_base_url")
   vmName: String @col(name: "vm_name")
   workerHost: String @col(name: "worker_host")
