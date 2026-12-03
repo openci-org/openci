@@ -958,6 +958,18 @@ export interface ReserveBuildJobDispatchVariables {
   cloudRunJob: string;
 }
 
+export interface ResolveGoldenRepositoryData {
+  candidate?: unknown | null;
+}
+
+export interface ResolveGoldenRepositoryVariables {
+  teamId: string;
+  uid: string;
+  appId: Int64String;
+  owner: string;
+  repo: string;
+}
+
 export interface SecretReference_Key {
   teamId: string;
   name: string;
@@ -1375,6 +1387,18 @@ export function completeBuildExecution(
   vars: CompleteBuildExecutionVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<CompleteBuildExecutionData>>;
+
+/** Generated Node Admin SDK operation action function for the 'ResolveGoldenRepository' Query. Allow users to execute without passing in DataConnect. */
+export function resolveGoldenRepository(
+  dc: DataConnect,
+  vars: ResolveGoldenRepositoryVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<ResolveGoldenRepositoryData>>;
+/** Generated Node Admin SDK operation action function for the 'ResolveGoldenRepository' Query. Allow users to pass in custom DataConnect instances. */
+export function resolveGoldenRepository(
+  vars: ResolveGoldenRepositoryVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<ResolveGoldenRepositoryData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetGoldenAccess' Query. Allow users to execute without passing in DataConnect. */
 export function getGoldenAccess(

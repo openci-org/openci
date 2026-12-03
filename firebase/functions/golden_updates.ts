@@ -14,6 +14,28 @@ const commitPattern = /^[a-f0-9]{40}$/;
 const inputLimit = 129 * 1024 * 1024;
 const goldenRepository = defineString("OPENCI_LINUX_PILOT_REPOSITORY_ID", { default: "" });
 
+async function requireGoldenCard(project: string, teamId: string, authorization?: string) {
+  if (!authorization) throw new HttpsError("unauthenticated", "Sign in to update goldens");
+  // The billing callable verifies the caller and the team's current Stripe card.
+  // Keep the caller's token within this project's Functions endpoint.
+  const billing = await fetch(`https://asia-northeast1-${project}.cloudfunctions.net/teamBilling`, {
+    method: "POST",
+    headers: { authorization, "content-type": "application/json" },
+    body: JSON.stringify({ data: { action: "status", teamId } }),
+    redirect: "error",
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!billing.ok) throw new Error("Billing status unavailable");
+  const { result } = (await billing.json()) as {
+    result?: { canStartCi?: unknown; cardSetupStatus?: unknown };
+  };
+  if (typeof result?.canStartCi !== "boolean") throw new Error("Invalid billing status");
+  if (result.cardSetupStatus !== "registered" || !result.canStartCi)
+    throw new HttpsError("failed-precondition", "A verified billing card is required", {
+      reason: "card_required",
+    });
+}
+
 export function goldenConnection(data: sdk.GetGoldenAccessData, team: string, name: string) {
   if (!data.member) return null;
   const repo = data.repository;
@@ -70,31 +92,46 @@ export const goldenUpdates = onCall(
       !["prepare", "upload", "start", "status"].includes(data.action)
     )
       throw new HttpsError("invalid-argument", "Invalid golden request");
-    const repositoryId = goldenRepository.value();
     const appId = process.env.GITHUB_APP_ID;
-    if (
-      !/^[1-9][0-9]{0,18}$/.test(repositoryId) ||
-      BigInt(repositoryId) > 9223372036854775807n ||
-      !appId
-    )
+    const project = process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT;
+    if (!appId || !project || !/^[a-z][a-z0-9-]+$/.test(project))
       throw new HttpsError("failed-precondition", "Linux golden updates are not enabled");
     try {
       const dc = getDispatchDataConnect();
+      const [owner, repo] = data.repository.split("/");
+      const { candidate } = (
+        await sdk.resolveGoldenRepository(dc, {
+          teamId: data.teamId,
+          uid,
+          appId,
+          owner,
+          repo,
+        })
+      ).data;
+      if (
+        !candidate ||
+        typeof candidate !== "object" ||
+        !("repositoryId" in candidate) ||
+        typeof candidate.repositoryId !== "string"
+      )
+        throw new HttpsError("permission-denied", "Repository is not enabled for this team");
+      const repositoryId = candidate.repositoryId;
       const access = (
         await sdk.getGoldenAccess(dc, { teamId: data.teamId, uid, repositoryId, appId })
       ).data;
       const connection = goldenConnection(access, data.teamId, data.repository);
       if (!connection)
         throw new HttpsError("permission-denied", "Repository is not enabled for this team");
+      if (data.action !== "status" && repositoryId !== goldenRepository.value()) {
+        await requireGoldenCard(project, data.teamId, request.rawRequest.headers.authorization);
+      }
       if (data.action === "prepare") return { uid, base: access.recent?.commitSha ?? null };
       if (typeof data.requestId !== "string" || !/^[a-f0-9]{32}$/.test(data.requestId))
         throw new HttpsError("invalid-argument", "Invalid request ID");
       const id = createHash("sha256")
         .update(JSON.stringify(["goldens", uid, data.teamId, repositoryId, data.requestId]))
         .digest("hex");
-      const bucket = getStorage().bucket(
-        goldenBucketName(process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT ?? ""),
-      );
+      const bucket = getStorage().bucket(goldenBucketName(project));
       const find = async () => (await sdk.getGoldenJob(dc, { id })).data;
       const expires = Date.now() + 10 * 60 * 1000;
       if (data.action === "status") {

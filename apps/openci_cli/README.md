@@ -38,8 +38,8 @@ described below.
 
 ## Update Flutter goldens on Linux
 
-From a Flutter package in a GitHub repository enabled for the OpenCI Linux
-pilot, run the following with the team that owns the repository connection.
+Select the OpenCI team that owns the GitHub repository connection. Teams with
+a verified billing card can generate goldens from the Flutter package.
 
 ```sh
 openci login
