@@ -29,6 +29,6 @@ In a monorepo, set `currentWorkingDirectory` to the Flutter package path, such a
 
 ## Capture or refresh baselines
 
-For a GitHub repository enabled for OpenCI Linux golden updates, select its team in the OpenCI CLI (0.10.0 or later). Run `openci --update-goldens` from the Flutter package, or `openci --update-goldens --dir apps/mobile` from the repository root.
+Select the OpenCI team that owns the GitHub repository connection in the CLI (0.10.0 or later). Teams with a verified billing card can run `openci --update-goldens` from the Flutter package, or `openci --update-goldens --dir apps/mobile` from the repository root.
 
 The CLI submits the current working tree to Linux. Capture uses the nearest `.fvmrc` release or the image's default SDK, and passes `--update-goldens` to the package hook when present or to `flutter test` otherwise. Review the new or changed PNGs written back under `test/**/goldens/` and commit the intended baselines.

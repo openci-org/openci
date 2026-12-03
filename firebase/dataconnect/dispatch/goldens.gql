@@ -1,5 +1,26 @@
-# The callable authenticates the actor. Resolve the operator-enabled repository
-# independently of any repository or installation ID supplied by the CLI.
+# Resolve the GitHub name from a verified connection or a planner-created push
+# before authorizing by the immutable repository ID in GetGoldenAccess.
+query ResolveGoldenRepository($teamId: String!, $uid: String!, $appId: Int64!, $owner: String!, $repo: String!) @auth(level: NO_ACCESS) {
+  candidate: _selectFirst(
+    sql: """
+    SELECT COALESCE(
+      (SELECT c.repository_id FROM github_connections c
+       WHERE c.team_id = $1 AND c.github_api_base_url = 'https://api.github.com'
+         AND c.github_app_id = $3::bigint AND c.repository_id IS NOT NULL
+         AND lower(c.account_login) = lower($4::text) AND lower(c.repository_name) = lower($5::text)
+       ORDER BY c.verified_at DESC, c.id DESC LIMIT 1),
+      (SELECT j.repository_id FROM build_jobs j
+       WHERE j.team_id = $1 AND j.github_base_url = 'https://github.com' AND j.repository_id IS NOT NULL
+         AND j.commit_sha IS NOT NULL AND j.pull_request_number IS NULL AND j.golden_source_hash IS NULL
+         AND lower(j.owner) = lower($4::text) AND lower(j.repo) = lower($5::text)
+       ORDER BY j.created_at DESC, j.id DESC LIMIT 1)
+    )::text AS "repositoryId"
+    WHERE EXISTS (SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2)
+    """
+    params: [$teamId, $uid, $appId, $owner, $repo]
+  )
+}
+
 query GetGoldenAccess($teamId: String!, $uid: String!, $repositoryId: Int64!, $appId: Int64!) @auth(level: NO_ACCESS) {
   member: teamMember(first: { where: { teamId: { eq: $teamId }, userId: { eq: $uid } } }) { id }
   repository: gitHubConnection(first: { where: {
@@ -42,7 +63,13 @@ mutation CreateGoldenJob($id: String!, $teamId: String!, $uid: String!, $connect
       @check(expr: "this != null", message: "Team access denied") {id}
     connection: gitHubConnection(id: $connectionId)
       @check(expr: "this != null && this.teamId == vars.teamId && this.status == 'active' && (this.repositoryId == null || this.repositoryId == vars.repositoryId)", message: "Connection inactive")
-      { teamId status repositoryId installationId }
+      { teamId status repositoryId installationId githubAppId }
+  }
+  query @redact {
+    repository: gitHubConnection(first: {where: {
+      githubApiBaseUrl: {eq: "https://api.github.com"},
+      githubAppId: {eq_expr: "response.access.connection.githubAppId"}, repositoryId: {eq: $repositoryId}
+    }}) @check(expr: "this == null || this.id == vars.connectionId", message: "Repository connection changed") {id}
   }
   buildJob_insert(data: {
     id: $id, teamId: $teamId, status: "QUEUED", owner: $owner, repo: $repo,

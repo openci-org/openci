@@ -313,9 +313,11 @@ tests exercise the actual Orchard HTTP/WebSocket client over loopback.
 Apply the private golden transfer bucket and signing grants in
 `infra/orchard/goldens.tf`, then deploy the SQL Connect schema and
 `dispatch` connector. Deploy the executor image with its bundled
-`golden_guest.py` before exposing the `goldenUpdates` callable. Configure
-the callable with the golden repository's `OPENCI_LINUX_PILOT_REPOSITORY_ID` and
-`GITHUB_APP_ID`. The CLI can then submit a working tree for that repository.
+`golden_guest.py` before exposing the `goldenUpdates` callable. Set
+`GITHUB_APP_ID` to the app that owns the repository connections. A team member
+can submit a connected repository when the team's billing status confirms a
+registered card. The original pilot repository keeps its existing eligibility
+through `OPENCI_LINUX_PILOT_REPOSITORY_ID`.
 
 Golden jobs use the normal Linux Medium reservation, billing, logs and VM
 cleanup. The guest runner obtains signed transfers through its control callback and reconstructs the working tree before

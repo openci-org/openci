@@ -364,6 +364,17 @@ function completeBuildExecution(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.completeBuildExecution = completeBuildExecution;
 
+function resolveGoldenRepository(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery("ResolveGoldenRepository", inputVars, inputOpts);
+}
+exports.resolveGoldenRepository = resolveGoldenRepository;
+
 function getGoldenAccess(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,
