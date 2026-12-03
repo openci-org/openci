@@ -5,6 +5,7 @@ import '../generated/paths.g.dart';
 Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'OpenCI Workflow CI',
+    machine: MachineType.macOsLatest,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(
