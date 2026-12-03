@@ -23,6 +23,6 @@ Configure each federated identity with the Google service account's numeric subj
 
 ## Moving traffic
 
-Wait for SQL Connect reservations and controller VMs to drain, then pause the dispatch queue and check both counts again. Preserve each worker's machine ID, slot count and original scheduling state. Verify a new heartbeat from each active worker and keep standby workers paused. Resume dispatch once all four Functions use the new endpoint. Verify a Linux and a macOS PR build, including their guest results, before stopping the old GCE instance.
+Wait for SQL Connect reservations and controller VMs to drain, then pause the dispatch queue and check both counts again. Preserve each worker's machine ID, slot count and original scheduling state. Verify a new heartbeat from each active worker and keep standby workers paused. Resume dispatch once all four Functions use the new endpoint. Verify a Linux and a macOS PR build, including their guest results, before retiring the source controller.
 
-For rollback, start the retained GCE instance, drain jobs on countryroad and restore the saved worker definitions, controller certificate and Functions environment. Check GCE worker heartbeats and capacity before resuming dispatch. Running jobs belong to the controller that created their VMs.
+The former GCE instance, its disks and its reserved address were retired on 2026-12-03. Recovery on a replacement host requires a copy of countryroad's controller directory, including the database and credentials. Running jobs belong to the controller that created their VMs.

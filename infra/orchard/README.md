@@ -1,18 +1,15 @@
-# Orchard Controller on GCP (G-1580)
+# Orchard controller
 
-The [countryroad controller](countryroad/README.md) serves production builds after the cutover.
-This runbook documents the GCE controller retained for rollback.
+The production controller runs on countryroad. The [countryroad runbook](countryroad/README.md)
+covers the controller, its persistent data, and the Functions connection. See the
+[Mac worker runbook](../mac-workers/README.md) for host administration and
+[Terraform operations](TERRAFORM.md) for the Google Cloud resources.
 
-The GCE controller runs on a single Compute Engine VM. macOS builds run on the
-separate Orchard workers. The [Mac worker runbook](../mac-workers/README.md)
-covers the current `openci-worker-*` registrations and serial migration of existing Macs. The controller's Badger database needs a persistent
-filesystem; this deployment does not use Cloud Run for the controller.
+## Archived GCE deployment (G-1580)
 
-GCP resources and the related runtime invocation grants are managed by the
-Terraform root module in this directory. See [Terraform operations](TERRAFORM.md)
-for ownership, authentication, plan/apply and state recovery. `startup.sh` and
-`tailnet-firewall.nft` remain VM metadata inputs; Terraform does not run them
-locally or restart the controller on every apply.
+The following record describes the former GCE controller. Its VM, both disks
+and its reserved public IP were retired on 2026-12-03. The endpoints, credentials
+and commands below refer to that historical deployment.
 
 | Resource             | Configuration                                                |
 | -------------------- | ------------------------------------------------------------ |
