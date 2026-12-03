@@ -54,7 +54,6 @@ async function fixture(t, overrides = {}) {
     updatedAt: "2",
     completedAt: "2",
     failureSummary: "Previous failure",
-    failureSummaryStatus: "completed",
     workerHost: "old-worker",
     vmName: "old-vm",
     checkRunId: "123",
@@ -149,7 +148,6 @@ async function fixture(t, overrides = {}) {
               createdAt
               completedAt
               failureSummary
-              failureSummaryStatus
               workerHost
               vmName
               checkRunId
@@ -203,7 +201,6 @@ for (const status of ["SUCCESS", "FAILURE", "CANCELLED", "TIMED_OUT"]) {
     for (const field of [
       "completedAt",
       "failureSummary",
-      "failureSummaryStatus",
       "workerHost",
       "vmName",
       "checkRunId",

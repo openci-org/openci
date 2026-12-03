@@ -116,7 +116,6 @@ export interface GetBuildJobData {
     status: string;
     owner: string;
     repo: string;
-    workflowId?: string | null;
     workflowName: string;
     workflowFileName: string;
     commitSha?: string | null;
@@ -126,7 +125,6 @@ export interface GetBuildJobData {
     tagName?: string | null;
     jobKey?: string | null;
     workflowJobKey?: string | null;
-    workflowRunId?: string | null;
     matrix?: string | null;
     matrixLabel?: string | null;
     needs?: string | null;
@@ -139,7 +137,6 @@ export interface GetBuildJobData {
     completedAt?: Int64String | null;
     githubBaseUrl?: string | null;
     failureSummary?: string | null;
-    failureSummaryStatus?: string | null;
   } & BuildJob_Key;
 }
 
@@ -154,7 +151,6 @@ export interface GetBuildJobsData {
     status: string;
     owner: string;
     repo: string;
-    workflowId?: string | null;
     workflowName: string;
     workflowFileName: string;
     commitSha?: string | null;
@@ -164,7 +160,6 @@ export interface GetBuildJobsData {
     tagName?: string | null;
     jobKey?: string | null;
     workflowJobKey?: string | null;
-    workflowRunId?: string | null;
     matrix?: string | null;
     matrixLabel?: string | null;
     needs?: string | null;
@@ -177,7 +172,6 @@ export interface GetBuildJobsData {
     completedAt?: Int64String | null;
     githubBaseUrl?: string | null;
     failureSummary?: string | null;
-    failureSummaryStatus?: string | null;
   } & BuildJob_Key)[];
 }
 

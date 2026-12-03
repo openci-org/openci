@@ -556,7 +556,6 @@ mutation CompleteBuildExecution($id: String!, $jobId: String!, $owner: String!)
       checkRunId_expr: "response.query.dispatch.checkRunId"
       checkRunNumber_expr: "response.query.dispatch.outcome == 'card_required' && response.query.dispatch.checkRunId != null ? (response.query.job.runCount == null ? 1 : int(response.query.job.runCount) + 1) : response.query.job.checkRunNumber"
       failureSummary_expr: "response.query.job != null && response.query.job.status != 'CANCELLED' && response.query.dispatch.outcome == 'failure' ? response.query.dispatch.failureSummary : null"
-      failureSummaryStatus: null
       completedAt: null
       updatedAt_expr: "int(request.time)"
     }

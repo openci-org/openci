@@ -925,10 +925,9 @@ test("rejected old attempts cannot fail a queued job after losing their active r
 
 async function jobFailure(jobId) {
   return (
-    await graphql(
-      "query Failure($id: String!) { buildJob(id: $id) { failureSummary failureSummaryStatus } }",
-      { id: jobId },
-    )
+    await graphql("query Failure($id: String!) { buildJob(id: $id) { failureSummary } }", {
+      id: jobId,
+    })
   ).buildJob;
 }
 

@@ -223,7 +223,6 @@ export interface GetWebhookTaskByDeliveryIdData {
     eventType: string;
     payload: string;
     status: string;
-    retryCount: Int64String;
     createdAt: Int64String;
     updatedAt: Int64String;
   } & WebhookTask_Key;

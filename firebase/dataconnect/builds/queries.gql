@@ -40,7 +40,6 @@ fragment BuildJobFields on BuildJob {
   status
   owner
   repo
-  workflowId
   workflowName
   workflowFileName
   commitSha
@@ -50,7 +49,6 @@ fragment BuildJobFields on BuildJob {
   tagName
   jobKey
   workflowJobKey
-  workflowRunId
   matrix
   matrixLabel
   needs
@@ -63,7 +61,6 @@ fragment BuildJobFields on BuildJob {
   completedAt
   githubBaseUrl
   failureSummary
-  failureSummaryStatus
 }
 
 # Search within the selected team. GitHub names are case-insensitive and older
