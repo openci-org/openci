@@ -26,8 +26,10 @@ export const recoverBuildExecutions = onSchedule(
   async () => {
     try {
       await recoverExecutions(
-        runtime(process.env, (reason, dispatchId) =>
-          error("Build execution recovery", { reason, dispatchId }),
+        runtime(
+          process.env,
+          (reason, dispatchId) => error("Build execution recovery", { reason, dispatchId }),
+          "recovery",
         ),
         180000,
       );

@@ -1,15 +1,19 @@
-import { request as httpRequest } from "node:http";
+import { type Agent, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { setTimeout as delay } from "node:timers/promises";
 import WebSocket from "ws";
 import type { Dispatch, Stream } from "./model.js";
 import { isWorkerMachine, orchardMachines, orchardWorkerNameLabel } from "../worker_machine.js";
+import type { OrchardTransport } from "../orchard_tailnet.js";
 
 export interface OrchardOptions {
   url: string;
   account: string;
   token: string;
   ca?: string;
+  agent?: Agent;
+  servername?: string;
+  connect?: OrchardTransport;
   allowLocalHttp?: boolean;
   useWorkerMemory?: boolean;
 }
@@ -49,6 +53,16 @@ export class OrchardExecutor {
     return new URL(`${this.base.href.replace(/\/+$/, "")}/v1/${resource}`);
   }
 
+  private async transportOptions(signal?: AbortSignal) {
+    return {
+      agent: this.options.agent,
+      ca: this.options.ca || undefined,
+      servername: this.options.servername,
+      rejectUnauthorized: true,
+      ...(await this.options.connect?.(signal)),
+    };
+  }
+
   private async request(
     method: string,
     resource: string,
@@ -57,14 +71,14 @@ export class OrchardExecutor {
   ): Promise<{ status: number; value?: unknown }> {
     signal?.throwIfAborted();
     const url = this.url(resource);
+    const transport = await this.transportOptions(signal);
     return new Promise((resolve, reject) => {
       const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(
         url,
         {
+          ...transport,
           method,
           signal,
-          ca: this.options.ca || undefined,
-          rejectUnauthorized: true,
           headers: { authorization: this.authorization, "content-type": "application/json" },
         },
         (response) => {
@@ -258,18 +272,43 @@ export class OrchardExecutor {
     });
   }
 
+  async getVm(vmName: string, signal: AbortSignal): Promise<Record<string, unknown> | undefined> {
+    const result = await this.request(
+      "GET",
+      `vms/${encodeURIComponent(vmName)}`,
+      undefined,
+      signal,
+    );
+    if (result.status === 404) return undefined;
+    if (result.status !== 200) throw new Error("Could not read Orchard VM");
+    return record(result.value);
+  }
+
   exec(vmName: string, script: string, output: Output, signal: AbortSignal): Promise<number> {
     signal.throwIfAborted();
     if (Buffer.byteLength(script) > 1024 * 1024) throw new Error("Command input too large");
+    return this.execConnected(vmName, script, output, signal);
+  }
+
+  private async execConnected(
+    vmName: string,
+    script: string,
+    output: Output,
+    signal: AbortSignal,
+  ): Promise<number> {
+    const transport = await this.transportOptions(signal).catch((error: unknown) => {
+      if (signal.aborted) throw new Error("Command interrupted");
+      throw error;
+    });
+    if (signal.aborted) throw new Error("Command interrupted");
     const url = this.url(`vms/${encodeURIComponent(vmName)}/exec`);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     url.searchParams.set("command", "/bin/bash -s");
     url.searchParams.set("interactive", "true");
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(url, {
+        ...transport,
         headers: { authorization: this.authorization },
-        ca: this.options.ca || undefined,
-        rejectUnauthorized: true,
         handshakeTimeout: 10000,
         maxPayload: 1024 * 1024,
         followRedirects: false,
