@@ -165,8 +165,8 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
                 r'^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$',
               ).hasMatch(flutterVersion)) {
             throw WorkflowConfigurationException(
-              '$fileName: flutterVersion must be a literal Flutter release '
-              'or a preset such as FlutterVersion.v3_47_8.value',
+              '$fileName: flutterVersion must be a FlutterVersion preset '
+              'such as FlutterVersion.v3_47_8',
             );
           }
         }
@@ -208,22 +208,7 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
         '$fileName: machine must be a MachineType enum literal',
       );
     }
-    final name = switch (value) {
-      PrefixedIdentifier(
-        prefix: SimpleIdentifier(name: 'MachineType'),
-        :final identifier,
-      ) =>
-        identifier.name,
-      PropertyAccess(
-        target: PrefixedIdentifier(
-          identifier: SimpleIdentifier(name: 'MachineType'),
-        ),
-        :final propertyName,
-      ) =>
-        propertyName.name,
-      DotShorthandPropertyAccess(:final propertyName) => propertyName.name,
-      _ => null,
-    };
+    final name = _enumLiteralName(value, 'MachineType');
     // Existing workflows can select macOS through a variable the planner cannot resolve.
     if (name == null) return MachineType.macOsLatest;
     return MachineType.values.asNameMap()[name] ??
@@ -233,18 +218,37 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
   }
 
   String? _extractFlutterVersion(Expression expression) {
-    if (expression case PropertyAccess(
-      isNullAware: false,
-      target: PrefixedIdentifier(
-        prefix: SimpleIdentifier(name: 'FlutterVersion'),
-        identifier: SimpleIdentifier(:final name),
-      ),
-      propertyName: SimpleIdentifier(name: 'value'),
-    )) {
-      return FlutterVersion.values.asNameMap()[name]?.value;
-    }
-    return _extractStringValue(expression);
+    final value = expression.unParenthesized;
+    // Older workflow SDKs accept release strings and FlutterVersion.*.value.
+    final preset = switch (value) {
+      PropertyAccess(
+        isNullAware: false,
+        target: final PrefixedIdentifier target,
+        propertyName: SimpleIdentifier(name: 'value'),
+      ) =>
+        target,
+      _ => value,
+    };
+    final name = _enumLiteralName(preset, 'FlutterVersion');
+    return FlutterVersion.values.asNameMap()[name]?.value ??
+        _extractStringValue(value);
   }
+
+  String? _enumLiteralName(Expression value, String typeName) =>
+      switch (value) {
+        PrefixedIdentifier(:final prefix, :final identifier)
+            when prefix.name == typeName =>
+          identifier.name,
+        PropertyAccess(
+          isNullAware: false,
+          target: PrefixedIdentifier(:final identifier),
+          :final propertyName,
+        )
+            when identifier.name == typeName =>
+          propertyName.name,
+        DotShorthandPropertyAccess(:final propertyName) => propertyName.name,
+        _ => null,
+      };
 
   List<ParsedCITrigger>? _extractTriggers(Expression expression) {
     if (expression is! ListLiteral) return null;

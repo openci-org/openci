@@ -109,6 +109,9 @@ void main() {
   });
   group('flutterVersion', () {
     for (final (preset, version) in [
+      ('FlutterVersion.v3_44_8', '3.44.8'),
+      ('.v3_47_8', '3.47.8'),
+      ('(sdk.FlutterVersion.v3_47_8)', '3.47.8'),
       ('FlutterVersion.v3_44_8.value', '3.44.8'),
       ('FlutterVersion.v3_47_8.value', '3.47.8'),
     ]) {
@@ -122,7 +125,7 @@ void main() {
       });
     }
     for (final version in ['3.47.8', '3.48.0-0.1.pre']) {
-      test('parses a literal release: $version', () {
+      test('parses a release string from an older workflow SDK: $version', () {
         final workflow = parseOpenCIWorkflow('''
 void main() {
   OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.push(branch: 'main')], flutterVersion: '$version');
@@ -145,9 +148,11 @@ void main() {
       "''",
       "'stable'",
       'version',
+      'FlutterVersion.v99_0_0',
+      '.v99_0_0',
       'FlutterVersion.v99_0_0.value',
-      'FlutterVersion.v3_47_8',
       'FlutterVersion.v3_47_8.name',
+      'OtherVersion.v3_47_8',
       'OtherVersion.v3_47_8.value',
       r"'3.47.$patch'",
       "'3.47.8; id'",
