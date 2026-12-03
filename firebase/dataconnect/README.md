@@ -11,7 +11,7 @@ The legacy servers and their one-time data import tools have been retired.
 | Connector  | Current callers                     | Client access                                                                               |
 | ---------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
 | `teams`    | Dashboard and team-member Functions | `GetMyTeams`, `GetTeamMembers`, `CreateTeam`, `RenameTeam`; member writes use Functions     |
-| `builds`   | Dashboard                           | `GetBuildJobs`, `GetBuildJob` and `RetryBuildJob`, scoped to the authenticated member       |
+| `builds`   | Dashboard and OpenCI CLI            | Members can find, read, retry and cancel individual jobs                                   |
 | `logs`     | Dashboard and Cloud Run executor    | `GetBuildLogState` and `GetBuildLogs`; writes, retention and recovery reads are server-only |
 | `secrets`  | Dashboard and Secrets Functions     | `GetSecrets` exposes names and timestamps only; values and writes use Functions             |
 | `github`   | GitHub Functions and Dart planner   | All operations are server-only                                                              |
@@ -85,6 +85,12 @@ Orchard and active dispatch reservations determine capacity. The executor reads
 and persists logs and final status. Recovery enumerates
 `GetRecoverableBuildExecutions`; it reads and closes the associated billing work.
 `GetBillingJob` remains necessary to reconcile an individual admission.
+
+`CancelBuildJob` accepts the selected team, job ID and observed retry count.
+It marks one queued or running attempt as `CANCELLED`. The
+`queueCancelledBuildJob` trigger wakes dispatch to release unclaimed reservations
+and synchronize the GitHub Check. A retry can replace the Check once dispatch
+acknowledges that attempt and the previous executor has finished cleanup.
 
 `CompleteBuildExecution` releases a dispatch only after the current cleanup owner
 has completed VM, billing and GitHub finalization. The old worker polling and

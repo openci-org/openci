@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getDataConnect, type DataConnect } from "firebase-admin/data-connect";
 import * as sdk from "@openci/dispatch-admin";
-import type { BuildDispatch, DispatchState, DispatchStore } from "./build_dispatch.js";
+import type { BuildDispatch, DispatchStore } from "./build_dispatch.js";
 import { configuredConnector } from "./data_connect_config.js";
 import { workerMachines } from "./worker_machine.js";
 
@@ -25,7 +25,10 @@ export class DataConnectDispatchStore implements DispatchStore {
   async superseded(taskId: string, afterId: string): Promise<{ id: string }[]> {
     return (await sdk.getSupersededBuildJobs(this.dc, { taskId, afterId })).data.jobs;
   }
-  async read(jobId: string): Promise<DispatchState> {
+  async acknowledgeCancellation(jobId: string, retryCount: number): Promise<void> {
+    await sdk.acknowledgeBuildJobCancellation(this.dc, { jobId, retryCount });
+  }
+  async read(jobId: string): Promise<sdk.GetBuildDispatchStateData> {
     return (await sdk.getBuildDispatchState(this.dc, { jobId })).data;
   }
   async active(): Promise<BuildDispatch[]> {

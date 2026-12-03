@@ -19,6 +19,7 @@ const processWebhookTaskUrl = defineString("PROCESS_WEBHOOK_TASK_URL");
 export {
   queueBuildJobs,
   queueBuildDispatchOnCompletion,
+  queueCancelledBuildJob,
   queueRetriedBuildJob,
   dispatchBuildJob,
 } from "./build_dispatch_functions.js";

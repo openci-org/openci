@@ -7,6 +7,7 @@ import { GoogleAuth } from "google-auth-library";
 import {
   queueBuildJobs,
   queueBuildDispatchOnCompletion,
+  queueCancelledBuildJob,
   queueRetriedBuildJob,
   dispatchBuildJob,
 } from "../../lib/functions/build_dispatch_functions.js";
@@ -69,6 +70,49 @@ test("accepted user retries get distinct tasks while duplicate events reuse the 
   assert.equal(endpoint.eventTrigger.retry, true);
   assert.equal(endpoint.eventTrigger.eventFilters.connector, "builds");
   assert.equal(endpoint.eventTrigger.eventFilters.operation, "RetryBuildJob");
+});
+
+const cancelEvent = (cancelled = 1, retryCount = 0, cancellationSyncPending = true) => ({
+  ...event({
+    cancelled,
+    result: { job: { id: "job", status: "CANCELLED", retryCount, cancellationSyncPending } },
+  }),
+  authType: "app_user",
+});
+
+test("a committed cancellation wakes dispatch once per attempt even after an ambiguous enqueue", async (t) => {
+  const tasks = new Map();
+  t.mock.method(logger, "error", () => {});
+  mockQueue(t, async (data, options) => {
+    if (tasks.has(options.id)) throw { code: "functions/task-already-exists" };
+    tasks.set(options.id, data);
+    if (tasks.size === 1) throw new Error("lost queue response");
+  });
+  await assert.rejects(queueCancelledBuildJob.run(cancelEvent()), /retry required/);
+  await queueCancelledBuildJob.run(cancelEvent());
+  await queueCancelledBuildJob.run({ ...cancelEvent(0), id: "member-replay" });
+  await queueCancelledBuildJob.run(cancelEvent(1, 1));
+  assert.deepEqual([...tasks.values()], [{ jobId: "job" }, { jobId: "job" }]);
+  const endpoint = queueCancelledBuildJob.__endpoint;
+  assert.equal(endpoint.eventTrigger.retry, true);
+  assert.equal(endpoint.eventTrigger.eventFilters.connector, "builds");
+  assert.equal(endpoint.eventTrigger.eventFilters.operation, "CancelBuildJob");
+});
+
+test("replayed, rejected and malformed cancellations never wake dispatch", async (t) => {
+  mockQueue(t, () => assert.fail("unexpected enqueue"));
+  t.mock.method(logger, "error", () => {});
+  await queueCancelledBuildJob.run(cancelEvent(0, 0, false));
+  await queueCancelledBuildJob.run(event(null, [{ message: "rolled back" }]));
+  for (const invalid of [
+    { ...cancelEvent(), authType: "unknown" },
+    event({ cancelled: 1 }, undefined, { id: "" }),
+    event({ cancelled: 2 }, undefined, { id: "job" }),
+    event({}),
+    cancelEvent(1, -1),
+    cancelEvent(1, 0, false),
+  ])
+    await assert.rejects(queueCancelledBuildJob.run(invalid), /retry required/);
 });
 
 for (const savedBeforeFailure of [false, true]) {
@@ -970,6 +1014,13 @@ for (const savedBeforeFailure of [false, true]) {
   test(`busy cancellation enqueue failure ${savedBeforeFailure ? "after" : "before"} saving retains retry with a stable ID`, async (t) => {
     const { state, errors } = mockDispatcher(t);
     state.job.status = "CANCELLED";
+    state.job.retryCount = 2;
+    state.job.cancellationSyncPending = true;
+    const acknowledge = t.mock.method(
+      DataConnectDispatchStore.prototype,
+      "acknowledgeCancellation",
+      async () => {},
+    );
     t.mock.method(QueuedChecks.prototype, "sync", async () => {
       throw new DispatchRetry("check_publication_busy");
     });
@@ -986,8 +1037,13 @@ for (const savedBeforeFailure of [false, true]) {
     assert.equal((await deliverTask("source")).statusCode, 204);
     assert.deepEqual([...tasks.keys()], [dispatchContinuationTaskId("source", "job")]);
     assert.equal(errors.mock.calls[0].arguments[1].reason, "recovery_enqueue_failed");
+    assert.equal(acknowledge.mock.callCount(), 0);
     t.mock.method(QueuedChecks.prototype, "sync", async () => {});
     assert.equal((await deliverTask([...tasks.keys()][0])).statusCode, 204);
+    assert.deepEqual(
+      acknowledge.mock.calls.map((call) => call.arguments),
+      [["job", 2]],
+    );
     assert.equal(tasks.size, 1, "the cancellation chain ends once publication finishes");
   });
 }
