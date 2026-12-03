@@ -100,6 +100,9 @@ direct MCP setup and example prompts, see [MCP for Claude Code and Codex](https:
   the returned `run_id` with a cursor. To inspect a retry, use its stored
   OpenCI run ID. Search can include up to three recent attempts when the
   server has the search query installed.
+- With CLI 0.12.0 or later, `cancel_job` cancels a queued or running job in
+  the active team. Pass its `job_id` and its `retry_count` from `find_jobs`
+  as `expected_retry_count`. Reuse both values if you repeat the request.
 - With CLI 0.11.0 or later, `register_secret` accepts a name such as
   `API_TOKEN` and opens a one-time form in your local desktop browser.
   Check the team and name, enter the single-line value in the masked field,

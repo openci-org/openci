@@ -48,6 +48,10 @@ Open a new Claude Code or Codex CLI session and use `/mcp` to check the OpenCI c
 
 If a retry passed, try asking, “Show me the iOS logs from the attempt that failed before the retry.” When that attempt appears in `recent_runs`, pass its OpenCI `run_id` along with the `job_id`. To read more, keep the same `job_id` and `run_id`. Pass `first_cursor` as `cursor` to read from the start, or `next_cursor` to continue.
 
+## Cancel a job
+
+With OpenCI CLI 0.12.0 or later, use `find_jobs` to select a `QUEUED` or `IN_PROGRESS` job in the active team. Pass its `job_id` and its `retry_count` as `expected_retry_count` to `cancel_job`. A successful call returns `CANCELLED`. Running workers clean up asynchronously. Repeating the request with the same values targets the same attempt.
+
 ## Register a team secret
 
 With OpenCI CLI 0.11.0 or later, you can start registration by giving the assistant just the secret name.

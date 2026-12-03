@@ -48,6 +48,10 @@ Claude Code または Codex CLI で新しいセッションを開き、`/mcp` �
 
 再実行で成功に変わったときも、「再実行前に失敗した iOS のログを見せて」と続けて聞けます。`recent_runs` に対象の試行があれば、その試行の OpenCI の `run_id` を `job_id` と一緒に指定します。さらにログを読むときは、同じ `job_id` と `run_id` を使い、冒頭から読むには `first_cursor`、続きから読むには `next_cursor` を `cursor` に渡します。
 
+## ジョブをキャンセルする
+
+OpenCI CLI 0.12.0 以降では、現在のチームで待機中（`QUEUED`）または実行中（`IN_PROGRESS`）のジョブをキャンセルできます。`find_jobs` の結果から対象を選び、`job_id` と、`expected_retry_count` にそのジョブの `retry_count` を渡して `cancel_job` を呼び出します。成功すると `CANCELLED` が返り、実行中のワーカーは後処理に入ります。同じ引数で再送しても、対象は同じ試行です。
+
 ## チームのシークレットを登録する
 
 OpenCI CLI 0.11.0 以降では、チャットでシークレットの名前だけを指定して登録を始められます。
