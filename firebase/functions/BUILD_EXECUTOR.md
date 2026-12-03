@@ -195,8 +195,9 @@ connector. On the first allocation for each team, the connector uses the greater
 of its saved next number and one above its highest previously assigned run number.
 
 The planner reads the `flutterVersion` argument to `OpenCI.init` and persists
-the release string on each job. Pass a preset such as
-`FlutterVersion.v3_47_8.value` or a literal release such as `'3.47.8'`.
+the release string on each job. Workflow SDK 0.12.0 accepts a preset such as
+`FlutterVersion.v3_47_8` or `.v3_47_8`. The planner also reads release strings
+and `FlutterVersion.v3_47_8.value` from workflows using older SDKs.
 Before dependency resolution, the executor validates the release,
 runs `fvm install VERSION --skip-pub-get` and `fvm global VERSION` from the VM's
 home directory, then starts `flutter pub get` and the workflow in the checkout.
@@ -207,9 +208,8 @@ no version continue to use the image default. Selection changes only the job VM.
 Deploy the nullable `build_jobs.flutter_version` column and the `webhooks` and
 `dispatch` connectors before the executor and Dart planner.
 
-Deploy the updated Dart planner before adopting `FlutterVersion` presets in
-workflow files. Functions CD can deploy the planner while the workflow files
-still use literal releases.
+Deploy the updated Dart planner before switching workflow files to the 0.12.0
+enum syntax, including the workflow that deploys Functions.
 
 ## Recovery
 
