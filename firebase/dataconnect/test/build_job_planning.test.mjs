@@ -1066,6 +1066,28 @@ test("a failed skipped Check is final and other workflows in the same event stil
   assert.equal(f.github.changedFilesCalls, 1);
 });
 
+test("legacy skipped Check operations keep their response and finalize an old first attempt", async (t) => {
+  const f = await fixture(t);
+  await configurePathWorkflows(f);
+  await invoke(f.taskId);
+  const [row] = (await skippedState(f)).skippedWorkflowChecks;
+  await graphql(
+    'mutation OldEvent($id: String!) { skippedWorkflowCheck_update(id: $id, data: { createdAt_expr: "int(request.time) - 1801" }) }',
+    { id: row.id },
+  );
+  const pending = await dc.executeQuery("GetPendingSkippedWorkflowChecks");
+  assert.ok(pending.data.checks.some(({ id }) => id === row.id));
+  const owner = { id: row.id, leaseOwner: "first" };
+  assert.equal((await sdk.claimSkippedWorkflowCheck(dc, owner)).data.claimed, 1);
+  assert.deepEqual((await sdk.retrySkippedWorkflowCheck(dc, owner)).data, {
+    skippedWorkflowCheck_updateMany: 1,
+  });
+  const check = (await skippedState(f)).skippedWorkflowChecks[0];
+  assert.equal(check.status, "failed");
+  assert.equal(check.lastError, "github_check_reporting_failed");
+  assert.equal((await sdk.claimSkippedWorkflowCheck(dc, owner)).data.claimed, 0);
+});
+
 test("old retry rows and abandoned senders cannot send again, while a delayed first delivery can finish", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f, [

@@ -29,6 +29,27 @@ query GetSkippedWorkflowCheck($id: String!) @auth(level: NO_ACCESS) {
   }
 }
 
+query GetPendingSkippedWorkflowChecks @auth(level: NO_ACCESS)
+@retired(reason: "Skipped checks are reported on first delivery") {
+  checks: skippedWorkflowChecks(
+    where: {
+      _and: [
+        { status: { eq: "pending" }, nextAttemptAt: { le_expr: "request.time" } }
+        {
+          _or: [
+            { leaseExpiresAt: { isNull: true } }
+            { leaseExpiresAt: { le_expr: "request.time" } }
+          ]
+        }
+      ]
+    }
+    orderBy: [{ nextAttemptAt: ASC }, { id: ASC }]
+    limit: 50
+  ) {
+    id
+  }
+}
+
 mutation ClaimSkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS) {
   claimed: skippedWorkflowCheck_updateMany(
     where: {
@@ -64,7 +85,16 @@ mutation CompleteSkippedWorkflowCheck($id: String!, $leaseOwner: String!, $check
 }
 
 # Older Functions still call this operation while the new release rolls out.
-mutation RetrySkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS) {
+mutation RetrySkippedWorkflowCheck($id: String!, $leaseOwner: String!) @auth(level: NO_ACCESS)
+@transaction {
+  # The deployed operation includes this redacted count. An empty ID list
+  # preserves its type while the single terminal update below handles every age.
+  expired: skippedWorkflowCheck_updateMany(
+    where: { id: { eq: $id, in: [] } }
+    data: { status: "failed" }
+  )
+    @redact
+    @retired(reason: "Reporting failures are final on the first attempt")
   skippedWorkflowCheck_updateMany(
     where: { id: { eq: $id }, status: { eq: "pending" }, leaseOwner: { eq: $leaseOwner } }
     data: {
