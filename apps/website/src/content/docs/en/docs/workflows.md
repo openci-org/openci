@@ -96,20 +96,19 @@ A push produces a `PushContext` and a local invocation produces a `LocalContext`
 
 ## Cancel older PR runs
 
-With `openci_workflow` 0.2.3 or later and a server that supports PR auto-cancellation, enable `cancelPreviousRuns` in `OpenCI.init`.
+`cancelPreviousRuns` defaults to `true` in `openci_workflow` 0.11.0. Once the updated planner is deployed, it applies this default to newly scheduled PR jobs for any workflow that omits the argument, including workflows using an older SDK. To keep earlier runs when a new commit arrives, pass a literal `false` to `OpenCI.init`.
 
 ```dart
 final ci = await OpenCI.init(
-  workflowName: 'PR checks',
+  workflowName: 'PR deployment',
   ciTriggers: [CITrigger.pullRequest(branch: 'main')],
-  cancelPreviousRuns: true,
+  cancelPreviousRuns: false,
 );
 ```
 
-A scheduled run for a new commit cancels older opted-in queued or running jobs
-for the same repository, PR and workflow file. Other PRs, push runs, completed
-jobs and same-commit reruns are unaffected. A run skipped by `paths` does not
-cancel an older run. The default is `false`; leave it disabled for deployment
-workflows that must finish. Use a literal `true` or `false`. Running jobs normally
-observe cancellation within about 15 seconds, then clean up their VM and update
-the GitHub Check.
+When a new commit schedules the same workflow on the same repository and PR,
+the planner cancels older queued or running jobs if both jobs have cancellation
+enabled. Other PRs, push runs, completed jobs and same-commit reruns are
+unaffected. A run skipped by `paths` does not cancel an older run. Running jobs
+normally observe cancellation within about 15 seconds, then clean up their VM
+and update the GitHub Check.

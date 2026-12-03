@@ -36,17 +36,17 @@ final event = PlanningEvent.parse(
 )!;
 
 void main() {
-  test('auto cancellation accepts only literal booleans and defaults to off', () {
-    for (final value in [
-      '',
-      ', cancelPreviousRuns: false',
-      ', cancelPreviousRuns: true',
+  test('auto cancellation accepts literal booleans and defaults to on', () {
+    for (final (argument, expected) in [
+      ('', true),
+      (', cancelPreviousRuns: false', false),
+      (', cancelPreviousRuns: true', true),
     ]) {
       final workflow = parseOpenCIWorkflow(
-        "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*')]$value); }",
+        "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*')]$argument); }",
         'ci.dart',
       )!;
-      expect(workflow.cancelPreviousRuns, value.endsWith('true'));
+      expect(workflow.cancelPreviousRuns, expected);
     }
     for (final value in ['null', 'flag', 'true && false', "'true'"]) {
       expect(
@@ -60,23 +60,27 @@ void main() {
   });
 
   test(
-    'only selected PR workflows opt in; push and disabled workflows retain their jobs',
+    'selected PR workflows supersede by default and respect explicit opt-outs',
     () {
-      final workflows = [
-        for (final enabled in [true, false])
-          ParsedWorkflow(
-            workflowFileName: '$enabled.dart',
-            workflowName: 'CI',
-            cancelPreviousRuns: enabled,
-            ciTriggers: const [
-              ParsedCITrigger(type: 'pullRequest', branch: '*'),
-              ParsedCITrigger(type: 'push', branch: '*'),
-            ],
-          ),
-        const ParsedWorkflow(
+      const triggers = [
+        ParsedCITrigger(type: 'pullRequest', branch: '*'),
+        ParsedCITrigger(type: 'push', branch: '*'),
+      ];
+      const workflows = [
+        ParsedWorkflow(
+          workflowFileName: 'ci.dart',
+          workflowName: 'CI',
+          ciTriggers: triggers,
+        ),
+        ParsedWorkflow(
+          workflowFileName: 'deploy.dart',
+          workflowName: 'Deploy',
+          ciTriggers: triggers,
+          cancelPreviousRuns: false,
+        ),
+        ParsedWorkflow(
           workflowFileName: 'unmatched.dart',
           workflowName: 'Release',
-          cancelPreviousRuns: true,
           ciTriggers: [ParsedCITrigger(type: 'pullRequest', branch: 'release')],
         ),
       ];
@@ -85,7 +89,7 @@ void main() {
         teamId: 'team',
         workflows: workflows,
       );
-      expect(plan.autoCancelWorkflowFiles, {'true.dart'});
+      expect(plan.autoCancelWorkflowFiles, {'ci.dart'});
 
       final push = event.webhook.copyWith(
         eventType: 'push',

@@ -4,7 +4,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:glob/glob.dart';
 import 'package:openci_workflow/openci_workflow.dart'
-    show FlutterVersion, MachineType;
+    show FlutterVersion, MachineType, OpenCI;
 import 'package:path/path.dart' as p;
 
 part 'open_ci_parser.freezed.dart';
@@ -23,7 +23,7 @@ abstract class ParsedWorkflow with _$ParsedWorkflow {
     required String workflowName,
     required List<ParsedCITrigger> ciTriggers,
     @Default(MachineType.macOsLatest) MachineType machine,
-    @Default(false) bool cancelPreviousRuns,
+    @Default(OpenCI.defaultCancelPreviousRuns) bool cancelPreviousRuns,
     String? flutterVersion,
   }) = _ParsedWorkflow;
 
@@ -136,7 +136,7 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
     String? workflowName;
     List<ParsedCITrigger>? ciTriggers;
     var machine = MachineType.macOsLatest;
-    var cancelPreviousRuns = false;
+    var cancelPreviousRuns = OpenCI.defaultCancelPreviousRuns;
     String? flutterVersion;
 
     for (final argument in argumentList.arguments) {
