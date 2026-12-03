@@ -23,18 +23,6 @@ resource "google_compute_subnetwork" "orchard" {
   }
 }
 
-resource "google_compute_address" "controller" {
-  name         = "orchard-controller-ip"
-  region       = local.region
-  address      = "34.146.88.213"
-  address_type = "EXTERNAL"
-  network_tier = "PREMIUM"
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 locals {
   firewall_rules = {
     "orchard-allow-https" = {

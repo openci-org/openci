@@ -85,9 +85,9 @@ invocation grants, not the Firebase-managed services or task queue. See
 [Terraform operations](../../infra/orchard/TERRAFORM.md) for authentication and
 state management.
 
-For Orchard connectivity, see [the controller deployment](../../infra/orchard/README.md).
-The dispatcher, guest Functions and recovery use Direct VPC egress. They retain
-TLS verification with the configured public CA.
+The dispatcher, guest Functions and recovery connect to countryroad through
+Tailscale and verify the controller's TLS certificate. See the
+[countryroad deployment](../../infra/orchard/countryroad/README.md).
 
 ## Verified deployment on 2026-10-30
 

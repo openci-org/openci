@@ -8,10 +8,9 @@ it is not a template for deploying another environment.
 
 Terraform owns:
 
-- The `orchard` VPC, `orchard-tokyo` subnet, reserved public address and three
+- The `orchard` VPC, `orchard-tokyo` subnet and three
   `orchard-allow-*` GCP firewall rules. Public HTTPS remains disabled.
-- The controller instance, boot disk, persistent data disk and controller
-  service account. The data disk remains attached with auto-delete disabled.
+- The `orchard-controller` Google service account.
 - The four `ORCHARD_*` Secret Manager containers and five existing secret-reader
   grants, plus the controller's Logging writer grant. Secret values and secret
   versions are managed separately and are never read into this module's state.
@@ -25,11 +24,9 @@ configuration are also outside this module. Terraform uses individual IAM member
 resources, not authoritative policy/binding resources, so it preserves other
 principals. This is not a migration of all project IAM or all FSC resources.
 
-`startup.sh` and `tailnet-firewall.nft` are VM metadata inputs. They remain the
-source for guest provisioning and the controller's Tailnet ingress policy.
-Tailscale device enrollment and tailnet-wide access policies remain separate.
-Mac worker configuration and build guest network isolation are outside this
-module.
+The production controller runs on countryroad. The [controller runbook](countryroad/README.md)
+covers its systemd service, persistent data and Tailscale connection. The
+historical GCE provisioning files are described in the [archived deployment](README.md#archived-gce-deployment-g-1580).
 
 The Google provider is the GCP plugin. Repeated secret, caller and firewall
 definitions use Terraform's built-in `for_each`. Individual resources keep
@@ -70,10 +67,9 @@ terraform -chdir=infra/orchard apply orchard.tfplan
 ```
 
 Inspect the entire plan before applying it. The normal baseline is **no
-changes**. The instance, disks, network, subnet, address, controller account,
-secret containers and state bucket have `prevent_destroy` protection. The
-instance also retains GCE deletion protection. Do not bypass these protections
-to resolve an unexpected replacement plan.
+changes**. The network, subnet, controller account, secret containers and state
+bucket have `prevent_destroy` protection. Investigate any proposed replacement
+before applying a plan.
 
 After Firebase Functions deployments, run the same plan/apply workflow to
 reconcile invocation grants. Firebase can reset the private Dart service's
@@ -81,24 +77,6 @@ invoker policy. Its service is not managed by Terraform; only the specific
 caller grant is. The dispatcher omits `invoker: "private"` to avoid Firebase
 replacing its queue/invoker grants. Do not restore the removed imperative IAM
 script alongside this module.
-
-## Controller and firewall changes
-
-Edit the scripts or Terraform definition, then review/apply the plan. The
-instance uses `metadata["startup-script"]`, **not** the provider's
-`metadata_startup_script` argument: the latter can force instance replacement
-when changed or added during import.
-
-Updating metadata does not immediately rerun the script or load new nftables
-rules. After builds have drained, use the existing IAP access described in
-`README.md` and run `sudo google_metadata_script_runner startup` on the
-controller, or reboot during a maintenance window. This restarts the controller
-and disconnects active exec streams. Check systemd status, TLS/authentication,
-worker heartbeats and the effective firewall afterwards.
-
-Changing the pinned `orchard-config-version` metadata reference follows the same
-rollout process. Store the new secret payload directly in Secret Manager through
-the credential-rotation procedure, not in Terraform.
 
 ## State and recovery
 
@@ -126,8 +104,8 @@ addresses/IDs as a historical record, outside the active configuration. Do not
 replay it as a deployment. `moved.tf` maps the original firewall addresses to
 their current `for_each` instances; retain these mappings for older state.
 Consult both files if deliberate state reconstruction becomes necessary.
-A state backup is **not** a backup of the controller's Badger database or disk
-contents. Disk snapshot scheduling remains a separate task.
+The controller's Badger database lives on countryroad. Back it up separately
+from the Terraform state.
 
 References: [GCS backend](https://developer.hashicorp.com/terraform/language/backend/gcs),
 [existing-resource imports](https://docs.cloud.google.com/docs/terraform/resource-management/import),
