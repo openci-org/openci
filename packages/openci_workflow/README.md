@@ -185,27 +185,28 @@ select their own SDK. Running a workflow locally keeps the current SDK.
 
 ### Cancel older pull-request runs
 
-With SDK 0.2.3 and a server supporting PR auto cancellation, enable it per workflow:
+`cancelPreviousRuns` defaults to `true` in SDK 0.11.0. The updated planner applies
+this default to new PR jobs whenever the workflow omits the argument, including
+workflows using older SDKs. Set it to a literal `false` to keep earlier runs
+when a new commit arrives.
 
 ```dart
 final ci = await OpenCI.init(
-  workflowName: 'PR checks',
+  workflowName: 'PR deployment',
   ciTriggers: [CITrigger.pullRequest(branch: 'main')],
-  cancelPreviousRuns: true,
+  cancelPreviousRuns: false,
 );
 ```
 
-The option defaults to `false` and must be a literal boolean. When a new commit
-gets a scheduled run, older opted-in queued and running jobs for the same
-repository, PR and workflow file are cancelled. Running commands observe the
-cancellation on the next heartbeat (normally about 15 seconds), followed by VM
-cleanup and a cancelled GitHub Check.
+When a new commit schedules the same workflow on the same repository and PR,
+the planner cancels older queued or running jobs if both jobs have cancellation
+enabled. Running commands observe cancellation on the next heartbeat (normally
+about 15 seconds), followed by VM cleanup and a cancelled GitHub Check.
 
 Other PRs (including other PRs in a stack), push jobs, completed jobs and
 same-commit reruns remain independent. Path filtering preserves previous runs
 of a skipped workflow. Runs created while the option was disabled are preserved.
-Leave it disabled for deployment workflows that must finish. Local execution is
-unaffected.
+Local execution is unaffected.
 
 ### Run only for matching changed paths
 

@@ -1,34 +1,21 @@
 # SQL Connect storage migrations
 
-## Build job and webhook columns (2026-12-03)
+## Build job VM name (2026-12-03)
 
-This migration drops `build_jobs.workflow_id`, `workflow_run_id`,
-`failure_summary_status`, `vm_name` and `webhook_tasks.retry_count`.
-The dispatch history holds the VM name for each execution. The planning trigger
-handles webhook retries. The build retry counter belongs to `build_jobs`.
+The earlier [four-column migration](20261203_retire_unused_build_webhook_fields.sql)
+has already run in production. This follow-up removes `build_jobs.vm_name`.
+Each execution keeps its VM name in `build_job_dispatches.vm_name`.
 
-Release CD publishes the schema before the connectors. Complete the two
-connector-only deployments below against the existing schema before releasing
-the final revision. If production is behind the PR base, apply only the listed
-connector changes to the deployed source so unrelated operations keep their
-deployed definitions.
-
-1. Deploy the `billing`, `builds`, `dispatch` and `webhooks` connector changes
-   from `d5c93f93d`. This stops job-side VM name writes and marks the three
-   build response fields and the webhook retry count `@retired`. Updated SDKs
-   omit those fields, and older clients can still receive them. Move any
-   consumers of those response fields to the updated SDKs.
-2. Deploy the `builds` and `webhooks` connector changes from `d1f61c624`.
-   This removes the retired selections while the old schema still supports
-   both connector revisions.
-3. Release the final revision through normal CD. Verify the reduced schema and
-   all eight connectors are deployed. The billing connector continues to accept
-   the optional VM name from older executors during rollout.
-4. With a current Cloud SQL backup, run
-   [the cleanup transaction](20261203_retire_unused_job_webhook_columns.sql)
-   as the schema owner. It rechecks the three empty build columns, zero webhook
-   retry counts and a matching dispatch for every populated job VM name under
-   lock. If any check fails, the transaction rolls back all five column drops.
+1. Release CD publishes the schema before the connectors. Before starting CD,
+   deploy the `billing`, `builds` and `dispatch` VM-name changes against the
+   existing schema. If production is behind the release, apply the connector
+   diffs to their deployed sources. Older executors can still pass the optional
+   `vmName` variable to `CreateBillingAdmission`.
+2. Release the revision through normal CD. Verify that the deployed schema
+   omits `BuildJob.vmName` and still exposes `BuildJobDispatch.vmName`.
+3. With a current Cloud SQL backup, run the [VM-name migration](20261203_retire_unused_job_vm_name.sql)
+   as the schema owner. Under lock it checks that each populated job VM name
+   occurs in a dispatch for that same job. An unmatched name aborts the transaction.
 
 ## Retired storage cleanup (2026-10-31)
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "openci",
-  "version": "0.2.0",
-  "description": "Investigate OpenCI build failures from a GitHub pull request or commit and configure Android Patrol test workflows.",
+  "version": "0.3.0",
+  "description": "Investigate OpenCI build failures and configure Flutter workflows for Android Patrol and Linux visual regression testing (VRT).",
   "author": {
     "name": "OpenCI"
   },
@@ -10,7 +10,7 @@
     "com.openai": {
       "interface": {
         "displayName": "OpenCI",
-        "shortDescription": "Investigate failed builds and configure Android Patrol workflows",
+        "shortDescription": "Investigate CI and set up Android Patrol and Linux VRT",
         "category": "Developer Tools"
       }
     }

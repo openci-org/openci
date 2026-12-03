@@ -1,8 +1,11 @@
 # PR auto cancellation
 
-`OpenCI.init(cancelPreviousRuns: true)` opts a workflow into superseding older
-commits on the same pull request. Both the newly scheduled job and the old job
-must opt in. The default is false, including pre-existing jobs. The scope is
+`OpenCI.init()` defaults `cancelPreviousRuns` to `true` in SDK 0.11.0.
+The updated Dart planner applies that default to newly scheduled PR jobs when
+the workflow source omits the argument, regardless of the workflow's SDK version.
+Pass a literal `false` to keep older runs when a new commit arrives. Both the
+new and old jobs must have cancellation enabled. Jobs already in the database
+keep the value recorded at planning time. The scope is
 team, GitHub host, installation, owner/repository, PR number and workflow file.
 Only `QUEUED` and `IN_PROGRESS` jobs at a different SHA are cancelled. Push runs,
 explicit same-SHA reruns, terminal jobs, unmatched workflows and path-skipped plans are
@@ -67,7 +70,7 @@ queue. Both merged and unmerged closures use that event. No schema change or new
 Function trigger is needed for closure cancellation. Historical backlog cleanup
 and production verification are separate from this rollout.
 
-## Rollout
+## Original rollout (SDK 0.2.3)
 
 1. Deploy the additive schema (`pull_request_planning`, two BuildJob columns and
    indexes) and the `webhooks` / `dispatch` connector operations.
