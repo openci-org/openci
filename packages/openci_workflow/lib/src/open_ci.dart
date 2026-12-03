@@ -10,6 +10,7 @@ import 'dart/dart_ci.dart';
 import 'firebase/firebase_ci.dart';
 import 'firebase_hosting/firebase_hosting_ci.dart';
 import 'flutter/flutter_ci.dart';
+import 'flutter/flutter_version.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
 import 'patrol/patrol_ci.dart';
@@ -54,9 +55,9 @@ class OpenCI {
 
   /// Flutter release selected by CI before resolving the workflow dependencies.
   ///
-  /// Use a literal release such as `3.47.8` in [init]. When omitted, CI uses the
-  /// image's default SDK. This metadata does not switch the SDK in local runs.
-  final String? flutterVersion;
+  /// Pass an enum literal such as [FlutterVersion.v3_47_8] to [init].
+  /// When omitted, CI uses the image's default SDK. Local runs use the current SDK.
+  final FlutterVersion? flutterVersion;
   final String? currentWorkingDirectory;
   final String workspacePath;
 
@@ -122,7 +123,7 @@ class OpenCI {
     required String workflowName,
     required List<CITrigger> ciTriggers,
     MachineType machine = MachineType.macOsLatest,
-    String? flutterVersion,
+    FlutterVersion? flutterVersion,
     bool cancelPreviousRuns = defaultCancelPreviousRuns,
     String? currentWorkingDirectory,
     String? workspacePath,

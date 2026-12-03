@@ -24,7 +24,7 @@ void main() {
           '--artifact',
           'aab',
           '--flutter-version',
-          '3.47.7',
+          '3.47.8',
         ]);
         expect(environment.commands.join('\n'), isNot(contains('test-token')));
         expect(
@@ -50,7 +50,7 @@ void main() {
           final path = await environment.release(
             dir: dir,
             flavor: 'staging',
-            flutterVersion: 'revision-with-quote\'s',
+            flutterVersion: .v3_44_8,
             dartDefines: {'MESSAGE': define},
             additionalArguments: arguments,
           );
@@ -71,7 +71,7 @@ void main() {
             '--artifact',
             'aab',
             '--flutter-version',
-            'revision-with-quote\'s',
+            '3.44.8',
             '--flavor',
             'staging',
             '--',
@@ -94,17 +94,6 @@ void main() {
         lessThan(environment.arguments.indexOf('--')),
       );
     });
-
-    for (final version in ['', '  ']) {
-      test('rejects empty Flutter versions before running commands', () async {
-        await expectLater(
-          environment.release(flutterVersion: version),
-          throwsArgumentError,
-        );
-        expect(environment.commands, isEmpty);
-        expect(await environment.temporary.list().toList(), isEmpty);
-      });
-    }
 
     for (final option in [
       '--',
@@ -264,7 +253,7 @@ exit "$OPENCI_TEST_SHOREBIRD_EXIT"
   }
 
   Future<String> release({
-    String flutterVersion = '3.47.7',
+    FlutterVersion flutterVersion = .v3_47_8,
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},

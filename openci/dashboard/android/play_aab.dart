@@ -9,7 +9,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Dashboard Google Play AAB',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8.value,
+    flutterVersion: FlutterVersion.v3_47_8,
     ciTriggers: [CITrigger.release()],
     currentWorkingDirectory: dashboard,
   );

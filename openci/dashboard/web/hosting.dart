@@ -7,7 +7,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Dashboard Web Hosting',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8.value,
+    flutterVersion: FlutterVersion.v3_47_8,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(

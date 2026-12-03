@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- **Breaking change.** `OpenCI()`, `OpenCI.init()`, and the three Shorebird release helpers take a `FlutterVersion` enum. Replace `'3.47.8'` or `FlutterVersion.v3_47_8.value` with `FlutterVersion.v3_47_8`. `OpenCI.flutterVersion` now returns `FlutterVersion?`. Omit the workflow pin to use the build image's default SDK.
+
 ## 0.11.0
 
 - `OpenCI.init()` and `OpenCI()` now default `cancelPreviousRuns` to `true`. Once the updated planner is deployed, new PR jobs supersede eligible older runs of the same workflow, including for existing workflows that omit the option. Set `cancelPreviousRuns: false` to let every revision finish.

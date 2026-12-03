@@ -8,7 +8,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Dashboard Android Patrol',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8.value,
+    flutterVersion: FlutterVersion.v3_47_8,
     currentWorkingDirectory: dashboard,
     cancelPreviousRuns: true,
     ciTriggers: [
