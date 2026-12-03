@@ -99,6 +99,10 @@ jobs whose last blocked attempt finished within 60 seconds. Their original
 creation times are preserved, so they regain their position when eligible.
 Cancelled and terminal jobs are never selected for a new reservation.
 
+A Linux worker with a heartbeat older than three minutes contributes no capacity.
+When it sends a fresh heartbeat, the next capacity check can assign a waiting
+job if the worker is accepting builds and has room for the requested VM.
+
 After a launch, an immediate continuation tries the next eligible job. A single
 wake-up can therefore fill several free slots, one reservation per invocation.
 Waiting jobs share one future capacity check, including when all remaining jobs
