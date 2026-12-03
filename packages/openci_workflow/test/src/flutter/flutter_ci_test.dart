@@ -28,6 +28,12 @@ void main() {
           noFatalWarnings: true,
         ),
     'flutter test': (flutter, {dir}) => flutter.unitTests(dir: dir),
+    'flutter test --no-pub': (flutter, {dir}) =>
+        flutter.unitTests(dir: dir, noPub: true),
+    "flutter test --no-pub --tags 'smoke'": (flutter, {dir}) =>
+        flutter.unitTests(dir: dir, noPub: true, tags: 'smoke'),
+    "flutter test --no-pub --tags 'golden'": (flutter, {dir}) =>
+        flutter.goldenTest(dir: dir),
     "TZ='Asia/Tokyo' flutter test --exclude-tags 'golden'": (flutter, {dir}) =>
         flutter.unitTests(
           dir: dir,
@@ -157,20 +163,23 @@ void main() {
   }
 
   group('unit test arguments', () {
+    const literal =
+        r'''tag' "$OPENCI_TEST_VALUE" `printf expanded` $(printf expanded); printf injected''';
     for (final (tz, expectedTimeZone) in <(TimeZone?, String)>[
       (null, 'Europe/London'),
       (TimeZone.utc, 'UTC'),
       (TimeZone.asiaTokyo, 'Asia/Tokyo'),
     ]) {
-      for (final excludeTags in <String?>[
-        null,
-        'golden',
-        'golden || slow',
-        '',
-        r'''tag' "$OPENCI_TEST_VALUE" `printf expanded` $(printf expanded); printf injected''',
+      for (final (tags, excludeTags) in <(String?, String?)>[
+        (null, null),
+        ('golden', null),
+        (null, 'golden'),
+        ('smoke && fast', 'golden || slow'),
+        ('', ''),
+        (literal, literal),
       ]) {
         test(
-          'passes the time zone and literal selector: $tz, $excludeTags',
+          'passes the time zone and literal selectors: $tz, $tags, $excludeTags',
           () async {
             final flutter = FlutterCI((command, {workingDirectory}) async {
               final result = await Process.run(
@@ -190,12 +199,17 @@ void main() {
               expect((result.stdout as String).split('\u0000'), [
                 expectedTimeZone,
                 'test',
+                if (tags != null) ...['--tags', tags],
                 if (excludeTags != null) ...['--exclude-tags', excludeTags],
                 '',
               ]);
             });
 
-            await flutter.unitTests(tz: tz, excludeTags: excludeTags);
+            await flutter.unitTests(
+              tz: tz,
+              tags: tags,
+              excludeTags: excludeTags,
+            );
           },
         );
       }

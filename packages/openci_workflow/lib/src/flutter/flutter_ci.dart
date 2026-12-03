@@ -50,21 +50,26 @@ class FlutterCI {
     workingDirectory: dir,
   );
 
-  /// Runs Flutter tests with an optional time zone and tag exclusion.
-  ///
-  /// Sets `TZ` to [tz]'s identifier for this command and passes [excludeTags]
-  /// as Flutter's `--exclude-tags` selector when provided. Omitting [tz]
-  /// preserves the inherited time zone.
-  Future<void> unitTests({String? dir, TimeZone? tz, String? excludeTags}) =>
-      _run(
-        [
-          if (tz != null) 'TZ=${quoteShellArgument(tz.value)}',
-          'flutter test',
-          if (excludeTags != null)
-            '--exclude-tags ${quoteShellArgument(excludeTags)}',
-        ].join(' '),
-        workingDirectory: dir,
-      );
+  Future<void> unitTests({
+    String? dir,
+    TimeZone? tz,
+    bool noPub = false,
+    String? tags,
+    String? excludeTags,
+  }) => _run(
+    [
+      if (tz != null) 'TZ=${quoteShellArgument(tz.value)}',
+      'flutter test',
+      if (noPub) '--no-pub',
+      if (tags != null) '--tags ${quoteShellArgument(tags)}',
+      if (excludeTags != null)
+        '--exclude-tags ${quoteShellArgument(excludeTags)}',
+    ].join(' '),
+    workingDirectory: dir,
+  );
+
+  Future<void> goldenTest({String? dir}) =>
+      unitTests(dir: dir, noPub: true, tags: 'golden');
 
   /// Builds a release web bundle in the workflow directory or [dir].
   ///
