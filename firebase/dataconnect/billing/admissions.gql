@@ -30,7 +30,8 @@ mutation CreateBillingAdmission(
   $workerHost: String!
   $periodId: String!
   $atMs: Int64!
-  $vmName: String = null
+  # Older executors send this optional variable during rollout.
+  $vmName: String = null @retired(reason: "The dispatch owns the VM name")
   $cardSessionId: String = null
   $livemode: Boolean = null
 ) @auth(level: NO_ACCESS) @transaction {
@@ -85,7 +86,6 @@ mutation CreateBillingAdmission(
     data: {
       status: "IN_PROGRESS"
       workerHost: $workerHost
-      vmName: $vmName
       latestRunId: null
       updatedAt_expr: "int(vars.atMs) / 1000"
     }
@@ -216,7 +216,6 @@ mutation ExpireBillingAdmission(
       status: "QUEUED"
       latestRunId: null
       workerHost: null
-      vmName: null
       updatedAt_expr: "int(vars.atMs) / 1000"
     }
   )

@@ -100,7 +100,6 @@ void main() {
       expect(job.runsOn, 'macos');
       expect(job.matrix, {'os': 'macOS', 'version': 3, 'release': true});
       expect(job.needs, ['lint', 'test']);
-      expect(job.vmName, 'vm-1');
       expect(job.workerHost, 'worker-1');
       expect(job.billingAdmissionId, 'admission-1');
       expect(job.createdAt, DateTime.utc(2026, 9, 7));
@@ -113,6 +112,7 @@ void main() {
       expect(encoded['completedAt'], '2026-09-07T00:02:00.000Z');
       expect(encoded['matrix'], {'os': 'macOS', 'version': 3, 'release': true});
       expect(encoded['needs'], ['lint', 'test']);
+      expect(encoded.containsKey('vmName'), isFalse);
       expect(BuildJob.fromJson(encoded), job);
     });
 
@@ -125,7 +125,6 @@ void main() {
       expect(job.completedAt, isNull);
       expect(job.matrix, isNull);
       expect(job.needs, isNull);
-      expect(job.vmName, isNull);
       expect(job.workerHost, isNull);
       expect(job.billingAdmissionId, isNull);
       expect(job.toJson()['completedAt'], isNull);

@@ -52,7 +52,6 @@ class GetBuildJobsBuildJobs {
   final String status;
   final String owner;
   final String repo;
-  final String? workflowId;
   final String workflowName;
   final String workflowFileName;
   final String? commitSha;
@@ -62,7 +61,6 @@ class GetBuildJobsBuildJobs {
   final String? tagName;
   final String? jobKey;
   final String? workflowJobKey;
-  final String? workflowRunId;
   final String? matrix;
   final String? matrixLabel;
   final String? needs;
@@ -75,7 +73,6 @@ class GetBuildJobsBuildJobs {
   final BigInt? completedAt;
   final String? githubBaseUrl;
   final String? failureSummary;
-  final String? failureSummaryStatus;
   GetBuildJobsBuildJobs.fromJson(dynamic json)
     : teamId = json['teamId'] == null
           ? null
@@ -84,9 +81,6 @@ class GetBuildJobsBuildJobs {
       status = nativeFromJson<String>(json['status']),
       owner = nativeFromJson<String>(json['owner']),
       repo = nativeFromJson<String>(json['repo']),
-      workflowId = json['workflowId'] == null
-          ? null
-          : nativeFromJson<String>(json['workflowId']),
       workflowName = nativeFromJson<String>(json['workflowName']),
       workflowFileName = nativeFromJson<String>(json['workflowFileName']),
       commitSha = json['commitSha'] == null
@@ -110,9 +104,6 @@ class GetBuildJobsBuildJobs {
       workflowJobKey = json['workflowJobKey'] == null
           ? null
           : nativeFromJson<String>(json['workflowJobKey']),
-      workflowRunId = json['workflowRunId'] == null
-          ? null
-          : nativeFromJson<String>(json['workflowRunId']),
       matrix = json['matrix'] == null
           ? null
           : nativeFromJson<String>(json['matrix']),
@@ -142,10 +133,7 @@ class GetBuildJobsBuildJobs {
           : nativeFromJson<String>(json['githubBaseUrl']),
       failureSummary = json['failureSummary'] == null
           ? null
-          : nativeFromJson<String>(json['failureSummary']),
-      failureSummaryStatus = json['failureSummaryStatus'] == null
-          ? null
-          : nativeFromJson<String>(json['failureSummaryStatus']);
+          : nativeFromJson<String>(json['failureSummary']);
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -161,7 +149,6 @@ class GetBuildJobsBuildJobs {
         status == otherTyped.status &&
         owner == otherTyped.owner &&
         repo == otherTyped.repo &&
-        workflowId == otherTyped.workflowId &&
         workflowName == otherTyped.workflowName &&
         workflowFileName == otherTyped.workflowFileName &&
         commitSha == otherTyped.commitSha &&
@@ -171,7 +158,6 @@ class GetBuildJobsBuildJobs {
         tagName == otherTyped.tagName &&
         jobKey == otherTyped.jobKey &&
         workflowJobKey == otherTyped.workflowJobKey &&
-        workflowRunId == otherTyped.workflowRunId &&
         matrix == otherTyped.matrix &&
         matrixLabel == otherTyped.matrixLabel &&
         needs == otherTyped.needs &&
@@ -183,8 +169,7 @@ class GetBuildJobsBuildJobs {
         updatedAt == otherTyped.updatedAt &&
         completedAt == otherTyped.completedAt &&
         githubBaseUrl == otherTyped.githubBaseUrl &&
-        failureSummary == otherTyped.failureSummary &&
-        failureSummaryStatus == otherTyped.failureSummaryStatus;
+        failureSummary == otherTyped.failureSummary;
   }
 
   @override
@@ -194,7 +179,6 @@ class GetBuildJobsBuildJobs {
     status.hashCode,
     owner.hashCode,
     repo.hashCode,
-    workflowId.hashCode,
     workflowName.hashCode,
     workflowFileName.hashCode,
     commitSha.hashCode,
@@ -204,7 +188,6 @@ class GetBuildJobsBuildJobs {
     tagName.hashCode,
     jobKey.hashCode,
     workflowJobKey.hashCode,
-    workflowRunId.hashCode,
     matrix.hashCode,
     matrixLabel.hashCode,
     needs.hashCode,
@@ -217,7 +200,6 @@ class GetBuildJobsBuildJobs {
     completedAt.hashCode,
     githubBaseUrl.hashCode,
     failureSummary.hashCode,
-    failureSummaryStatus.hashCode,
   ]);
 
   Map<String, dynamic> toJson() {
@@ -229,9 +211,6 @@ class GetBuildJobsBuildJobs {
     json['status'] = nativeToJson<String>(status);
     json['owner'] = nativeToJson<String>(owner);
     json['repo'] = nativeToJson<String>(repo);
-    if (workflowId != null) {
-      json['workflowId'] = nativeToJson<String?>(workflowId);
-    }
     json['workflowName'] = nativeToJson<String>(workflowName);
     json['workflowFileName'] = nativeToJson<String>(workflowFileName);
     if (commitSha != null) {
@@ -254,9 +233,6 @@ class GetBuildJobsBuildJobs {
     }
     if (workflowJobKey != null) {
       json['workflowJobKey'] = nativeToJson<String?>(workflowJobKey);
-    }
-    if (workflowRunId != null) {
-      json['workflowRunId'] = nativeToJson<String?>(workflowRunId);
     }
     if (matrix != null) {
       json['matrix'] = nativeToJson<String?>(matrix);
@@ -288,11 +264,6 @@ class GetBuildJobsBuildJobs {
     if (failureSummary != null) {
       json['failureSummary'] = nativeToJson<String?>(failureSummary);
     }
-    if (failureSummaryStatus != null) {
-      json['failureSummaryStatus'] = nativeToJson<String?>(
-        failureSummaryStatus,
-      );
-    }
     return json;
   }
 
@@ -302,7 +273,6 @@ class GetBuildJobsBuildJobs {
     required this.status,
     required this.owner,
     required this.repo,
-    this.workflowId,
     required this.workflowName,
     required this.workflowFileName,
     this.commitSha,
@@ -312,7 +282,6 @@ class GetBuildJobsBuildJobs {
     this.tagName,
     this.jobKey,
     this.workflowJobKey,
-    this.workflowRunId,
     this.matrix,
     this.matrixLabel,
     this.needs,
@@ -325,7 +294,6 @@ class GetBuildJobsBuildJobs {
     this.completedAt,
     this.githubBaseUrl,
     this.failureSummary,
-    this.failureSummaryStatus,
   });
 }
 

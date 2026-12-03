@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove `workflowId`, `workflowRunId`, `failureSummaryStatus` and `vmName` from
+  `BuildJob` and `retryCount` from `WebhookTask`. Older JSON payloads still decode.
 - **Breaking:** Remove unused BuildJob IPA/UDID and failure-summary model/timing
   fields after the FSC cutover.
 - Remove unused `WebhookTaskPlan` and `SkippedWorkflowPlan` models for the

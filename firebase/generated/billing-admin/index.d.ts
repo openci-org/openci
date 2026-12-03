@@ -210,7 +210,6 @@ export interface CreateBillingAdmissionVariables {
   workerHost: string;
   periodId: string;
   atMs: Int64String;
-  vmName?: string | null;
   cardSessionId?: string | null;
   livemode?: boolean | null;
 }

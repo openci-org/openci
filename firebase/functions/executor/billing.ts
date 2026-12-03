@@ -111,7 +111,6 @@ export class ExecutionBilling {
           cardSessionId,
           livemode,
           atMs: String(this.now()),
-          vmName: dispatch.vmName,
         });
       } catch {
         /* Re-read the admission and budget before retrying. */

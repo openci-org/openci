@@ -174,17 +174,11 @@ mutation StartSelfHostedBuildExecution(
     }
     data: { updatedAt_expr: "request.time" }
   ) @check(expr: "this == 1", message: "Execution is not active")
-  dispatchState: query @redact {
-    dispatch: buildJobDispatch(id: $id) {
-      vmName
-    }
-  }
   buildJob_updateMany(
     where: { id: { eq: $jobId }, teamId: { eq: $teamId }, status: { eq: "QUEUED" } }
     data: {
       status: "IN_PROGRESS"
       workerHost_expr: "'cloud-run-' + vars.id"
-      vmName_expr: "response.dispatchState.dispatch.vmName"
       latestRunId_expr: "'run-' + vars.id"
       updatedAt_expr: "int(request.time)"
     }
@@ -556,7 +550,6 @@ mutation CompleteBuildExecution($id: String!, $jobId: String!, $owner: String!)
       checkRunId_expr: "response.query.dispatch.checkRunId"
       checkRunNumber_expr: "response.query.dispatch.outcome == 'card_required' && response.query.dispatch.checkRunId != null ? (response.query.job.runCount == null ? 1 : int(response.query.job.runCount) + 1) : response.query.job.checkRunNumber"
       failureSummary_expr: "response.query.job != null && response.query.job.status != 'CANCELLED' && response.query.dispatch.outcome == 'failure' ? response.query.dispatch.failureSummary : null"
-      failureSummaryStatus: null
       completedAt: null
       updatedAt_expr: "int(request.time)"
     }

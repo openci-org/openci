@@ -62,7 +62,6 @@ test("the generated SDK enqueues a pending task with Unix-second timestamps", as
   assert.equal(row.eventType, delivery.eventType);
   assert.equal(row.payload, delivery.payload);
   assert.equal(row.status, "pending");
-  assert.equal(row.retryCount, "0");
   assert.ok(
     Number(row.createdAt) >= before && Number(row.createdAt) <= Math.floor(Date.now() / 1000),
   );
@@ -117,7 +116,6 @@ test("a duplicate preserves a completed legacy task and its timestamps", async (
             eventType: "push"
             payload: $payload
             status: "completed"
-            retryCount: 3
             createdAt: 1
             updatedAt: 2
           }

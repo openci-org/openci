@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$WebhookTask {
 
- String get id; String get deliveryId; String get eventType; String get payload; String get status; int get retryCount; String? get errorMessage;@DateTimeConverter() DateTime get createdAt;@DateTimeConverter() DateTime get updatedAt;
+ String get id; String get deliveryId; String get eventType; String get payload; String get status; String? get errorMessage;@DateTimeConverter() DateTime get createdAt;@DateTimeConverter() DateTime get updatedAt;
 /// Create a copy of WebhookTask
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $WebhookTaskCopyWith<WebhookTask> get copyWith => _$WebhookTaskCopyWithImpl<Webh
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebhookTask&&(identical(other.id, id) || other.id == id)&&(identical(other.deliveryId, deliveryId) || other.deliveryId == deliveryId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.payload, payload) || other.payload == payload)&&(identical(other.status, status) || other.status == status)&&(identical(other.retryCount, retryCount) || other.retryCount == retryCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebhookTask&&(identical(other.id, id) || other.id == id)&&(identical(other.deliveryId, deliveryId) || other.deliveryId == deliveryId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.payload, payload) || other.payload == payload)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,deliveryId,eventType,payload,status,retryCount,errorMessage,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,deliveryId,eventType,payload,status,errorMessage,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'WebhookTask(id: $id, deliveryId: $deliveryId, eventType: $eventType, payload: $payload, status: $status, retryCount: $retryCount, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'WebhookTask(id: $id, deliveryId: $deliveryId, eventType: $eventType, payload: $payload, status: $status, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $WebhookTaskCopyWith<$Res>  {
   factory $WebhookTaskCopyWith(WebhookTask value, $Res Function(WebhookTask) _then) = _$WebhookTaskCopyWithImpl;
 @useResult
 $Res call({
- String id, String deliveryId, String eventType, String payload, String status, int retryCount, String? errorMessage,@DateTimeConverter() DateTime createdAt,@DateTimeConverter() DateTime updatedAt
+ String id, String deliveryId, String eventType, String payload, String status, String? errorMessage,@DateTimeConverter() DateTime createdAt,@DateTimeConverter() DateTime updatedAt
 });
 
 
@@ -65,15 +65,14 @@ class _$WebhookTaskCopyWithImpl<$Res>
 
 /// Create a copy of WebhookTask
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? deliveryId = null,Object? eventType = null,Object? payload = null,Object? status = null,Object? retryCount = null,Object? errorMessage = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? deliveryId = null,Object? eventType = null,Object? payload = null,Object? status = null,Object? errorMessage = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,deliveryId: null == deliveryId ? _self.deliveryId : deliveryId // ignore: cast_nullable_to_non_nullable
 as String,eventType: null == eventType ? _self.eventType : eventType // ignore: cast_nullable_to_non_nullable
 as String,payload: null == payload ? _self.payload : payload // ignore: cast_nullable_to_non_nullable
 as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,retryCount: null == retryCount ? _self.retryCount : retryCount // ignore: cast_nullable_to_non_nullable
-as int,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
@@ -161,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String deliveryId,  String eventType,  String payload,  String status,  int retryCount,  String? errorMessage, @DateTimeConverter()  DateTime createdAt, @DateTimeConverter()  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String deliveryId,  String eventType,  String payload,  String status,  String? errorMessage, @DateTimeConverter()  DateTime createdAt, @DateTimeConverter()  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WebhookTask() when $default != null:
-return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.status,_that.retryCount,_that.errorMessage,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.status,_that.errorMessage,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -182,10 +181,10 @@ return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.st
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String deliveryId,  String eventType,  String payload,  String status,  int retryCount,  String? errorMessage, @DateTimeConverter()  DateTime createdAt, @DateTimeConverter()  DateTime updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String deliveryId,  String eventType,  String payload,  String status,  String? errorMessage, @DateTimeConverter()  DateTime createdAt, @DateTimeConverter()  DateTime updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _WebhookTask():
-return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.status,_that.retryCount,_that.errorMessage,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.status,_that.errorMessage,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +201,10 @@ return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.st
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String deliveryId,  String eventType,  String payload,  String status,  int retryCount,  String? errorMessage, @DateTimeConverter()  DateTime createdAt, @DateTimeConverter()  DateTime updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String deliveryId,  String eventType,  String payload,  String status,  String? errorMessage, @DateTimeConverter()  DateTime createdAt, @DateTimeConverter()  DateTime updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _WebhookTask() when $default != null:
-return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.status,_that.retryCount,_that.errorMessage,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.status,_that.errorMessage,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -217,7 +216,7 @@ return $default(_that.id,_that.deliveryId,_that.eventType,_that.payload,_that.st
 @JsonSerializable()
 
 class _WebhookTask implements WebhookTask {
-  const _WebhookTask({required this.id, required this.deliveryId, required this.eventType, required this.payload, this.status = 'pending', this.retryCount = 0, this.errorMessage, @DateTimeConverter() required this.createdAt, @DateTimeConverter() required this.updatedAt});
+  const _WebhookTask({required this.id, required this.deliveryId, required this.eventType, required this.payload, this.status = 'pending', this.errorMessage, @DateTimeConverter() required this.createdAt, @DateTimeConverter() required this.updatedAt});
   factory _WebhookTask.fromJson(Map<String, dynamic> json) => _$WebhookTaskFromJson(json);
 
 @override final  String id;
@@ -225,7 +224,6 @@ class _WebhookTask implements WebhookTask {
 @override final  String eventType;
 @override final  String payload;
 @override@JsonKey() final  String status;
-@override@JsonKey() final  int retryCount;
 @override final  String? errorMessage;
 @override@DateTimeConverter() final  DateTime createdAt;
 @override@DateTimeConverter() final  DateTime updatedAt;
@@ -243,16 +241,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WebhookTask&&(identical(other.id, id) || other.id == id)&&(identical(other.deliveryId, deliveryId) || other.deliveryId == deliveryId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.payload, payload) || other.payload == payload)&&(identical(other.status, status) || other.status == status)&&(identical(other.retryCount, retryCount) || other.retryCount == retryCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WebhookTask&&(identical(other.id, id) || other.id == id)&&(identical(other.deliveryId, deliveryId) || other.deliveryId == deliveryId)&&(identical(other.eventType, eventType) || other.eventType == eventType)&&(identical(other.payload, payload) || other.payload == payload)&&(identical(other.status, status) || other.status == status)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,deliveryId,eventType,payload,status,retryCount,errorMessage,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,deliveryId,eventType,payload,status,errorMessage,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'WebhookTask(id: $id, deliveryId: $deliveryId, eventType: $eventType, payload: $payload, status: $status, retryCount: $retryCount, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'WebhookTask(id: $id, deliveryId: $deliveryId, eventType: $eventType, payload: $payload, status: $status, errorMessage: $errorMessage, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -263,7 +261,7 @@ abstract mixin class _$WebhookTaskCopyWith<$Res> implements $WebhookTaskCopyWith
   factory _$WebhookTaskCopyWith(_WebhookTask value, $Res Function(_WebhookTask) _then) = __$WebhookTaskCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String deliveryId, String eventType, String payload, String status, int retryCount, String? errorMessage,@DateTimeConverter() DateTime createdAt,@DateTimeConverter() DateTime updatedAt
+ String id, String deliveryId, String eventType, String payload, String status, String? errorMessage,@DateTimeConverter() DateTime createdAt,@DateTimeConverter() DateTime updatedAt
 });
 
 
@@ -280,15 +278,14 @@ class __$WebhookTaskCopyWithImpl<$Res>
 
 /// Create a copy of WebhookTask
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? deliveryId = null,Object? eventType = null,Object? payload = null,Object? status = null,Object? retryCount = null,Object? errorMessage = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? deliveryId = null,Object? eventType = null,Object? payload = null,Object? status = null,Object? errorMessage = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_WebhookTask(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,deliveryId: null == deliveryId ? _self.deliveryId : deliveryId // ignore: cast_nullable_to_non_nullable
 as String,eventType: null == eventType ? _self.eventType : eventType // ignore: cast_nullable_to_non_nullable
 as String,payload: null == payload ? _self.payload : payload // ignore: cast_nullable_to_non_nullable
 as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,retryCount: null == retryCount ? _self.retryCount : retryCount // ignore: cast_nullable_to_non_nullable
-as int,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,

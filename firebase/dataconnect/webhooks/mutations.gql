@@ -14,7 +14,6 @@ mutation CreateWebhookTask(
       eventType: $eventType
       payload: $payload
       status: "pending"
-      retryCount: 0
       createdAt: $receivedAt
       updatedAt: $receivedAt
     }

@@ -80,8 +80,6 @@ mutation RetryBuildJob($id: String!, $expectedRetryCount: Int!)
       retryCount_update: { inc: 1 }
       completedAt: null
       failureSummary: null
-      failureSummaryStatus: null
-      vmName: null
       workerHost: null
       supersededByTaskId: null
       checkRunId: null
