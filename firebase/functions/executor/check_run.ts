@@ -2,7 +2,13 @@ import { hasStatus, type GitHubRequest } from "./pull_request_comment.js";
 
 export type CheckTarget = {
   sha: string;
-  pullRequest?: { number: number; headSha: string; baseSha: string; pullsUrl: string };
+  pullRequest?: {
+    number: number;
+    headSha: string;
+    baseSha: string;
+    baseBranch: string;
+    pullsUrl: string;
+  };
 };
 export type PendingCheckTarget = {
   sha: null;
@@ -12,8 +18,9 @@ export type PendingCheckTarget = {
 
 type Repository = { owner: string; repo: string };
 type PullRequest = NonNullable<CheckTarget["pullRequest"]>;
-type PullRequestIdentity = Omit<PullRequest, "baseSha">;
+type PullRequestIdentity = Omit<PullRequest, "baseSha" | "baseBranch">;
 type Scope = "unique" | "shared" | "pending";
+const sharedCommit = Symbol("shared PR commit");
 type WriteOptions = {
   beforeWrite?: () => void | Promise<void>;
   retryPending?: boolean;
@@ -27,9 +34,10 @@ async function pullRequestScopes(
   repo: Repository,
   pr: PullRequestIdentity & { baseSha?: string },
   mergeSha?: string,
-): Promise<{ merge: Scope; sharedHead: boolean; sourceOpen: boolean }> {
+): Promise<{ merge: Scope; sharedHead: boolean; sourceOpen: boolean; baseBranch?: string }> {
   let associated = true;
   let includesSource = false;
+  let baseBranch: string | undefined;
   let pending = false;
   let sharedHead = false;
   for (let page = 1; ; page++) {
@@ -43,13 +51,14 @@ async function pullRequestScopes(
     for (const other of pulls) {
       if (other.state !== "open" || other.head.sha !== pr.headSha) continue;
       if (other.number === pr.number) {
+        baseBranch = other.base.ref;
         includesSource = other.head.repo?.id != null && other.head.repo.id === other.base.repo?.id;
         continue;
       }
       sharedHead = true;
       if (!mergeSha) continue;
       if (other.merge_commit_sha === mergeSha)
-        return { merge: "shared", sharedHead, sourceOpen: includesSource };
+        return { merge: "shared", sharedHead, sourceOpen: includesSource, baseBranch };
       if (other.base.sha !== pr.baseSha || other.merge_commit_sha) continue;
       const { data } = await request("GET /repos/{owner}/{repo}/pulls/{pull_number}", {
         ...repo,
@@ -58,12 +67,17 @@ async function pullRequestScopes(
       if (data.state !== "open" || data.head.sha !== pr.headSha || data.base.sha !== pr.baseSha)
         continue;
       if (data.merge_commit_sha === mergeSha)
-        return { merge: "shared", sharedHead, sourceOpen: includesSource };
+        return { merge: "shared", sharedHead, sourceOpen: includesSource, baseBranch };
       if (data.mergeable !== false && !data.merge_commit_sha) pending = true;
     }
     if (pulls.length < 100) {
       if (!associated || includesSource)
-        return { merge: pending ? "pending" : "unique", sharedHead, sourceOpen: includesSource };
+        return {
+          merge: pending ? "pending" : "unique",
+          sharedHead,
+          sourceOpen: includesSource,
+          baseBranch,
+        };
       // On the default branch the commit endpoint can return only the merged
       // PR that introduced the commit. Inspect open PRs in that case.
       associated = false;
@@ -79,8 +93,11 @@ export async function retirePullRequestCheck(
   number: number,
   headSha: string,
   savedId: string,
-  expectedSha?: string,
-  reason = "This pull request's test merge is no longer current.",
+  {
+    expectedSha,
+    reason = "This pull request's test merge is no longer current.",
+    beforeWrite,
+  }: { expectedSha?: string; reason?: string; beforeWrite?: WriteOptions["beforeWrite"] } = {},
 ) {
   const { data: check } = await request("GET /repos/{owner}/{repo}/check-runs/{check_run_id}", {
     ...repo,
@@ -93,7 +110,6 @@ export async function retirePullRequestCheck(
     !check ||
     String(check.app?.id) !== appId ||
     !check.external_id?.startsWith(`pr:${number}:`) ||
-    check.head_sha === headSha ||
     check.head_sha === expectedSha ||
     (check.status === "completed" && check.conclusion !== "cancelled")
   )
@@ -103,31 +119,28 @@ export async function retirePullRequestCheck(
     conclusion: "cancelled",
     output: { title: check.name, summary: reason },
   };
-  if (check.status !== "completed")
+  if (check.status !== "completed") {
+    await beforeWrite?.();
     await request("PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}", {
       ...repo,
       check_run_id: BigInt(savedId),
       ...cancelled,
     });
-  // Revocation can be redelivered after either write. Only close the head
-  // record for this particular merge check, even when a newer attempt exists.
-  await writeCommitCheck(
-    request,
-    appId,
-    repo,
-    { sha: headSha },
-    headCheckName(check.name),
-    `pr-head:${number}:${savedId}`,
-    null,
-    {
-      ...cancelled,
-      output: {
-        title: check.name,
-        summary: `${reason}\n\nPR #${number} · test merge \`${check.head_sha}\``,
-      },
-    },
-    { existingOnly: true },
-  );
+  }
+  // Older executions also published a second check on the head. Close it on
+  // redelivery even if the original cancellation already succeeded.
+  if (check.head_sha !== headSha)
+    await writeCommitCheck(
+      request,
+      appId,
+      repo,
+      { sha: headSha },
+      `${check.name} (PR run)`,
+      `pr-head:${number}:${savedId}`,
+      null,
+      cancelled,
+      { existingOnly: true, beforeWrite },
+    );
 }
 
 export type CheckUpdate = {
@@ -146,12 +159,6 @@ export type CheckUpdate = {
   output: { title: string; summary: string };
 };
 
-// Keep the ordinary required workflow name on the verified test merge. A head
-// record describes a past run even after the base advances or another PR opens.
-function headCheckName(workflow: string) {
-  return `${workflow} (PR run)`;
-}
-
 // A newly opened, conflicting PR can share a head after another run finished.
 // There is no merge check to publish, but an earlier head result is now ambiguous.
 export async function retireAmbiguousHeadCheck(
@@ -160,6 +167,7 @@ export async function retireAmbiguousHeadCheck(
   repo: Repository,
   pr: PullRequestIdentity,
   workflow: string,
+  beforeWrite?: WriteOptions["beforeWrite"],
 ) {
   const { sharedHead, sourceOpen } = await pullRequestScopes(request, repo, pr);
   if (sharedHead && sourceOpen)
@@ -168,47 +176,12 @@ export async function retireAmbiguousHeadCheck(
       appId,
       repo,
       { sha: pr.headSha, pullRequest: pr },
-      headCheckName(workflow),
+      workflow,
       "",
       null,
       null,
-      { kind: "head", scopeState: "shared", existingOnly: true },
+      { kind: "head", scopeState: "shared", existingOnly: true, beforeWrite },
     );
-}
-
-async function writePullRequestHeadCheck(
-  request: GitHubRequest,
-  appId: string,
-  repo: Repository,
-  pr: PullRequest,
-  name: string,
-  key: string,
-  update: CheckUpdate,
-  options: WriteOptions,
-  merge?: { sha: string; id: string | null; sharedHead: boolean },
-) {
-  const shared = merge?.sharedHead ?? (await pullRequestScopes(request, repo, pr)).sharedHead;
-  const revision = merge?.id
-    ? `[test merge \`${merge.sha}\`](${new URL(`runs/${merge.id}`, pr.pullsUrl).href})`
-    : `PR head \`${pr.headSha}\``;
-  return writeCommitCheck(
-    request,
-    appId,
-    repo,
-    { sha: pr.headSha, pullRequest: pr },
-    headCheckName(name),
-    key,
-    null,
-    {
-      ...update,
-      output: {
-        ...update.output,
-        title: `PR #${pr.number} · ${update.output.title}`,
-        summary: `${update.output.summary}\n\nPR #${pr.number} · base \`${pr.baseSha}\` · ${revision}`,
-      },
-    },
-    { ...options, scopeState: shared ? "shared" : "unique", kind: "head" },
-  );
 }
 
 export async function writeCheckRun(
@@ -220,51 +193,133 @@ export async function writeCheckRun(
   externalId: string,
   savedId: string | null | undefined,
   update: CheckUpdate,
-  options: WriteOptions & { headKey?: string } = {},
+  options: WriteOptions & { legacyHeadKey?: string } = {},
 ): Promise<string | null> {
   const pr = target.pullRequest;
-  if (target.sha === null) {
-    if (pr && options.headKey)
-      await writePullRequestHeadCheck(
+  if (!pr) {
+    if (target.sha !== null) {
+      const id = await writeCommitCheck(
         request,
         appId,
         repo,
-        pr,
+        target,
         name,
-        options.headKey,
+        externalId,
+        savedId,
         update,
         options,
       );
+      return typeof id === "string" ? id : null;
+    }
     if (target.reason === "pending" && options.retryPending)
       throw new Error("Pull request test merge is pending");
     return null;
   }
-  const scopes = pr ? await pullRequestScopes(request, repo, pr, target.sha) : undefined;
-  const id = await writeCommitCheck(
-    request,
-    appId,
-    repo,
-    target,
-    name,
-    externalId,
-    savedId,
-    update,
-    { ...options, scopeState: scopes?.merge },
-  );
-  if (pr && scopes && (id || scopes.sharedHead)) {
-    await writePullRequestHeadCheck(
+
+  const scopes = await pullRequestScopes(request, repo, pr, target.sha ?? undefined);
+  if (scopes.baseBranch && scopes.baseBranch !== pr.baseBranch) {
+    // A new target branch can start a separate job on this same head.
+    if (savedId)
+      await retirePullRequestCheck(request, repo, appId, pr.number, pr.headSha, savedId, {
+        beforeWrite: options.beforeWrite,
+      });
+    return null;
+  }
+  const revision = target.sha
+    ? `[test merge \`${target.sha}\`](${new URL(`commit/${target.sha}`, pr.pullsUrl).href})`
+    : `head \`${pr.headSha}\``;
+  const summary = `${update.output.summary}\n\nPR #${pr.number} · base \`${pr.baseSha}\` · ${revision}`;
+  const result = { ...update, output: { ...update.output, summary } };
+
+  // A saved merge check from an earlier release must finish on its original SHA.
+  // Looking it up by external ID also recovers a lost creation response.
+  const writeMerge = async (existingOnly?: boolean) => {
+    if (target.sha === null) return null;
+    const id = await writeCommitCheck(
       request,
       appId,
       repo,
-      pr,
+      target,
       name,
-      options.headKey ?? id ?? "",
-      update,
-      options,
-      { sha: target.sha, id, sharedHead: scopes.sharedHead },
+      externalId,
+      savedId,
+      result,
+      {
+        ...options,
+        existingOnly,
+        scopeState: scopes.merge,
+      },
     );
+    if (typeof id === "string") {
+      // Reconcile existing mirrors through the rollout. Local runs and path
+      // exclusions could acquire their mirror before they had a merge check ID.
+      const keys = options.legacyHeadKey ? [options.legacyHeadKey, id] : [id];
+      for (const key of keys)
+        await writeCommitCheck(
+          request,
+          appId,
+          repo,
+          { sha: pr.headSha },
+          `${name} (PR run)`,
+          `pr-head:${pr.number}:${key}`,
+          null,
+          result,
+          { beforeWrite: options.beforeWrite, existingOnly: true },
+        );
+    }
+    return id;
+  };
+  if (!scopes.sharedHead && target.sha !== null) {
+    const previous = await writeMerge(true);
+    if (previous !== null) return previous === sharedCommit ? null : previous;
   }
-  return id;
+
+  // Keep the workflow's required name on the head. An unresolved local merge
+  // may differ from GitHub's stacked merge and cannot pass a required check yet.
+  const pending = target.sha === null && target.reason === "pending";
+  // A skip can wait without publishing a check, but a shared head may already
+  // carry a passing result that belongs to another PR.
+  if (pending && update.conclusion === "skipped" && !scopes.sharedHead) {
+    if (options.retryPending) throw new Error("Pull request test merge is pending");
+    return null;
+  }
+  const waitForMerge =
+    pending && (update.conclusion === "success" || update.conclusion === "neutral");
+  const headUpdate: CheckUpdate = waitForMerge
+    ? {
+        ...result,
+        conclusion: "action_required",
+        output: {
+          ...result.output,
+          summary: `${summary}\n\nWaiting for GitHub to verify the test merge.`,
+        },
+      }
+    : result;
+  const headId = await writeCommitCheck(
+    request,
+    appId,
+    repo,
+    { sha: pr.headSha, pullRequest: pr },
+    name,
+    externalId,
+    savedId,
+    headUpdate,
+    {
+      ...options,
+      kind: "head",
+      scopeState: scopes.sharedHead ? "shared" : "unique",
+      preserveCompleted: waitForMerge,
+    },
+  );
+  if (pending && update.status === "completed") {
+    // An unsaved ID schedules reconciliation. The attempt's external ID finds
+    // this same head check when GitHub makes the merge available.
+    if (options.retryPending) throw new Error("Pull request test merge is pending");
+    return null;
+  }
+  if (headId !== sharedCommit) return headId;
+  const mergeId = await writeMerge(options.existingOnly);
+  return typeof mergeId === "string" ? mergeId : null;
 }
 
 async function writeCommitCheck(
@@ -282,19 +337,19 @@ async function writeCommitCheck(
     existingOnly,
     scopeState = "unique",
     kind = "merge",
-  }: WriteOptions & { scopeState?: Scope; kind?: "merge" | "head" },
-): Promise<string | null> {
+    preserveCompleted = false,
+  }: WriteOptions & { scopeState?: Scope; kind?: "merge" | "head"; preserveCompleted?: boolean },
+): Promise<string | null | typeof sharedCommit> {
   // A stored PR check can predate this reporting scheme or belong to a previous
   // test merge. GitHub cannot change its head_sha with PATCH.
-  const prefix = kind === "head" ? "pr-head" : "pr";
-  const ownedId = kind === "head" ? /^pr-head:[1-9][0-9]*:/u : /^pr:[1-9][0-9]*:/u;
-  const scope = target.pullRequest ? `${prefix}:${target.pullRequest.number}:` : "";
+  const scope = target.pullRequest ? `pr:${target.pullRequest.number}:` : "";
   const qualifiedId = scope + externalId;
   const sharedId = `shared-pr-${kind}:${target.sha}`;
   const prior: { id: number | bigint; conclusion?: string | null; external_id?: string | null }[] =
     [];
   let id: number | bigint | undefined =
     !target.pullRequest && savedId ? BigInt(savedId) : undefined;
+  let alreadyCompleted = false;
   if (!id) {
     for (let page = 1; ; page++) {
       const { data } = await request("GET /repos/{owner}/{repo}/commits/{ref}/check-runs", {
@@ -307,15 +362,21 @@ async function writeCommitCheck(
       });
       for (const check of data.check_runs) {
         if (String(check.app?.id) !== appId || (scope && check.head_sha !== target.sha)) continue;
-        if (scope && (check.external_id === sharedId || ownedId.test(check.external_id ?? ""))) {
+        if (
+          scope &&
+          (check.external_id === sharedId || /^pr:[1-9][0-9]*:/u.test(check.external_id ?? ""))
+        ) {
           prior.push(check);
           if (!check.external_id?.startsWith(scope)) scopeState = "shared";
         }
         if (
-          check.external_id === qualifiedId ||
-          (String(check.id) === savedId && (!scope || check.external_id?.startsWith(scope)))
-        )
-          id ??= check.id;
+          !id &&
+          (check.external_id === qualifiedId ||
+            (String(check.id) === savedId && (!scope || check.external_id?.startsWith(scope))))
+        ) {
+          id = check.id;
+          alreadyCompleted = check.status === "completed";
+        }
       }
       if (!scope && id) break;
       if (page * 100 >= data.total_count) break;
@@ -331,18 +392,18 @@ async function writeCommitCheck(
     // Check. A second PR can also open after the first Check already passed.
     const sharedUpdate = {
       status: "completed" as const,
-      conclusion: kind === "head" ? ("neutral" as const) : ("action_required" as const),
+      conclusion: "action_required" as const,
       external_id: sharedId,
       details_url: target.pullRequest!.pullsUrl,
       output: {
         title: name,
         summary:
           kind === "head"
-            ? "Multiple pull requests share this head commit. Each pull request has its own test merge and OpenCI results."
+            ? "Multiple pull requests share this head commit. See the check on each pull request’s test merge."
             : "Multiple pull requests share this test merge. See the individual OpenCI results. Update the branch and rerun to obtain a separate required check.",
       },
     };
-    if (!prior.length && !existingOnly) {
+    if (kind === "merge" && !prior.length && !existingOnly) {
       await beforeWrite?.();
       await request("POST /repos/{owner}/{repo}/check-runs", {
         ...repo,
@@ -360,19 +421,21 @@ async function writeCommitCheck(
         ...sharedUpdate,
       });
     }
-    return null;
+    return sharedCommit;
   }
-  if (!update) return null;
-  await beforeWrite?.();
+  if (!update || (!id && existingOnly)) return null;
+  if (id && alreadyCompleted && (preserveCompleted || update.status !== "completed"))
+    return String(id);
   if (id) {
+    await beforeWrite?.();
     await request("PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}", {
       ...repo,
       check_run_id: id,
+      ...(kind === "head" && { external_id: qualifiedId }),
       ...update,
     });
     return String(id);
   }
-  if (existingOnly) return null;
   if (savedId && target.pullRequest) {
     await retirePullRequestCheck(
       request,
@@ -381,10 +444,10 @@ async function writeCommitCheck(
       target.pullRequest.number,
       target.pullRequest.headSha,
       savedId,
-      target.sha,
+      { expectedSha: target.sha, beforeWrite },
     );
-    await beforeWrite?.();
   }
+  await beforeWrite?.();
   const { data } = await request("POST /repos/{owner}/{repo}/check-runs", {
     ...repo,
     name,
