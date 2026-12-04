@@ -181,7 +181,6 @@ extension type const WorkspaceRoot$Apps$Dashboard$Lib._(String _path) implements
   WorkspaceDirectory get i18n => const WorkspaceDirectory("apps/dashboard/lib/i18n");
   WorkspaceDirectory get l10n => const WorkspaceDirectory("apps/dashboard/lib/l10n");
   WorkspaceDirectory get responsive => const WorkspaceDirectory("apps/dashboard/lib/responsive");
-  WorkspaceDirectory get revenueCat => const WorkspaceDirectory("apps/dashboard/lib/revenue_cat");
   WorkspaceDirectory get root => const WorkspaceDirectory("apps/dashboard/lib/root");
   WorkspaceDirectory get router => const WorkspaceDirectory("apps/dashboard/lib/router");
   WorkspaceDirectory get secretManager => const WorkspaceDirectory("apps/dashboard/lib/secret_manager");

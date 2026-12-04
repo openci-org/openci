@@ -22,13 +22,9 @@ BillingStatus _status({String? amount, bool unavailable = false}) {
             nextInvoiceDate: '2026-12-01',
           ),
     monthlyUsageUnavailable: unavailable,
-    planId: null,
     canStartCi: true,
     blockReason: '',
-    paidUntil: null,
-    canCheckout: false,
     canManageBilling: true,
-    cancelAtPeriodEnd: false,
   );
 }
 

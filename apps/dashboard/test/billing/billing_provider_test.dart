@@ -31,16 +31,13 @@ void main() {
   late List<http.Request> requests;
   late Future<http.Response> Function(http.Request) respond;
 
-  http.Response statusResponse({String plan = 'light'}) => http.Response(
+  http.Response statusResponse({bool registered = false}) => http.Response(
     jsonEncode({
       'billingEnabled': true,
-      'planId': plan,
-      'canStartCi': false,
-      'blockReason': 'allowance_exhausted',
-      'paidUntil': '2026-11-21T12:00:00Z',
-      'canCheckout': false,
+      'canStartCi': registered,
+      'blockReason': registered ? '' : 'payment_required',
+      'cardSetupStatus': registered ? 'registered' : 'unregistered',
       'canManageBilling': true,
-      'cancelAtPeriodEnd': false,
     }),
     200,
     headers: {'content-type': 'application/json'},
@@ -74,10 +71,8 @@ void main() {
     container.listen(provider, (_, _) {});
     await tester.pump(Duration.zero);
     final status = container.read(provider).requireValue!;
-    expect(status.planId, 'light');
     expect(status.canStartCi, isFalse);
-    expect(status.blockReason, 'allowance_exhausted');
-    expect(status.paidUntil, DateTime.utc(2026, 11, 21, 12));
+    expect(status.blockReason, 'payment_required');
     expect(requests, hasLength(1));
     await tester.pump(const Duration(minutes: 10));
     expect(requests, hasLength(1));
@@ -110,20 +105,24 @@ void main() {
 
   test('keeps team responses separate', () async {
     respond = (request) async => statusResponse(
-      plan: billingCallData(request)['teamId'] == 'team-2' ? 'pro' : 'light',
+      registered: billingCallData(request)['teamId'] == 'team-2',
     );
     final first = container.listen(billingStatusProvider('team-1'), (_, _) {});
     final second = container.listen(billingStatusProvider('team-2'), (_, _) {});
     expect(
-      (await container.read(billingStatusProvider('team-1').future))!.planId,
-      'light',
+      (await container.read(
+        billingStatusProvider('team-1').future,
+      ))!.canStartCi,
+      isFalse,
     );
     expect(
-      (await container.read(billingStatusProvider('team-2').future))!.planId,
-      'pro',
+      (await container.read(
+        billingStatusProvider('team-2').future,
+      ))!.canStartCi,
+      isTrue,
     );
-    expect(first.read().requireValue!.planId, 'light');
-    expect(second.read().requireValue!.planId, 'pro');
+    expect(first.read().requireValue!.canStartCi, isFalse);
+    expect(second.read().requireValue!.canStartCi, isTrue);
   });
 
   testWidgets('sign-out discards an in-flight status response', (tester) async {
@@ -146,11 +145,11 @@ void main() {
     final provider = billingStatusProvider('team-1');
     container.listen(provider, (_, _) {});
     await tester.pump(Duration.zero);
-    respond = (_) async => statusResponse(plan: 'pro');
+    respond = (_) async => statusResponse(registered: true);
     identity = (connection: cloud, userId: 'user-2');
     container.invalidate(billingIdentityProvider);
     await tester.pump(Duration.zero);
-    expect(container.read(provider).requireValue!.planId, 'pro');
+    expect(container.read(provider).requireValue!.canStartCi, isTrue);
     expect(requests, hasLength(2));
   });
 

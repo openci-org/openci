@@ -364,29 +364,6 @@ export interface GetBillingCardSetupVariables {
   teamId: string;
 }
 
-export interface GetBillingCheckoutCreationData {
-  checkout?: {
-    idempotencyKey: string;
-    teamId: string;
-    planId: string;
-    stripeCustomerId: string;
-    stripePriceId: string;
-    successUrl: string;
-    cancelUrl: string;
-    livemode: boolean;
-    createdAt: Int64String;
-    stripeCheckoutSessionId?: string | null;
-    closedAt?: Int64String | null;
-    openTeamId?: string | null;
-  } & BillingCheckoutCreation_Key;
-}
-
-export interface GetBillingCheckoutCreationVariables {
-  teamId: string;
-  idempotencyKey: string;
-  livemode: boolean;
-}
-
 export interface GetBillingContextData {
   account?: {
     usageRevision: Int64String;
@@ -414,21 +391,6 @@ export interface GetBillingContextData {
     teamId: string;
     stripeCustomerId: string;
     livemode: boolean;
-    stripeSubscriptionId?: string | null;
-    subscriptionStatus: string;
-    planId?: string | null;
-    paidPeriodId?: string | null;
-    paidPeriod?: {
-      id: string;
-      teamId: string;
-      planId: string;
-      periodType: string;
-      startsAt: Int64String;
-      endsAt: Int64String;
-      allowanceSeconds?: Int64String | null;
-    } & BillingPeriod_Key;
-    cancelAtPeriodEnd: boolean;
-    syncedAt: Int64String;
     revision: Int64String;
   } & BillingStripeState_Key;
   checkout?: {
@@ -528,55 +490,9 @@ export interface GetBillingPeriodData {
   } & BillingPeriod_Key;
 }
 
-export interface GetBillingPeriodUsageData {
-  usage?: unknown | null;
-}
-
-export interface GetBillingPeriodUsageVariables {
-  teamId: string;
-  periodId: string;
-  atMs: Int64String;
-}
-
 export interface GetBillingPeriodVariables {
   teamId: string;
   id: string;
-}
-
-export interface GetBillingStripeEventData {
-  billingStripeEvent?: {
-    eventId: string;
-    eventType: string;
-    eventCreated: Int64String;
-    processedAt: Int64String;
-  } & BillingStripeEvent_Key;
-}
-
-export interface GetBillingStripeEventVariables {
-  eventId: string;
-}
-
-export interface GetBillingStripeStateData {
-  billingStripeState?: {
-    teamId: string;
-    stripeCustomerId: string;
-    livemode: boolean;
-    stripeSubscriptionId?: string | null;
-    subscriptionStatus: string;
-    planId?: string | null;
-    paidPeriodId?: string | null;
-    paidPeriod?: {
-      endsAt: Int64String;
-    };
-    cancelAtPeriodEnd: boolean;
-    syncedAt: Int64String;
-    revision: Int64String;
-  } & BillingStripeState_Key;
-}
-
-export interface GetBillingStripeStateVariables {
-  teamId: string;
-  livemode: boolean;
 }
 
 export interface GetBillingTeamDeletionData {
@@ -661,16 +577,6 @@ export interface HeartbeatBillingExecutionVariables {
   atMs: Int64String;
 }
 
-export interface InitializeBillingStripeStateData {
-  billingStripeState_insert: BillingStripeState_Key;
-}
-
-export interface InitializeBillingStripeStateVariables {
-  teamId: string;
-  stripeCustomerId: string;
-  livemode: boolean;
-}
-
 export interface LinkMonthlyStatementInvoiceData {
   linked: number;
 }
@@ -714,27 +620,6 @@ export interface RecordBillingCustomerVariables {
   idempotencyKey: string;
   livemode: boolean;
   stripeCustomerId: string;
-}
-
-export interface RecordBillingStripeEventData {
-  billingStripeState_updateMany: number;
-  billingStripeEvent_insert: BillingStripeEvent_Key;
-}
-
-export interface RecordBillingStripeEventVariables {
-  teamId: string;
-  stripeCustomerId: string;
-  livemode: boolean;
-  expectedRevision: Int64String;
-  stripeSubscriptionId?: string | null;
-  subscriptionStatus: string;
-  planId?: string | null;
-  paidPeriodId?: string | null;
-  cancelAtPeriodEnd: boolean;
-  eventId: string;
-  eventType: string;
-  eventCreated: Int64String;
-  processedAt: Int64String;
 }
 
 export interface ResolveBillingCardSetupData {
@@ -939,18 +824,6 @@ export function getBillingCustomerByStripeId(
   vars: GetBillingCustomerByStripeIdVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<GetBillingCustomerByStripeIdData>>;
-
-/** Generated Node Admin SDK operation action function for the 'GetBillingCheckoutCreation' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingCheckoutCreation(
-  dc: DataConnect,
-  vars: GetBillingCheckoutCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingCheckoutCreationData>>;
-/** Generated Node Admin SDK operation action function for the 'GetBillingCheckoutCreation' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingCheckoutCreation(
-  vars: GetBillingCheckoutCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingCheckoutCreationData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingPeriod' Query. Allow users to execute without passing in DataConnect. */
 export function getBillingPeriod(
@@ -1189,63 +1062,3 @@ export function createBillingPeriod(
   vars: CreateBillingPeriodVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<CreateBillingPeriodData>>;
-
-/** Generated Node Admin SDK operation action function for the 'GetBillingStripeState' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingStripeState(
-  dc: DataConnect,
-  vars: GetBillingStripeStateVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingStripeStateData>>;
-/** Generated Node Admin SDK operation action function for the 'GetBillingStripeState' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingStripeState(
-  vars: GetBillingStripeStateVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingStripeStateData>>;
-
-/** Generated Node Admin SDK operation action function for the 'GetBillingStripeEvent' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingStripeEvent(
-  dc: DataConnect,
-  vars: GetBillingStripeEventVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingStripeEventData>>;
-/** Generated Node Admin SDK operation action function for the 'GetBillingStripeEvent' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingStripeEvent(
-  vars: GetBillingStripeEventVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingStripeEventData>>;
-
-/** Generated Node Admin SDK operation action function for the 'InitializeBillingStripeState' Mutation. Allow users to execute without passing in DataConnect. */
-export function initializeBillingStripeState(
-  dc: DataConnect,
-  vars: InitializeBillingStripeStateVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<InitializeBillingStripeStateData>>;
-/** Generated Node Admin SDK operation action function for the 'InitializeBillingStripeState' Mutation. Allow users to pass in custom DataConnect instances. */
-export function initializeBillingStripeState(
-  vars: InitializeBillingStripeStateVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<InitializeBillingStripeStateData>>;
-
-/** Generated Node Admin SDK operation action function for the 'RecordBillingStripeEvent' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBillingStripeEvent(
-  dc: DataConnect,
-  vars: RecordBillingStripeEventVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingStripeEventData>>;
-/** Generated Node Admin SDK operation action function for the 'RecordBillingStripeEvent' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBillingStripeEvent(
-  vars: RecordBillingStripeEventVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingStripeEventData>>;
-
-/** Generated Node Admin SDK operation action function for the 'GetBillingPeriodUsage' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingPeriodUsage(
-  dc: DataConnect,
-  vars: GetBillingPeriodUsageVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingPeriodUsageData>>;
-/** Generated Node Admin SDK operation action function for the 'GetBillingPeriodUsage' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingPeriodUsage(
-  vars: GetBillingPeriodUsageVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingPeriodUsageData>>;

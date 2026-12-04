@@ -92,16 +92,11 @@ the same transaction. A standalone `@check` that queries for an existing row is
 not sufficient for concurrent requests; the unique key must arbitrate the write.
 Checkout and admission operations enforce this rule.
 
-`billing_stripe_state.revision` is a new non-null bigint with default `0`. The
-event-recording mutation compares the expected revision in its UPDATE and
-increments it atomically, so equal-second observations cannot silently overwrite
-one another. Functions must re-fetch Stripe after a revision conflict.
+Team deletion compares the historical `billing_stripe_state.revision` and
+customer identity against the snapshot verified by Functions.
 
-`billing_accounts.usage_revision` is a separate non-null bigint with default `0`.
-Every admission/execution writer increments it transactionally. A quota check
-and its revision come from one SQL snapshot, followed by a conditional update;
-other writes require an expected revision. This prevents simultaneous requests
-from reserving the same remaining allowance and protects observation/expiry races.
+Every admission/execution writer increments `billing_accounts.usage_revision`
+transactionally. Conditional updates serialize admissions, heartbeats and expiry.
 
 OAuth PKCE verifiers and access tokens live in Secret Manager. Functions clear
 consumed/expired references and destroy their versions. Delayed secret cleanup
@@ -135,27 +130,22 @@ summaries. The executor initializes a 14-day retention deadline. See [Build logs
 
 ## Write invariants
 
-`CreateBillingPeriod` and the operations in `billing/customers.gql`,
-`billing/checkouts.gql`, `billing/stripe.gql`,
-`billing/deletion.gql`, `billing/admissions.gql`, and `billing/executions.gql`
-validate writes. Customer creation inserts an intent and conditionally records the
-Stripe Customer ID. Closing a historical Checkout sets its close time and clears
-its open key in the same update.
-Stripe state/event writes share a transaction, enforce period ownership and
-retention, protect ended subscriptions, and reject stale revisions. Stripe
-responses and membership must be verified by Functions. Admission/execution
-operations enforce the following invariants through derived values, `@check`,
-conditional updates, and transactions. Future writers must preserve them too:
+The billing connector creates postpaid periods and checks the verified card session
+and customer when claiming a queued job. Customer creation records a durable
+intent before saving the Stripe Customer ID. Closing a historical Checkout sets
+its close time and clears its open key atomically. Functions verify membership
+and Stripe ownership before these writes.
+Admission and execution transactions enforce the following invariants.
 
 | Table                | Required checks and atomic behavior                                                                                                                                                                                                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `billing_admissions` | Nonempty ID/job/worker/run IDs; positive reservation; `start_by_ms > claimed_at_ms`; closed time is NULL or at least the claim time; derive/release `open_job_id`                                                                                                                                                         |
+| `billing_admissions` | Nonempty ID/job/worker/run IDs; zero reserved time for postpaid admissions; `start_by_ms > claimed_at_ms`; closed time is NULL or at least the claim time; derive/release `open_job_id`                                                                                                                                   |
 | `billing_executions` | Nonempty run/job/worker IDs; `started_at_ms <= observed_at_ms <= lease_until_ms`; finished time is NULL or equals observed time; finished time and outcome are both NULL or both set; outcome is `success`, `failure`, `cancelled`, `timed_out`, or `abandoned`; `measurement_incomplete` is true exactly for `abandoned` |
 
 Stripe event IDs and customer/checkout idempotency keys remain unique. Functions
 coordinate Stripe, worker capacity, job completion and recovery. The dispatch
 connector owns fleet reservations and scheduler leases; the billing connector
-owns paid/complimentary usage admission and measurement. Trial activation and
+owns postpaid admission and usage measurement. Trial activation and
 its unused claim table have been retired.
 
 `DeleteBillingTeam` verifies membership, expected Customer/Stripe state, and

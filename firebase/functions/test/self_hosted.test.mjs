@@ -67,11 +67,8 @@ test("self-hosted status allows CI but still authorizes teams and rejects purcha
     service.execute("outsider", { action: "status", teamId: "team" }),
     /forbidden/,
   );
-  for (const action of ["checkout", "portal"]) {
-    await assert.rejects(
-      service.execute("member", { action, teamId: "team", planId: "pro" }),
-      /billing_disabled/,
-    );
+  for (const action of ["setupCard", "portal"]) {
+    await assert.rejects(service.execute("member", { action, teamId: "team" }), /billing_disabled/);
   }
   context.customer = { stripeCustomerId: "existing" };
   await assert.rejects(
@@ -225,7 +222,6 @@ function executionFixture(selfHosted, contextChange = {}) {
       cloudRunJob: dispatch.cloudRunJob,
       timeoutSeconds: 60,
       livemode: false,
-      complimentary: new Set(),
     },
     report() {},
   };
@@ -293,8 +289,7 @@ function postpaidLinuxFixture(contextChange) {
   f.job.runsOn = f.dispatch.runsOn = "linux-medium";
   f.job.githubBaseUrl = "https://github.com";
   f.job.repositoryId = "12345";
-  f.dependencies.billing.period = async (_context, teamId, _livemode, complimentary) => {
-    assert.equal(complimentary.has(teamId), false);
+  f.dependencies.billing.period = async () => {
     f.calls.push("period");
     return { periodId: "postpaid-period" };
   };
