@@ -71,9 +71,6 @@ class FlutterCI {
   Future<void> goldenTest({String? dir}) =>
       unitTests(dir: dir, noPub: true, tags: 'golden');
 
-  /// Builds a release web bundle in the workflow directory or [dir].
-  ///
-  /// Set [noPub] to skip dependency resolution during the build.
   Future<void> buildWeb({String? dir, bool noPub = false}) => _run(
     ['flutter build web --release', if (noPub) '--no-pub'].join(' '),
     workingDirectory: dir,
@@ -104,18 +101,8 @@ class FlutterCI {
       for (final entry in dartDefines.entries)
         '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
     ].join(' '),
-    workingDirectory: dir,
   );
 
-  /// Uploads an APK to Firebase App Distribution and waits for processing.
-  ///
-  /// Requires an Android Firebase [appId] and a Base64-encoded service account
-  /// JSON in [serviceAccountJsonBase64]. The service account needs the Firebase
-  /// App Distribution Admin role on the project. Credentials stay in memory.
-  /// Relative [apkPath] values use the workflow directory or [dir].
-  /// Pass Firebase group aliases in [groups] or email addresses in [testers]
-  /// to distribute the processed release. Both default to empty for upload only.
-  /// Returns the Firebase tester URL for the uploaded release.
   Future<Uri> deployApkToFirebaseAppDistribution({
     required String apkPath,
     required String appId,
@@ -133,16 +120,6 @@ class FlutterCI {
     dir: dir,
   );
 
-  /// Uploads an Android App Bundle to Firebase App Distribution.
-  ///
-  /// Checks the app's Google Play integration before uploading, then waits for
-  /// Firebase to finish processing the AAB. Requires an Android Firebase [appId]
-  /// and a Base64-encoded service account JSON in [serviceAccountJsonBase64].
-  /// The service account needs the Firebase App Distribution Admin role.
-  /// Credentials stay in memory. Relative [aabPath] values use the workflow
-  /// directory or [dir].
-  /// Pass Firebase group aliases in [groups] or email addresses in [testers]
-  /// to distribute the processed release. Both default to empty for upload only.
   Future<void> deployAabToFirebaseAppDistribution({
     required String aabPath,
     required String appId,
@@ -160,18 +137,6 @@ class FlutterCI {
     dir: dir,
   );
 
-  /// Uploads an AAB and commits a release to a Google Play [track].
-  ///
-  /// Uses the Android application ID in [packageName] and a Base64-encoded
-  /// service account JSON in [serviceAccountJsonBase64]. The account needs
-  /// access to the app and permission to release to the selected track in
-  /// Play Console. Credentials stay in memory. Relative [aabPath] values use
-  /// the workflow directory or [dir].
-  ///
-  /// Defaults to the internal testing track. Set [draft] to save a draft
-  /// release. Replaces the selected track's release with this single AAB;
-  /// staged rollouts are not supported. Completes when Google accepts the
-  /// edit, without waiting for review or publication.
   Future<void> deployAabToPlayConsole({
     required String aabPath,
     required String packageName,
@@ -189,14 +154,6 @@ class FlutterCI {
     dir: dir,
   );
 
-  /// Builds a signed IPA and returns its absolute path.
-  ///
-  /// Pass compile-time values through [dartDefines] and paths to JSON or dotenv
-  /// files through [dartDefineFromFiles]. [buildNumber] is passed to Flutter's
-  /// `--build-number` option.
-  ///
-  /// Throws a [StateError] if Flutter does not export exactly one new,
-  /// nonempty IPA. Use [dir] to override the workflow's working directory.
   Future<String> buildIpa({
     required IosDistributionMethod distributionMethod,
     required AppStoreConnectKeys ascKeys,
@@ -271,16 +228,6 @@ class FlutterCI {
     );
   }
 
-  /// Uploads an IPA to App Store Connect and waits for build processing.
-  ///
-  /// Requires an App Store-signed IPA and a team API key in [ascKeys]. Reads
-  /// the Bundle ID, version, and build number from the IPA using macOS `unzip`
-  /// and `plutil`, then finds the matching App Store Connect app. Credentials
-  /// stay in memory. Relative [ipaPath] values use the workflow directory or
-  /// [dir]. Fails if processing fails or exceeds [processingTimeout].
-  /// Tester group assignment and external beta review are separate steps.
-  /// When supplied, [exportCompliance] records the developer's encryption and
-  /// French distribution answers and applies Apple's declaration to this build.
   Future<void> deployIpaToTestFlight({
     required String ipaPath,
     required AppStoreConnectKeys ascKeys,
@@ -296,8 +243,6 @@ class FlutterCI {
     processingTimeout: processingTimeout,
   );
 
-  /// Applies export compliance to an existing, processed App Store Connect
-  /// build. Use the build resource ID printed by [deployIpaToTestFlight].
   Future<void> applyTestFlightExportCompliance({
     required String buildId,
     required AppStoreConnectKeys ascKeys,
@@ -308,18 +253,6 @@ class FlutterCI {
     exportCompliance: exportCompliance,
   );
 
-  /// Uploads an IPA directly to the Firebase App Distribution REST API.
-  ///
-  /// Reads the Firebase App ID from the IPA's `GoogleService-Info.plist`
-  /// unless [appId] is provided. Automatic App ID detection requires macOS
-  /// `unzip` and `plutil`.
-  ///
-  /// Uses [serviceAccountJsonBase64] in memory for OAuth authentication and
-  /// waits for Firebase to finish processing the uploaded IPA. The service
-  /// account needs the Firebase App Distribution Admin role on the project.
-  /// Relative paths are resolved in the workflow directory or [dir]. When
-  /// [groups] and [testers] are empty, only uploads the release.
-  /// Returns the Firebase tester URL for the uploaded release.
   Future<Uri> deployIpaToFirebaseAppDistribution({
     required String ipaPath,
     required String serviceAccountJsonBase64,
