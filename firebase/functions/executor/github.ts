@@ -389,6 +389,10 @@ export class ExecutionGitHub {
       (connection.repositoryId != null && String(repo.id) !== connection.repositoryId)
     )
       throw new Error("Skipped Check repository owner changed");
+    const beforeWrite = () => {
+      if (leaseExpiresAt - Date.now() < 15000)
+        throw new Error("Skipped Check reporting lease expired");
+    };
     const event = check.webhookTask;
     let target: ResolvedCheckTarget = { sha: check.commitSha };
     if (event.eventType === "pull_request") {
@@ -402,16 +406,24 @@ export class ExecutionGitHub {
         !baseBranch
       )
         throw new Error("Invalid skipped pull request");
-      target = await this.checkTarget(
-        {
-          ...check,
-          installationId: connection.installationId,
-          repositoryId: connection.repositoryId,
-          pullRequestNumber: String(number),
-        },
-        connection.accountId,
-        { expectedBase: { baseSha: check.comparisonBaseSha, baseBranch } },
-      );
+      const job = {
+        ...check,
+        installationId: connection.installationId,
+        repositoryId: connection.repositoryId,
+        pullRequestNumber: String(number),
+      };
+      target = await this.checkTarget(job, connection.accountId, {
+        expectedBase: { baseSha: check.comparisonBaseSha, baseBranch },
+      });
+      if (target.sha === null && target.reason === "obsolete")
+        await retireAmbiguousHeadCheck(
+          request,
+          this.options.appId,
+          { owner: check.owner, repo: check.repo },
+          this.checkPullRequest(job),
+          check.workflowName,
+          beforeWrite,
+        );
     } else if (event.eventType !== "push" && event.eventType !== "release") {
       throw new Error("Unknown skipped Check event");
     }
@@ -436,12 +448,9 @@ export class ExecutionGitHub {
         },
       },
       {
-        headKey: key,
+        legacyHeadKey: key,
         retryPending: true,
-        beforeWrite: () => {
-          if (leaseExpiresAt - Date.now() < 15000)
-            throw new Error("Skipped Check reporting lease expired");
-        },
+        beforeWrite,
       },
     );
   }
@@ -725,7 +734,7 @@ export class ExecutionGitHub {
         throw new Error("Invalid stored pull request test merge");
       return {
         sha: options.mergeSha,
-        pullRequest: { ...pullRequest, baseSha: options.expectedBase.baseSha },
+        pullRequest: { ...pullRequest, ...options.expectedBase },
       };
     }
     if (!accountId) return { sha: null, reason: "obsolete" };
@@ -758,21 +767,21 @@ export class ExecutionGitHub {
         ? {
             sha: null,
             reason: "base_changed",
-            pullRequest: { ...pullRequest, baseSha: expectedBase.baseSha },
+            pullRequest: { ...pullRequest, ...expectedBase },
           }
         : { sha: null, reason: "obsolete" };
     if (checkout.checkoutSha === null)
       return {
         sha: null,
         reason: "pending",
-        pullRequest: { ...pullRequest, baseSha: checkout.baseSha },
+        pullRequest: { ...pullRequest, baseSha: checkout.baseSha, baseBranch: checkout.baseBranch },
       };
     if (checkout.checkoutSha === checkout.headSha || checkout.checkoutSha === checkout.baseSha)
       throw new Error("Invalid pull request test merge");
     return {
       sha: checkout.checkoutSha,
       baseMergeSha: checkout.baseMergeSha,
-      pullRequest: { ...pullRequest, baseSha: checkout.baseSha },
+      pullRequest: { ...pullRequest, baseSha: checkout.baseSha, baseBranch: checkout.baseBranch },
     };
   }
 
@@ -808,7 +817,11 @@ export class ExecutionGitHub {
             mergeSha: dispatch.pullRequestMergeSha,
           });
     const repo = { owner: job.owner, repo: job.repo };
-    if (target.sha === null) {
+    if (target.sha === null && !target.pullRequest) {
+      // A transient lookup failure cannot invalidate the saved check. Recovery
+      // still needs its ID if the job has only published the queued check.
+      if (target.reason === "pending" && (context?.retryPending || dispatch.checkRunId))
+        throw new Error("Pull request test merge is pending");
       if (dispatch.checkRunId && job.pullRequestNumber) {
         const { request } = await this.client(job, "checks", context?.signal);
         await retirePullRequestCheck(
@@ -818,19 +831,10 @@ export class ExecutionGitHub {
           Number(job.pullRequestNumber),
           job.commitSha!,
           dispatch.checkRunId,
+          { beforeWrite: context?.beforeWrite },
         );
       }
-      if (
-        !target.pullRequest ||
-        !dispatch.runId ||
-        !outcome ||
-        !expectedBase ||
-        outcome === "card_required"
-      ) {
-        if (target.reason === "pending" && context?.retryPending)
-          throw new Error("Pull request test merge is pending");
-        return null;
-      }
+      return null;
     }
     const { request } = await this.client(
       job,
@@ -911,14 +915,9 @@ export class ExecutionGitHub {
       {
         beforeWrite: context?.beforeWrite,
         retryPending: context?.retryPending,
-        // A completed local merge may be reported before its GitHub counterpart exists.
-        // Use the attempt identity again when the completion reporter finds that counterpart.
-        headKey:
-          expectedBase &&
-          !dispatch.pullRequestMergeSha &&
-          (target.sha === null || !dispatch.checkRunId)
-            ? `local:${dispatch.runId}`
-            : undefined,
+        // Previous releases used a separate mirror identity for local merges.
+        legacyHeadKey:
+          expectedBase && !dispatch.pullRequestMergeSha ? `local:${dispatch.runId}` : undefined,
       },
     );
   }
@@ -956,13 +955,13 @@ export class ExecutionGitHub {
         Number(job.pullRequestNumber),
         job.commitSha!,
         savedId,
-        undefined,
-        "The build was cancelled.",
+        { reason: "The build was cancelled." },
       );
       return null;
     }
     const target = await this.checkTarget(job, accountId, { signal, retryMerge });
-    if (target.sha === null) {
+    if (target.sha === null && !target.pullRequest) {
+      if (target.reason === "pending") return savedId;
       if (job.pullRequestNumber && !cancellingPullRequest)
         await retireAmbiguousHeadCheck(
           request,
