@@ -222,7 +222,7 @@ http.Request _jsonRequest(String method, Uri uri, Object body) =>
       ..body = jsonEncode(body);
 
 Future<Map<String, dynamic>> _request(
-  http.Client client,
+  AuthClient client,
   http.BaseRequest request,
   String action, {
   Duration timeout = const Duration(seconds: 60),
@@ -240,9 +240,13 @@ Future<Map<String, dynamic>> _request(
     throw StateError('Google Play $action request failed.');
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
+    final summary = _errorSummary(
+      response.bodyBytes,
+      client.credentials.accessToken.data,
+    );
     throw HttpException(
-      'Google Play $action failed (HTTP ${response.statusCode}).'
-      '${_errorHint(response)}',
+      'Google Play $action failed (HTTP ${response.statusCode}). $summary'
+          .trimRight(),
     );
   }
   if (allowEmpty && response.body.isEmpty) return {};
@@ -255,22 +259,58 @@ Future<Map<String, dynamic>> _request(
   throw StateError('Google Play returned an invalid $action response.');
 }
 
-String _errorHint(http.Response response) {
+String _errorSummary(List<int> bytes, String accessToken) {
+  if (bytes.length > 64 * 1024) return '';
+  final Object? error;
   try {
-    final data = jsonDecode(response.body);
-    if (data case {'error': {'details': List details}}
-        when details.any(
-          (detail) =>
-              detail is Map && detail['reason'] == 'CHANGES_ALREADY_IN_REVIEW',
-        )) {
-      return ' The app already has changes in review. Wait for that review '
-          'to finish before deploying again.';
-    }
+    final body = jsonDecode(utf8.decode(bytes));
+    error = body is Map ? body['error'] : null;
   } on FormatException {
-    // Only known errors get fixed hints; never return server-provided text.
+    return '';
   }
-  return '';
+  if (error is! Map) return '';
+
+  final codes = <String>{
+    if (error['status'] case final String status) status,
+  };
+  // Google uses details[].reason and the older errors[].reason.
+  for (final entries in [error['details'], error['errors']].whereType<List>()) {
+    for (final entry in entries) {
+      if (entry case {'reason': final String reason}) codes.add(reason);
+    }
+  }
+  final displayCodes = codes.where(_errorCode.hasMatch).take(5);
+  final message = codes.contains('CHANGES_ALREADY_IN_REVIEW')
+      ? 'The app already has changes in review. Wait for that review '
+            'to finish before deploying again.'
+      : error['message'];
+  final parts = [
+    if (displayCodes.isNotEmpty) '[${displayCodes.join(', ')}]',
+    if (message is String)
+      message.contains('PRIVATE KEY-----') ? '[REDACTED]' : message,
+  ];
+  var text = parts
+      .join(' ')
+      .replaceAll(
+        RegExp(r'[\x00-\x20\x7f-\x9f\u2028-\u202e\u2066-\u2069]+'),
+        ' ',
+      )
+      .trim();
+  if (accessToken.isNotEmpty) text = text.replaceAll(accessToken, '[REDACTED]');
+  text = text.replaceAll(_credentialsOrUrl, '[REDACTED]');
+  return text.length > 512 ? '${text.substring(0, 512)}…' : text;
 }
+
+final _errorCode = RegExp(r'^[A-Za-z][A-Za-z0-9_.-]{0,99}$');
+final _credentialsOrUrl = RegExp(
+  r'''https?://[^\s<>"']+'''
+  r'|\bBearer\s+[\w.~+/=-]+'
+  r'|\beyJ[\w-]+\.[\w-]+\.[\w-]+'
+  r'|\bya29\.[\w.-]+'
+  r'|[\w.+-]{1,64}@[\w.-]{0,253}gserviceaccount\.com\b'
+  r'|[A-Za-z0-9+/=_-]{128,}',
+  caseSensitive: false,
+);
 
 class _AabUploadRequest extends http.BaseRequest {
   _AabUploadRequest(Uri uri, this._file, int length) : super('POST', uri) {

@@ -388,6 +388,105 @@ void main() {
       );
     }
 
+    test('includes Google Play diagnostics when a commit fails', () async {
+      final file = await createAab();
+      const message = 'Set changesNotSentForReview to true.';
+      final longMessage = 'Release validation failed. ' * 40;
+      for (final (error, expected) in [
+        (
+          {
+            'status': 'FAILED_PRECONDITION',
+            'message': message,
+            'details': [
+              {
+                'reason': 'REVIEW_REQUIRED',
+                'metadata': {'debug': 'private-metadata'},
+              },
+            ],
+          },
+          '[FAILED_PRECONDITION, REVIEW_REQUIRED] $message',
+        ),
+        (
+          {
+            'message': message,
+            'errors': [
+              {'reason': 'badRequest', 'domain': 'androidpublisher'},
+            ],
+          },
+          '[badRequest] $message',
+        ),
+        ({'message': message}, message),
+        ({'status': 'INVALID_ARGUMENT'}, '[INVALID_ARGUMENT]'),
+        ({'message': longMessage}, '${longMessage.substring(0, 512)}…'),
+      ]) {
+        handler = (r) async => r.url.path.endsWith(':commit')
+            ? _json({'error': error}, 400)
+            : respond(r);
+        await expectLater(
+          deploy(path: file.path),
+          throwsA(
+            isA<HttpException>().having(
+              (e) => e.message,
+              'message',
+              'Google Play commit edit failed (HTTP 400). $expected',
+            ),
+          ),
+        );
+        expect(requests.last.method, 'DELETE');
+      }
+    });
+
+    test('redacts credentials and keeps Play errors on one line', () async {
+      final file = await createAab();
+      handler = (r) async => r.url.path == uploadPath
+          ? _json({
+              'error': {
+                'message':
+                    'Upload rejected.\r\n'
+                    'test-access-token Bearer other-token '
+                    'https://example.com/upload?signature=private $credentials',
+                'details': [
+                  {'reason': 'invalid\nreason', 'debug': 'private-response'},
+                ],
+              },
+            }, 403)
+          : respond(r);
+      await expectLater(
+        deploy(path: file.path),
+        throwsA(
+          isA<HttpException>().having(
+            (e) => e.message,
+            'message',
+            'Google Play upload AAB failed (HTTP 403). '
+                'Upload rejected. [REDACTED] [REDACTED] [REDACTED] [REDACTED]',
+          ),
+        ),
+      );
+    });
+
+    test('keeps the HTTP error when Play returns an unusable body', () async {
+      final file = await createAab();
+      for (final response in [
+        http.Response('<html>private-response</html>', 502),
+        http.Response.bytes([0xff], 502),
+        _json({
+          'error': {'message': 'private-response', 'metadata': 'x' * 65536},
+        }, 502),
+      ]) {
+        handler = (r) async => r.url.path == uploadPath ? response : respond(r);
+        await expectLater(
+          deploy(path: file.path),
+          throwsA(
+            isA<HttpException>().having(
+              (e) => e.message,
+              'message',
+              'Google Play upload AAB failed (HTTP 502).',
+            ),
+          ),
+        );
+      }
+    });
+
     test('keeps an existing app review intact', () async {
       final file = await createAab();
       handler = (r) async => r.url.path.endsWith(':commit')
