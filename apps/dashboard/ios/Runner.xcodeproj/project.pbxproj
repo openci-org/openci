@@ -19,7 +19,6 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		CB158320D74B3268ED51B468 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 11B5CDB43A66E68CEC3D6934 /* FlutterGeneratedPluginSwiftPackage */; };
 		D69E8C2FA60AF1B2AA470C5C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 66BED15E2CC9B3470B258196 /* Foundation.framework */; };
-		FD87AB102F49F31000AC7C4D /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD87AB0F2F49F31000AC7C4D /* StoreKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,7 +72,6 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E06B5EB597C732FA45A4953A /* RunnerUITests.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RunnerUITests.m; sourceTree = "<group>"; };
 		E47C7479A7245011AEFDFE2E /* RunnerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		FD87AB0F2F49F31000AC7C4D /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		FDB1938E2F418ECB00CEDF1C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		FDB1938F2F418ECB00CEDF1D /* RunnerRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RunnerRelease.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -100,7 +98,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
-				FD87AB102F49F31000AC7C4D /* StoreKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,7 +124,6 @@
 		95EE7D9B1CFFA6D662D5A48F /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				FD87AB0F2F49F31000AC7C4D /* StoreKit.framework */,
 				E991CB9D723FAB081461E396 /* iOS */,
 			);
 			name = Frameworks;
