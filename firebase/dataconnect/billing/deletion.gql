@@ -46,15 +46,15 @@ mutation DeleteBillingTeam(
         expr: """
         this == null ? vars.expectedStripeRevision == null :
           this.revision == vars.expectedStripeRevision &&
-          this.stripeCustomerId == vars.expectedStripeCustomerId && this.livemode == vars.livemode &&
-          this.subscriptionStatus in ['none', 'canceled', 'incomplete_expired']
+          this.stripeCustomerId == vars.expectedStripeCustomerId && this.livemode == vars.livemode
         """
-        message: "Subscription is active, unverified, or changed; verify Stripe again"
+        message: "Historical billing state changed; verify Stripe again"
       ) {
       revision
       stripeCustomerId
       livemode
       subscriptionStatus
+        @retired(reason: "Functions verify live subscriptions directly with Stripe")
     }
     billingCardSetup(key: { teamId_expr: "response.billingAccount_upsert.teamId" })
       @check(

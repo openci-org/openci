@@ -6,7 +6,6 @@ export interface BillingConfig {
   livemode: boolean;
   origin: string;
   portalId: string;
-  complimentary: Set<string>;
 }
 
 export function billingConfig(env: NodeJS.ProcessEnv): BillingConfig {
@@ -18,12 +17,6 @@ export function billingConfig(env: NodeJS.ProcessEnv): BillingConfig {
     livemode: env.STRIPE_LIVEMODE === "true",
     origin: env.BILLING_DASHBOARD_ORIGIN?.trim() ?? "",
     portalId: env.STRIPE_PORTAL_CONFIGURATION_ID?.trim() ?? "",
-    complimentary: new Set(
-      (env.BILLING_COMPLIMENTARY_PRO_TEAM_IDS ?? "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    ),
   };
   if (!result.enabled) return result;
   if (env.STRIPE_LIVEMODE !== "true" && env.STRIPE_LIVEMODE !== "false")

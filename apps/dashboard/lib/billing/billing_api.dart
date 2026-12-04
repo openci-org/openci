@@ -63,10 +63,8 @@ class BillingApi {
         throw const BillingException('forbidden');
       }
       if (const {
-        'invalid_plan',
         'customer_missing',
         'subscription_exists',
-        'checkout_conflict',
         'payment_pending',
         'billing_disabled',
         'card_consent_required',

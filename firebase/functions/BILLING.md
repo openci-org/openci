@@ -2,28 +2,24 @@
 
 Dedicated self-hosted environments set `OPENCI_SELF_HOSTED=true` and
 `BILLING_ENABLED=false` on Node Functions and the executor Job, and compile the
-Dashboard with `--dart-define=OPENCI_SELF_HOSTED=true`. This hides billing UI,
-rejects purchases, removes Stripe secret bindings and bypasses subscription/time
-allowances. It preserves team authorization, GitHub verification and execution
-leases, deadlines and cleanup. `StartSelfHostedBuildExecution` atomically binds
-the queued job to its claimed dispatch and creates the run without a billing
-admission; normal run numbering, logs and GitHub Checks still follow. Team deletion
-still uses `teamBilling`; the cleanup scheduler must also remain deployed. Teams with existing Stripe records
-are rejected rather than silently converted. `BILLING_ENABLED=false` alone only
-pauses billing purchases and does not bypass the executor's quota checks.
+Dashboard with `--dart-define=OPENCI_SELF_HOSTED=true`. The dashboard hides billing and the executor starts runs without Stripe or a
+billing admission. `StartSelfHostedBuildExecution` binds the queued job to its
+claimed dispatch and preserves authorization, execution leases, run numbering,
+logs and GitHub Checks. Teams with existing Stripe records cannot start a
+self-hosted run. Team deletion uses `teamBilling` and the cleanup scheduler.
+Disabling billing alone on a Cloud deployment pauses card-gated operations.
 
 Dashboard billing and team deletion use `teamBilling`, a Gen2 callable in
 `asia-northeast1`. Stripe events enter `stripeWebhook`. Billing data and the
 executor's usage ledger share the FSC `billing` connector. All billing operations
 remain `NO_ACCESS`; only trusted backend identities execute them.
 
-| Action       | Input beyond `action`            | Result                                                               |
-| ------------ | -------------------------------- | -------------------------------------------------------------------- |
-| `status`     | `teamId`                         | Card registration, CI eligibility and available actions              |
-| `checkout`   | `teamId`, `planId: light \| pro` | Old clients receive `monthly_plans_closed`                           |
-| `setupCard`  | `teamId`, `termsVersion`         | Card-only Stripe Checkout URL or `registered: true` after completion |
-| `portal`     | `teamId`                         | Verified Stripe Customer Portal URL                                  |
-| `deleteTeam` | `teamId`                         | `success: true` after deletion commits                               |
+| Action       | Input beyond `action`    | Result                                                               |
+| ------------ | ------------------------ | -------------------------------------------------------------------- |
+| `status`     | `teamId`                 | Card registration, CI eligibility and available actions              |
+| `setupCard`  | `teamId`, `termsVersion` | Card-only Stripe Checkout URL or `registered: true` after completion |
+| `portal`     | `teamId`                 | Verified Stripe Customer Portal URL                                  |
+| `deleteTeam` | `teamId`                 | `success: true` after deletion commits                               |
 
 Firebase verifies the ID token. Anonymous users are rejected. Functions use the
 verified UID to check FSC membership before Stripe access and again before
@@ -33,12 +29,11 @@ the same billing rights, preserving the existing policy. Dashboard binds the
 callable to its active Firebase app and discards results after connection or
 account changes. Existing cloud/web visibility rules are unchanged.
 
-## Stripe and entitlement behavior
+## Card registration and CI eligibility
 
 ### Postpaid card registration
 
-Cloud team members confirm the standard **JPY 1 per CI minute including tax**, with monthly
-automatic collection in arrears. The web dashboard sends `ci-jpy1-tax-included-monthly-v1`
+Cloud team members confirm the runner rates and monthly collection in arrears. The web dashboard sends `ci-jpy1-tax-included-monthly-v1`
 only after consent. The server reuses the team's Stripe Customer and records the
 member, server time, terms version and exact Checkout Session before returning
 its URL. Concurrent requests share the session; after expiry a new request records
@@ -72,30 +67,13 @@ for the next queue retry. The executor checks the card again at admission.
 
 Postpaid runs use a Japan calendar month period with no prepaid time allowance.
 The execution, heartbeat and completion records feed the monthly usage statement.
-The courtesy allowlist still uses a separate UTC month period and its existing
-360,000-second allowance. Dedicated self-hosted deployments use their existing
-execution path.
-
-### Cutover from monthly plans
-
-1. Deploy the additive card schema and the billing and dispatch connectors. Deploy
-   `ciCardEligibility`, `teamBilling`, `stripeWebhook` and the updated dispatcher.
-   Enable `customer.updated` on the Stripe webhook destination.
-2. Register the production team's invoice card and verify it on the billing page.
-   Roll out the executor image and dashboard together. Existing queued jobs will
-   use the next eligible worker after registration.
-3. At cutover, end the owner's old Light/Pro subscription in Stripe and expire any
-   outstanding subscription Checkout links. Verify its next renewal was removed.
-   Keep the historical invoices and execution records. When preparing the first
-   postpaid invoice, include only runs from postpaid periods.
-
-The callable rejects new Light/Pro purchases. Legacy subscription webhooks still
-reconcile historical paid periods and invoice events for deletion and accounting.
-Monthly invoice issuance is a later step.
+All Cloud teams use the same card verification for CI eligibility. The golden
+update callable uses the same status for repositories outside the configured pilot. Historical
+paid, trial and complimentary periods retain their original records.
 
 Customer Portal configuration must enable invoice history and payment method
-updates, disable subscription updates and public login, and allow cancellation
-only at period end without proration. The billing return URL comes from server
+updates and disable subscription updates and public login. If cancellation is
+enabled for historical subscriptions, it must use period end without proration. The billing return URL comes from server
 configuration. Error responses and logs exclude raw Stripe/FSC exceptions,
 tokens and payment URLs.
 
@@ -108,7 +86,7 @@ to its last measured billing observation. Only a persisted success starts that
 interval; failed preparation and older runs without that evidence contribute
 zero. Step metadata survives log retention. Concurrent runs and retries count
 individually. A run qualifies only when it belongs to a postpaid billing period.
-The old monthly plans, courtesy teams and self-hosted runs contribute zero.
+Historical paid, trial and complimentary periods and self-hosted runs are excluded.
 
 The statement totals the team's monthly milliseconds separately for Linux and macOS,
 then rounds each runner's total up to whole minutes. Linux costs **JPY 0.1 per minute**
@@ -190,19 +168,24 @@ remains after cleanup for retry identity; secret references are cleared.
 
 ## Configuration and deployment
 
+Release the billing Functions and hosted executors together. Older dashboards
+expect the `canCheckout` and `cancelAtPeriodEnd` status fields, both of which
+return `false`. Retired SQL Connect operations preserve the deployed signatures.
+An older Function can record an event receipt for team deletion, and attempts to
+create a subscription Checkout or grant a new paid period are rejected.
+
 The billing HTTP Functions use 256 MiB, one CPU, concurrency one, min instances zero,
 and a 300-second timeout. Cleanup uses the same limits and max instances one.
 
-| Setting                              | Value                                                            |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| `BILLING_ENABLED`                    | `false` by default; explicit `true` after migration/verification |
-| `STRIPE_SECRET_KEY`                  | Firebase secret; `sk_`/`rk_` mode must match `STRIPE_LIVEMODE`   |
-| `STRIPE_WEBHOOK_SECRET`              | Firebase secret for this endpoint, `whsec_...`                   |
-| `STRIPE_LIVEMODE`                    | Explicit `true` or `false` when enabled                          |
-| `STRIPE_PORTAL_CONFIGURATION_ID`     | Validated Customer Portal configuration                          |
-| `BILLING_DASHBOARD_ORIGIN`           | HTTPS origin; loopback HTTP allowed for local development        |
-| `BILLING_COMPLIMENTARY_PRO_TEAM_IDS` | Optional comma-separated exact team IDs                          |
-| `SECRET_MANAGER_PROJECT`             | Cleanup project; defaults to `GCLOUD_PROJECT`                    |
+| Setting                          | Value                                                            |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `BILLING_ENABLED`                | `false` by default; explicit `true` after migration/verification |
+| `STRIPE_SECRET_KEY`              | Firebase secret; `sk_`/`rk_` mode must match `STRIPE_LIVEMODE`   |
+| `STRIPE_WEBHOOK_SECRET`          | Firebase secret for this endpoint, `whsec_...`                   |
+| `STRIPE_LIVEMODE`                | Explicit `true` or `false` when enabled                          |
+| `STRIPE_PORTAL_CONFIGURATION_ID` | Validated Customer Portal configuration                          |
+| `BILLING_DASHBOARD_ORIGIN`       | HTTPS origin; loopback HTTP allowed for local development        |
+| `SECRET_MANAGER_PROJECT`         | Cleanup project; defaults to `GCLOUD_PROJECT`                    |
 
 The billing HTTP runtime identity needs privileged FSC access and access to
 its declared Stripe secrets. Cleanup additionally needs FSC `secrets` reads and
@@ -212,23 +195,18 @@ secrets). It does not need Stripe keys. The import operator needs legacy DB read
 access and FSC privileged reads/inserts. No legacy `BILLING_INTERNAL_TOKEN` or
 `BILLING_SERVICE_URL` is used by these Functions.
 
-Configure regular snapshot webhook events with the installed SDK API version
-(`2026-10-28.endive` for the locked `stripe@23.1.0`), rather than organization/thin
-events. Subscribe to:
-
-- `checkout.session.completed`, `checkout.session.expired`
-- `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`
-- `invoice.paid`, `.payment_failed`, `.payment_action_required`, `.marked_uncollectible`, `.voided`
-- `customer.updated`, `customer.deleted`
-
-See [Stripe webhook configuration](https://docs.stripe.com/webhooks). Keep the
-executor's `BILLING_STRIPE_LIVEMODE` consistent with `STRIPE_LIVEMODE`, and give
-both runtimes the same complimentary team list.
+Configure Stripe snapshot events for the installed SDK API version
+(`2026-10-28.endive` for the locked `stripe@23.1.0`). Subscribe to
+`checkout.session.completed`, `checkout.session.expired` and `customer.updated`.
+The handler reconciles card setup and payment method changes. It acknowledges
+historical subscription and invoice events without writing billing periods.
+Set the executor's `BILLING_STRIPE_LIVEMODE` to the same value as
+`STRIPE_LIVEMODE`. See [Stripe webhook configuration](https://docs.stripe.com/webhooks).
 
 ## Production data ownership
 
-FSC owns billing accounts, periods, purchase intents, Stripe observations and
-consumed execution usage. The production cutover is complete; legacy writers,
+FSC owns billing accounts, card setup consent, periods and metered usage. It also retains
+historical purchase intents and Stripe observations. The production cutover is complete; legacy writers,
 server code and the one-time PostgreSQL import tool are retired. The unused trial
 claim table and activation operations have also been removed.
 
@@ -241,10 +219,10 @@ and usage recorded since cutover. See [the deployment report](DEPLOYMENT.md) and
 
 Run Functions lint/type checks and unit tests, then the FSC emulator billing suite.
 It covers all privileged operations rejecting client credentials, open historical
-Checkouts, lost responses, membership revocation, paid/failed renewal, cancellation,
-cleanup receipts and real Admin SDK ledger writes/readback. Stripe HTTP transport is
+Checkouts, lost responses, membership revocation, card changes, postpaid admission,
+cleanup receipts and Admin SDK ledger writes/readback. Stripe HTTP transport is
 mocked through the official SDK. Run Dashboard billing/team tests, shared-package
-analysis/tests and a Dashboard web build after removing the REST methods.
+analysis/tests and a Dashboard web build.
 
 Local tests do not deploy Functions, migrate production rows, configure Stripe,
 or verify live Stripe/IAM/Secret Manager access.
@@ -252,4 +230,3 @@ or verify live Stripe/IAM/Secret Manager access.
 For the completed production cutover and real Stripe Sandbox verification of
 purchases, payment-method changes, cancellation and repurchase, see
 [the deployment report](DEPLOYMENT.md#stripe-sandbox-verification-on-2026-10-31-jst).
-Direct plan switching on an active subscription remains disabled.

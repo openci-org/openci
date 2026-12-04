@@ -1,5 +1,4 @@
-# Functions supplies the verified Firebase UID. Status/Checkout/Portal policy,
-# including Stripe mode and complimentary teams, comes from server configuration.
+# Functions supplies the verified Firebase UID.
 query GetBillingContext($teamId: String!, $userId: String!) @auth(level: NO_ACCESS) {
   ...BillingMemberCheck
   account: billingAccount(key: { teamId: $teamId }) {
@@ -16,14 +15,17 @@ query GetBillingContext($teamId: String!, $userId: String!) @auth(level: NO_ACCE
     stripeCustomerId
     livemode
     stripeSubscriptionId
+      @retired(reason: "Only historical customer ownership and revision are checked")
     subscriptionStatus
-    planId
-    paidPeriodId
-    paidPeriod {
+      @retired(reason: "Only historical customer ownership and revision are checked")
+    planId @retired(reason: "Only historical customer ownership and revision are checked")
+    paidPeriodId @retired(reason: "Only historical customer ownership and revision are checked")
+    paidPeriod @retired(reason: "Only historical customer ownership and revision are checked") {
       ...BillingPeriodFields
     }
     cancelAtPeriodEnd
-    syncedAt
+      @retired(reason: "Only historical customer ownership and revision are checked")
+    syncedAt @retired(reason: "Only historical customer ownership and revision are checked")
     revision
   }
   checkout: billingCheckoutCreation(
@@ -71,8 +73,7 @@ fragment BillingCheckoutFields on BillingCheckoutCreation {
   openTeamId
 }
 
-# Webhooks still resolve historical purchases after team deletion. Verify the
-# webhook signature and Stripe Customer ownership before using this result.
+# Resolve the customer for signed card setup and payment method events.
 query GetBillingCustomerByStripeId($stripeCustomerId: String!, $livemode: Boolean!)
 @auth(level: NO_ACCESS) {
   customer: billingCustomerCreation(
@@ -82,9 +83,10 @@ query GetBillingCustomerByStripeId($stripeCustomerId: String!, $livemode: Boolea
   }
 }
 
-# Includes closed Checkout intents for invoice verification and lost responses.
+# Retain the deployed read contract for older Functions.
 query GetBillingCheckoutCreation($teamId: String!, $idempotencyKey: String!, $livemode: Boolean!)
-@auth(level: NO_ACCESS) {
+@auth(level: NO_ACCESS)
+@retired(reason: "Monthly plan checkouts are closed") {
   checkout: billingCheckoutCreation(
     first: {
       where: {
@@ -98,8 +100,7 @@ query GetBillingCheckoutCreation($teamId: String!, $idempotencyKey: String!, $li
   }
 }
 
-# After a duplicate/ambiguous CreateBillingPeriod, Functions must compare EVERY
-# field against the verified invoice or configured monthly complimentary period.
+# Verify the complete definition when a concurrent caller creates this period.
 query GetBillingPeriod($teamId: String!, $id: String!) @auth(level: NO_ACCESS) {
   period: billingPeriod(first: { where: { teamId: { eq: $teamId }, id: { eq: $id } } }) {
     ...BillingPeriodFields

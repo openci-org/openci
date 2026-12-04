@@ -459,15 +459,15 @@ test("monthly subscriptions cannot authorize a build without a confirmed card", 
     stripe: { subscriptionStatus: "active" },
   };
   await assert.rejects(
-    billing.period(team, "team", false, new Set(), async () => null),
+    billing.period(team, "team", false, async () => null),
     (error) => error.outcome === "card_required",
   );
   await assert.rejects(
-    billing.period(team, "team", true, new Set(), async () => "cs_wrong"),
+    billing.period(team, "team", true, async () => "cs_wrong"),
     /mode mismatch/,
   );
   await assert.rejects(
-    billing.period(team, "other-team", false, new Set(), async () => "cs_wrong"),
+    billing.period(team, "other-team", false, async () => "cs_wrong"),
     /team mismatch/,
   );
 });

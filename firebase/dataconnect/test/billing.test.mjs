@@ -5,19 +5,12 @@ import { after, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getDataConnect } from "firebase-admin/data-connect";
 import * as sdk from "@openci/billing-admin";
+import { billingConfig } from "../../lib/functions/billing/config.js";
 import { BillingStore } from "../../lib/functions/billing/store.js";
 import { Billing } from "../../lib/functions/billing/service.js";
 import { cardTermsVersion } from "../../lib/functions/billing/card_setup.js";
 import { cardFixture } from "./helpers/card_setup.mjs";
-import {
-  config,
-  now,
-  session,
-  intent,
-  subscription,
-  invoice,
-  stripeFixture,
-} from "../../functions/test/helpers/billing.mjs";
+import { config, intent, stripeFixture } from "../../functions/test/helpers/billing.mjs";
 
 const host = process.env.DATA_CONNECT_EMULATOR_HOST;
 assert.match(host ?? "", /^(127\.0\.0\.1|localhost):\d+$/, "Start the SQL Connect emulator first");
@@ -132,11 +125,11 @@ async function period(f, overrides = {}) {
   const input = {
     id: randomUUID(),
     teamId: f.teamId,
-    planId: "pro",
-    periodType: "paid",
+    planId: "postpaid",
+    periodType: "postpaid",
     startsAt: String(now - 60),
     endsAt: String(now + 3600),
-    allowanceSeconds: "360000",
+    allowanceSeconds: null,
     ...overrides,
   };
   await sdk.createBillingPeriod(dc, input);
@@ -591,20 +584,15 @@ test("billing context checks membership and preserves missing billing data", asy
   await assert.rejects(sdk.getBillingContext(dc, { teamId: f.teamId, userId: "outsider" }));
   const c = await customer(f);
   const p = await period(f);
-  await sdk.initializeBillingStripeState(dc, {
-    teamId: f.teamId,
-    stripeCustomerId: c.stripeCustomerId,
-    livemode: false,
-  });
   const s = await seedLegacyCheckout(f, c);
   const data = await context(f);
   assert.equal(data.customer.stripeCustomerId, c.stripeCustomerId);
-  assert.equal(data.stripe.subscriptionStatus, "none");
+  assert.equal(data.stripe, null);
   assert.equal(data.checkout.idempotencyKey, s.idempotencyKey);
   assert.equal(data.account.usageRevision, "0");
   assert.equal(
     (await sdk.getBillingPeriod(dc, { teamId: f.teamId, id: p.id })).data.period.allowanceSeconds,
-    "360000",
+    null,
   );
   await graphql(
     `
@@ -617,23 +605,9 @@ test("billing context checks membership and preserves missing billing data", asy
   await assert.rejects(context(f));
 });
 
-test("webhook lookups filter team and mode and include closed purchases", async (t) => {
+test("signed card webhooks resolve the matching customer and mode after team deletion", async (t) => {
   const f = await fixture(t);
   const c = await customer(f);
-  const s = await seedLegacyCheckout(f, c);
-  await sdk.closeBillingCheckoutCreation(dc, closeInput(s));
-  const key = { teamId: f.teamId, idempotencyKey: s.idempotencyKey, livemode: false };
-  const stored = (await sdk.getBillingCheckoutCreation(dc, key)).data.checkout;
-  assert.equal(stored.closedAt, "3");
-  assert.equal(stored.stripeCheckoutSessionId, s.stripeCheckoutSessionId);
-  assert.equal(
-    (await sdk.getBillingCheckoutCreation(dc, { ...key, teamId: f.otherTeamId })).data.checkout,
-    null,
-  );
-  assert.equal(
-    (await sdk.getBillingCheckoutCreation(dc, { ...key, livemode: true })).data.checkout,
-    null,
-  );
   assert.equal(
     (
       await sdk.getBillingCustomerByStripeId(dc, {
@@ -654,10 +628,6 @@ test("webhook lookups filter team and mode and include closed purchases", async 
   );
   await sdk.deleteBillingTeam(dc, deletion(f, await context(f)));
   assert.equal(
-    (await sdk.getBillingCheckoutCreation(dc, key)).data.checkout.idempotencyKey,
-    s.idempotencyKey,
-  );
-  assert.equal(
     (
       await sdk.getBillingCustomerByStripeId(dc, {
         stripeCustomerId: c.stripeCustomerId,
@@ -670,7 +640,7 @@ test("webhook lookups filter team and mode and include closed purchases", async 
 
 test("period retry reads preserve bigint precision and never overwrite a period", async (t) => {
   const f = await fixture(t);
-  const p = await period(f, { allowanceSeconds: "9007199254740993" });
+  const p = await period(f, { endsAt: "9007199254740993" });
   await assert.rejects(sdk.createBillingPeriod(dc, { ...p, allowanceSeconds: "1" }));
   assert.deepEqual((await sdk.getBillingPeriod(dc, { teamId: f.teamId, id: p.id })).data.period, p);
   assert.equal(
@@ -751,51 +721,102 @@ test("pending Customer creation and open Checkouts prevent team deletion", async
   await sdk.deleteBillingTeam(dc, deletion(f, await context(f)));
 });
 
-test("changed Stripe revisions and nonterminal subscriptions block deletion", async (t) => {
+test("old connector calls cannot start a subscription or grant an entitlement", async (t) => {
   const f = await fixture(t);
-  const c = await customer(f);
-  await sdk.initializeBillingStripeState(dc, {
-    teamId: f.teamId,
-    stripeCustomerId: c.stripeCustomerId,
-    livemode: false,
-  });
-  const stale = deletion(f, await context(f));
-  const event = {
-    teamId: f.teamId,
-    stripeCustomerId: c.stripeCustomerId,
-    livemode: false,
-    expectedRevision: "0",
-    stripeSubscriptionId: `sub_${randomUUID()}`,
-    subscriptionStatus: "active",
-    cancelAtPeriodEnd: false,
-    eventId: randomUUID(),
-    eventType: "customer.subscription.updated",
-    eventCreated: "2",
-    processedAt: "2",
-  };
-  t.after(() =>
-    graphql(
-      `
-        mutation Cleanup($ids: [String!]!) {
-          billingStripeEvent_deleteMany(where: { eventId: { in: $ids } })
-        }
-      `,
-      { ids: [event.eventId, `${event.eventId}-ended`] },
-    ),
+  const { teamId, stripeCustomerId, livemode } = await customer(f);
+  const owner = { teamId, stripeCustomerId, livemode };
+  const checkout = { ...intent(teamId), stripeCustomerId, idempotencyKey: randomUUID() };
+  await assert.rejects(
+    dc.executeMutation("CreateBillingCheckoutCreation", { ...checkout, userId: f.userId }),
+    /Monthly plan checkout is retired/,
   );
-  await sdk.recordBillingStripeEvent(dc, event);
-  await assert.rejects(sdk.deleteBillingTeam(dc, stale));
-  await assert.rejects(sdk.deleteBillingTeam(dc, deletion(f, await context(f))));
-  await sdk.recordBillingStripeEvent(dc, {
-    ...event,
-    expectedRevision: "1",
-    subscriptionStatus: "canceled",
-    eventId: `${event.eventId}-ended`,
-    eventCreated: "3",
-    processedAt: "3",
+  await assert.rejects(
+    dc.executeMutation("RecordBillingCheckoutSession", {
+      ...checkout,
+      stripeCheckoutSessionId: "cs_old",
+    }),
+    /Monthly plan checkout is retired/,
+  );
+  assert.equal((await context(f)).checkout, null);
+  // Earlier Functions record a reconciliation receipt before verifying live Stripe for deletion.
+  await dc.executeMutation("InitializeBillingStripeState", owner);
+  const eventId = randomUUID();
+  t.after(() =>
+    graphql("mutation CleanReceipt($id:String!){billingStripeEvent_delete(key:{eventId:$id})}", {
+      id: eventId,
+    }),
+  );
+  await dc.executeMutation("RecordBillingStripeEvent", {
+    ...owner,
+    expectedRevision: "0",
+    stripeSubscriptionId: "sub_old",
+    subscriptionStatus: "active",
+    planId: "pro",
+    cancelAtPeriodEnd: false,
+    eventId,
+    eventType: "invoice.paid",
+    eventCreated: "1",
+    processedAt: "1",
   });
+  const state = (await dc.executeQuery("GetBillingStripeState", { teamId, livemode })).data
+    .billingStripeState;
+  assert.equal(state.subscriptionStatus, "none");
+  assert.equal(state.planId, null);
+  assert.equal(state.paidPeriodId, null);
+  assert.equal(state.revision, "1");
+  assert.equal(
+    (await dc.executeQuery("GetBillingStripeEvent", { eventId })).data.billingStripeEvent.eventId,
+    eventId,
+  );
+});
+
+test("team deletion fences archived state changes and checks the live Stripe subscription", async (t) => {
+  const f = await fixture(t);
+  const customerRecord = await customer(f);
+  const stale = deletion(f, await context(f));
+  await graphql(
+    `
+      mutation Archive($teamId: String!, $customer: String!) {
+        billingStripeState_insert(
+          data: {
+            teamId: $teamId
+            stripeCustomerId: $customer
+            livemode: false
+            subscriptionStatus: "active"
+            syncedAt: "1"
+          }
+        )
+      }
+    `,
+    { teamId: f.teamId, customer: customerRecord.stripeCustomerId },
+  );
   await assert.rejects(sdk.deleteBillingTeam(dc, stale));
-  await sdk.deleteBillingTeam(dc, deletion(f, await context(f)));
+  let subscriptionStatus = "active";
+  const { stripe } = stripeFixture(({ url }) => {
+    if (url.pathname === "/v1/customers/" + customerRecord.stripeCustomerId)
+      return {
+        id: customerRecord.stripeCustomerId,
+        livemode: false,
+        metadata: { team_id: f.teamId },
+      };
+    if (url.pathname === "/v1/subscriptions")
+      return {
+        data: [
+          {
+            id: "sub_old",
+            customer: customerRecord.stripeCustomerId,
+            livemode: false,
+            status: subscriptionStatus,
+          },
+        ],
+        has_more: false,
+      };
+  });
+  const billing = new Billing(new BillingStore(dc), stripe, config);
+  const remove = () => billing.execute(f.userId, { action: "deleteTeam", teamId: f.teamId });
+  await assert.rejects(remove(), /subscription_exists/);
+  subscriptionStatus = "canceled";
+  assert.deepEqual(await remove(), { success: true });
 });
 
 test("concurrent Customer creation and deletion cannot both commit", async (t) => {
@@ -815,11 +836,17 @@ test("concurrent Customer creation and deletion cannot both commit", async (t) =
 
 test("new admissions reject old paid periods and postpaid claims without matching card consent", async (t) => {
   const f = await fixture(t);
-  const legacy = await period(f);
-  const postpaid = await period(f, {
-    planId: "postpaid",
-    periodType: "postpaid",
-    allowanceSeconds: null,
+  const postpaid = await period(f);
+  const legacy = {
+    ...postpaid,
+    id: `complimentary-pro:${f.teamId}:old`,
+    planId: "pro",
+    periodType: "paid",
+    allowanceSeconds: "360000",
+  };
+  await assert.rejects(sdk.createBillingPeriod(dc, legacy));
+  await graphql("mutation Archive($p:BillingPeriod_Data!) { billingPeriod_insert(data:$p) }", {
+    p: legacy,
   });
   const job = await seedJob(f);
   const claim = {
@@ -844,6 +871,14 @@ test("new admissions reject old paid periods and postpaid claims without matchin
   );
   card.complete(session);
   await card.webhook(session);
+  await assert.rejects(
+    sdk.createBillingAdmission(dc, {
+      ...claim,
+      periodId: legacy.id,
+      cardSessionId: session.id,
+      livemode: false,
+    }),
+  );
   for (const [cardSessionId, livemode] of [
     ["another-session", false],
     [session.id, true],
@@ -856,13 +891,22 @@ test("new admissions reject old paid periods and postpaid claims without matchin
 
 test("generated SDK executes reservation, run binding, measurement and completion", async (t) => {
   const f = await fixture(t);
-  const p = await period(f, { id: `complimentary-pro:${f.teamId}:current` });
+  const p = await period(f);
+  const cardSessionId = await cardFixture(dc, f).register();
   const job = await seedJob(f);
   const atMs = String(Date.now());
   const id = randomUUID();
   const runId = randomUUID();
   const identity = { teamId: f.teamId, jobId: job.id, workerHost: "test-worker", runId };
-  await sdk.createBillingAdmission(dc, { id, ...identity, periodId: p.id, atMs, runId: undefined });
+  await sdk.createBillingAdmission(dc, {
+    id,
+    ...identity,
+    periodId: p.id,
+    atMs,
+    cardSessionId,
+    livemode: false,
+    runId: undefined,
+  });
   await sdk.bindBillingAdmissionRun(dc, { id, ...identity, expectedUsageRevision: "1", atMs });
   await sdk.startBillingExecution(dc, {
     admissionId: id,
@@ -876,11 +920,10 @@ test("generated SDK executes reservation, run binding, measurement and completio
     expectedUsageRevision: "3",
     atMs: observed,
   });
-  const usage = (
-    await sdk.getBillingPeriodUsage(dc, { teamId: f.teamId, periodId: p.id, atMs: observed })
-  ).data.usage;
-  assert.equal(usage.revision, "4");
-  assert.equal(usage.measuredMillis, "1000");
+  const measured = (await sdk.getBillingExecution(dc, { teamId: f.teamId, runId })).data
+    .billingExecution;
+  assert.equal(measured.startedAtMs, atMs);
+  assert.equal(measured.observedAtMs, observed);
   await sdk.finishBillingExecution(dc, {
     ...identity,
     expectedUsageRevision: "4",
@@ -907,8 +950,9 @@ test("CommonJS default SDK and admission expiry preserve queued jobs", async (t)
     (await cjs.getBillingContext({ teamId: f.teamId, userId: f.userId })).data.customer,
     null,
   );
+  const cardSessionId = await cardFixture(dc, f).register();
   const p = await period(f, {
-    id: `complimentary-pro:${f.teamId}:1970-01`,
+    id: `postpaid:${f.teamId}:1970-01`,
     startsAt: "1",
     endsAt: "3600",
   });
@@ -921,6 +965,8 @@ test("CommonJS default SDK and admission expiry preserve queued jobs", async (t)
     jobId: job.id,
     workerHost: "test-worker",
     vmName: "legacy-vm",
+    cardSessionId,
+    livemode: false,
     periodId: p.id,
     atMs: "1000",
   });
@@ -953,7 +999,6 @@ test("all billing SDK operations reject Firebase clients, including team members
     [sdk.deferBillingTeamCleanup, team],
     [sdk.acknowledgeBillingCredentialCleanup, { ...team, path: "path", kind: "secret" }],
     [sdk.getBillingCustomerByStripeId, { stripeCustomerId: "customer", livemode: false }],
-    [sdk.getBillingCheckoutCreation, { ...team, idempotencyKey: "key", livemode: false }],
     [sdk.getBillingPeriod, { ...team, id: "period" }],
     [sdk.getBillingJob, { id: "job" }],
     [sdk.deleteBillingTeam, deletion(f)],
@@ -975,25 +1020,6 @@ test("all billing SDK operations reject Firebase clients, including team members
     ],
     [sdk.recordBillingCustomer, c],
     [sdk.closeBillingCheckoutCreation, { ...c, stripeCheckoutSessionId: "session", closedAt: "2" }],
-    [sdk.getBillingStripeState, { ...team, livemode: false }],
-    [sdk.getBillingStripeEvent, { eventId: "event" }],
-    [sdk.initializeBillingStripeState, { ...team, stripeCustomerId: "customer", livemode: false }],
-    [
-      sdk.recordBillingStripeEvent,
-      {
-        ...team,
-        stripeCustomerId: "customer",
-        livemode: false,
-        expectedRevision: "0",
-        subscriptionStatus: "none",
-        cancelAtPeriodEnd: false,
-        eventId: "event",
-        eventType: "customer.subscription.updated",
-        eventCreated: "1",
-        processedAt: "1",
-      },
-    ],
-    [sdk.getBillingPeriodUsage, { ...team, periodId: "period", atMs: "1000" }],
     [sdk.getTeamMonthlyUsage, { ...team, month: "2026-11-01" }],
     [sdk.getClosedMonthlyStatement, { ...team, month: "2020-04-01" }],
     [sdk.closeTeamMonthlyStatement, { ...team, month: "2020-04-01", currency: "JPY" }],
@@ -1007,6 +1033,8 @@ test("all billing SDK operations reject Firebase clients, including team members
         jobId: "job",
         workerHost: "worker",
         periodId: "period",
+        cardSessionId: "session",
+        livemode: false,
         atMs: "1000",
       },
     ],
@@ -1036,7 +1064,7 @@ test("all billing SDK operations reject Firebase clients, including team members
       );
     }
   }
-  assert.equal(cases.length, 34);
+  assert.equal(cases.length, 28);
   assert.equal((await context(f)).account, null);
 });
 
@@ -1150,11 +1178,11 @@ test("old clients cannot purchase monthly plans for any team or create Stripe re
   for (const planId of ["light", "pro"]) {
     await assert.rejects(
       service.execute(f.userId, { action: "checkout", teamId: f.teamId, planId }),
-      /monthly_plans_closed/,
+      /invalid_request/,
     );
     await assert.rejects(
       service.execute("outsider", { action: "checkout", teamId: f.teamId, planId }),
-      /forbidden/,
+      /invalid_request/,
     );
   }
   const stored = await context(f);
@@ -1162,67 +1190,31 @@ test("old clients cannot purchase monthly plans for any team or create Stripe re
   assert.equal(stored.checkout, null);
 });
 
-test("legacy renewals still reconcile history and never authorize new CI", async (t) => {
+test("a team in the former complimentary list uses its current card for status and CI", async (t) => {
   const f = await fixture(t);
-  const c = await customer(f);
-  const i = await seedLegacyCheckout(f, c);
-  const s = {
-    ...session(i),
-    id: i.stripeCheckoutSessionId,
-    status: "complete",
-    subscription: `sub_${f.teamId}`,
-  };
-  const sub = { ...subscription(f.teamId), id: s.subscription, customer: c.stripeCustomerId };
-  sub.items.data[0].current_period_end = now + 60;
-  let paid = {
-    ...invoice(),
-    id: `in_${f.teamId}`,
-    customer: c.stripeCustomerId,
-    parent: { subscription_details: { subscription: sub.id } },
-  };
-  paid.lines.data[0].invoice = paid.id;
-  paid.lines.data[0].parent.subscription_item_details.subscription = sub.id;
-  paid.lines.data[0].period.end = now + 60;
-  sub.latest_invoice = paid.id;
-  let at = now * 1000;
-  const stripe = stripeFixture((r) => {
-    if (r.url.pathname === `/v1/customers/${c.stripeCustomerId}`)
-      return { id: c.stripeCustomerId, metadata: { team_id: f.teamId }, livemode: false };
-    if (r.url.pathname === "/v1/subscriptions") return { data: [sub], has_more: false };
-    if (r.url.pathname === "/v1/checkout/sessions") return { data: [s], has_more: false };
-    if (r.url.pathname === `/v1/invoices/${paid.id}`) return paid;
+  const card = cardFixture(dc, f);
+  const settings = billingConfig({
+    BILLING_ENABLED: "true",
+    STRIPE_LIVEMODE: "false",
+    STRIPE_SECRET_KEY: "sk_test_fake",
+    BILLING_DASHBOARD_ORIGIN: config.origin,
+    STRIPE_PORTAL_CONFIGURATION_ID: config.portalId,
+    BILLING_COMPLIMENTARY_PRO_TEAM_IDS: f.teamId,
   });
-  const service = new Billing(new BillingStore(dc), stripe.stripe, config, () => at);
-  let seq = 0;
-  const checkPeriod = async () => {
-    await service.reconcile(
-      f.teamId,
-      c.stripeCustomerId,
-      `renewal-${f.teamId}-${++seq}`,
-      "invoice.paid",
-      Math.floor(at / 1000),
-    );
-    const status = await service.execute(f.userId, { action: "status", teamId: f.teamId });
-    assert.equal(status.canStartCi, false);
-    assert.equal(status.canCheckout, false);
-    return (await context(f)).stripe;
-  };
-  assert.ok((await checkPeriod()).paidPeriodId);
-  paid = { ...paid, id: `in_renew_${f.teamId}`, status: "open" };
-  sub.latest_invoice = paid.id;
-  sub.status = "past_due";
-  sub.items.data[0].current_period_start = now + 60;
-  sub.items.data[0].current_period_end = now + 120;
-  assert.ok((await checkPeriod()).paidPeriodId); // Prior paid window is retained.
-  at = (now + 61) * 1000;
-  assert.ok((await checkPeriod()).paidPeriodId);
-  paid.status = "paid";
-  paid.lines.data[0].invoice = paid.id;
-  paid.lines.data[0].period = { start: now + 60, end: now + 120 };
-  sub.status = "active";
-  assert.ok((await checkPeriod()).paidPeriodId);
-  sub.status = "canceled";
-  assert.equal((await checkPeriod()).subscriptionStatus, "canceled");
+  const billing = new Billing(new BillingStore(dc), card.api.stripe, settings);
+  const status = () => billing.execute(f.userId, { action: "status", teamId: f.teamId });
+  assert.equal((await status()).canStartCi, false);
+  const sessionId = await card.register();
+  const registered = await status();
+  assert.equal(registered.cardSetupStatus, "registered");
+  assert.equal(registered.canStartCi, true);
+  assert.ok(registered.monthlyUsage);
+  assert.equal(await billing.cardSessionForCi(f.teamId, false), sessionId);
+  card.state.defaultMethod = null;
+  const removed = await status();
+  assert.equal(removed.cardSetupStatus, "needs_card");
+  assert.equal(removed.canStartCi, false);
+  assert.equal(await billing.cardSessionForCi(f.teamId, false), null);
 });
 
 test("card setup records explicit team consent once and verifies the card on signed completion", async (t) => {

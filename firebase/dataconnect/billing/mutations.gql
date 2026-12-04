@@ -1,4 +1,4 @@
-# Server-only: clients must not choose their own plan or allowance.
+# Server-only: new runs use Japan-calendar postpaid periods.
 mutation CreateBillingPeriod(
   $id: String!
   $teamId: String!
@@ -20,17 +20,12 @@ mutation CreateBillingPeriod(
       allowanceSeconds: $allowanceSeconds
     }
   )
-    @check(expr: "(vars.planId in ['light', 'pro'] && vars.periodType in ['trial', 'paid']) || (vars.planId == 'postpaid' && vars.periodType == 'postpaid' && vars.allowanceSeconds == null)", message: "Invalid billing plan")
+    @check(
+      expr: "vars.planId == 'postpaid' && vars.periodType == 'postpaid' && vars.allowanceSeconds == null"
+      message: "Invalid billing plan"
+    )
     @check(
       expr: "int(vars.endsAt) > int(vars.startsAt)"
       message: "Billing period must end after it starts"
-    )
-    @check(
-      expr: "vars.allowanceSeconds == null || int(vars.allowanceSeconds) >= 0"
-      message: "Billing allowance must not be negative"
-    )
-    @check(
-      expr: "vars.periodType != 'paid' || vars.allowanceSeconds != null"
-      message: "Paid billing periods require an allowance"
     )
 }

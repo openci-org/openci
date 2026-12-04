@@ -338,7 +338,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get manageBilling => '課金を管理';
   @override
-  String get billingDescription => 'チームのプラン・請求・支払い方法';
+  String get billingDescription => 'チームの利用状況・請求履歴・支払い方法';
   @override
   String get teamSection => 'カンバン';
   @override
@@ -601,10 +601,6 @@ class _Translations$billing$ja extends Translations$billing$en {
   @override
   String get paymentRequired => 'CIを開始するには、このチームの請求用カードを登録してください。';
   @override
-  String get allowanceExhausted => '新しいCIを開始できる利用枠がありません。';
-  @override
-  String get subscriptionEnded => '契約が終了しています。';
-  @override
   String get paymentPending => 'カード登録の完了を待っています。';
   @override
   String get ciUnavailable => '現在、CIを開始できません。時間をおいて再読み込みしてください。';
@@ -617,11 +613,12 @@ class _Translations$billing$ja extends Translations$billing$en {
   @override
   String get contextChanged => '接続先またはアカウントが変わりました。画面を開き直してください。';
   @override
-  String get subscriptionExists => '契約がすでにあります。再読み込みして契約を確認してください。';
+  String get subscriptionExists =>
+      'このチームには有効な Stripe の定期契約があります。チームを削除する前に契約を終了してください。';
   @override
   String get checkoutPending => '決済を確認しています。時間をおいて再読み込みしてください。';
   @override
-  String get customerMissing => '管理できる契約がありません。再読み込みしてください。';
+  String get customerMissing => '管理できる請求アカウントがありません。再読み込みしてください。';
   @override
   String get launchFailed => 'Stripeを開けませんでした。もう一度お試しください。';
   @override
@@ -943,7 +940,7 @@ extension on TranslationsJa {
       'settings.deleteFailed' =>
         ({required Object error}) => 'アカウントの削除に失敗: ${error}',
       'settings.manageBilling' => '課金を管理',
-      'settings.billingDescription' => 'チームのプラン・請求・支払い方法',
+      'settings.billingDescription' => 'チームの利用状況・請求履歴・支払い方法',
       'settings.teamSection' => 'カンバン',
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
@@ -1077,17 +1074,16 @@ extension on TranslationsJa {
             'チーム「${teamName}」のCIの通常料金は1分1円（税込）です。試験提供中のLinuxには1分0.1円（税込）の割引料金を適用します。利用料は翌月に登録カードから自動決済します。カード登録時の利用料は0円です。',
       'billing.agreeAndContinue' => '同意してStripeへ',
       'billing.paymentRequired' => 'CIを開始するには、このチームの請求用カードを登録してください。',
-      'billing.allowanceExhausted' => '新しいCIを開始できる利用枠がありません。',
-      'billing.subscriptionEnded' => '契約が終了しています。',
       'billing.paymentPending' => 'カード登録の完了を待っています。',
       'billing.ciUnavailable' => '現在、CIを開始できません。時間をおいて再読み込みしてください。',
       'billing.authenticationRequired' => 'もう一度サインインしてください。',
       'billing.forbidden' => 'このチームの課金情報にアクセスできません。',
       'billing.cardConsentRequired' => '最新の料金条件を読み込み直して、もう一度同意してください。',
       'billing.contextChanged' => '接続先またはアカウントが変わりました。画面を開き直してください。',
-      'billing.subscriptionExists' => '契約がすでにあります。再読み込みして契約を確認してください。',
+      'billing.subscriptionExists' =>
+        'このチームには有効な Stripe の定期契約があります。チームを削除する前に契約を終了してください。',
       'billing.checkoutPending' => '決済を確認しています。時間をおいて再読み込みしてください。',
-      'billing.customerMissing' => '管理できる契約がありません。再読み込みしてください。',
+      'billing.customerMissing' => '管理できる請求アカウントがありません。再読み込みしてください。',
       'billing.launchFailed' => 'Stripeを開けませんでした。もう一度お試しください。',
       'billing.operationFailed' => '課金処理を完了できませんでした。時間をおいてもう一度お試しください。',
       'language.label' => '言語 / Language',

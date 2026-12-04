@@ -109,12 +109,6 @@ export function runtime(
       guestApiUrl: "https://asia-northeast1-" + project + ".cloudfunctions.net/buildGuestEvent",
       timeoutSeconds,
       livemode: environment.BILLING_STRIPE_LIVEMODE === "true",
-      complimentary: new Set(
-        (environment.BILLING_COMPLIMENTARY_PRO_TEAM_IDS ?? "")
-          .split(",")
-          .map((value) => value.trim())
-          .filter(Boolean),
-      ),
     },
     logs: (dispatch, lastSequence) => {
       const attempt = identity(dispatch);

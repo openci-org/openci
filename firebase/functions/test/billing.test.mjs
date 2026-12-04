@@ -1,33 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { billingConfig } from "../../lib/functions/billing/config.js";
-import { Billing, retainPaidPeriod } from "../../lib/functions/billing/service.js";
-import { BillingError, UnverifiedPurchase } from "../../lib/functions/billing/model.js";
-import { observePurchase, paidPeriod } from "../../lib/functions/billing/purchase.js";
-import { validatePrice, stripeRedirect } from "../../lib/functions/billing/stripe.js";
+import { Billing } from "../../lib/functions/billing/service.js";
+import { BillingError } from "../../lib/functions/billing/model.js";
+import { stripeRedirect } from "../../lib/functions/billing/stripe.js";
 import { receiveStripeWebhook } from "../../lib/functions/billing/webhook.js";
-import {
-  config,
-  now,
-  price,
-  intent,
-  session,
-  subscription,
-  invoice,
-  stripeFixture,
-} from "./helpers/billing.mjs";
+import { config, now, intent, session, stripeFixture } from "./helpers/billing.mjs";
 
 const denied = new BillingError("permission-denied", "forbidden");
-const state = () => ({
-  teamId: "team",
-  stripeCustomerId: "cus_test",
-  livemode: false,
-  subscriptionStatus: "none",
-  cancelAtPeriodEnd: false,
-  syncedAt: "0",
-  revision: "0",
-});
-
 test("only the Cloud executor is a declared invoker of the card eligibility endpoint", async () => {
   const { ciCardEligibility } = await import("../../lib/functions/billing_functions.js");
   assert.deepEqual(ciCardEligibility.__endpoint.httpsTrigger.invoker, ["openci-executor@"]);
@@ -51,26 +31,6 @@ test("billing configuration is disabled by default and rejects mismatched modes 
     { BILLING_DASHBOARD_ORIGIN: "http://evil.test" },
   ])
     assert.throws(() => billingConfig({ ...env, ...change }));
-});
-
-test("only the configured fixed monthly USD plan without trial grants a purchase", () => {
-  validatePrice(price, "light", false);
-  for (const changed of [
-    { unit_amount: 1 },
-    { unit_amount_decimal: "1000.01" },
-    { currency: "jpy" },
-    { livemode: true },
-    { active: false },
-    { custom_unit_amount: {} },
-    { transform_quantity: {} },
-    { recurring: { ...price.recurring, interval: "year" } },
-    { recurring: { ...price.recurring, trial_period_days: 7 } },
-    { recurring: { ...price.recurring, usage_type: "metered" } },
-  ])
-    assert.throws(
-      () => validatePrice({ ...price, ...changed }, "light", false),
-      UnverifiedPurchase,
-    );
 });
 
 test("Customer retries preserve their durable key; old intents search without another creation", async () => {
@@ -114,7 +74,13 @@ test("historical subscription checkout lookup requires its saved session id and 
 
 test("an active or racing completed Checkout prevents team deletion", async () => {
   const i = intent();
-  const f = stripeFixture(() => ({ ...subscription(), status: "active" }));
+  const f = stripeFixture(() => ({
+    id: "sub_test",
+    customer: i.stripeCustomerId,
+    livemode: false,
+    status: "active",
+    metadata: { team_id: i.teamId },
+  }));
   await assert.rejects(f.stripe.ended(i, session(i)), /payment_pending/);
   assert.equal(f.requests.length, 0);
   await assert.rejects(
@@ -122,126 +88,6 @@ test("an active or racing completed Checkout prevents team deletion", async () =
     /subscription_exists/,
   );
   await f.stripe.ended(i, { ...session(i), status: "expired" });
-});
-
-test("paid entitlement requires matching invoice, price, subscription, full payment and period", () => {
-  assert.equal(paidPeriod(intent(), subscription(), invoice()).allowanceSeconds, "36000");
-  for (const change of [
-    { amount_paid: 999 },
-    { amount_paid_off_stripe: 1000 },
-    { customer: "cus_other" },
-    { status: "open" },
-    { collection_method: "send_invoice" },
-    { billing_reason: "subscription_update" },
-    { discounts: ["coupon"] },
-    { lines: { ...invoice().lines, has_more: true } },
-  ])
-    assert.throws(
-      () => paidPeriod(intent(), subscription(), { ...invoice(), ...change }),
-      UnverifiedPurchase,
-    );
-  for (const change of [
-    { amount: 999 },
-    { quantity_decimal: "1.5" },
-    { invoice: "in_other" },
-    { period: { start: now - 60, end: now + 7200 } },
-    {
-      parent: {
-        subscription_item_details: {
-          subscription: "sub_test",
-          subscription_item: "si_test",
-          proration: true,
-        },
-      },
-    },
-  ]) {
-    const copy = invoice();
-    copy.lines.data[0] = { ...copy.lines.data[0], ...change };
-    assert.throws(() => paidPeriod(intent(), subscription(), copy), UnverifiedPurchase);
-  }
-});
-
-function purchaseStripe() {
-  return stripeFixture((r) => {
-    if (r.url.pathname === "/v1/customers/cus_test")
-      return { id: "cus_test", livemode: false, metadata: { team_id: "team" } };
-    if (r.url.pathname === "/v1/subscriptions") return { data: [subscription()], has_more: false };
-    if (r.url.pathname === "/v1/checkout/sessions")
-      return {
-        data: [{ ...session(), status: "complete", subscription: "sub_test" }],
-        has_more: false,
-      };
-    if (r.url.pathname === "/v1/invoices/in_test") return invoice();
-  });
-}
-test("Stripe observation uses a persisted purchase and never trusts webhook amounts", async () => {
-  const f = purchaseStripe();
-  const result = await observePurchase(
-    { checkout: async () => intent() },
-    f.stripe,
-    "team",
-    "cus_test",
-  );
-  assert.equal(result.paidPeriodId, "stripe:in_test");
-  await assert.rejects(
-    observePurchase({ checkout: async () => null }, f.stripe, "team", "cus_test"),
-    UnverifiedPurchase,
-  );
-});
-
-test("reconciliation refetches Stripe on revision conflict and resolves a lost commit response", async () => {
-  const f = purchaseStripe();
-  let revision = 0;
-  let saved;
-  let writes = 0;
-  const store = {
-    event: async () => saved,
-    state: async () => ({ ...state(), revision: String(revision) }),
-    checkout: async () => intent(),
-    ensurePeriod: async () => {},
-    recordEvent: async (value) => {
-      assert.equal(value.expectedRevision, String(revision));
-      if (++writes === 1) {
-        revision++;
-        throw Error("race");
-      }
-      saved = value;
-      throw Error("response lost after commit");
-    },
-  };
-  const service = new Billing(store, f.stripe, config, () => now * 1000);
-  await service.reconcile("team", "cus_test", "evt_test", "invoice.paid", now);
-  assert.equal(f.requests.filter((r) => r.url.pathname === "/v1/invoices/in_test").length, 2);
-  const count = f.requests.length;
-  await service.reconcile("team", "cus_test", "evt_test", "invoice.paid", now);
-  assert.equal(f.requests.length, count);
-  assert.equal(saved.paidPeriodId, "stripe:in_test");
-});
-
-test("delayed observations cannot revive an ended subscription or shorten paid entitlement", () => {
-  const previous = {
-    ...state(),
-    stripeSubscriptionId: "sub_test",
-    subscriptionStatus: "canceled",
-    planId: "light",
-    paidPeriodId: "old",
-    paidPeriod: { endsAt: "200" },
-  };
-  assert.equal(
-    retainPaidPeriod(previous, { stripeSubscriptionId: "sub_test", subscriptionStatus: "active" })
-      .subscriptionStatus,
-    "canceled",
-  );
-  const active = { ...previous, subscriptionStatus: "active" };
-  const observation = {
-    stripeSubscriptionId: "sub_test",
-    subscriptionStatus: "past_due",
-    planId: null,
-    paidPeriodId: "older",
-    period: { endsAt: "100" },
-  };
-  assert.equal(retainPaidPeriod(active, observation).paidPeriodId, "old");
-  assert.equal(observation.planId, "light");
 });
 
 test("callables use verified UID, authorize before Stripe and reject membership revoked during lookup", async () => {
@@ -261,10 +107,9 @@ test("callables use verified UID, authorize before Stripe and reject membership 
   );
   await assert.rejects(
     blocked.execute("actor", {
-      action: "checkout",
+      action: "setupCard",
       teamId: "team",
       userId: "victim",
-      planId: "light",
     }),
     denied,
   );
@@ -273,40 +118,9 @@ test("callables use verified UID, authorize before Stripe and reject membership 
       if (++calls > 1) throw denied;
       return {};
     },
-    ensurePeriod: async () => {},
-    available: async () => 1n,
   };
-  const service = new Billing(store, f.stripe, { ...config, complimentary: new Set(["team"]) });
+  const service = new Billing(store, f.stripe, config);
   await assert.rejects(service.execute("actor", { action: "status", teamId: "team" }), denied);
-});
-
-test("complimentary monthly entitlement consumes the same FSC usage as executor", async () => {
-  let remaining = 0n;
-  let period;
-  const store = {
-    context: async () => ({}),
-    ensurePeriod: async (p) => {
-      period = p;
-    },
-    available: async () => remaining,
-  };
-  const service = new Billing(
-    store,
-    null,
-    { ...config, complimentary: new Set(["team"]) },
-    () => now * 1000,
-  );
-  assert.equal(
-    (await service.execute("actor", { action: "status", teamId: "team" })).blockReason,
-    "allowance_exhausted",
-  );
-  remaining = 1n;
-  assert.equal(
-    (await service.execute("actor", { action: "status", teamId: "team" })).canStartCi,
-    true,
-  );
-  assert.equal(period.allowanceSeconds, "360000");
-  assert.match(period.id, /^complimentary-pro:team:\d{4}-\d{2}$/);
 });
 
 test("a pending customer can register a card and cannot start a monthly plan", async () => {
@@ -363,16 +177,19 @@ test("webhook verifies raw signatures, mode, connected account and processing be
   const billing = {
     config,
     stripe: f.stripe,
-    store: { customer: async () => ({ teamId: "team" }) },
-    reconcile: async (...args) => processed.push(args),
+    store: {
+      customer: async () => ({ teamId: "team" }),
+      confirmCardReady: async (...args) => processed.push(args),
+    },
+    cardSessionForCi: async () => "cs_card",
   };
   const make = (overrides = {}) => {
     const event = {
       id: "evt_test",
-      type: "invoice.paid",
+      type: "customer.updated",
       created: now,
       livemode: false,
-      data: { object: { customer: "cus_test", amount_paid: 99999999 } },
+      data: { object: { id: "cus_test" } },
       ...overrides,
     };
     const payload = JSON.stringify(event);
@@ -383,7 +200,7 @@ test("webhook verifies raw signatures, mode, connected account and processing be
     };
   };
   assert.equal(await receiveStripeWebhook(make(), billing, secret), 204);
-  assert.deepEqual(processed[0], ["team", "cus_test", "evt_test", "invoice.paid", now]);
+  assert.deepEqual(processed[0], ["team", "cs_card", false]);
   for (const request of [
     { ...make(), signature: "wrong" },
     make({ livemode: true }),
@@ -394,7 +211,22 @@ test("webhook verifies raw signatures, mode, connected account and processing be
     assert.equal(await receiveStripeWebhook(request, billing, secret), 400);
   assert.equal(processed.length, 1);
   assert.equal(await receiveStripeWebhook(make({ type: "unhandled.event" }), billing, secret), 204);
-  billing.reconcile = async () => {
+  for (const type of [
+    "invoice.paid",
+    "customer.subscription.updated",
+    "checkout.session.completed",
+  ]) {
+    assert.equal(
+      await receiveStripeWebhook(
+        make({ type, data: { object: { mode: "subscription" } } }),
+        billing,
+        secret,
+      ),
+      204,
+    );
+  }
+  assert.equal(processed.length, 1);
+  billing.cardSessionForCi = async () => {
     throw Error("retry required");
   };
   await assert.rejects(receiveStripeWebhook(make(), billing, secret), /retry required/);
@@ -430,7 +262,7 @@ test("Stripe destinations exclude lookalike hosts, credentials and other paths",
   assert.throws(() => stripeRedirect("https://billing.stripe.com/g/pay/x", true));
 });
 
-test("Customer Portal must retain end-of-period cancellation without plan changes or public login", async () => {
+test("Customer Portal supports card management with or without legacy cancellation", async () => {
   const settings = {
     id: config.portalId,
     active: true,
@@ -460,6 +292,12 @@ test("Customer Portal must retain end-of-period cancellation without plan change
     "https://billing.stripe.com/p/session/test",
   );
   assert.equal(f.requests[1].body.get("configuration"), config.portalId);
+  settings.features.subscription_cancel.enabled = false;
+  assert.equal(
+    await f.stripe.portal("team", "cus_test"),
+    "https://billing.stripe.com/p/session/test",
+  );
+  settings.features.subscription_cancel.enabled = true;
   for (const change of [
     (s) => {
       s.login_page.enabled = true;
@@ -483,7 +321,7 @@ test("Customer Portal must retain end-of-period cancellation without plan change
     const invalid = structuredClone(settings);
     change(invalid);
     const other = stripeFixture(() => invalid);
-    await assert.rejects(other.stripe.portal("team", "cus_test"), UnverifiedPurchase);
+    await assert.rejects(other.stripe.portal("team", "cus_test"), BillingError);
     assert.equal(other.requests.length, 1);
   }
 });

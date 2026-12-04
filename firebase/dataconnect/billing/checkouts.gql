@@ -1,5 +1,5 @@
-# Server-only: Functions select the plan, Customer, Price, mode, and return URLs.
-# On a duplicate create, read the open intent and reuse its original parameters.
+# Older SDKs retain these transaction signatures. Attempts to create or record
+# a subscription checkout fail before any write commits.
 mutation CreateBillingCheckoutCreation(
   $idempotencyKey: String!
   $teamId: String!
@@ -11,11 +11,13 @@ mutation CreateBillingCheckoutCreation(
   $cancelUrl: String!
   $livemode: Boolean!
   $createdAt: Int64!
-) @auth(level: NO_ACCESS) @transaction
+)
+@auth(level: NO_ACCESS)
+@transaction
 @retired(reason: "Monthly plan checkout creation was discontinued") {
   team_update(key: { id: $teamId }, data: { updatedAt_expr: "int(request.time)" })
     @redact
-    @check(expr: "this != null", message: "Team not found")
+    @check(expr: "false", message: "Monthly plan checkout is retired")
   query @redact {
     member: teamMember(
       first: { where: { teamId: { eq_expr: "response.team_update.id" }, userId: { eq: $userId } } }
@@ -41,24 +43,9 @@ mutation CreateBillingCheckoutCreation(
       openTeamId: $teamId
     }
   )
-    @check(
-      expr: "vars.idempotencyKey.matches('[^[:space:]]')"
-      message: "Checkout creation requires an idempotency key"
-    )
-    @check(expr: "vars.planId in ['light', 'pro']", message: "Invalid billing plan")
-    @check(
-      expr: "vars.stripeCustomerId.matches('[^[:space:]]') && vars.stripePriceId.matches('[^[:space:]]')"
-      message: "Checkout creation requires a Customer and Price"
-    )
-    @check(
-      expr: "vars.successUrl.matches('[^[:space:]]') && vars.cancelUrl.matches('[^[:space:]]')"
-      message: "Checkout creation requires return URLs"
-    )
-    @check(expr: "int(vars.createdAt) >= 0", message: "Creation time must not be negative")
 }
 
-# Verify Stripe's Session against the saved intent before recording its ID.
-# Pass the original intent returned by GetBillingContext.
+# A retired checkout cannot acquire a new Stripe session.
 mutation RecordBillingCheckoutSession(
   $idempotencyKey: String!
   $teamId: String!
@@ -70,11 +57,13 @@ mutation RecordBillingCheckoutSession(
   $livemode: Boolean!
   $createdAt: Int64!
   $stripeCheckoutSessionId: String!
-) @auth(level: NO_ACCESS) @transaction
+)
+@auth(level: NO_ACCESS)
+@transaction
 @retired(reason: "Monthly plan checkout creation was discontinued") {
   team_update(key: { id: $teamId }, data: { updatedAt_expr: "int(request.time)" })
     @redact
-    @check(expr: "this != null", message: "Team not found")
+    @check(expr: "false", message: "Monthly plan checkout is retired")
   # Match every original parameter and the open state in the UPDATE itself.
   billingCheckoutCreation_updateMany(
     where: {

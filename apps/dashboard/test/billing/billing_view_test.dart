@@ -8,12 +8,10 @@ void main() {
   Future<void> show(
     WidgetTester tester, {
     bool pending = false,
-    bool canCheckout = true,
     bool canManage = true,
     bool enabled = true,
     bool canStart = false,
     String blockReason = 'payment_required',
-    String? planId,
     bool returned = false,
     CardSetupStatus card = CardSetupStatus.unregistered,
     VoidCallback? portal,
@@ -29,13 +27,9 @@ void main() {
                 teamName: 'チームA',
                 status: BillingStatus(
                   billingEnabled: enabled,
-                  planId: planId,
                   canStartCi: canStart,
                   blockReason: blockReason,
-                  paidUntil: null,
-                  canCheckout: canCheckout,
                   canManageBilling: canManage,
-                  cancelAtPeriodEnd: false,
                   cardSetupStatus: card,
                 ),
                 pending: pending,
@@ -66,8 +60,6 @@ void main() {
     var managed = 0;
     await show(
       tester,
-      canCheckout: false,
-      planId: 'pro',
       canStart: true,
       card: CardSetupStatus.registered,
       portal: () => managed++,
@@ -99,14 +91,12 @@ void main() {
     expect(find.text('Stripeを開く準備をしています…'), findsOneWidget);
   });
 
-  testWidgets('unpaid renewals direct members to manage billing', (
+  testWidgets('a missing payment method directs members to manage billing', (
     tester,
   ) async {
     var managed = 0;
     await show(
       tester,
-      canCheckout: false,
-      planId: 'light',
       portal: () => managed++,
     );
     expect(
@@ -121,20 +111,19 @@ void main() {
     expect(managed, 1);
   });
 
-  testWidgets('unavailable allowance keeps management and reload accessible', (
+  testWidgets('pending card setup keeps management and reload accessible', (
     tester,
   ) async {
     var managed = 0;
     var reloaded = 0;
     await show(
       tester,
-      canCheckout: false,
-      planId: 'light',
-      blockReason: 'allowance_exhausted',
+      blockReason: 'payment_pending',
+      card: CardSetupStatus.pending,
       portal: () => managed++,
       reload: () => reloaded++,
     );
-    expect(find.text('新しいCIを開始できる利用枠がありません。'), findsOneWidget);
+    expect(find.text('カード登録の完了を待っています。'), findsOneWidget);
     expect(find.text('Lightを選ぶ'), findsNothing);
     expect(find.text('Proを選ぶ'), findsNothing);
     await tester.scrollUntilVisible(find.text('支払い方法・請求履歴を開く'), 200);

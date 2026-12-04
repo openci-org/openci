@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- Add `flutter.goldenTest()` to run `flutter test --no-pub --tags golden`.
+- Add `tags` and `noPub` to `flutter.unitTests()` to filter tests by tag expression and skip dependency resolution.
+
 ## 0.12.0
 
 - **Breaking change.** `OpenCI()`, `OpenCI.init()`, and the three Shorebird release helpers take a `FlutterVersion` enum. Replace `'3.47.8'` or `FlutterVersion.v3_47_8.value` with `FlutterVersion.v3_47_8`. `OpenCI.flutterVersion` now returns `FlutterVersion?`. Omit the workflow pin to use the build image's default SDK.

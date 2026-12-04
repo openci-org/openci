@@ -139,17 +139,6 @@ function getBillingCustomerByStripeId(dcOrVarsOrOptions, varsOrOptions, options)
 }
 exports.getBillingCustomerByStripeId = getBillingCustomerByStripeId;
 
-function getBillingCheckoutCreation(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingCheckoutCreation", inputVars, inputOpts);
-}
-exports.getBillingCheckoutCreation = getBillingCheckoutCreation;
-
 function getBillingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,
@@ -370,58 +359,3 @@ function createBillingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
   return dcInstance.executeMutation("CreateBillingPeriod", inputVars, inputOpts);
 }
 exports.createBillingPeriod = createBillingPeriod;
-
-function getBillingStripeState(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingStripeState", inputVars, inputOpts);
-}
-exports.getBillingStripeState = getBillingStripeState;
-
-function getBillingStripeEvent(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingStripeEvent", inputVars, inputOpts);
-}
-exports.getBillingStripeEvent = getBillingStripeEvent;
-
-function initializeBillingStripeState(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeMutation("InitializeBillingStripeState", inputVars, inputOpts);
-}
-exports.initializeBillingStripeState = initializeBillingStripeState;
-
-function recordBillingStripeEvent(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeMutation("RecordBillingStripeEvent", inputVars, inputOpts);
-}
-exports.recordBillingStripeEvent = recordBillingStripeEvent;
-
-function getBillingPeriodUsage(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
-  dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingPeriodUsage", inputVars, inputOpts);
-}
-exports.getBillingPeriodUsage = getBillingPeriodUsage;

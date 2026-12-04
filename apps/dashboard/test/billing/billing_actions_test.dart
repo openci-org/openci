@@ -56,16 +56,12 @@ void main() {
         billingStatusProvider('team-1').overrideWith(
           (ref) async => BillingStatus(
             billingEnabled: true,
-            planId: null,
             canStartCi: false,
             blockReason: 'payment_required',
-            paidUntil: null,
-            canCheckout: false,
             canManageBilling: canManage,
             cardSetupStatus: canSetup
                 ? CardSetupStatus.unregistered
                 : CardSetupStatus.registered,
-            cancelAtPeriodEnd: false,
           ),
         ),
       ],

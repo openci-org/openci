@@ -112,13 +112,14 @@ async function alterJob(id, data) {
   );
 }
 
-async function seedTeam(t) {
+async function seedTeam(t, { withCard = true } = {}) {
   const teamId = randomUUID();
   const installationId = String(Math.floor(Math.random() * 1000000000) + 1);
   await graphql(
     `
       mutation SeedTeam($teamId: String!, $installationId: Int64!) @transaction {
         team_insert(data: { id: $teamId, name: "Executor test", createdAt: 1, updatedAt: 1 })
+        teamMember_insert(data: { teamId: $teamId, userId: $teamId })
         gitHubConnection_insert(
           data: {
             id: $teamId
@@ -150,11 +151,14 @@ async function seedTeam(t) {
       { teamId },
     ),
   );
-  return { teamId, installationId };
+  const card = cardFixture(billingDc, { teamId, userId: teamId });
+  if (withCard) await card.register();
+  return { teamId, installationId, card };
 }
 
 async function fixture(t, queuedCheck = false, team, backend) {
-  const { teamId, installationId } = team ?? (await seedTeam(t));
+  team ??= await seedTeam(t);
+  const { teamId, installationId, card } = team;
   const jobId = randomUUID(),
     id = randomUUID();
   await graphql(
@@ -219,7 +223,6 @@ async function fixture(t, queuedCheck = false, team, backend) {
     cloudRunJob,
     timeoutSeconds: 3600,
     livemode: false,
-    complimentary: new Set([teamId]),
   };
   const input = {
     dispatchId: id,
@@ -230,6 +233,7 @@ async function fixture(t, queuedCheck = false, team, backend) {
   const dependencies = {
     store,
     billing,
+    verifyCard: (id, mode) => card.service.cardSessionForCi(id, mode),
     configuration,
     github: {
       options: { appId: "1", apiBaseUrl: "https://api.github.com", baseUrl: "https://github.com" },
@@ -293,6 +297,7 @@ async function fixture(t, queuedCheck = false, team, backend) {
     id,
     jobId,
     teamId,
+    team,
     input,
     dependencies,
     calls,
@@ -342,7 +347,7 @@ async function started(f, checkout) {
     "1",
     "https://api.github.com",
   );
-  const periodId = await billing.period(context, f.teamId, false, new Set([f.teamId]));
+  const periodId = await billing.period(context, f.teamId, false, f.dependencies.verifyCard);
   await billing.admit(dispatch, periodId);
   await store.configure(dispatch, executorId, false, checkout);
   await billing.start(dispatch);
@@ -546,7 +551,7 @@ test("completion reporting reads the latest PR attempt and its masked failure ou
   await assert.rejects(
     dispatchSdk.getPullRequestFailureLog(dc, { jobId: f.jobId, runId: latest.runId }, user),
   );
-  const sibling = await fixture(t, false, { teamId: f.teamId, installationId: job.installationId });
+  const sibling = await fixture(t, false, f.team);
   await alterJob(sibling.jobId, { pullRequestNumber: "8" });
   const resolve = sibling.dependencies.github.resolveCheckout;
   sibling.dependencies.github.resolveCheckout = async (source) => ({
@@ -569,7 +574,7 @@ test("completion reporting reads the latest PR attempt and its masked failure ou
   assert.deepEqual([failed.outcome, failed.checkRunId], ["failure", "123"]);
   // A new base revision can produce a second job for the same head/PR.
   // Its first all-green completion creates no comment or GitHub marker.
-  const next = await fixture(t, false, { teamId: f.teamId, installationId: job.installationId });
+  const next = await fixture(t, false, f.team);
   await alterJob(next.jobId, { pullRequestNumber: "7" });
   await next.run();
   assert.equal((await store.pullRequestCommentExecution(next.jobId)).latest.outcome, "success");
@@ -577,10 +582,10 @@ test("completion reporting reads the latest PR attempt and its masked failure ou
 });
 
 test("concurrent jobs share the team's run sequence and retrying an allocation reuses its number", async (t) => {
-  const team = await seedTeam(t);
+  const team = await seedTeam(t, { withCard: false });
   const retry = await fixture(t, false, team);
   const fresh = await fixture(t, false, team);
-  const otherTeam = await fixture(t);
+  const otherTeam = await fixture(t, false, await seedTeam(t, { withCard: false }));
   const previousRunId = randomUUID();
   await graphql(
     `
@@ -643,14 +648,13 @@ test("concurrent jobs share the team's run sequence and retrying an allocation r
 });
 
 test("self-hosted executor creates a real run, logs and checks without a billing ledger", async (t) => {
-  const f = await fixture(t, true);
+  const f = await fixture(t, true, await seedTeam(t, { withCard: false }));
   const check = f.dependencies.github.check;
   f.dependencies.github.check = async (job, dispatch, outcome) => {
     assert.equal(dispatch.checkRunId, "123", "Keep the queued check throughout execution");
     return check(job, dispatch, outcome);
   };
   f.dependencies.configuration.selfHosted = true;
-  f.dependencies.configuration.complimentary.clear();
   await f.run();
   const state = await f.state();
   assert.equal(state.job.status, "SUCCESS", JSON.stringify(f.reports));
@@ -684,7 +688,7 @@ test("self-hosted executor creates a real run, logs and checks without a billing
 });
 
 test("self-hosted run initialization reconciles a lost response without duplicating runs", async (t) => {
-  const f = await fixture(t);
+  const f = await fixture(t, false, await seedTeam(t, { withCard: false }));
   f.dependencies.configuration.selfHosted = true;
   let lost = false;
   const original = dc.executeMutation;
@@ -718,7 +722,7 @@ test("self-hosted initialization rejects stale executors, cancelled jobs, foreig
     "client",
     "anonymous",
   ]) {
-    const f = await fixture(t);
+    const f = await fixture(t, false, await seedTeam(t, { withCard: false }));
     const executorId = await f.claim();
     if (scenario === "cancelled") await alterJob(f.jobId, { status: "CANCELLED" });
     if (scenario === "expired") await alterDispatch(f.id, { deadlineAt: "2000-01-01T00:00:00Z" });
@@ -1145,8 +1149,7 @@ test("deadline recovery marks the build timed out; another executor cannot acqui
 });
 
 test("a missing billing card parks this job and publishes a missing queued check without allocating a VM", async (t) => {
-  const f = await fixture(t);
-  f.dependencies.configuration.complimentary.clear();
+  const f = await fixture(t, false, await seedTeam(t, { withCard: false }));
   await f.run();
   assert.equal((await f.state()).job.status, "QUEUED");
   assert.equal((await f.state()).dispatch.outcome, "card_required");
@@ -1164,16 +1167,9 @@ test("a missing billing card parks this job and publishes a missing queued check
 });
 
 test("a parked Cloud job resumes once after card confirmation and writes one postpaid run", async (t) => {
-  const f = await fixture(t, true);
-  const userId = randomUUID();
-  await graphql(
-    "mutation Add($teamId: String!, $userId: String!) { teamMember_insert(data: {teamId:$teamId, userId:$userId}) }",
-    { teamId: f.teamId, userId },
-  );
-  const card = cardFixture(billingDc, { teamId: f.teamId, userId });
+  const f = await fixture(t, true, await seedTeam(t, { withCard: false }));
+  const card = f.team.card;
   const queue = new DataConnectDispatchStore(dc);
-  f.dependencies.configuration.complimentary.clear();
-  f.dependencies.verifyCard = (teamId, mode) => card.service.cardSessionForCi(teamId, mode);
   await card.start();
   await f.run();
   assert.equal((await f.state()).dispatch.outcome, "card_required");
@@ -1245,10 +1241,10 @@ test("partial admission expires before cleanup releases the reservation", async 
   const executorId = await f.claim();
   const dispatch = (await f.state()).dispatch;
   const periodId = await billing.period(
-    { team: { id: f.teamId } },
+    await store.context(f.teamId, f.team.installationId, "1", "https://api.github.com"),
     f.teamId,
     false,
-    new Set([f.teamId]),
+    f.dependencies.verifyCard,
   );
   await billing.admit(dispatch, periodId);
   await store.result(f.id, executorId, "failure");

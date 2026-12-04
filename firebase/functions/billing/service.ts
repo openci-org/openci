@@ -1,16 +1,5 @@
-import { randomUUID } from "node:crypto";
 import type { BillingConfig } from "./config.js";
-import {
-  BillingError,
-  emptyObservation,
-  pending,
-  terminal,
-  UnverifiedPurchase,
-  type BillingContext,
-  type Observation,
-  type StripeState,
-} from "./model.js";
-import { observePurchase } from "./purchase.js";
+import { BillingError, pending, type BillingContext } from "./model.js";
 import { BillingStore } from "./store.js";
 import { StripeBilling } from "./stripe.js";
 import {
@@ -37,7 +26,7 @@ export class Billing {
     const { action, teamId, termsVersion } = input as Record<string, unknown>;
     if (
       typeof action !== "string" ||
-      !["status", "checkout", "setupCard", "portal", "deleteTeam"].includes(action) ||
+      !["status", "setupCard", "portal", "deleteTeam"].includes(action) ||
       typeof teamId !== "string" ||
       !teamId.trim() ||
       teamId.length > 255
@@ -53,13 +42,10 @@ export class Billing {
     if (action === "setupCard") {
       if (termsVersion !== cardTermsVersion)
         throw new BillingError("invalid-argument", "card_consent_required");
-      if (this.config.selfHosted || this.config.complimentary.has(teamId))
-        throw new BillingError("failed-precondition", "billing_disabled");
+      if (this.config.selfHosted) throw new BillingError("failed-precondition", "billing_disabled");
       const customerId = await this.ensureCustomer(teamId, userId, context);
       return startCardSetup(this.store, this.stripe, teamId, userId, customerId);
     }
-    if (action === "checkout")
-      throw new BillingError("failed-precondition", "monthly_plans_closed");
     const customerId = context.customer?.stripeCustomerId;
     if (!customerId) throw new BillingError("failed-precondition", "customer_missing");
     await this.stripe.ownedCustomer(teamId, customerId);
@@ -88,13 +74,12 @@ export class Billing {
   private async status(teamId: string, userId: string, context: BillingContext) {
     const result = {
       billingEnabled: this.config.enabled,
-      planId: null as string | null,
       canStartCi: false,
       blockReason: this.config.enabled ? "payment_required" : "billing_disabled",
-      paidUntil: null as string | null,
+      // Older dashboard releases read both booleans as non-nullable.
       canCheckout: false,
-      canManageBilling: false,
       cancelAtPeriodEnd: false,
+      canManageBilling: false,
       cardSetupStatus: null as Awaited<ReturnType<typeof cardSetupStatus>> | null,
     };
     if (this.config.selfHosted) {
@@ -105,50 +90,26 @@ export class Billing {
     }
     if (!this.config.enabled) return result;
     this.compatible(context);
-    if (this.config.complimentary.has(teamId)) {
-      const date = new Date(this.now());
-      const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
-      const period = {
-        id: `complimentary-pro:${teamId}:${new Date(start).toISOString().slice(0, 7)}`,
-        teamId,
-        planId: "pro",
-        periodType: "paid",
-        startsAt: String(start / 1000),
-        endsAt: String(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 1000),
-        allowanceSeconds: "360000",
-      };
-      await this.store.ensurePeriod(period);
-      result.planId = "pro";
-      result.canStartCi = (await this.store.available(teamId, period.id, this.now())) > 0n;
-      result.blockReason = result.canStartCi ? "" : "allowance_exhausted";
-    } else {
-      result.cardSetupStatus = await cardSetupStatus(this.store, this.stripe, context.cardSetup);
-      result.canManageBilling = !!context.customer?.stripeCustomerId;
-      result.canStartCi = result.cardSetupStatus === "registered";
-      result.blockReason = result.canStartCi
-        ? ""
-        : result.cardSetupStatus === "pending"
-          ? "payment_pending"
-          : "payment_required";
-      if (result.canStartCi && context.cardSetup) {
-        await this.store.confirmCardReady(
-          teamId,
-          context.cardSetup.sessionId,
-          this.config.livemode,
-        );
-      }
+    result.cardSetupStatus = await cardSetupStatus(this.store, this.stripe, context.cardSetup);
+    result.canManageBilling = !!context.customer?.stripeCustomerId;
+    result.canStartCi = result.cardSetupStatus === "registered";
+    result.blockReason = result.canStartCi
+      ? ""
+      : result.cardSetupStatus === "pending"
+        ? "payment_pending"
+        : "payment_required";
+    if (result.canStartCi && context.cardSetup) {
+      await this.store.confirmCardReady(teamId, context.cardSetup.sessionId, this.config.livemode);
     }
-    let monthlyUsage: Awaited<ReturnType<BillingStore["currentMonthlyUsage"]>> | null | undefined;
-    if (!this.config.complimentary.has(teamId)) {
-      try {
-        monthlyUsage = await this.store.currentMonthlyUsage(teamId, this.now());
-      } catch {
-        // An estimate outage must not remove card registration or Portal access.
-        monthlyUsage = null;
-      }
+    let monthlyUsage: Awaited<ReturnType<BillingStore["currentMonthlyUsage"]>> | null;
+    try {
+      monthlyUsage = await this.store.currentMonthlyUsage(teamId, this.now());
+    } catch {
+      // An estimate outage must not remove card registration or Portal access.
+      monthlyUsage = null;
     }
     await this.store.context(teamId, userId);
-    return monthlyUsage === undefined ? result : { ...result, monthlyUsage };
+    return { ...result, monthlyUsage };
   }
 
   private async ensureCustomer(teamId: string, userId: string, context: BillingContext) {
@@ -195,80 +156,12 @@ export class Billing {
     return status === "registered" ? setup.sessionId : null;
   }
 
-  async reconcile(
-    teamId: string,
-    customerId: string,
-    eventId: string,
-    eventType: string,
-    eventCreated: number,
-  ) {
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const processed = await this.store.event(eventId);
-      if (processed) {
-        if (processed.eventType !== eventType || processed.eventCreated !== String(eventCreated))
-          throw new Error("Conflicting Stripe event");
-        return;
-      }
-      let state = await this.store.state(teamId, this.config.livemode);
-      if (!state) {
-        try {
-          await this.store.initialize(teamId, customerId, this.config.livemode);
-        } catch {
-          /* Read after duplicate initialization. */
-        }
-        state = await this.store.state(teamId, this.config.livemode);
-      }
-      if (!state || state.stripeCustomerId !== customerId)
-        throw new Error("Stripe state unavailable");
-      // The CAS revision is captured BEFORE fetching Stripe. Never replay an
-      // old observation with a newer revision after concurrent reconciliation.
-      let observation: Observation;
-      try {
-        observation = await observePurchase(this.store, this.stripe, teamId, customerId);
-      } catch (cause) {
-        if (!(cause instanceof UnverifiedPurchase)) throw cause;
-        observation = emptyObservation("unverified");
-      }
-      if (observation.period) await this.store.ensurePeriod(observation.period);
-      observation = retainPaidPeriod(state, observation);
-      const { period: _period, ...values } = observation;
-      try {
-        await this.store.recordEvent({
-          teamId,
-          stripeCustomerId: customerId,
-          livemode: this.config.livemode,
-          expectedRevision: state.revision,
-          ...values,
-          eventId,
-          eventType,
-          eventCreated: String(eventCreated),
-          processedAt: String(Math.max(this.seconds(), Number(state.syncedAt))),
-        });
-        return;
-      } catch {
-        /* A lost response or revision conflict is resolved from the top. */
-      }
-    }
-    // One final read covers a committed write whose last response was lost.
-    const saved = await this.store.event(eventId);
-    if (!saved || saved.eventType !== eventType || saved.eventCreated !== String(eventCreated))
-      throw new Error("Billing synchronization needs retry");
-  }
-
   private async deleteTeam(teamId: string, userId: string, context: BillingContext) {
     this.compatible(context);
     if (context.customer || context.stripe || context.checkout) {
       if (!this.config.enabled) throw new BillingError("failed-precondition", "billing_disabled");
       const customerId = context.customer?.stripeCustomerId;
       if (!customerId) throw pending();
-      await this.reconcile(
-        teamId,
-        customerId,
-        `delete-check:${randomUUID()}`,
-        "billing.delete-check",
-        this.seconds(),
-      );
-      context = await this.store.context(teamId, userId);
       const intent = context.checkout;
       if (intent) {
         if (!intent.stripeCheckoutSessionId) throw pending();
@@ -310,32 +203,4 @@ export class Billing {
     }
     return { success: true };
   }
-}
-
-export function retainPaidPeriod(previous: StripeState, observation: Observation): Observation {
-  const same =
-    previous.stripeSubscriptionId &&
-    previous.stripeSubscriptionId === observation.stripeSubscriptionId;
-  if (
-    terminal(previous.subscriptionStatus) &&
-    (same || !observation.stripeSubscriptionId) &&
-    observation.subscriptionStatus !== previous.subscriptionStatus
-  )
-    return {
-      ...emptyObservation(previous.subscriptionStatus),
-      stripeSubscriptionId: previous.stripeSubscriptionId ?? null,
-      planId: previous.planId ?? null,
-      paidPeriodId: previous.paidPeriodId ?? null,
-      cancelAtPeriodEnd: previous.cancelAtPeriodEnd,
-    };
-  if (same && observation.subscriptionStatus !== "unverified") {
-    observation.planId ??= previous.planId ?? null;
-    if (
-      previous.paidPeriodId &&
-      (!observation.period ||
-        Number(observation.period.endsAt) < Number(previous.paidPeriod?.endsAt))
-    )
-      observation.paidPeriodId = previous.paidPeriodId;
-  }
-  return observation;
 }

@@ -8,24 +8,6 @@ export const config = {
   livemode: false,
   origin: "https://dashboard.test",
   portalId: "bpc_test",
-  prices: { light: "price_light", pro: "price_pro" },
-  complimentary: new Set(),
-};
-export const price = {
-  id: "price_light",
-  active: true,
-  livemode: false,
-  currency: "usd",
-  unit_amount: 1000,
-  unit_amount_decimal: "1000",
-  billing_scheme: "per_unit",
-  type: "recurring",
-  recurring: {
-    interval: "month",
-    interval_count: 1,
-    usage_type: "licensed",
-    trial_period_days: null,
-  },
 };
 export function intent(teamId = "team") {
   return {
@@ -58,81 +40,8 @@ export function session(i = intent()) {
     expires_at: now + 3600,
     url: "https://checkout.stripe.com/c/pay/cs_test",
     line_items: {
-      data: [{ quantity: 1, price: { ...price, id: i.stripePriceId } }],
+      data: [{ quantity: 1, price: { id: i.stripePriceId } }],
       has_more: false,
-    },
-  };
-}
-export function subscription(teamId = "team") {
-  return {
-    id: "sub_test",
-    object: "subscription",
-    customer: "cus_test",
-    livemode: false,
-    status: "active",
-    metadata: { team_id: teamId },
-    created: now - 60,
-    cancel_at_period_end: false,
-    cancel_at: null,
-    trial_start: null,
-    trial_end: null,
-    pause_collection: null,
-    latest_invoice: "in_test",
-    items: {
-      has_more: false,
-      data: [
-        {
-          id: "si_test",
-          quantity: 1,
-          current_trial: null,
-          price,
-          current_period_start: now - 60,
-          current_period_end: now + 3600,
-        },
-      ],
-    },
-  };
-}
-export function invoice() {
-  return {
-    id: "in_test",
-    object: "invoice",
-    customer: "cus_test",
-    livemode: false,
-    parent: { subscription_details: { subscription: "sub_test" } },
-    status: "paid",
-    amount_remaining: 0,
-    amount_paid: 1000,
-    amount_paid_off_stripe: 0,
-    currency: "usd",
-    collection_method: "charge_automatically",
-    discounts: [],
-    total_discount_amounts: [],
-    billing_reason: "subscription_cycle",
-    lines: {
-      has_more: false,
-      data: [
-        {
-          id: "il_test",
-          invoice: "in_test",
-          livemode: false,
-          quantity: 1,
-          quantity_decimal: "1",
-          amount: 1000,
-          currency: "usd",
-          discounts: [],
-          discount_amounts: [],
-          pricing: { price_details: { price: "price_light" } },
-          parent: {
-            subscription_item_details: {
-              subscription: "sub_test",
-              subscription_item: "si_test",
-              proration: false,
-            },
-          },
-          period: { start: now - 60, end: now + 3600 },
-        },
-      ],
     },
   };
 }

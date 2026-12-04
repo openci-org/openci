@@ -434,8 +434,8 @@ class Translations$settings$en {
   /// en: 'Manage billing'
   String get manageBilling => 'Manage billing';
 
-  /// en: 'Team plan, invoices, and payment methods'
-  String get billingDescription => 'Team plan, invoices, and payment methods';
+  /// en: 'Team usage, invoices, and payment methods'
+  String get billingDescription => 'Team usage, invoices, and payment methods';
 
   /// en: 'Team'
   String get teamSection => 'Team';
@@ -813,13 +813,6 @@ class Translations$billing$en {
   String get paymentRequired =>
       'Register a billing card for this team to start CI.';
 
-  /// en: 'No usage allowance is available to start a new CI run.'
-  String get allowanceExhausted =>
-      'No usage allowance is available to start a new CI run.';
-
-  /// en: 'Your subscription has ended.'
-  String get subscriptionEnded => 'Your subscription has ended.';
-
   /// en: 'Waiting for card setup to complete.'
   String get paymentPending => 'Waiting for card setup to complete.';
 
@@ -841,17 +834,17 @@ class Translations$billing$en {
   String get contextChanged =>
       'Your connection or account has changed. Reopen this page.';
 
-  /// en: 'A subscription already exists. Reload to check its details.'
+  /// en: 'This team has an active Stripe subscription. End it before deleting the team.'
   String get subscriptionExists =>
-      'A subscription already exists. Reload to check its details.';
+      'This team has an active Stripe subscription. End it before deleting the team.';
 
   /// en: 'Your payment is being checked. Wait a moment and reload.'
   String get checkoutPending =>
       'Your payment is being checked. Wait a moment and reload.';
 
-  /// en: 'No subscription is available to manage. Please reload.'
+  /// en: 'No billing account is available to manage. Please reload.'
   String get customerMissing =>
-      'No subscription is available to manage. Please reload.';
+      'No billing account is available to manage. Please reload.';
 
   /// en: 'Could not open Stripe. Please try again.'
   String get launchFailed => 'Could not open Stripe. Please try again.';
@@ -1249,7 +1242,7 @@ extension on Translations {
         ({required Object error}) => 'Could not delete your account: ${error}',
       'settings.manageBilling' => 'Manage billing',
       'settings.billingDescription' =>
-        'Team plan, invoices, and payment methods',
+        'Team usage, invoices, and payment methods',
       'settings.teamSection' => 'Team',
       'settings.account' => 'Account',
       'settings.logoutDescription' => 'Sign out of your current account',
@@ -1401,9 +1394,6 @@ extension on Translations {
       'billing.agreeAndContinue' => 'Agree and continue to Stripe',
       'billing.paymentRequired' =>
         'Register a billing card for this team to start CI.',
-      'billing.allowanceExhausted' =>
-        'No usage allowance is available to start a new CI run.',
-      'billing.subscriptionEnded' => 'Your subscription has ended.',
       'billing.paymentPending' => 'Waiting for card setup to complete.',
       'billing.ciUnavailable' =>
         'CI is currently unavailable. Wait a moment and reload.',
@@ -1414,11 +1404,11 @@ extension on Translations {
       'billing.contextChanged' =>
         'Your connection or account has changed. Reopen this page.',
       'billing.subscriptionExists' =>
-        'A subscription already exists. Reload to check its details.',
+        'This team has an active Stripe subscription. End it before deleting the team.',
       'billing.checkoutPending' =>
         'Your payment is being checked. Wait a moment and reload.',
       'billing.customerMissing' =>
-        'No subscription is available to manage. Please reload.',
+        'No billing account is available to manage. Please reload.',
       'billing.launchFailed' => 'Could not open Stripe. Please try again.',
       'billing.operationFailed' =>
         'Could not complete the billing operation. Please try again later.',

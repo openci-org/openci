@@ -3,10 +3,7 @@ import {
   BillingError,
   id,
   pending,
-  plan,
-  plans,
   terminal,
-  UnverifiedPurchase,
   type CheckoutIntent,
   type CustomerIntent,
 } from "./model.js";
@@ -14,35 +11,9 @@ import { returnUrl, type BillingConfig } from "./config.js";
 
 const retryWindow = 23 * 60 * 60;
 function verify(condition: unknown): asserts condition {
-  if (!condition) throw new UnverifiedPurchase();
+  if (!condition) throw new BillingError("unavailable", "billing_unavailable");
 }
-export function validatePrice(
-  price: Stripe.Price,
-  planId: string,
-  livemode: boolean,
-  active = true,
-) {
-  const expected = plans[plan(planId)];
-  verify(
-    price.id &&
-      (!active || price.active) &&
-      price.livemode === livemode &&
-      price.currency === "usd" &&
-      price.unit_amount === expected.cents &&
-      (price.unit_amount_decimal == null ||
-        String(price.unit_amount_decimal) === String(expected.cents)) &&
-      price.billing_scheme === "per_unit" &&
-      !price.custom_unit_amount &&
-      !price.transform_quantity &&
-      price.type === "recurring" &&
-      price.recurring?.interval === "month" &&
-      price.recurring.interval_count === 1 &&
-      price.recurring.usage_type === "licensed" &&
-      !price.recurring.trial_period_days,
-  );
-}
-
-export function validateSession(intent: CheckoutIntent, session: Stripe.Checkout.Session) {
+function validateSession(intent: CheckoutIntent, session: Stripe.Checkout.Session) {
   verify(
     session.id &&
       session.mode === "subscription" &&
@@ -146,27 +117,23 @@ export class StripeBilling {
     return session;
   }
 
-  async subscriptions(customerId: string): Promise<Stripe.Subscription[]> {
-    const result: Stripe.Subscription[] = [];
+  async noSubscription(customerId: string) {
+    let count = 0;
     for await (const subscription of this.client.subscriptions.list({
       customer: customerId,
       status: "all",
       limit: 100,
     })) {
       verify(
-        result.length < 1000 &&
+        count < 1000 &&
           subscription.id &&
           id(subscription.customer) === customerId &&
           subscription.livemode === this.config.livemode,
       );
-      result.push(subscription);
+      if (!terminal(subscription.status))
+        throw new BillingError("failed-precondition", "subscription_exists");
+      count++;
     }
-    return result;
-  }
-
-  async noSubscription(customerId: string) {
-    if ((await this.subscriptions(customerId)).some((s) => !terminal(s.status)))
-      throw new BillingError("failed-precondition", "subscription_exists");
   }
 
   async ended(intent: CheckoutIntent, session: Stripe.Checkout.Session) {
@@ -204,9 +171,9 @@ export class StripeBilling {
         features.payment_method_update.enabled &&
         !features.subscription_update.enabled &&
         !config.login_page?.enabled &&
-        features.subscription_cancel.enabled &&
-        features.subscription_cancel.mode === "at_period_end" &&
-        features.subscription_cancel.proration_behavior === "none",
+        (!features.subscription_cancel.enabled ||
+          (features.subscription_cancel.mode === "at_period_end" &&
+            features.subscription_cancel.proration_behavior === "none")),
     );
     const return_url = returnUrl(this.config, teamId, "portal");
     const session = await this.client.billingPortal.sessions.create({

@@ -21,8 +21,8 @@ fragment BillingAdmissionFields on BillingAdmission {
   openJobId
 }
 
-# Functions verify the default card or complimentary quota and select a
-# queued job, and enforce worker capacity. Never accept the period/time from a client.
+# Functions verify the default card and select a queued job within worker capacity.
+# Never accept the period or time from a client.
 mutation CreateBillingAdmission(
   $id: String!
   $teamId: String!
@@ -32,6 +32,7 @@ mutation CreateBillingAdmission(
   $atMs: Int64!
   # Older executors send this optional variable during rollout.
   $vmName: String = null @retired(reason: "The dispatch owns the VM name")
+  # The deployed signature is nullable. The admission check requires both values.
   $cardSessionId: String = null
   $livemode: Boolean = null
 ) @auth(level: NO_ACCESS) @transaction {
@@ -39,13 +40,20 @@ mutation CreateBillingAdmission(
     @redact
     @check(expr: "this != null", message: "Team not found")
   query @redact {
-    ...BillingUsageSnapshot
+    usage: _selectFirst(sql: "SELECT '0'::text AS \"availableMillis\"")
+      @retired(reason: "Postpaid runs do not reserve an allowance")
     account: billingAccount(key: { teamId: $teamId }) {
       usageRevision
     }
     period: billingPeriod(first: { where: { id: { eq: $periodId }, teamId: { eq: $teamId } } })
-      @check(expr: "this != null && int(this.startsAt) <= int(vars.atMs) / 1000 && int(vars.atMs) / 1000 < int(this.endsAt)", message: "Billing period is not current")
-      @check(expr: "vars.cardSessionId == null ? (this.periodType == 'paid' && vars.periodId.startsWith('complimentary-pro:' + vars.teamId + ':')) : this.periodType == 'postpaid'", message: "Billing period does not match admission") {
+      @check(
+        expr: "this != null && int(this.startsAt) <= int(vars.atMs) / 1000 && int(vars.atMs) / 1000 < int(this.endsAt)"
+        message: "Billing period is not current"
+      )
+      @check(
+        expr: "this.periodType == 'postpaid'"
+        message: "Billing period does not match admission"
+      ) {
       periodType
       startsAt
       endsAt
@@ -55,7 +63,10 @@ mutation CreateBillingAdmission(
       livemode
     }
     card: billingCardSetup(key: { teamId: $teamId })
-      @check(expr: "vars.cardSessionId == null || (this != null && this.sessionId == vars.cardSessionId && this.status == 'registered' && this.livemode == vars.livemode && this.paymentMethodId != null)", message: "Verified card consent changed") {
+      @check(
+        expr: "vars.cardSessionId != null && vars.livemode != null && this != null && this.sessionId == vars.cardSessionId && this.status == 'registered' && this.livemode == vars.livemode && this.paymentMethodId != null"
+        message: "Verified card consent changed"
+      ) {
       status
       sessionId
       stripeCustomerId
@@ -63,22 +74,17 @@ mutation CreateBillingAdmission(
       paymentMethodId
     }
   }
-  # The quota and revision above come from ONE SQL snapshot. Any concurrent
-  # admission or execution change invalidates this CAS, including another job.
+  # Reject a concurrently changed account revision before claiming the job.
   billingAccount_updateMany(
     where: {
       teamId: { eq_expr: "response.team_update.id" }
-      usageRevision: { eq_expr: "vars.cardSessionId != null ? int(response.query.account.usageRevision) : (response.query.usage == null ? -1 : int(response.query.usage.revision))" }
+      usageRevision: { eq_expr: "response.query.account.usageRevision" }
     }
     data: { usageRevision_update: { inc: 1 } }
   )
     @check(
-      expr: "vars.cardSessionId == null || (response.query.customer != null && response.query.customer.livemode == vars.livemode && response.query.customer.stripeCustomerId == response.query.card.stripeCustomerId)"
+      expr: "response.query.customer != null && response.query.customer.livemode == vars.livemode && response.query.customer.stripeCustomerId == response.query.card.stripeCustomerId"
       message: "Billing customer does not own this card consent"
-    )
-    @check(
-      expr: "vars.cardSessionId != null || (response.query.usage != null && int(response.query.usage.availableMillis) > 0)"
-      message: "No paid CI allowance remains"
     )
     @check(expr: "this == 1", message: "Billing usage changed; read and retry")
   buildJob_updateMany(
@@ -99,7 +105,7 @@ mutation CreateBillingAdmission(
       periodId: $periodId
       claimedAtMs: $atMs
       startByMs_expr: "int(vars.atMs) + 120000"
-      reservedMillis_expr: "vars.cardSessionId != null ? 0 : (int(response.query.usage.availableMillis) < 60000 ? int(response.query.usage.availableMillis) : 60000)"
+      reservedMillis: "0"
       openJobId: $jobId
     }
   )
