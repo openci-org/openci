@@ -56,6 +56,39 @@ class AppStoreConnectClient {
     throw StateError('App Store Connect returned an invalid $action response.');
   }
 
+  Stream<Map<String, dynamic>> listResources(
+    String type,
+    String action, {
+    required Map<String, String> query,
+  }) async* {
+    final seenCursors = <String>{};
+    String? cursor;
+    while (true) {
+      final page = await request(
+        'GET',
+        '/v1/$type',
+        action,
+        query: {...query, 'limit': '200', 'cursor': ?cursor},
+      );
+      final items = page['data'];
+      if (items is! List) {
+        throw StateError('Invalid App Store Connect $type list.');
+      }
+      for (final item in items) {
+        yield appStoreResource(item, type);
+      }
+      final next = page['links']?['next'];
+      if (next == null) return;
+      // Keep the original endpoint and filters when following Apple's cursor.
+      cursor = next is String
+          ? Uri.tryParse(next)?.queryParameters['cursor']
+          : null;
+      if (cursor == null || cursor.isEmpty || !seenCursors.add(cursor)) {
+        throw StateError('Invalid App Store Connect $type pagination.');
+      }
+    }
+  }
+
   Future<void> uploadPart({
     required File ipa,
     required Uri uri,
