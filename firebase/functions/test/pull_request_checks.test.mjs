@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ExecutionGitHub } from "../../lib/functions/executor/github.js";
+import { PullRequestCheckoutError } from "../../lib/functions/executor/checkout_error.js";
 
 const head = "a".repeat(40);
 const repo = { id: 10, owner: { id: 4 }, full_name: "org/app" };
@@ -130,13 +131,13 @@ function fixture(t) {
   return { github, pull, stack, mergeBases, runs, headRuns, faults, patches, queue, result };
 }
 
-test("the PR head retains the run on the tested base when GitHub replaces the test merge", async (t) => {
+test("one workflow check on the PR head survives a lost response and a changed base", async (t) => {
   const f = fixture(t);
   const p = f.pull(1, "main", "b", "c");
   const tested = p.pr.merge_commit_sha;
   f.faults.loseHeadResponse = true;
   await assert.rejects(f.queue(p), /response lost/);
-  assert.equal(await f.queue(p), "1");
+  assert.equal(await f.queue(p), "1001");
   assert.equal(f.headRuns[0].status, "queued");
   p.dispatch.pullRequestMergeSha = tested;
   await f.result(p);
@@ -147,18 +148,15 @@ test("the PR head retains the run on the tested base when GitHub replaces the te
   await f.result(p, "success");
   assert.deepEqual(
     f.headRuns.map((r) => [r.head_sha, r.name, r.conclusion]),
-    [[head, "CI (PR run)", "success"]],
+    [[head, "CI", "success"]],
   );
   assert.ok(f.headRuns[0].output.summary.includes(p.dispatch.pullRequestBaseSha));
   assert.ok(f.headRuns[0].output.summary.includes(tested));
-  assert.ok(f.headRuns[0].output.summary.includes("https://git.example/org/app/runs/1"));
-  assert.deepEqual(
-    f.runs.map((r) => [r.head_sha, r.name, r.conclusion]),
-    [[tested, "CI", "success"]],
-  );
+  assert.ok(f.headRuns[0].output.summary.includes("https://git.example/org/app/commit/" + tested));
+  assert.deepEqual(f.runs, []);
 });
 
-test("a retry checks out the original GitHub merge after the base advances and completes a fresh Check on it", async (t) => {
+test("a retry checks out the original GitHub merge after the base advances and reports a fresh check on the head", async (t) => {
   const f = fixture(t);
   const p = f.pull(1, "main", "b", "c");
   const first = await f.github.resolveCheckout(p.job, "4");
@@ -176,40 +174,40 @@ test("a retry checks out the original GitHub merge after the base advances and c
   assert.equal((await f.github.resolveCheckout(p.job, "4")).checkoutSha, null);
   p.job.retryCount = 3;
   p.job.runCount = "3";
-  const local = { ...p.dispatch, checkRunId: null, pullRequestMergeSha: null };
-  assert.equal(await f.github.check(p.job, local, "success", { accountId: "4", retryMerge }), null);
   p.dispatch = { runId: "run-retry", updatedAt: new Date().toISOString() };
-  assert.equal(await f.queue(p, retryMerge), "2");
-  assert.equal(f.runs[1].status, "queued");
+  assert.equal(await f.queue(p, retryMerge), "1002");
+  assert.equal(f.headRuns[1].status, "queued");
   assert.equal(
     await f.github.check(p.job, p.dispatch, "card_required", { accountId: "4", retryMerge }),
-    "2",
+    "1002",
   );
-  assert.equal(f.runs[1].output.title, "Waiting for a billing card");
+  assert.equal(f.headRuns[1].output.title, "Waiting for a billing card");
   const checkout = await f.github.resolveCheckout(p.job, "4", signal, retryMerge);
   assert.deepEqual(checkout, first);
   assert.equal(
     await f.github.check(p.job, p.dispatch, undefined, { accountId: "4", checkout }),
-    "2",
+    "1002",
   );
-  assert.equal(f.runs[1].status, "in_progress");
+  assert.equal(f.headRuns[1].status, "in_progress");
   Object.assign(p.dispatch, {
     pullRequestBaseBranch: checkout.baseBranch,
     pullRequestBaseSha: checkout.baseSha,
     pullRequestMergeSha: checkout.checkoutSha,
   });
-  assert.equal(await f.result(p, "success"), "2");
-  assert.equal(await f.result(p, "success"), "2");
+  assert.equal(await f.result(p, "success"), "1002");
+  assert.equal(await f.result(p, "success"), "1002");
   assert.deepEqual(
-    f.runs.map((run) => [run.name, run.head_sha, run.conclusion]),
+    f.headRuns.map((run) => [run.name, run.head_sha, run.conclusion]),
     [
-      ["CI", first.checkoutSha, "failure"],
-      ["CI", checkout.checkoutSha, "success"],
+      ["CI", head, "failure"],
+      ["CI", head, "success"],
     ],
   );
+  assert.ok(f.headRuns[1].output.summary.includes(first.checkoutSha));
+  assert.deepEqual(f.runs, []);
 });
 
-test("a stacked PR queues, runs and completes one Check on the exact merge selected for checkout", async (t) => {
+test("a stacked PR queues, runs and completes one head check for the exact merge selected for checkout", async (t) => {
   const f = fixture(t);
   const child = f.pull(1, "feature/parent", "b", "c");
   const parent = f.stack(child);
@@ -217,17 +215,19 @@ test("a stacked PR queues, runs and completes one Check on the exact merge selec
   assert.equal(checkout.checkoutSha, child.pr.merge_commit_sha);
   assert.equal(checkout.baseMergeSha, parent.pr.merge_commit_sha);
   assert.equal(checkout.baseSha, parent.pr.head.sha);
-  assert.equal(await f.queue(child), "1");
-  assert.equal(f.runs[0].status, "queued");
+  assert.equal(await f.queue(child), "1001");
+  assert.equal(f.headRuns[0].status, "queued");
   child.dispatch.pullRequestMergeSha = checkout.checkoutSha;
-  assert.equal(await f.result(child), "1");
-  assert.equal(f.runs[0].status, "in_progress");
+  assert.equal(await f.result(child), "1001");
+  assert.equal(f.headRuns[0].status, "in_progress");
   parent.pr.merge_commit_sha = "f".repeat(40);
-  assert.equal(await f.result(child, "success"), "1");
+  assert.equal(await f.result(child, "success"), "1001");
   assert.deepEqual(
-    f.runs.map((run) => [run.head_sha, run.conclusion]),
-    [[checkout.checkoutSha, "success"]],
+    f.headRuns.map((run) => [run.head_sha, run.conclusion]),
+    [[head, "success"]],
   );
+  assert.ok(f.headRuns[0].output.summary.includes(checkout.checkoutSha));
+  assert.deepEqual(f.runs, []);
 });
 
 test("a completed local merge requests a rerun on the stacked merge and reconciles redelivery", async (t) => {
@@ -236,19 +236,21 @@ test("a completed local merge requests a rerun on the stacked merge and reconcil
   f.stack(child);
   const report = () =>
     f.github.check(child.job, child.dispatch, "success", { accountId: "4", retryPending: true });
-  assert.equal(await report(), "1");
-  assert.equal(await report(), "1");
+  assert.equal(await report(), "1001");
+  assert.equal(await report(), "1001");
   assert.deepEqual(
-    f.runs.map((run) => [run.head_sha, run.conclusion]),
-    [[child.pr.merge_commit_sha, "action_required"]],
+    f.headRuns.map((run) => [run.head_sha, run.conclusion]),
+    [[head, "action_required"]],
   );
-  assert.match(f.runs[0].output.summary, /rerun/i);
+  assert.match(f.headRuns[0].output.summary, /rerun/i);
+  assert.deepEqual(f.runs, []);
 });
 
-test("a local merge keeps one head result when its GitHub merge check arrives later", async (t) => {
+test("a local merge keeps one head result when GitHub verifies the merge later", async (t) => {
   const f = fixture(t);
   const p = f.pull(1, "main", "b", "c");
   p.pr.mergeable = null;
+  await f.queue(p);
   const report = () =>
     f.github.check(p.job, p.dispatch, "failure", { accountId: "4", retryPending: true });
   await assert.rejects(report, /pending/);
@@ -258,11 +260,12 @@ test("a local merge keeps one head result when its GitHub merge check arrives la
     ["failure"],
   );
   assert.ok(f.headRuns[0].output.summary.includes(p.dispatch.pullRequestBaseSha));
+  p.dispatch.checkRunId = null;
   p.pr.mergeable = true;
-  assert.equal(await report(), "1");
+  assert.equal(await report(), "1001");
   assert.equal(f.headRuns.length, 1);
   assert.ok(f.headRuns[0].output.summary.includes(p.pr.merge_commit_sha));
-  assert.equal(f.runs[0].conclusion, "failure");
+  assert.deepEqual(f.runs, []);
 });
 
 test("a conflicting sibling cannot publish a failed check on the successful PR's head or test merge", async (t) => {
@@ -295,6 +298,7 @@ test("identically named checks keep opposite results and retries on their respec
   second.job.retryCount++;
   await f.queue(second);
   await f.result(second, "success");
+  assert.deepEqual(f.headRuns, []);
   assert.equal(f.runs.length, 3);
   assert.equal(f.runs.at(-1).head_sha, second.pr.merge_commit_sha);
   assert.equal(firstRun.conclusion, "success");
@@ -311,65 +315,125 @@ test("opening a conflicting sibling after a successful run clears the shared hea
   sibling.pr.mergeable = false;
   assert.equal(await f.queue(sibling), null);
   assert.equal(f.headRuns.length, 1);
-  assert.equal(f.headRuns[0].conclusion, "neutral");
+  assert.equal(f.headRuns[0].conclusion, "action_required");
+  assert.deepEqual(f.runs, []);
+  await f.result(first, "success");
   assert.equal(f.runs[0].conclusion, "success");
 });
 
-test("a saved legacy head check is replaced on the test merge; an unready or retargeted merge never receives a past result", async (t) => {
+test("an in-flight legacy merge check and its existing mirror finish on their original SHAs", async (t) => {
   const f = fixture(t);
-  const p = f.pull(1, "base-one", "b", "c");
-  f.runs.push({ id: 1, name: "CI", app: { id: 1 }, head_sha: head, status: "queued" });
-  p.dispatch.checkRunId = "1";
-  assert.equal(await f.result(p, "success"), "2");
-  assert.deepEqual(f.patches, []);
-  const correct = p.pr.merge_commit_sha;
-  p.pr.mergeable = null;
-  assert.equal(await f.result(p, "success"), null);
-  await assert.rejects(
-    f.github.check(p.job, p.dispatch, "success", { accountId: "4", retryPending: true }),
-    /pending/,
-  );
-  p.pr.mergeable = true;
-  p.pr.base.sha = "f".repeat(40);
-  assert.equal(await f.result(p, "success"), null);
-  assert.equal(
-    await f.github.check(p.job, p.dispatch, "success", { accountId: "4", retryPending: true }),
-    null,
-  );
-  assert.ok(
-    f.headRuns.some(
-      (r) => r.conclusion === "success" && r.output.summary.includes(p.dispatch.pullRequestBaseSha),
-    ),
-  );
-  p.pr.base.sha = p.dispatch.pullRequestBaseSha;
-  p.pr.base.ref = "retargeted";
-  assert.equal(await f.result(p, "success"), null);
-  p.pr.base.ref = p.dispatch.pullRequestBaseBranch;
-  assert.equal(await f.result(p, "success"), "2");
-  assert.equal(f.runs[1].head_sha, correct);
-});
-
-test("a replacement validation publishes success on the new test merge and leaves the obsolete check cancelled", async (t) => {
-  const f = fixture(t);
-  const first = f.pull(1, "main", "b", "c");
-  await f.queue(first);
-  const replacement = f.pull(1, "main", "d", "e");
-  assert.equal(await f.result(first, "success"), null);
-  assert.equal(f.runs[0].conclusion, "cancelled");
-  replacement.job.id = "replacement";
-  replacement.dispatch.runId = "replacement-run";
-  await f.queue(replacement);
-  await f.result(replacement, "success");
+  const p = f.pull(1, "main", "b", "c");
+  const key = "pr:1:queued-job-1-0";
+  f.runs.push({
+    id: 73,
+    name: "CI",
+    app: { id: 1 },
+    external_id: key,
+    head_sha: p.pr.merge_commit_sha,
+    status: "queued",
+  });
+  f.headRuns.push({
+    id: 1042,
+    name: "CI (PR run)",
+    app: { id: 1 },
+    external_id: "pr-head:1:73",
+    head_sha: head,
+    status: "queued",
+  });
+  // The old publisher could lose its POST response before persisting the ID.
+  assert.equal(await f.queue(p), "73");
+  p.dispatch.pullRequestMergeSha = p.pr.merge_commit_sha;
+  p.pr.base.sha = "d".repeat(40);
+  p.pr.merge_commit_sha = "e".repeat(40);
+  assert.equal(await f.result(p, "success"), "73");
   assert.deepEqual(
-    f.runs.map((r) => [r.head_sha, r.conclusion]),
+    [...f.runs, ...f.headRuns].map((r) => [r.id, r.conclusion]),
     [
-      [first.pr.merge_commit_sha, "cancelled"],
-      [replacement.pr.merge_commit_sha, "success"],
+      [73, "success"],
+      [1042, "success"],
     ],
   );
 });
 
-test("path exclusions publish a skipped check on the child test merge for the stored comparison base", async (t) => {
+test("recovery ignores a saved check that the PR does not own", async (t) => {
+  const f = fixture(t);
+  const p = f.pull(1, "main", "b", "c");
+  f.headRuns.push({
+    id: 123,
+    name: "CI",
+    app: { id: 99 },
+    external_id: "pr:1:run-1",
+    head_sha: head,
+    status: "queued",
+  });
+  p.dispatch.checkRunId = "123";
+  f.headRuns.push({
+    id: 124,
+    name: "CI",
+    app: { id: 1 },
+    external_id: "build-job:push:run:1",
+    head_sha: head,
+    status: "completed",
+    conclusion: "success",
+  });
+  assert.equal(await f.result(p, "failure"), "1003");
+  assert.deepEqual(f.patches, []);
+  assert.equal(f.headRuns[0].status, "queued");
+  assert.equal(f.headRuns[1].conclusion, "success");
+  assert.equal(f.headRuns[2].conclusion, "failure");
+  assert.deepEqual(f.runs, []);
+});
+
+test("a successful local merge waits for GitHub before passing the named head check", async (t) => {
+  const f = fixture(t);
+  const p = f.pull(1, "main", "b", "c");
+  p.pr.mergeable = null;
+  const id = await f.queue(p);
+  assert.equal(id, "1001");
+  assert.equal(await f.result(p), id);
+  assert.equal(await f.result(p, "success"), null);
+  assert.equal(f.headRuns[0].status, "completed");
+  assert.equal(f.headRuns[0].conclusion, "action_required");
+  p.dispatch.checkRunId = null;
+  p.pr.mergeable = true;
+  assert.equal(await f.result(p, "success"), id);
+  assert.equal(f.headRuns.length, 1);
+  assert.equal(f.headRuns[0].conclusion, "success");
+  assert.deepEqual(f.runs, []);
+});
+
+test("a transient revision lookup failure preserves the queued check for recovery", async (t) => {
+  const f = fixture(t);
+  const p = f.pull(1, "main", "b", "c");
+  const id = await f.queue(p);
+  const lookup = t.mock.method(f.github, "resolveCheckout", async () => {
+    throw new PullRequestCheckoutError("unavailable");
+  });
+  await assert.rejects(f.result(p, "success"), /test merge is pending/);
+  assert.equal(f.headRuns[0].status, "queued");
+  lookup.mock.restore();
+  assert.equal(await f.result(p, "success"), id);
+  assert.equal(f.headRuns.length, 1);
+  assert.deepEqual(f.runs, []);
+});
+
+test("a local run retains the base it tested when the branch advances before GitHub verifies the merge", async (t) => {
+  const f = fixture(t);
+  const p = f.pull(1, "main", "b", "c");
+  p.pr.mergeable = null;
+  await f.queue(p);
+  p.pr.base.sha = "d".repeat(40);
+  p.pr.merge_commit_sha = "e".repeat(40);
+  p.pr.mergeable = true;
+  assert.equal(await f.result(p, "success"), "1001");
+  assert.equal(f.headRuns[0].conclusion, "success");
+  assert.ok(f.headRuns[0].output.summary.includes(p.dispatch.pullRequestBaseSha));
+  assert.ok(!f.headRuns[0].output.summary.includes(p.pr.merge_commit_sha));
+  assert.deepEqual(f.runs, []);
+});
+
+test("path exclusions publish a skipped check on the child head for the stored comparison base", async (t) => {
   const f = fixture(t);
   const p = f.pull(1, "base-one", "b", "c");
   f.stack(p);
@@ -396,8 +460,8 @@ test("path exclusions publish a skipped check on the child test merge for the st
       payload: JSON.stringify({ number: 1, pull_request: p.pr }),
     },
   };
-  assert.equal(await f.github.skippedCheck(check), "1");
-  assert.equal(await f.github.skippedCheck(check), "1");
+  assert.equal(await f.github.skippedCheck(check), "1001");
+  assert.equal(await f.github.skippedCheck(check), "1001");
   assert.deepEqual(
     f.headRuns.map((r) => [r.head_sha, r.conclusion]),
     [[head, "skipped"]],
@@ -406,22 +470,23 @@ test("path exclusions publish a skipped check on the child test merge for the st
   await assert.rejects(f.github.skippedCheck(check), /pending/);
   p.pr.mergeable = false;
   assert.equal(await f.github.skippedCheck(check), null);
-  assert.deepEqual(
-    f.runs.map((r) => [r.head_sha, r.conclusion]),
-    [[p.pr.merge_commit_sha, "skipped"]],
-  );
+  assert.equal(f.headRuns.length, 1);
+  assert.equal(f.headRuns[0].name, "CI");
+  assert.deepEqual(f.runs, []);
 });
 
-test("the pinned check completes on the tested merge even after the PR closes", async (t) => {
+test("the pinned check completes on the original head even after the PR closes", async (t) => {
   const f = fixture(t);
   const p = f.pull(1, "base-one", "b", "c");
   await f.queue(p);
   p.dispatch.pullRequestMergeSha = p.pr.merge_commit_sha;
-  assert.equal(await f.result(p), "1");
+  assert.equal(await f.result(p), "1001");
   p.pr.state = "closed";
-  assert.equal(await f.github.check(p.job, p.dispatch, "success"), "1");
-  assert.equal(f.runs[0].head_sha, p.dispatch.pullRequestMergeSha);
-  assert.equal(f.runs[0].conclusion, "success");
+  assert.equal(await f.github.check(p.job, p.dispatch, "success"), "1001");
+  assert.equal(f.headRuns[0].head_sha, head);
+  assert.ok(f.headRuns[0].output.summary.includes(p.dispatch.pullRequestMergeSha));
+  assert.deepEqual(f.runs, []);
+  assert.equal(f.headRuns[0].conclusion, "success");
 });
 
 test("an identical synthetic commit cannot carry results for two pull requests", async (t) => {
@@ -438,12 +503,27 @@ test("an identical synthetic commit cannot carry results for two pull requests",
   );
 });
 
+test("a previously shared merge stays blocked without creating a new green head check", async (t) => {
+  const f = fixture(t);
+  const first = f.pull(1, "main", "b", "c");
+  const sibling = f.pull(2, "release", "b", "c");
+  await f.queue(first);
+  sibling.pr.state = "closed";
+  first.dispatch.pullRequestMergeSha = first.pr.merge_commit_sha;
+  assert.equal(await f.result(first, "success"), null);
+  assert.deepEqual(f.headRuns, []);
+  assert.deepEqual(
+    f.runs.map((r) => r.conclusion),
+    ["action_required"],
+  );
+});
+
 test("a rerun request also acquires the shared marker when another PR shares its merge", async (t) => {
   const f = fixture(t);
   const child = f.pull(1, "feature/parent", "b", "c");
   f.stack(child);
-  assert.equal(await f.result(child, "success"), "1");
-  assert.equal(f.runs[0].conclusion, "action_required");
+  assert.equal(await f.result(child, "success"), "1001");
+  assert.equal(f.headRuns[0].conclusion, "action_required");
   const sibling = f.pull(3, "other-base", "b", "c");
   assert.equal(await f.queue(child), null);
   assert.equal(f.runs[0].external_id, `shared-pr-merge:${child.pr.merge_commit_sha}`);
@@ -453,22 +533,22 @@ test("a rerun request also acquires the shared marker when another PR shares its
   assert.equal(f.runs[0].conclusion, "action_required");
 });
 
-test("retargeting retires only the previous queued check for the same PR", async (t) => {
+test("retargeting cancels the saved check and lets a new job report on the same head", async (t) => {
   const f = fixture(t);
-  const p = f.pull(1, "base-one", "b", "c");
-  await f.queue(p);
-  p.pr.base.sha = "d".repeat(40);
-  p.pr.merge_commit_sha = "e".repeat(40);
-  p.dispatch.pullRequestBaseSha = p.pr.base.sha;
-  p.dispatch.pullRequestMergeSha = p.pr.merge_commit_sha;
-  assert.equal(await f.result(p, "failure"), "2");
+  const old = f.pull(1, "old-base", "b", "c");
+  await f.queue(old);
+  old.dispatch.pullRequestMergeSha = old.pr.merge_commit_sha;
+  const next = f.pull(1, "new-base", "d", "e");
+  next.job.id = "new-job";
+  next.dispatch.runId = "new-run";
+  await f.queue(next);
+  assert.equal(await f.result(old, "success"), null);
+  assert.equal(await f.result(next, "failure"), "1002");
   assert.deepEqual(
-    f.runs.map((r) => [r.head_sha, r.conclusion]),
-    [
-      ["c".repeat(40), "cancelled"],
-      ["e".repeat(40), "failure"],
-    ],
+    f.headRuns.map((r) => r.conclusion),
+    ["cancelled", "failure"],
   );
+  assert.deepEqual(f.runs, []);
 });
 
 test("a later PR sharing an existing green check cannot use it to satisfy a required check", async (t) => {
@@ -482,7 +562,7 @@ test("a later PR sharing an existing green check cannot use it to satisfy a requ
   assert.equal(f.runs[0].details_url, "https://git.example/org/app/pulls");
   assert.deepEqual(
     f.headRuns.map((r) => [r.head_sha, r.conclusion]),
-    [[head, "neutral"]],
+    [[head, "action_required"]],
   );
   first.pr.state = "closed";
   assert.equal(await f.result(second, "failure"), null);
@@ -503,8 +583,5 @@ test("cancelling a queued PR after its base moves completes only the original qu
     f.headRuns.map((r) => [r.head_sha, r.conclusion]),
     [[head, "cancelled"]],
   );
-  assert.deepEqual(
-    f.runs.map((r) => [r.head_sha, r.conclusion]),
-    [["c".repeat(40), "cancelled"]],
-  );
+  assert.deepEqual(f.runs, []);
 });
