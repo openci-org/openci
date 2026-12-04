@@ -71,12 +71,11 @@ job's saved head. Its first parent can be the live base tip or the test merge
 advertised by an open PR for that base branch in the same repository. The latter
 must also have two parents, with the live base tip as its second parent. The
 execution pins the resolved merge SHA for checkout and records it on the dispatch.
-The required GitHub Check uses that test merge and the workflow's existing name.
-The PR head also has a `<workflow> (PR run)` check with the run's status,
-tested base, and a link to the check on the test merge. GitHub keeps this
-record in the Checks tab when the target branch advances. If multiple open
-PRs share a head commit, its shared record is neutral and each PR's test
-merge carries its own result.
+The executor reports each job once on the PR head under its workflow name.
+The check summary records the tested base and links to GitHub's test merge
+when available. The result stays visible when the target branch advances.
+When multiple PRs share a head, each PR reports on its own verified test
+merge so its result can be used as a required check for that PR.
 Push builds check out and report on their saved commit SHA.
 
 If the candidate is stale or unavailable (including HTTP 404), or GitHub has not
@@ -96,9 +95,9 @@ The fallback fetches the full ancestry of the pinned base and head into the
 disposable VM and uses `git merge-tree --write-tree` and `git commit-tree` to
 create a two-parent test merge. VM images need Git 2.38 or later. Conflicts stop
 checkout before workflow execution or team-secret reads. The generated commit
-exists only in that VM. The result appears in a comment on the originating PR.
-The completion reporter can publish the result once GitHub provides a test merge
-of those same two commits. If GitHub composed the child on a parent PR's test merge,
+exists only in that VM. While GitHub calculates the merge, a successful local
+run's head check shows `action_required`. The completion reporter updates the
+check when GitHub provides a test merge of those same two commits. If GitHub composed the child on a parent PR's test merge,
 the Check requests a rerun to test that exact commit. Failed result publications
 can retry for 30 minutes from the original completion event. Full-history fetch and merge happen during
 the ordinary billed checkout step, including an attempt that finds conflicts;
@@ -225,12 +224,12 @@ Lost billing observations expire at the last observed time and set
 `measurementIncomplete`, instead of charging through the outage. An unstarted
 admission must expire before it can be closed. Interrupted steps become terminal.
 Queued GitHub Checks are created by the mutation consumer and their IDs copied
-into reservations. Execution and recovery reconcile the check on the tested SHA.
-An unnumbered billing-blocked attempt leaves its check queued. When a PR check
-from an earlier deployment belongs to the shared head, the executor creates a
-check on the verified test merge. If two PRs share even the synthetic merge SHA,
-their results go to their respective conversation comments. The shared merge
-gets an `action_required` check until a distinct merge can be checked.
+into reservations. Execution and recovery update the same check. An unnumbered
+billing-blocked attempt leaves its check queued. Jobs already reporting on a
+test merge can finish their existing checks across deployment.
+If another PR opens on the same head, an existing head check becomes
+`action_required`. When two PRs also share the test merge SHA, the shared
+merge requires action and their individual outcomes appear in PR comments.
 The sweep also compares actual Orchard VM names with closed attempts, deleting
 VMs whose creation was committed after the original request disconnected and
 cleanup had already observed 404. Active attempts and unrelated VMs are excluded.
