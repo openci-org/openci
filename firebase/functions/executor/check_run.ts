@@ -277,7 +277,9 @@ export async function writeCheckRun(
   // Keep the workflow's required name on the head. An unresolved local merge
   // may differ from GitHub's stacked merge and cannot pass a required check yet.
   const pending = target.sha === null && target.reason === "pending";
-  if (pending && update.conclusion === "skipped") {
+  // A skip can wait without publishing a check, but a shared head may already
+  // carry a passing result that belongs to another PR.
+  if (pending && update.conclusion === "skipped" && !scopes.sharedHead) {
     if (options.retryPending) throw new Error("Pull request test merge is pending");
     return null;
   }

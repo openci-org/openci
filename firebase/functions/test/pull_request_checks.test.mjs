@@ -473,6 +473,23 @@ test("path exclusions publish a skipped check on the child head for the stored c
   assert.equal(f.headRuns.length, 1);
   assert.equal(f.headRuns[0].name, "CI");
   assert.deepEqual(f.runs, []);
+
+  const sibling = f.pull(2, "release", "d", "e");
+  sibling.pr.mergeable = null;
+  await assert.rejects(
+    f.github.skippedCheck({
+      ...check,
+      id: "skipped-sibling",
+      comparisonBaseSha: sibling.pr.base.sha,
+      webhookTask: {
+        eventType: "pull_request",
+        payload: JSON.stringify({ number: 2, pull_request: sibling.pr }),
+      },
+    }),
+    /pending/,
+  );
+  assert.equal(f.headRuns[0].conclusion, "action_required");
+  assert.deepEqual(f.runs, []);
 });
 
 test("the pinned check completes on the original head even after the PR closes", async (t) => {
