@@ -109,57 +109,35 @@ Future<_Declaration?> _findDeclaration(
   String appId,
   Map<String, Object> answers,
 ) async {
-  final cursors = <String>{};
-  String? cursor;
   _Declaration? pending;
-  do {
-    final page = await client.request(
-      'GET',
-      '/v1/appEncryptionDeclarations',
-      'find app encryption declaration',
-      query: {
-        'filter[app]': appId,
-        'fields[appEncryptionDeclarations]':
-            '${answers.keys.join(',')},platform,exempt,appEncryptionDeclarationState',
-        'limit': '200',
-        'cursor': ?cursor,
-      },
-    );
-    final items = page['data'];
-    if (items is! List) {
-      throw StateError(
-        'Invalid App Store Connect encryption declaration list.',
-      );
+  final declarations = client.listResources(
+    'appEncryptionDeclarations',
+    'find app encryption declaration',
+    query: {
+      'filter[app]': appId,
+      'fields[appEncryptionDeclarations]':
+          '${answers.keys.join(',')},platform,exempt,appEncryptionDeclarationState',
+    },
+  );
+  await for (final data in declarations) {
+    final attributes = data['attributes'];
+    if (attributes is! Map) {
+      throw StateError('Missing App Store Connect declaration attributes.');
     }
-    for (final item in items) {
-      final data = appStoreResource(item, 'appEncryptionDeclarations');
-      final attributes = data['attributes'];
-      if (attributes is! Map) {
-        throw StateError('Missing App Store Connect declaration attributes.');
-      }
-      if ((attributes['platform'] != null && attributes['platform'] != 'IOS') ||
-          !answers.entries.every((e) => attributes[e.key] == e.value)) {
-        continue;
-      }
-      final declaration = _Declaration.fromResource(data);
-      if (declaration.isReady) return declaration;
-      if (declaration.state == 'EXPIRED') continue;
-      if (pending == null ||
-          declaration.state == 'IN_REVIEW' ||
-          (declaration.state == 'CREATED' && pending.state != 'IN_REVIEW')) {
-        pending = declaration;
-      }
+    if ((attributes['platform'] != null && attributes['platform'] != 'IOS') ||
+        !answers.entries.every((e) => attributes[e.key] == e.value)) {
+      continue;
     }
-    final next = page['links']?['next'];
-    if (next == null) return pending;
-    // Keep the original app filter when following Apple's pagination cursor.
-    cursor = next is String
-        ? Uri.tryParse(next)?.queryParameters['cursor']
-        : null;
-    if (cursor == null || cursor.isEmpty || !cursors.add(cursor)) {
-      throw StateError('Invalid App Store Connect declaration pagination.');
+    final declaration = _Declaration.fromResource(data);
+    if (declaration.isReady) return declaration;
+    if (declaration.state == 'EXPIRED') continue;
+    if (pending == null ||
+        declaration.state == 'IN_REVIEW' ||
+        (declaration.state == 'CREATED' && pending.state != 'IN_REVIEW')) {
+      pending = declaration;
     }
-  } while (true);
+  }
+  return pending;
 }
 
 class _Declaration {

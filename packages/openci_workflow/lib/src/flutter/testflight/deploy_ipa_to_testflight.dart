@@ -137,28 +137,35 @@ Future<void> deployIpaToTestFlight({
 }
 
 Future<String> _findApp(AppStoreConnectClient client, String bundleId) async {
-  final response = await client.request(
-    'GET',
-    '/v1/apps',
+  final apps = client.listResources(
+    'apps',
     'find app',
-    query: {
-      'filter[bundleId]': bundleId,
-      'fields[apps]': 'bundleId',
-      'limit': '2',
-    },
+    query: {'filter[bundleId]': bundleId, 'fields[apps]': 'bundleId'},
   );
-  if (response['data'] case [
-    {
-      'type': 'apps',
-      'id': String id,
-      'attributes': {'bundleId': String foundBundleId},
-    },
-  ] when foundBundleId == bundleId && RegExp(r'^\d+$').hasMatch(id)) {
-    return id;
+  String? matchedId;
+  await for (final app in apps) {
+    final attributes = app['attributes'];
+    if (attributes is! Map || attributes['bundleId'] is! String) {
+      throw StateError('Missing App Store Connect app bundle ID.');
+    }
+    if (attributes['bundleId'] != bundleId) continue;
+    final id = app['id'] as String;
+    if (!RegExp(r'^\d+$').hasMatch(id)) {
+      throw StateError(
+        'Invalid App Store Connect app ID for the IPA Bundle ID.',
+      );
+    }
+    if (matchedId != null) {
+      throw StateError(
+        'Multiple App Store Connect apps match the IPA Bundle ID.',
+      );
+    }
+    matchedId = id;
   }
-  throw StateError(
-    'Expected one App Store Connect app matching the IPA Bundle ID.',
-  );
+  if (matchedId == null) {
+    throw StateError('No App Store Connect app matches the IPA Bundle ID.');
+  }
+  return matchedId;
 }
 
 Future<String?> waitForTestFlightProcessing(

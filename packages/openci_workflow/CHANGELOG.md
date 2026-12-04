@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.2
+
+- `flutter.deployIpaToTestFlight()` selects the app whose bundle ID exactly matches the IPA across all App Store Connect result pages, including when development variants share the same prefix.
+
 ## 0.12.1
 
 - Add `flutter.goldenTest()` to run `flutter test --no-pub --tags golden`.

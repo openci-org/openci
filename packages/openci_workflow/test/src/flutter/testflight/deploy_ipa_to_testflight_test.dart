@@ -30,6 +30,12 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
   headers: {'content-type': 'application/json'},
 );
 
+Map<String, Object> _app(String id, String bundleId) => {
+  'type': 'apps',
+  'id': id,
+  'attributes': {'bundleId': bundleId},
+};
+
 Map<String, Object> _upload(String state, {String id = _uploadId}) => {
   'data': {
     'type': 'buildUploads',
@@ -852,22 +858,113 @@ void main() {
       });
     }
 
+    test(
+      'uploads to the exact bundle ID among variants across pages',
+      () async {
+        await environment.createIpa();
+        environment.intercept = (request) async {
+          if (request.url.path != '/v1/apps') return null;
+          final query = request.url.queryParameters;
+          expect(query['filter[bundleId]'], _bundleId);
+          expect(query['fields[apps]'], 'bundleId');
+          if (query['cursor'] == null) {
+            return _json({
+              'data': [
+                _app('101', '$_bundleId.dev'),
+                _app('102', _bundleId.toUpperCase()),
+              ],
+              'links': {
+                'next': '/v1/apps?cursor=page2&filter%5BbundleId%5D=other',
+              },
+            });
+          }
+          expect(query['cursor'], 'page2');
+          return _json({
+            'data': [
+              _app('103', '$_bundleId.staging'),
+              _app('104', _bundleId),
+              _app('105', '$_bundleId.beta'),
+            ],
+          });
+        };
+
+        await environment.deploy();
+
+        final upload = environment.requests.singleWhere(
+          (r) => r.url.path == '/v1/buildUploads',
+        );
+        expect(
+          jsonDecode(upload.body)['data']['relationships']['app']['data'],
+          {
+            'type': 'apps',
+            'id': '104',
+          },
+        );
+      },
+    );
+
+    test(
+      'rejects duplicate exact bundle IDs across pages before upload',
+      () async {
+        await environment.createIpa();
+        environment.intercept = (request) async {
+          if (request.url.path != '/v1/apps') return null;
+          if (request.url.queryParameters['cursor'] == null) {
+            return _json({
+              'data': [_app('101', _bundleId)],
+              'links': {'next': '/v1/apps?cursor=page2'},
+            });
+          }
+          return _json({
+            'data': [_app('102', _bundleId)],
+          });
+        };
+
+        await expectLater(
+          environment.deploy(),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('Multiple'),
+            ),
+          ),
+        );
+        expect(environment.requests.map((r) => r.url.path), [
+          '/v1/apps',
+          '/v1/apps',
+        ]);
+      },
+    );
+
+    test('rejects a repeated app cursor before upload', () async {
+      await environment.createIpa();
+      environment.intercept = (_) async {
+        expect(environment.requests.length, lessThanOrEqualTo(2));
+        return _json({
+          'data': [],
+          'links': {'next': '/v1/apps?cursor=repeat'},
+        });
+      };
+      await expectLater(
+        environment.deploy(),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('pagination'),
+          ),
+        ),
+      );
+      expect(environment.requests, hasLength(2));
+    });
+
     for (final data in [
       <Object>[],
-      [
-        {
-          'type': 'apps',
-          'id': '123',
-          'attributes': {'bundleId': 'other'},
-        },
-      ],
-      [
-        {
-          'type': 'apps',
-          'id': '../other',
-          'attributes': {'bundleId': _bundleId},
-        },
-      ],
+      [_app('123', 'other')],
+      [_app('123', '$_bundleId.dev'), _app('124', _bundleId.toUpperCase())],
+      [_app('../other', _bundleId)],
+      [_app('abc', _bundleId)],
     ]) {
       test(
         'requires exactly the matching App Store Connect app: $data',
@@ -1213,13 +1310,7 @@ class _Environment {
     }
     if (request.url.path == '/v1/apps') {
       return _json({
-        'data': [
-          {
-            'type': 'apps',
-            'id': '1234567890',
-            'attributes': {'bundleId': _bundleId},
-          },
-        ],
+        'data': [_app('1234567890', _bundleId)],
       });
     }
     if (request.url.path == '/v1/buildUploads') {
