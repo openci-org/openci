@@ -91,6 +91,7 @@ class FlutterCI {
       for (final entry in dartDefines.entries)
         '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
     ].join(' '),
+    workingDirectory: dir,
   );
 
   Future<Uri> deployApkToFirebaseAppDistribution({
