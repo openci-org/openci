@@ -562,13 +562,19 @@ does not isolate a publishing key from other jobs in the team.
 Call `await openCI.flutter.buildWeb()` to build a release web bundle. Use
 `buildWeb(noPub: true)` when the workflow has already resolved dependencies.
 
-Run Flutter tests with an optional time zone and tag exclusion:
+Run only tests tagged `golden` after the workflow has resolved dependencies.
+
+```dart
+await openCI.flutter.goldenTest();
+```
+
+To run the rest of the suite in the Tokyo time zone, exclude the `golden` tag.
 
 ```dart
 await openCI.flutter.unitTests(tz: TimeZone.asiaTokyo, excludeTags: 'golden');
 ```
 
-The `tz` argument accepts `TimeZone.asiaTokyo` or `TimeZone.utc` and sets the command's `TZ` environment variable. Omitting it preserves the inherited time zone. The `excludeTags` argument is passed as Flutter's `--exclude-tags` selector, including expressions such as `'golden || slow'`. Omit it to run without a tag exclusion. Use `dir` to override the workflow's working directory for that call.
+On `unitTests()`, both `tags` and `excludeTags` accept Flutter tag expressions such as `'golden || slow'`. Set `noPub: true` to skip dependency resolution. Use `tz: TimeZone.asiaTokyo` or `tz: TimeZone.utc` to set the time zone for the command, and `dir` to override its working directory.
 
 Build Android APKs and app bundles with an optional product flavor and Dart defines:
 

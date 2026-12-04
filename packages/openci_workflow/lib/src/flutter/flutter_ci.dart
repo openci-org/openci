@@ -50,16 +50,26 @@ class FlutterCI {
     workingDirectory: dir,
   );
 
-  Future<void> unitTests({String? dir, TimeZone? tz, String? excludeTags}) =>
-      _run(
-        [
-          if (tz != null) 'TZ=${quoteShellArgument(tz.value)}',
-          'flutter test',
-          if (excludeTags != null)
-            '--exclude-tags ${quoteShellArgument(excludeTags)}',
-        ].join(' '),
-        workingDirectory: dir,
-      );
+  Future<void> unitTests({
+    String? dir,
+    TimeZone? tz,
+    bool noPub = false,
+    String? tags,
+    String? excludeTags,
+  }) => _run(
+    [
+      if (tz != null) 'TZ=${quoteShellArgument(tz.value)}',
+      'flutter test',
+      if (noPub) '--no-pub',
+      if (tags != null) '--tags ${quoteShellArgument(tags)}',
+      if (excludeTags != null)
+        '--exclude-tags ${quoteShellArgument(excludeTags)}',
+    ].join(' '),
+    workingDirectory: dir,
+  );
+
+  Future<void> goldenTest({String? dir}) =>
+      unitTests(dir: dir, noPub: true, tags: 'golden');
 
   Future<void> buildWeb({String? dir, bool noPub = false}) => _run(
     ['flutter build web --release', if (noPub) '--no-pub'].join(' '),
