@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.3
+
+- `flutter.deployAabToPlayConsole()` now reports Google Play's error message, status, and reason codes in CI logs when a deployment fails. Credentials and URLs are redacted.
+
 ## 0.12.2
 
 - `flutter.deployIpaToTestFlight()` selects the app whose bundle ID exactly matches the IPA across all App Store Connect result pages, including when development variants share the same prefix.
