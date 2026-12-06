@@ -209,12 +209,12 @@ Local execution is unaffected.
 
 ### Run only for matching changed paths
 
-With SDK 0.2.0 or later, add `paths` to a push or pull-request trigger:
+With SDK 0.13.0 or later, add `triggerPaths` to a push or pull-request trigger:
 
 ```dart
 CITrigger.pullRequest(
   branch: 'main',
-  paths: [
+  triggerPaths: [
     'apps/mobile/**',
     'packages/shared/**',
     'openci/static_analysis.dart',
@@ -224,9 +224,9 @@ CITrigger.pullRequest(
 )
 ```
 
-With `paths`, the trigger runs when its event and branch match and at least one
-changed file matches a pattern. Include shared dependencies and workflow
-configuration files that can affect the build.
+With `triggerPaths`, the trigger runs when its event and branch match and at
+least one changed file matches a pattern. Include shared dependencies and
+workflow configuration files that can affect the build.
 
 ### Skip changes that only match ignored paths
 
@@ -255,8 +255,10 @@ Excluded workflows finish their GitHub Checks as `skipped`, without creating a
 build job or starting a worker VM. Filtering is performed by the OpenCI planner;
 running a workflow locally still executes its commands.
 
-When upgrading from 0.1.x, replace `whenChanged:` with `paths:` and
-`.whenChanged` with `.paths`.
+If you manage the OpenCI planner, deploy support for `triggerPaths` first.
+When upgrading from SDK 0.2–0.12, rename `paths:` to `triggerPaths:` and
+`.paths` to `.triggerPaths`. For SDK 0.1.x, replace `whenChanged:` and
+`.whenChanged` with the same new names.
 
 ### Post a QR code on a pull request
 

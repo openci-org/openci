@@ -79,7 +79,7 @@ void main() {
           workflow.matches(eventType: 'pull_request', branch: 'v1.2.0'),
           isFalse,
         );
-        expect(workflow.ciTriggers.single.paths, isNull);
+        expect(workflow.ciTriggers.single.triggerPaths, isNull);
         if (expression.contains('tag:')) {
           expect(
             workflow.matches(eventType: 'release', branch: 'nightly'),
@@ -93,7 +93,7 @@ void main() {
       'tag: tagName',
       'tag: null',
       "branch: 'main'",
-      "paths: ['lib/**']",
+      "triggerPaths: ['lib/**']",
       "pathsIgnore: ['docs/**']",
     ]) {
       test('rejects unsupported or nonliteral release arguments: $args', () {
@@ -383,16 +383,40 @@ void main() {
     });
   });
 
-  group('paths', () {
+  group('triggerPaths', () {
     for (final type in ['push', 'pullRequest']) {
-      for (final argument in ['', ', paths: null']) {
+      test('$type honors paths from older workflow SDKs', () {
+        final trigger = _parseTrigger(
+          "CITrigger.$type(branch: 'main', paths: ['lib/**'])",
+        )!.ciTriggers.single;
+
+        expect(trigger.matchesChangedFiles(['lib/main.dart']), isTrue);
+        expect(trigger.matchesChangedFiles(['README.md']), isFalse);
+      });
+
+      test('$type rejects both names for the inclusion filter', () {
+        expect(
+          () => _parseTrigger(
+            "CITrigger.$type(branch: 'main', paths: null, triggerPaths: ['lib/**'])",
+          ),
+          throwsA(
+            isA<WorkflowConfigurationException>().having(
+              (error) => error.message,
+              'message',
+              contains('multiple inclusion filters: paths, triggerPaths'),
+            ),
+          ),
+        );
+      });
+
+      for (final argument in ['', ', triggerPaths: null']) {
         test('$type keeps existing behavior with "$argument"', () {
           final workflow = _parseTrigger(
             "CITrigger.$type(branch: 'main'$argument)",
           );
 
           expect(workflow, isNotNull);
-          expect(workflow!.ciTriggers.single.paths, isNull);
+          expect(workflow!.ciTriggers.single.triggerPaths, isNull);
           expect(
             workflow.matches(
               eventType: type == 'push' ? 'push' : 'pull_request',
@@ -403,7 +427,7 @@ void main() {
         });
       }
 
-      for (final (constructor, listPrefix, pathsFirst) in [
+      for (final (constructor, listPrefix, filterFirst) in [
         ('CITrigger', '', false),
         ('const CITrigger', 'const ', true),
         ('ci.CITrigger', '<String>', true),
@@ -411,8 +435,8 @@ void main() {
       ]) {
         test('$type reads $constructor with $listPrefix lists', () {
           final condition =
-              "paths: $listPrefix['apps/**', 'packages/*/pubspec.yaml', 'pubspec.lock']";
-          final args = pathsFirst
+              "triggerPaths: $listPrefix['apps/**', 'packages/*/pubspec.yaml', 'pubspec.lock']";
+          final args = filterFirst
               ? "$condition, branch: 'main'"
               : "branch: 'main', $condition";
           final workflow = _parseTrigger('$constructor.$type($args)');
@@ -421,7 +445,7 @@ void main() {
           final trigger = workflow!.ciTriggers.single;
           expect(trigger.type, type);
           expect(trigger.branch, 'main');
-          expect(trigger.paths, [
+          expect(trigger.triggerPaths, [
             'apps/**',
             'packages/*/pubspec.yaml',
             'pubspec.lock',
@@ -431,10 +455,10 @@ void main() {
 
       test('$type preserves escaped glob characters', () {
         final workflow = _parseTrigger(
-          "CITrigger.$type(branch: 'main', paths: [r'\\*.dart'])",
+          "CITrigger.$type(branch: 'main', triggerPaths: [r'\\*.dart'])",
         );
 
-        expect(workflow!.ciTriggers.single.paths, [r'\*.dart']);
+        expect(workflow!.ciTriggers.single.triggerPaths, [r'\*.dart']);
       });
 
       for (final value in [
@@ -462,13 +486,17 @@ void main() {
       ]) {
         test('$type rejects $value with workflow and trigger context', () {
           expect(
-            () =>
-                _parseTrigger("CITrigger.$type(branch: 'main', paths: $value)"),
+            () => _parseTrigger(
+              "CITrigger.$type(branch: 'main', triggerPaths: $value)",
+            ),
             throwsA(
               isA<WorkflowConfigurationException>().having(
                 (error) => error.message,
                 'message',
-                allOf(contains('ci.dart'), contains('CITrigger.$type.paths')),
+                allOf(
+                  contains('ci.dart'),
+                  contains('CITrigger.$type.triggerPaths'),
+                ),
               ),
             ),
           );
@@ -481,7 +509,7 @@ void main() {
     for (final type in ['push', 'pullRequest']) {
       test('$type reads a const exclusion filter', () {
         final trigger = _parseTrigger(
-          "const CITrigger.$type(pathsIgnore: ['docs/**'], branch: 'main', paths: null)",
+          "const CITrigger.$type(pathsIgnore: ['docs/**'], branch: 'main', triggerPaths: null)",
         )!.ciTriggers.single;
 
         expect(trigger.pathsIgnore, ['docs/**']);
@@ -496,20 +524,22 @@ void main() {
         expect(trigger.hasPathFilter, isFalse);
       });
 
-      test('$type rejects both filters on one trigger', () {
-        expect(
-          () => _parseTrigger(
-            "CITrigger.$type(branch: 'main', paths: ['lib/**'], pathsIgnore: ['docs/**'])",
-          ),
-          throwsA(
-            isA<WorkflowConfigurationException>().having(
-              (error) => error.message,
-              'message',
-              contains('CITrigger.$type accepts either paths or pathsIgnore'),
+      for (final name in ['triggerPaths', 'paths']) {
+        test('$type rejects $name together with pathsIgnore', () {
+          expect(
+            () => _parseTrigger(
+              "CITrigger.$type(branch: 'main', $name: ['lib/**'], pathsIgnore: ['docs/**'])",
             ),
-          ),
-        );
-      });
+            throwsA(
+              isA<WorkflowConfigurationException>().having(
+                (error) => error.message,
+                'message',
+                contains('CITrigger.$type accepts either $name or pathsIgnore'),
+              ),
+            ),
+          );
+        });
+      }
     }
 
     for (final value in ['[]', 'patterns', "['../docs/**']", "['!docs/**']"]) {
@@ -531,7 +561,7 @@ void main() {
   });
 
   group('ParsedCITrigger.matchesChangedFiles', () {
-    test('accepts all changes when paths is omitted', () {
+    test('accepts all changes when triggerPaths is omitted', () {
       const trigger = ParsedCITrigger(type: 'push', branch: 'main');
 
       expect(trigger.matchesChangedFiles(['README.md']), isTrue);
@@ -542,7 +572,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['pubspec.lock'],
+        triggerPaths: ['pubspec.lock'],
       );
 
       expect(trigger.matchesChangedFiles(['pubspec.lock']), isTrue);
@@ -554,7 +584,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['packages/*/pubspec.yaml'],
+        triggerPaths: ['packages/*/pubspec.yaml'],
       );
 
       expect(
@@ -574,7 +604,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['apps/dashboard/**'],
+        triggerPaths: ['apps/dashboard/**'],
       );
 
       expect(
@@ -595,7 +625,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['apps/**/pubspec.yaml'],
+        triggerPaths: ['apps/**/pubspec.yaml'],
       );
 
       expect(trigger.matchesChangedFiles(['apps/pubspec.yaml']), isTrue);
@@ -614,7 +644,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['**/*.dart'],
+        triggerPaths: ['**/*.dart'],
       );
 
       expect(trigger.matchesChangedFiles(['main.dart']), isTrue);
@@ -630,7 +660,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['apps/**/README.md'],
+        triggerPaths: ['apps/**/README.md'],
       );
 
       expect(trigger.matchesChangedFiles(['apps/dashboard/README.md']), isTrue);
@@ -648,7 +678,7 @@ void main() {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['apps/dashboard/**', 'pubspec.lock'],
+        triggerPaths: ['apps/dashboard/**', 'pubspec.lock'],
       );
 
       expect(
@@ -662,11 +692,11 @@ void main() {
       );
     });
 
-    test('rejects an empty diff when paths is configured', () {
+    test('rejects an empty diff when triggerPaths is configured', () {
       const trigger = ParsedCITrigger(
         type: 'push',
         branch: 'main',
-        paths: ['**'],
+        triggerPaths: ['**'],
       );
 
       expect(trigger.matchesChangedFiles([]), isFalse);
@@ -674,7 +704,7 @@ void main() {
 
     test('matches escaped glob characters from a parsed trigger literally', () {
       final workflow = _parseTrigger(
-        r"CITrigger.push(branch: 'main', paths: [r'\*.dart'])",
+        r"CITrigger.push(branch: 'main', triggerPaths: [r'\*.dart'])",
       )!;
       final trigger = workflow.ciTriggers.single;
 

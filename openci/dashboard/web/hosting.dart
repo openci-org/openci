@@ -12,7 +12,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'apps/dashboard/lib/**',
           'apps/dashboard/web/**',
           'apps/dashboard/assets/**',
@@ -29,7 +29,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'apps/dashboard/lib/**',
           'apps/dashboard/web/**',
           'apps/dashboard/assets/**',

@@ -10,7 +10,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'apps/website/**',
           'package.json',
           'package-lock.json',
@@ -26,7 +26,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'apps/website/**',
           'package.json',
           'package-lock.json',

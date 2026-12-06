@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.12.4
+## 0.13.1
 
 - Add `emulator.ble.turnOn()` and `emulator.ble.turnOff()` to set a BLE-capable Android emulator's Bluetooth state and wait for it to take effect.
+
+## 0.13.0
+
+- **Breaking change.** Rename the `paths:` argument and `.paths` getter on push and pull request triggers to `triggerPaths:` and `.triggerPaths`. Existing glob patterns work as written.
 
 ## 0.12.3
 

@@ -444,7 +444,7 @@ export class ExecutionGitHub {
         completed_at: at,
         output: {
           title: "No matching changed paths",
-          summary: "The complete changed-file list did not match this workflow's paths conditions.",
+          summary: "The complete changed-file list was excluded by this workflow's path filters.",
         },
       },
       {

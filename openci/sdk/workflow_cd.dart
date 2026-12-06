@@ -11,7 +11,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'packages/openci_workflow/pubspec.yaml',
           'packages/openci_workflow/CHANGELOG.md',
         ],

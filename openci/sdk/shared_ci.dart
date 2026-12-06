@@ -10,7 +10,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'packages/openci_shared/**',
           'analysis_options.yaml',
           'openci/sdk/shared_ci.dart',
@@ -23,7 +23,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'packages/openci_shared/**',
           'analysis_options.yaml',
           'openci/sdk/shared_ci.dart',
