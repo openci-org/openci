@@ -174,19 +174,21 @@ test("Linux checkout and workflow use the same guest home and Android toolchain"
   );
   const result = spawnSync("/bin/bash", ["-s"], {
     input:
-      'cd() { :; }\nflutter() { if [[ "$2" == run ]]; then printf "%s" "$PATH"; fi; }\n' +
+      'cd() { :; }\nflutter() { if [[ "$2" == run ]]; then printf "%s\\n%s" "$GRADLE_OPTS" "$PATH"; fi; }\n' +
       workflowScript(
         { ...job, runsOn: machine },
         { ...dispatch, runsOn: machine },
         1,
-        {},
+        { GRADLE_OPTS: "-Dexample=keep" },
         pushCheckout,
       ),
     env: { PATH: "/usr/bin:/bin" },
     encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stderr);
-  const paths = result.stdout.split(":");
+  const [gradleOpts, path] = result.stdout.split("\n");
+  assert.equal(gradleOpts, "-Dexample=keep -Dorg.gradle.jvmargs=-Xmx3g");
+  const paths = path.split(":");
   for (const tool of [
     "/home/admin/fvm/default/bin",
     "/home/admin/.pub-cache/bin",
@@ -199,11 +201,13 @@ test("Linux checkout and workflow use the same guest home and Android toolchain"
 });
 
 test("workflows expose VM toolchains when Orchard supplies a minimal PATH", () => {
+  const macWorkflow = workflowScript(job, dispatch, 1, {}, pushCheckout);
+  assert.doesNotMatch(macWorkflow, /-Dorg\.gradle\.jvmargs=/);
   const result = spawnSync("/bin/bash", ["-s"], {
     // Stub only the VM workspace and Flutter; execute the generated environment setup.
     input:
       'cd() { :; }\nflutter() { if [[ "$2" == run ]]; then printf "%s" "$PATH"; fi; }\n' +
-      workflowScript(job, dispatch, 1, {}, pushCheckout),
+      macWorkflow,
     env: { PATH: "/usr/bin:/bin" },
     encoding: "utf8",
   });

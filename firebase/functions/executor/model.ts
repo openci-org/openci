@@ -235,6 +235,9 @@ export function workflowScript(
         : []),
       'cd "${HOME:?}/openci-build"',
       ...Object.entries(variables).map(([key, value]) => `export ${key}=${shellQuote(value)}`),
+      ...(isLinuxMachine(dispatch.runsOn)
+        ? ['export GRADLE_OPTS="${GRADLE_OPTS:+$GRADLE_OPTS }-Dorg.gradle.jvmargs=-Xmx3g"']
+        : []),
       ...(job.pullRequestNumber ? ['mkdir -p "$OPENCI_PR_QR_OUTPUT"'] : []),
       "flutter pub get",
       `flutter pub run ${shellQuote(`openci/${job.workflowFileName}`)}`,
