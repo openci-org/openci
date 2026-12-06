@@ -46,15 +46,15 @@ $CITriggerCopyWith(CITrigger _, $Res Function(CITrigger) __);
 
 
 class _PushCITrigger extends CITrigger {
-  const _PushCITrigger({required this.branch, final  List<String>? paths, final  List<String>? pathsIgnore}): _paths = paths,_pathsIgnore = pathsIgnore,super._();
+  const _PushCITrigger({required this.branch, final  List<String>? triggerPaths, final  List<String>? pathsIgnore}): _triggerPaths = triggerPaths,_pathsIgnore = pathsIgnore,super._();
 
 
  final  String branch;
- final  List<String>? _paths;
- List<String>? get paths {
-  final value = _paths;
+ final  List<String>? _triggerPaths;
+ List<String>? get triggerPaths {
+  final value = _triggerPaths;
   if (value == null) return null;
-  if (_paths is EqualUnmodifiableListView) return _paths;
+  if (_triggerPaths is EqualUnmodifiableListView) return _triggerPaths;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(value);
 }
@@ -79,16 +79,16 @@ _$PushCITriggerCopyWith<_PushCITrigger> get copyWith => __$PushCITriggerCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushCITrigger&&(identical(other.branch, branch) || other.branch == branch)&&const DeepCollectionEquality().equals(other._paths, _paths)&&const DeepCollectionEquality().equals(other._pathsIgnore, _pathsIgnore));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushCITrigger&&(identical(other.branch, branch) || other.branch == branch)&&const DeepCollectionEquality().equals(other._triggerPaths, _triggerPaths)&&const DeepCollectionEquality().equals(other._pathsIgnore, _pathsIgnore));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,branch,const DeepCollectionEquality().hash(_paths),const DeepCollectionEquality().hash(_pathsIgnore));
+int get hashCode => Object.hash(runtimeType,branch,const DeepCollectionEquality().hash(_triggerPaths),const DeepCollectionEquality().hash(_pathsIgnore));
 
 @override
 String toString() {
-  return 'CITrigger.push(branch: $branch, paths: $paths, pathsIgnore: $pathsIgnore)';
+  return 'CITrigger.push(branch: $branch, triggerPaths: $triggerPaths, pathsIgnore: $pathsIgnore)';
 }
 
 
@@ -99,7 +99,7 @@ abstract mixin class _$PushCITriggerCopyWith<$Res> implements $CITriggerCopyWith
   factory _$PushCITriggerCopyWith(_PushCITrigger value, $Res Function(_PushCITrigger) _then) = __$PushCITriggerCopyWithImpl;
 @useResult
 $Res call({
- String branch, List<String>? paths, List<String>? pathsIgnore
+ String branch, List<String>? triggerPaths, List<String>? pathsIgnore
 });
 
 
@@ -116,10 +116,10 @@ class __$PushCITriggerCopyWithImpl<$Res>
 
 /// Create a copy of CITrigger
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? paths = freezed,Object? pathsIgnore = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? triggerPaths = freezed,Object? pathsIgnore = freezed,}) {
   return _then(_PushCITrigger(
 branch: null == branch ? _self.branch : branch // ignore: cast_nullable_to_non_nullable
-as String,paths: freezed == paths ? _self._paths : paths // ignore: cast_nullable_to_non_nullable
+as String,triggerPaths: freezed == triggerPaths ? _self._triggerPaths : triggerPaths // ignore: cast_nullable_to_non_nullable
 as List<String>?,pathsIgnore: freezed == pathsIgnore ? _self._pathsIgnore : pathsIgnore // ignore: cast_nullable_to_non_nullable
 as List<String>?,
   ));
@@ -132,15 +132,15 @@ as List<String>?,
 
 
 class _PullRequestCITrigger extends CITrigger {
-  const _PullRequestCITrigger({required this.branch, final  List<String>? paths, final  List<String>? pathsIgnore}): _paths = paths,_pathsIgnore = pathsIgnore,super._();
+  const _PullRequestCITrigger({required this.branch, final  List<String>? triggerPaths, final  List<String>? pathsIgnore}): _triggerPaths = triggerPaths,_pathsIgnore = pathsIgnore,super._();
 
 
  final  String branch;
- final  List<String>? _paths;
- List<String>? get paths {
-  final value = _paths;
+ final  List<String>? _triggerPaths;
+ List<String>? get triggerPaths {
+  final value = _triggerPaths;
   if (value == null) return null;
-  if (_paths is EqualUnmodifiableListView) return _paths;
+  if (_triggerPaths is EqualUnmodifiableListView) return _triggerPaths;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(value);
 }
@@ -165,16 +165,16 @@ _$PullRequestCITriggerCopyWith<_PullRequestCITrigger> get copyWith => __$PullReq
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PullRequestCITrigger&&(identical(other.branch, branch) || other.branch == branch)&&const DeepCollectionEquality().equals(other._paths, _paths)&&const DeepCollectionEquality().equals(other._pathsIgnore, _pathsIgnore));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PullRequestCITrigger&&(identical(other.branch, branch) || other.branch == branch)&&const DeepCollectionEquality().equals(other._triggerPaths, _triggerPaths)&&const DeepCollectionEquality().equals(other._pathsIgnore, _pathsIgnore));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,branch,const DeepCollectionEquality().hash(_paths),const DeepCollectionEquality().hash(_pathsIgnore));
+int get hashCode => Object.hash(runtimeType,branch,const DeepCollectionEquality().hash(_triggerPaths),const DeepCollectionEquality().hash(_pathsIgnore));
 
 @override
 String toString() {
-  return 'CITrigger.pullRequest(branch: $branch, paths: $paths, pathsIgnore: $pathsIgnore)';
+  return 'CITrigger.pullRequest(branch: $branch, triggerPaths: $triggerPaths, pathsIgnore: $pathsIgnore)';
 }
 
 
@@ -185,7 +185,7 @@ abstract mixin class _$PullRequestCITriggerCopyWith<$Res> implements $CITriggerC
   factory _$PullRequestCITriggerCopyWith(_PullRequestCITrigger value, $Res Function(_PullRequestCITrigger) _then) = __$PullRequestCITriggerCopyWithImpl;
 @useResult
 $Res call({
- String branch, List<String>? paths, List<String>? pathsIgnore
+ String branch, List<String>? triggerPaths, List<String>? pathsIgnore
 });
 
 
@@ -202,10 +202,10 @@ class __$PullRequestCITriggerCopyWithImpl<$Res>
 
 /// Create a copy of CITrigger
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? paths = freezed,Object? pathsIgnore = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? branch = null,Object? triggerPaths = freezed,Object? pathsIgnore = freezed,}) {
   return _then(_PullRequestCITrigger(
 branch: null == branch ? _self.branch : branch // ignore: cast_nullable_to_non_nullable
-as String,paths: freezed == paths ? _self._paths : paths // ignore: cast_nullable_to_non_nullable
+as String,triggerPaths: freezed == triggerPaths ? _self._triggerPaths : triggerPaths // ignore: cast_nullable_to_non_nullable
 as List<String>?,pathsIgnore: freezed == pathsIgnore ? _self._pathsIgnore : pathsIgnore // ignore: cast_nullable_to_non_nullable
 as List<String>?,
   ));

@@ -9,7 +9,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'firebase/dart_functions/**',
           'packages/openci_shared/**',
           'analysis_options.yaml',
@@ -23,7 +23,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'firebase/dart_functions/**',
           'packages/openci_shared/**',
           'analysis_options.yaml',

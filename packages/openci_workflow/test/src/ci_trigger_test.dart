@@ -9,32 +9,32 @@ void main() {
       expect(all, const CITrigger.release(tag: '*'));
       expect(filtered, isNot(const CITrigger.push(branch: 'v*')));
       expect(filtered.branch, isNull);
-      expect(filtered.paths, isNull);
+      expect(filtered.triggerPaths, isNull);
       expect(filtered.pathsIgnore, isNull);
     });
     test('CITrigger.push creates push trigger with branch', () {
       const trigger = CITrigger.push(branch: 'develop');
       expect(trigger.branch, 'develop');
-      expect(trigger.paths, isNull);
+      expect(trigger.triggerPaths, isNull);
       expect(trigger, isA<CITrigger>());
     });
 
     test('CITrigger.pullRequest creates pullRequest trigger with branch', () {
       const trigger = CITrigger.pullRequest(branch: 'main');
       expect(trigger.branch, 'main');
-      expect(trigger.paths, isNull);
+      expect(trigger.triggerPaths, isNull);
       expect(trigger, isA<CITrigger>());
     });
 
     test('changed-file conditions support const triggers', () {
-      const push = CITrigger.push(branch: 'main', paths: ['apps/**']);
+      const push = CITrigger.push(branch: 'main', triggerPaths: ['apps/**']);
       const pullRequest = CITrigger.pullRequest(
         branch: 'main',
-        paths: ['packages/**'],
+        triggerPaths: ['packages/**'],
       );
 
-      expect(push.paths, ['apps/**']);
-      expect(pullRequest.paths, ['packages/**']);
+      expect(push.triggerPaths, ['apps/**']);
+      expect(pullRequest.triggerPaths, ['packages/**']);
     });
 
     test('const push and pull request triggers accept pathsIgnore', () {
@@ -52,20 +52,23 @@ void main() {
     });
 
     test('pattern callbacks keep their existing argument lists', () {
-      const trigger = CITrigger.push(branch: 'main', paths: ['apps/**']);
+      const trigger = CITrigger.push(branch: 'main', triggerPaths: ['apps/**']);
 
       expect(
         CITriggerPatterns(trigger).when(
-          push: (branch, paths) => paths?.single,
-          pullRequest: (branch, paths) => paths?.single,
+          push: (branch, triggerPaths) => triggerPaths?.single,
+          pullRequest: (branch, triggerPaths) => triggerPaths?.single,
           release: (tag) => tag,
         ),
         'apps/**',
       );
-      expect(trigger.whenOrNull(push: (branch, paths) => branch), 'main');
+      expect(
+        trigger.whenOrNull(push: (branch, triggerPaths) => branch),
+        'main',
+      );
       expect(
         trigger.maybeWhen<String?>(
-          push: (branch, paths) => null,
+          push: (branch, triggerPaths) => null,
           orElse: () => 'fallback',
         ),
         isNull,

@@ -29,7 +29,7 @@ ParsedCITrigger trigger(
   List<String>? patterns, {
   String type = 'pullRequest',
   String branch = '*',
-}) => ParsedCITrigger(type: type, branch: branch, paths: patterns);
+}) => ParsedCITrigger(type: type, branch: branch, triggerPaths: patterns);
 
 WorkflowPlan plan(List<ParsedWorkflow> workflows, ChangedFilesResult? files) =>
     planJobs(
@@ -154,7 +154,7 @@ void main() {
           isTrue,
         );
       }
-      expect(pullRequest.paths, push.paths);
+      expect(pullRequest.triggerPaths, push.triggerPaths);
       for (final path in [
         'apps/dashboard/lib/main.dart',
         'apps/dashboard/pubspec.yaml',

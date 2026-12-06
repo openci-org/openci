@@ -8,7 +8,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'firebase/{functions,generated,scripts}/**',
           'firebase/{healthcheck.ts,package.json,tsconfig*.json}',
           'package.json',
@@ -26,7 +26,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'firebase/{functions,generated,scripts}/**',
           'firebase/{healthcheck.ts,package.json,tsconfig*.json}',
           'package.json',

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+
+- **Breaking change.** Rename the `paths:` argument and `.paths` getter on push and pull request triggers to `triggerPaths:` and `.triggerPaths`. Existing glob patterns work as written.
+
 ## 0.12.3
 
 - `flutter.deployAabToPlayConsole()` now reports Google Play's error message, status, and reason codes in CI logs when a deployment fails. Credentials and URLs are redacted.

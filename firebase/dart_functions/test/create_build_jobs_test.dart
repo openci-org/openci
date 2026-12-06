@@ -196,7 +196,7 @@ void main() {
               name: '$name.dart',
               path: 'openci/$name.dart',
               content:
-                  "void main() { OpenCI.init(workflowName: '$name', ciTriggers: [CITrigger.push(branch: '*', paths: ['apps/**'])]); }",
+                  "void main() { OpenCI.init(workflowName: '$name', ciTriggers: [CITrigger.push(branch: '*', triggerPaths: ['apps/**'])]); }",
             ),
         ],
         fetchChangedFiles: (_) async {

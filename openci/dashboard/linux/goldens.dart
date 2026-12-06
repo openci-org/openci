@@ -12,7 +12,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'apps/dashboard/**',
           'apps/website/src/assets/fonts/**',
           'packages/openci_shared/**',

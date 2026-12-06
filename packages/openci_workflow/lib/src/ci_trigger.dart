@@ -12,24 +12,25 @@ abstract class CITrigger with _$CITrigger {
   /// The branch filter for push and pull request triggers; null for releases.
   String? get branch => null;
 
-  /// Changed-file filters apply to push and pull request triggers only.
-  List<String>? get paths => null;
+  /// Run a push or pull request trigger when any changed file matches one of
+  /// these repository-relative patterns.
+  List<String>? get triggerPaths => null;
 
   /// Repository-relative patterns to ignore on push and pull request triggers.
   ///
   /// The trigger runs when at least one changed file matches none of these
-  /// patterns. Choose either [paths] or [pathsIgnore] for a trigger.
+  /// patterns. Choose either [triggerPaths] or [pathsIgnore] for a trigger.
   List<String>? get pathsIgnore => null;
 
   const factory CITrigger.push({
     required String branch,
-    List<String>? paths,
+    List<String>? triggerPaths,
     List<String>? pathsIgnore,
   }) = _PushCITrigger;
 
   const factory CITrigger.pullRequest({
     required String branch,
-    List<String>? paths,
+    List<String>? triggerPaths,
     List<String>? pathsIgnore,
   }) = _PullRequestCITrigger;
 
@@ -85,38 +86,41 @@ extension CITriggerPatterns on CITrigger {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
-    required TResult Function(String branch, List<String>? paths) push,
-    required TResult Function(String branch, List<String>? paths) pullRequest,
+    required TResult Function(String branch, List<String>? triggerPaths) push,
+    required TResult Function(String branch, List<String>? triggerPaths)
+    pullRequest,
     required TResult Function(String tag) release,
   }) => map(
-    push: (value) => push(value.branch, value.paths),
-    pullRequest: (value) => pullRequest(value.branch, value.paths),
+    push: (value) => push(value.branch, value.triggerPaths),
+    pullRequest: (value) => pullRequest(value.branch, value.triggerPaths),
     release: (value) => release(value.tag),
   );
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
-    TResult Function(String branch, List<String>? paths)? push,
-    TResult Function(String branch, List<String>? paths)? pullRequest,
+    TResult Function(String branch, List<String>? triggerPaths)? push,
+    TResult Function(String branch, List<String>? triggerPaths)? pullRequest,
     TResult Function(String tag)? release,
     required TResult Function() orElse,
   }) => maybeMap(
-    push: push == null ? null : (value) => push(value.branch, value.paths),
+    push: push == null
+        ? null
+        : (value) => push(value.branch, value.triggerPaths),
     pullRequest: pullRequest == null
         ? null
-        : (value) => pullRequest(value.branch, value.paths),
+        : (value) => pullRequest(value.branch, value.triggerPaths),
     release: release == null ? null : (value) => release(value.tag),
     orElse: orElse,
   );
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
-    TResult? Function(String branch, List<String>? paths)? push,
-    TResult? Function(String branch, List<String>? paths)? pullRequest,
+    TResult? Function(String branch, List<String>? triggerPaths)? push,
+    TResult? Function(String branch, List<String>? triggerPaths)? pullRequest,
     TResult? Function(String tag)? release,
   }) => mapOrNull(
-    push: (value) => push?.call(value.branch, value.paths),
-    pullRequest: (value) => pullRequest?.call(value.branch, value.paths),
+    push: (value) => push?.call(value.branch, value.triggerPaths),
+    pullRequest: (value) => pullRequest?.call(value.branch, value.triggerPaths),
     release: (value) => release?.call(value.tag),
   );
 }

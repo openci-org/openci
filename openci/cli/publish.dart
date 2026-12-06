@@ -10,7 +10,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'apps/openci_cli/pubspec.yaml',
           'apps/openci_cli/CHANGELOG.md',
           'openci/cli/publish.dart',

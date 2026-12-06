@@ -1,6 +1,6 @@
 # Changed-path workflow selection
 
-`CITrigger.push` and `CITrigger.pullRequest` accept `paths`, a nonempty
+`CITrigger.push` and `CITrigger.pullRequest` accept `triggerPaths`, a nonempty
 literal list of repository-root-relative, case-sensitive glob patterns. Omit it
 (or use `null`) to run whenever event and branch match. Patterns within one
 trigger are ORed; event, branch and paths are ANDed. Applicable triggers are ORed
@@ -11,9 +11,14 @@ segments, computed lists and empty lists are configuration errors.
 ```dart
 CITrigger.pullRequest(
   branch: '*',
-  paths: ['apps/example/**', 'openci/example_ci.dart', 'pubspec.lock'],
+  triggerPaths: ['apps/example/**', 'openci/example_ci.dart', 'pubspec.lock'],
 )
 ```
+
+Deploy the updated Dart planner before adopting `triggerPaths` in workflows.
+Older planners ignore the new argument and run the workflow on every matching
+event and branch. The updated planner also reads `paths` from workflows pinned
+to SDK 0.2–0.12.
 
 The planner parses workflow source without executing it. PR filtering uses the
 whole PR file list, paginated at 100 files, with head/base SHAs and counts checked
@@ -109,6 +114,6 @@ Deploy the path-filtering components in the following order.
    runnable Check and five completed/skipped Checks. Verify skipped builds allocate
    no resources and that required checks permit the merge.
 
-Rollback by removing `paths` conditions (or restoring the old planner).
+Rollback by removing `triggerPaths` conditions (or restoring the old planner).
 Keep the connector and reporter available for in-flight events during rollback.
 Verify Eventarc delivery and billed usage in production.

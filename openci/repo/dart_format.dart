@@ -8,7 +8,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           '**/*.dart',
           '**/analysis_options.yaml',
           '**/pubspec.yaml',
@@ -20,7 +20,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           '**/*.dart',
           '**/analysis_options.yaml',
           '**/pubspec.yaml',

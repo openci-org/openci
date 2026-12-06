@@ -20,7 +20,7 @@ PRs require valid, identical webhook/base/head repository IDs before fetching
 workflows or creating jobs. External forks and unknown/deleted head repositories
 are rejected. The repository's own `fork` flag does not affect same-repository
 PRs. Accepted PRs match the base branch and use the head SHA/branch for checkout.
-`paths` filters jobs using complete PR/push changed-file lists. Excluded
+`triggerPaths` filters jobs using complete PR/push changed-file lists. Excluded
 workflows are saved atomically for skipped GitHub Check reporting; incomplete
 comparisons run with a recorded reason. See [changed-path selection](../functions/PATH_FILTERING.md).
 Execution-slot reservation belongs to the [dispatcher](../functions/BUILD_DISPATCH.md).
