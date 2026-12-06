@@ -9,13 +9,42 @@ import 'ios_simulator.dart' show runSimulatorProcess;
 
 /// A headless Android virtual device owned by this workflow.
 class AndroidEmulator {
-  AndroidEmulator._(this.id, this._process, this._avdHome);
+  AndroidEmulator._(this.id, this._process, this._avdHome, this._adbPath);
 
   /// The adb serial, suitable for Flutter's or Patrol's `--device` argument.
   final String id;
   final Process _process;
   final Directory _avdHome;
+  final String _adbPath;
   Future<void>? _disposal;
+
+  /// Checks for BLE support and waits for Bluetooth to turn on.
+  Future<void> enableBle() async {
+    for (final command in const [
+      ['pm', 'has-feature', 'android.hardware.bluetooth_le'],
+      ['cmd', 'bluetooth_manager', 'enable'],
+      ['cmd', 'bluetooth_manager', 'wait-for-state:STATE_ON'],
+    ]) {
+      if (_disposal != null) {
+        throw StateError('Cannot enable BLE after disposing emulator $id.');
+      }
+      final arguments = ['-s', id, 'shell', ...command];
+      final result = await runSimulatorProcess(
+        _adbPath,
+        arguments,
+        timeout: const Duration(minutes: 1),
+      );
+      if (result.exitCode != 0) {
+        throw ProcessException(
+          _adbPath,
+          arguments,
+          '${result.stdout}\n${result.stderr}'.trim(),
+          result.exitCode,
+        );
+      }
+    }
+    stdout.writeln('Android emulator $id supports BLE and Bluetooth is on.');
+  }
 
   /// Stops this emulator and removes its temporary AVD. Repeated calls are safe.
   Future<void> dispose() => _disposal ??= _removeAvd(_avdHome, _process)
@@ -119,14 +148,10 @@ Future<AndroidEmulator> launchAndroidEmulator({
       environment: environment,
       mode: ProcessStartMode.inheritStdio,
     );
-    final id = await _waitForBoot(
-      process,
-      console,
-      p.join(sdk, 'platform-tools', 'adb'),
-      bootTimeout,
-    );
+    final adbPath = p.join(sdk, 'platform-tools', 'adb');
+    final id = await _waitForBoot(process, console, adbPath, bootTimeout);
     stdout.writeln('Android emulator $id is ready.');
-    return AndroidEmulator._(id, process, avdHome);
+    return AndroidEmulator._(id, process, avdHome, adbPath);
   } catch (_) {
     try {
       await _removeAvd(avdHome, process);

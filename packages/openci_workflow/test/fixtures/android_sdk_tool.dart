@@ -46,6 +46,13 @@ Future<void> main(List<String> args) async {
       await stop;
       log('stopped');
     case 'adb':
+      if (args.last == 'android.hardware.bluetooth_le') {
+        final supported = mode != 'no-ble';
+        stdout.writeln(supported);
+        exitCode = supported ? 0 : 1;
+        return;
+      }
+      if (args.last != 'sys.boot_completed') return;
       final marker = File('$sdk/first-probe');
       if (mode == 'never-ready' || !marker.existsSync()) {
         await marker.create();

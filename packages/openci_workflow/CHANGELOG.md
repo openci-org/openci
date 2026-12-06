@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.4
+
+- Add `AndroidEmulator.enableBle()` to check BLE support and wait for Bluetooth to turn on.
+
 ## 0.12.3
 
 - `flutter.deployAabToPlayConsole()` now reports Google Play's error message, status, and reason codes in CI logs when a deployment fails. Credentials and URLs are redacted.
