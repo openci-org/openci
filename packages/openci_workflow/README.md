@@ -351,11 +351,19 @@ command-line tools, emulator and platform-tools. Patrol also needs `adb` on
 await openCI.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
 final emulator = await openCI.launchAndroidEmulator();
 try {
-  await openCI.patrol.testWithoutBuilding(device: emulator.id);
+  await openCI.patrol.testWithoutBuilding(
+    device: emulator.id,
+    videoOutputPath: 'build/patrol/run.mp4',
+  );
 } finally {
   await emulator.dispose();
 }
 ```
+
+The optional `videoOutputPath` records the prebuilt test run on Android. Relative
+paths start in the selected project directory. The SDK saves the MP4 on the
+workflow host even when a test fails, before the emulator is disposed. Recording
+requires an Android image with `screenrecord --time-limit 0`, such as API 35.
 
 Disposal stops the emulator and deletes its temporary virtual device. The SDK
 image stays cached.

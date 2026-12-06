@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 import '../secret.dart';
+import 'android_test_video.dart';
 import 'virtual_ble_patrol.dart';
 
 class PatrolCI {
@@ -57,14 +58,31 @@ class PatrolCI {
 
   /// Runs the debug tests built by [prepareApk] on [device].
   /// Use the same project directory for both steps.
+  /// On Android, [videoOutputPath] saves the run as an MP4, including on test
+  /// failure. Relative paths are resolved against the selected project directory.
   Future<void> testWithoutBuilding({
     required String device,
     String? dir,
+    String? videoOutputPath,
   }) async {
-    await _runCli('test-without-building', [
-      '--debug',
-      ..._deviceArguments(device),
-    ], directory: _resolveDirectory(dir));
+    final arguments = ['--debug', ..._deviceArguments(device)];
+    final directory = _resolveDirectory(dir);
+    Future<void> runTests() =>
+        _runCli('test-without-building', arguments, directory: directory);
+
+    if (videoOutputPath == null) return runTests();
+    if (p.extension(videoOutputPath).toLowerCase() != '.mp4') {
+      throw ArgumentError.value(
+        videoOutputPath,
+        'videoOutputPath',
+        'Expected an MP4 file path.',
+      );
+    }
+    await recordAndroidTestVideo(
+      device: device,
+      destination: File(p.absolute(directory, videoOutputPath)),
+      runTests: runTests,
+    );
   }
 
   /// Builds one Debug iOS app, then runs [target] on two fresh simulators.

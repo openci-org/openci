@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.4
+
+- Add `videoOutputPath` to `patrol.testWithoutBuilding()` to save an Android test run as an MP4, including when Patrol reports a test failure.
+
 ## 0.12.3
 
 - `flutter.deployAabToPlayConsole()` now reports Google Play's error message, status, and reason codes in CI logs when a deployment fails. Credentials and URLs are redacted.

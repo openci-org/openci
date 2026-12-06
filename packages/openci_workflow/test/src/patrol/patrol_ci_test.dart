@@ -427,6 +427,11 @@ dependencies:
     for (final run in [
       () => patrol.prepareApk(targets: [' ']),
       () => patrol.testWithoutBuilding(device: ' '),
+      () => patrol.testWithoutBuilding(device: 'device', videoOutputPath: ''),
+      () => patrol.testWithoutBuilding(
+        device: 'device',
+        videoOutputPath: 'run.txt',
+      ),
       () => patrol.test(device: ''),
       () => patrol.test(device: ' '),
       () => patrol.test(device: 'device', targets: [' ']),
