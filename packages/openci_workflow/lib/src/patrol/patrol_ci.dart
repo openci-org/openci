@@ -4,23 +4,17 @@ import 'dart:io';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
-import '../android_gradle_heap.dart';
 import '../secret.dart';
 import 'virtual_ble_patrol.dart';
 
 class PatrolCI {
   const PatrolCI(
     this._resolveDirectory, {
-    bool useLinuxGradleHeap = false,
-    @visibleForTesting PatrolProcessRunner? processRunner,
-  }) : _processRunner = processRunner ?? runPatrolProcess,
-       _androidProcessRunner =
-           processRunner ??
-           (useLinuxGradleHeap ? _runLinuxAndroidPatrol : runPatrolProcess);
+    @visibleForTesting PatrolProcessRunner processRunner = runPatrolProcess,
+  }) : _processRunner = processRunner;
 
   final String Function(String? dir) _resolveDirectory;
   final PatrolProcessRunner _processRunner;
-  final PatrolProcessRunner _androidProcessRunner;
 
   /// Builds the Android debug app and test APKs with a Patrol test manifest.
   /// Stops Gradle after a successful build to free memory for the emulator.
@@ -31,17 +25,12 @@ class PatrolCI {
     bool stopGradleDaemon = true,
   }) async {
     final directory = _resolveDirectory(dir);
-    await _runCli(
-      'build',
-      [
-        'android',
-        '--debug',
-        '--emit-test-manifest',
-        ..._targetArguments(targets),
-      ],
-      directory: directory,
-      androidBuild: true,
-    );
+    await _runCli('build', [
+      'android',
+      '--debug',
+      '--emit-test-manifest',
+      ..._targetArguments(targets),
+    ], directory: directory);
 
     if (stopGradleDaemon) {
       final android = p.absolute(directory, 'android');
@@ -160,7 +149,6 @@ class PatrolCI {
         ],
         directory: _resolveDirectory(dir),
         verbose: verbose,
-        androidBuild: true,
       );
     } finally {
       await temp?.delete(recursive: true);
@@ -192,12 +180,13 @@ class PatrolCI {
     List<String> arguments, {
     required String directory,
     bool verbose = false,
-    bool androidBuild = false,
   }) async {
     final cli = ['run', 'patrol_cli:main'];
-    final args = [...cli, if (verbose) '--verbose', command, ...arguments];
-    final run = androidBuild ? _androidProcessRunner : _processRunner;
-    final code = await run('dart', args, workingDirectory: directory);
+    final code = await _processRunner(
+      'dart',
+      [...cli, if (verbose) '--verbose', command, ...arguments],
+      workingDirectory: directory,
+    );
     if (code != 0) {
       // Additional arguments may contain credentials. Keep them out of errors.
       final operation = command == 'test' ? 'tests' : command;
@@ -218,25 +207,10 @@ typedef PatrolProcessRunner =
       required String workingDirectory,
     });
 
-Future<int> _runLinuxAndroidPatrol(
-  String executable,
-  List<String> arguments, {
-  required String workingDirectory,
-}) => withLinuxGradleHeap(
-  workingDirectory,
-  (environment) => runPatrolProcess(
-    executable,
-    arguments,
-    workingDirectory: workingDirectory,
-    environment: environment,
-  ),
-);
-
 Future<int> runPatrolProcess(
   String executable,
   List<String> arguments, {
   required String workingDirectory,
-  Map<String, String>? environment,
 }) async {
   final Process process;
   try {
@@ -244,7 +218,6 @@ Future<int> runPatrolProcess(
       executable,
       arguments,
       workingDirectory: workingDirectory,
-      environment: environment,
       mode: ProcessStartMode.inheritStdio,
     );
   } on ProcessException catch (error) {

@@ -1,9 +1,5 @@
 # Changelog
 
-## 0.12.4
-
-- Android builds using Flutter, Shorebird or Patrol on a hosted Linux Medium worker now default to a 3 GiB Gradle daemon heap. Set `useProjectGradleHeap: true` in `OpenCI.init()` to use the project's heap settings.
-
 ## 0.12.3
 
 - `flutter.deployAabToPlayConsole()` now reports Google Play's error message, status, and reason codes in CI logs when a deployment fails. Credentials and URLs are redacted.

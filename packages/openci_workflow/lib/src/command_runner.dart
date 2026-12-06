@@ -3,30 +3,19 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 
-import 'android_gradle_heap.dart';
-
-typedef WorkflowCommandRunner =
-    Future<void> Function(String command, {String? workingDirectory});
-
 Future<void> runCommand(
   String command, {
   required String workingDirectory,
-  bool useLinuxGradleHeap = false,
 }) async {
-  Future<int> execute(Map<String, String>? environment) async {
-    final process = await Process.start(
-      'sh',
-      ['-c', command],
-      workingDirectory: workingDirectory,
-      environment: environment,
-    );
-    await _printProcessLogs(process);
-    return process.exitCode;
-  }
+  final process = await Process.start(
+    'sh',
+    ['-c', command],
+    workingDirectory: workingDirectory,
+  );
 
-  final exitCode = useLinuxGradleHeap
-      ? await withLinuxGradleHeap(workingDirectory, execute)
-      : await execute(null);
+  await _printProcessLogs(process);
+
+  final exitCode = await process.exitCode;
 
   if (exitCode == 0) {
     stdout.writeln('[OK] command "$command" executed successfully');

@@ -28,33 +28,24 @@ class OpenCI {
     required this.workflowName,
     required List<CITrigger> ciTriggers,
     this.machine = MachineType.macOsLatest,
-    this.useProjectGradleHeap = false,
     this.flutterVersion,
     this.cancelPreviousRuns = defaultCancelPreviousRuns,
     this.currentWorkingDirectory,
     required this.workspacePath,
     @visibleForTesting WorkflowContext? context,
     @visibleForTesting
-    Future<void> Function(String command, {required String workingDirectory})?
-    commandRunner,
+    Future<void> Function(String command, {required String workingDirectory})
+        commandRunner =
+        runCommand,
   }) : ciTriggers = List.unmodifiable(ciTriggers),
        _contextOverride = context,
-       _commandRunnerOverride = commandRunner;
+       _runCommand = commandRunner;
 
   final String workflowName;
 
   /// Events that can start this workflow. Any matching trigger schedules a run.
   final List<CITrigger> ciTriggers;
   final MachineType machine;
-
-  /// Lets Android builds use the project's Gradle heap on hosted Linux Medium.
-  /// By default, the SDK selects a 3 GiB maximum for the Gradle daemon.
-  final bool useProjectGradleHeap;
-
-  bool get _useLinuxGradleHeap =>
-      !useProjectGradleHeap &&
-      machine == MachineType.linuxMedium &&
-      (Platform.environment['OPENCI_RUN_ID']?.isNotEmpty ?? false);
 
   /// Cancel older eligible runs of this workflow on the same pull request.
   ///
@@ -98,8 +89,8 @@ class OpenCI {
   final Future<void> Function(
     String command, {
     required String workingDirectory,
-  })?
-  _commandRunnerOverride;
+  })
+  _runCommand;
 
   late final DartCI dart = DartCI(
     run,
@@ -107,12 +98,11 @@ class OpenCI {
         resolveWorkingDirectory(dir ?? currentWorkingDirectory),
   );
 
-  late final FlutterCI flutter = FlutterCI(run, runAndroid: _runAndroid);
+  late final FlutterCI flutter = FlutterCI(run);
 
   /// Runs the project's Patrol tests on a prepared device or simulator.
   late final PatrolCI patrol = PatrolCI(
     (dir) => resolveWorkingDirectory(dir ?? currentWorkingDirectory),
-    useLinuxGradleHeap: _useLinuxGradleHeap,
   );
 
   /// Deploys static sites to Firebase Hosting, including expiring PR previews.
@@ -127,13 +117,12 @@ class OpenCI {
 
   final PullRequestCI pullRequest = const PullRequestCI();
 
-  late final ShorebirdCI shorebird = ShorebirdCI(run, runAndroid: _runAndroid);
+  late final ShorebirdCI shorebird = ShorebirdCI(run);
 
   static Future<OpenCI> init({
     required String workflowName,
     required List<CITrigger> ciTriggers,
     MachineType machine = MachineType.macOsLatest,
-    bool useProjectGradleHeap = false,
     FlutterVersion? flutterVersion,
     bool cancelPreviousRuns = defaultCancelPreviousRuns,
     String? currentWorkingDirectory,
@@ -145,7 +134,6 @@ class OpenCI {
       workflowName: workflowName,
       ciTriggers: ciTriggers,
       machine: machine,
-      useProjectGradleHeap: useProjectGradleHeap,
       flutterVersion: flutterVersion,
       cancelPreviousRuns: cancelPreviousRuns,
       currentWorkingDirectory: currentWorkingDirectory,
@@ -153,26 +141,15 @@ class OpenCI {
     );
   }
 
-  /// Set [androidBuild] for a custom command that builds with Gradle in
-  /// [workingDirectory]. The Android build helpers set it automatically.
   Future<void> run(
     String command, {
     String? workingDirectory,
-    bool androidBuild = false,
-  }) {
+  }) async {
     final cwd = resolveWorkingDirectory(
       workingDirectory ?? currentWorkingDirectory,
     );
-    return _commandRunnerOverride?.call(command, workingDirectory: cwd) ??
-        runCommand(
-          command,
-          workingDirectory: cwd,
-          useLinuxGradleHeap: androidBuild && _useLinuxGradleHeap,
-        );
+    await _runCommand(command, workingDirectory: cwd);
   }
-
-  Future<void> _runAndroid(String command, {String? workingDirectory}) =>
-      run(command, workingDirectory: workingDirectory, androidBuild: true);
 
   /// Starts a fresh headless Android emulator on Linux or macOS and waits for
   /// Android to finish booting. Pass its [android.AndroidEmulator.id] to Patrol

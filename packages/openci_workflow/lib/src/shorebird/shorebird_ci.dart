@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import '../app_store_connect_keys.dart';
-import '../command_runner.dart';
 import '../flutter/flutter_version.dart';
 import '../flutter/ios_distribution_method.dart';
 import '../ios_signing/apply_ios_provisioning_profiles.dart';
@@ -13,11 +12,9 @@ import '../quote_shell_argument.dart';
 
 /// Shorebird release commands for a workflow.
 class ShorebirdCI {
-  const ShorebirdCI(this._run, {WorkflowCommandRunner? runAndroid})
-    : _runAndroid = runAndroid ?? _run;
+  const ShorebirdCI(this._run);
 
-  final WorkflowCommandRunner _run;
-  final WorkflowCommandRunner _runAndroid;
+  final Future<void> Function(String command, {String? workingDirectory}) _run;
 
   /// Creates one Android release and returns the absolute paths to its
   /// universal APK and app bundle.
@@ -75,7 +72,7 @@ fi
     );
     final apkArtifact = File.fromUri(temporary.uri.resolve('apk'));
     try {
-      await _runAndroid(
+      await _run(
         [
           'CI=true shorebird release android --artifact apk',
           '--flutter-version ${quoteShellArgument(flutterVersion.value)}',
@@ -167,7 +164,7 @@ fi
       'openci-shorebird-aab-',
     );
     try {
-      await _runAndroid(
+      await _run(
         [
           'CI=true shorebird release android --artifact aab',
           '--flutter-version ${quoteShellArgument(flutterVersion.value)}',
