@@ -52,6 +52,12 @@ Future<void> main(List<String> args) async {
         exitCode = supported ? 0 : 1;
         return;
       }
+      if (mode == 'bluetooth-stays-on' &&
+          args.last == 'wait-for-state:STATE_OFF') {
+        stderr.writeln('Bluetooth is still on');
+        exitCode = 1;
+        return;
+      }
       if (args.last != 'sys.boot_completed') return;
       final marker = File('$sdk/first-probe');
       if (mode == 'never-ready' || !marker.existsSync()) {

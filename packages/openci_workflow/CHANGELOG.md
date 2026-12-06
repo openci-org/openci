@@ -2,7 +2,7 @@
 
 ## 0.12.4
 
-- Add `AndroidEmulator.enableBle()` to check BLE support and wait for Bluetooth to turn on.
+- Add `emulator.ble.turnOn()` and `emulator.ble.turnOff()` to set a BLE-capable Android emulator's Bluetooth state and wait for it to take effect.
 
 ## 0.12.3
 

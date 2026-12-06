@@ -13,38 +13,14 @@ class AndroidEmulator {
 
   /// The adb serial, suitable for Flutter's or Patrol's `--device` argument.
   final String id;
+
+  /// Bluetooth controls for this emulator.
+  late final AndroidEmulatorBle ble = AndroidEmulatorBle._(this);
+
   final Process _process;
   final Directory _avdHome;
   final String _adbPath;
   Future<void>? _disposal;
-
-  /// Checks for BLE support and waits for Bluetooth to turn on.
-  Future<void> enableBle() async {
-    for (final command in const [
-      ['pm', 'has-feature', 'android.hardware.bluetooth_le'],
-      ['cmd', 'bluetooth_manager', 'enable'],
-      ['cmd', 'bluetooth_manager', 'wait-for-state:STATE_ON'],
-    ]) {
-      if (_disposal != null) {
-        throw StateError('Cannot enable BLE after disposing emulator $id.');
-      }
-      final arguments = ['-s', id, 'shell', ...command];
-      final result = await runSimulatorProcess(
-        _adbPath,
-        arguments,
-        timeout: const Duration(minutes: 1),
-      );
-      if (result.exitCode != 0) {
-        throw ProcessException(
-          _adbPath,
-          arguments,
-          '${result.stdout}\n${result.stderr}'.trim(),
-          result.exitCode,
-        );
-      }
-    }
-    stdout.writeln('Android emulator $id supports BLE and Bluetooth is on.');
-  }
 
   /// Stops this emulator and removes its temporary AVD. Repeated calls are safe.
   Future<void> dispose() => _disposal ??= _removeAvd(_avdHome, _process)
@@ -52,6 +28,48 @@ class AndroidEmulator {
         _disposal = null;
         Error.throwWithStackTrace(error, stack);
       });
+}
+
+/// Controls the Bluetooth adapter on a BLE-capable [AndroidEmulator].
+class AndroidEmulatorBle {
+  const AndroidEmulatorBle._(this._emulator);
+
+  final AndroidEmulator _emulator;
+
+  /// Turns Bluetooth on and waits for Android to report `STATE_ON`.
+  Future<void> turnOn() => _setState('enable', 'STATE_ON');
+
+  /// Turns Bluetooth off and waits for Android to report `STATE_OFF`.
+  Future<void> turnOff() => _setState('disable', 'STATE_OFF');
+
+  Future<void> _setState(String action, String state) async {
+    final id = _emulator.id;
+    final adbPath = _emulator._adbPath;
+    for (final command in [
+      const ['pm', 'has-feature', 'android.hardware.bluetooth_le'],
+      ['cmd', 'bluetooth_manager', action],
+      ['cmd', 'bluetooth_manager', 'wait-for-state:$state'],
+    ]) {
+      if (_emulator._disposal != null) {
+        throw StateError('Android emulator $id is disposed.');
+      }
+      final arguments = ['-s', id, 'shell', ...command];
+      final result = await runSimulatorProcess(
+        adbPath,
+        arguments,
+        timeout: const Duration(minutes: 1),
+      );
+      if (result.exitCode != 0) {
+        throw ProcessException(
+          adbPath,
+          arguments,
+          '${result.stdout}\n${result.stderr}'.trim(),
+          result.exitCode,
+        );
+      }
+    }
+    stdout.writeln('Bluetooth on Android emulator $id reached $state.');
+  }
 }
 
 Future<AndroidEmulator> launchAndroidEmulator({

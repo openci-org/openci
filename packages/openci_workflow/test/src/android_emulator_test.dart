@@ -89,7 +89,7 @@ void main() {
       }
       expect(home.existsSync(), isTrue);
       await Future.wait([emulator.dispose(), emulator.dispose()]);
-      await expectLater(emulator.enableBle(), throwsStateError);
+      await expectLater(emulator.ble.turnOn(), throwsStateError);
       expect(
         events().where((call) => call['event'] == 'stopped'),
         hasLength(1),
@@ -99,7 +99,7 @@ void main() {
   );
 
   test(
-    'enables Bluetooth on the selected BLE emulator and waits for it',
+    'waits for each requested Bluetooth state on the selected emulator',
     () async {
       final emulator = await ci.launchAndroidEmulator(
         sdkRoot: sdk.path,
@@ -108,41 +108,78 @@ void main() {
       addTearDown(emulator.dispose);
       final setupCalls = events().length;
 
-      await emulator.enableBle();
+      final ble = emulator.ble;
+      await ble.turnOff();
+      await ble.turnOn();
 
       final shell = ['-s', emulator.id, 'shell'];
+      final hasBle = [
+        ...shell,
+        'pm',
+        'has-feature',
+        'android.hardware.bluetooth_le',
+      ];
       expect(events().skip(setupCalls).map((call) => call['args']), [
-        [...shell, 'pm', 'has-feature', 'android.hardware.bluetooth_le'],
+        hasBle,
+        [...shell, 'cmd', 'bluetooth_manager', 'disable'],
+        [...shell, 'cmd', 'bluetooth_manager', 'wait-for-state:STATE_OFF'],
+        hasBle,
         [...shell, 'cmd', 'bluetooth_manager', 'enable'],
         [...shell, 'cmd', 'bluetooth_manager', 'wait-for-state:STATE_ON'],
       ]);
     },
   );
 
-  test('stops before enabling Bluetooth when the emulator lacks BLE', () async {
-    await File('${sdk.path}/mode').writeAsString('no-ble');
-    final emulator = await ci.launchAndroidEmulator(
-      sdkRoot: sdk.path,
-      systemImage: image,
-    );
-    addTearDown(emulator.dispose);
-    final setupCalls = events().length;
+  test(
+    'stops if the emulator lacks BLE support',
+    () async {
+      await File('${sdk.path}/mode').writeAsString('no-ble');
+      final emulator = await ci.launchAndroidEmulator(
+        sdkRoot: sdk.path,
+        systemImage: image,
+      );
+      addTearDown(emulator.dispose);
+      final setupCalls = events().length;
 
-    await expectLater(
-      emulator.enableBle(),
-      throwsA(
-        isA<ProcessException>().having((e) => e.message, 'message', 'false'),
-      ),
-    );
-    expect(events().skip(setupCalls).single['args'], [
-      '-s',
-      emulator.id,
-      'shell',
-      'pm',
-      'has-feature',
-      'android.hardware.bluetooth_le',
-    ]);
-  });
+      await expectLater(
+        emulator.ble.turnOn(),
+        throwsA(
+          isA<ProcessException>().having((e) => e.message, 'message', 'false'),
+        ),
+      );
+      expect(events().skip(setupCalls).single['args'], [
+        '-s',
+        emulator.id,
+        'shell',
+        'pm',
+        'has-feature',
+        'android.hardware.bluetooth_le',
+      ]);
+    },
+  );
+
+  test(
+    'reports a failure waiting for Bluetooth to turn off',
+    () async {
+      await File('${sdk.path}/mode').writeAsString('bluetooth-stays-on');
+      final emulator = await ci.launchAndroidEmulator(
+        sdkRoot: sdk.path,
+        systemImage: image,
+      );
+      addTearDown(emulator.dispose);
+
+      await expectLater(
+        emulator.ble.turnOff(),
+        throwsA(
+          isA<ProcessException>().having(
+            (e) => e.message,
+            'message',
+            'Bluetooth is still on',
+          ),
+        ),
+      );
+    },
+  );
 
   test(
     'reuses a cached image and removes the AVD directory on setup failure',
