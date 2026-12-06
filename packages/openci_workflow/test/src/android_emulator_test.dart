@@ -109,6 +109,7 @@ void main() {
       final setupCalls = events().length;
 
       final ble = emulator.ble;
+      await File('${sdk.path}/mode').writeAsString('slow-bluetooth');
       await ble.turnOff();
       await ble.turnOn();
 
@@ -122,6 +123,7 @@ void main() {
       expect(events().skip(setupCalls).map((call) => call['args']), [
         hasBle,
         [...shell, 'cmd', 'bluetooth_manager', 'disable'],
+        [...shell, 'cmd', 'bluetooth_manager', 'wait-for-state:STATE_OFF'],
         [...shell, 'cmd', 'bluetooth_manager', 'wait-for-state:STATE_OFF'],
         hasBle,
         [...shell, 'cmd', 'bluetooth_manager', 'enable'],
@@ -174,7 +176,7 @@ void main() {
           isA<ProcessException>().having(
             (e) => e.message,
             'message',
-            'Bluetooth is still on',
+            contains('wait-for-state:STATE_OFF: Failed with status=-1'),
           ),
         ),
       );

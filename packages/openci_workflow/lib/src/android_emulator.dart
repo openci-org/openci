@@ -43,32 +43,41 @@ class AndroidEmulatorBle {
   Future<void> turnOff() => _setState('disable', 'STATE_OFF');
 
   Future<void> _setState(String action, String state) async {
+    await _shell(['pm', 'has-feature', 'android.hardware.bluetooth_le']);
+    await _shell(['cmd', 'bluetooth_manager', action]);
+    // Android's state wait can time out while the adapter is still switching.
+    await _shell([
+      'cmd',
+      'bluetooth_manager',
+      'wait-for-state:$state',
+    ], maxAttempts: 3);
+    stdout.writeln(
+      'Bluetooth on Android emulator ${_emulator.id} reached $state.',
+    );
+  }
+
+  Future<void> _shell(List<String> command, {int maxAttempts = 1}) async {
     final id = _emulator.id;
     final adbPath = _emulator._adbPath;
-    for (final command in [
-      const ['pm', 'has-feature', 'android.hardware.bluetooth_le'],
-      ['cmd', 'bluetooth_manager', action],
-      ['cmd', 'bluetooth_manager', 'wait-for-state:$state'],
-    ]) {
+    final arguments = ['-s', id, 'shell', ...command];
+    for (var attempt = 1; ; attempt++) {
       if (_emulator._disposal != null) {
         throw StateError('Android emulator $id is disposed.');
       }
-      final arguments = ['-s', id, 'shell', ...command];
       final result = await runSimulatorProcess(
         adbPath,
         arguments,
         timeout: const Duration(minutes: 1),
       );
-      if (result.exitCode != 0) {
-        throw ProcessException(
-          adbPath,
-          arguments,
-          '${result.stdout}\n${result.stderr}'.trim(),
-          result.exitCode,
-        );
+      if (result.exitCode == 0) return;
+
+      final message = '${result.stdout}\n${result.stderr}'.trim();
+      if (attempt == maxAttempts ||
+          result.exitCode != 255 ||
+          !message.contains('${command.last}: Failed with status=-1')) {
+        throw ProcessException(adbPath, arguments, message, result.exitCode);
       }
     }
-    stdout.writeln('Bluetooth on Android emulator $id reached $state.');
   }
 }
 
