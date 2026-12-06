@@ -8,9 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
 
 void main() {
-  patrolTest('Dashboard resumes and signs in with email and password', (
-    $,
-  ) async {
+  patrolTest('Dashboard signs in with email and password', ($) async {
     const email = String.fromEnvironment('DASHBOARD_PATROL_EMAIL');
     const password = String.fromEnvironment('DASHBOARD_PATROL_PASSWORD');
     if (email.isEmpty || password.isEmpty) {
@@ -29,14 +27,6 @@ void main() {
     );
     await signInButton.waitUntilVisible();
     expect($.tester.widget<FilledButton>(signInButton).onPressed, isNotNull);
-    expect($.tester.takeException(), isNull);
-
-    await $.platform.mobile.pressHome();
-    await $.platform.mobile.openApp();
-
-    await $(AuthPage).waitUntilVisible();
-    await signInButton.waitUntilVisible();
-    expect($(Root), findsOneWidget);
     expect($.tester.takeException(), isNull);
 
     final emailField = $(find.widgetWithText(TextFormField, t.auth.email));

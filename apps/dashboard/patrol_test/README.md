@@ -70,8 +70,8 @@ because its simulator runs have been unreliable.
 `app_startup_test.dart` calls the real Dashboard `main()` entrypoint, including
 preferences, localization, Firebase Auth initialization, and routing. It checks
 that the signed-out app renders the login form with an enabled Google sign-in button,
-then goes to the device's home screen and returns to the same login screen. It enters
-the test credentials, taps the email login button, and waits for `DashboardRoot`.
+then enters the test credentials, taps the email login button, and waits for
+`DashboardRoot`.
 That screen becomes visible after Firebase sign-in and Data Connect team selection.
 
 Run it on a fresh emulator or simulator, or one where Dashboard is
