@@ -11,7 +11,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'openci/**',
           'packages/openci_workflow/**',
           'analysis_options.yaml',
@@ -22,7 +22,7 @@ Future<void> main() async {
       ),
       CITrigger.push(
         branch: 'develop',
-        paths: [
+        triggerPaths: [
           'openci/**',
           'packages/openci_workflow/**',
           'analysis_options.yaml',

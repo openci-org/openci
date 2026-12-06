@@ -125,7 +125,7 @@ void main() {
         teamId: 'team-1',
         files: [
           _workflow(
-            "CITrigger.push(branch: 'main', paths: ['apps/dashboard/**'])",
+            "CITrigger.push(branch: 'main', triggerPaths: ['apps/dashboard/**'])",
           ),
         ],
       );

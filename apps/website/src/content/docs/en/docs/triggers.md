@@ -23,7 +23,7 @@ ciTriggers: [
 ],
 ```
 
-With SDK 0.5.0 or later, `release` runs on publication, including pre-releases. Omit `tag` to accept every tag. Draft saves, edits, and tag pushes do not start this trigger. `tag` is a literal tag name or `*` pattern without the `refs/tags/` prefix; `paths` is not supported.
+With SDK 0.5.0 or later, `release` runs on publication, including pre-releases. Omit `tag` to accept every tag. Draft saves, edits, and tag pushes do not start this trigger. `tag` is a literal tag name or `*` pattern without the `refs/tags/` prefix; `triggerPaths` is not supported.
 
 OpenCI reads the workflow and builds from the commit identified by the release tag, so the workflow must already exist at that commit. Your OpenCI deployment must support release events, and its GitHub App must subscribe to **Release** events with Contents read permission.
 
@@ -53,13 +53,13 @@ final ci = await OpenCI.init(
 
 ## Run only when selected files change
 
-Add `paths` to the push or pull request trigger you want to filter. This PR check runs when a change touches the mobile app, its shared package, a package manifest, the lockfile, or the workflow itself.
+With workflow SDK 0.13.0 or later, add `triggerPaths` to the push or pull request trigger you want to filter. This PR check runs when a change touches the mobile app, its shared package, a package manifest, the lockfile, or the workflow itself.
 
 ```dart
 ciTriggers: [
   CITrigger.pullRequest(
     branch: '*',
-    paths: [
+    triggerPaths: [
       'apps/mobile/**',
       'packages/shared/**',
       '**/pubspec.yaml',
@@ -70,7 +70,7 @@ ciTriggers: [
 ],
 ```
 
-Use a nonempty list of string literals relative to the repository root. Matches are case-sensitive. In a path, `*` matches within one segment and `**` can span directories. Omitting `paths` lets that trigger run for any change.
+Use a nonempty list of string literals relative to the repository root. Matches are case-sensitive. In a path, `*` matches within one segment and `**` can span directories. Omitting `triggerPaths` lets that trigger run for any change.
 
 OpenCI considers the full PR diff, or the changes between the previous and new commits for a push. When the complete diff contains no match, the GitHub check shows **Skipped** and no build machine starts. If the changed-file list is incomplete, OpenCI runs the check. Running the Dart file locally always executes the workflow directly.
 

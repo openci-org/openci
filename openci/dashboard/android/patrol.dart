@@ -14,7 +14,7 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
-        paths: [
+        triggerPaths: [
           'apps/dashboard/android/**',
           'apps/dashboard/patrol_test/**',
           'packages/openci_workflow/**',

@@ -40,7 +40,7 @@ abstract class ParsedCITrigger with _$ParsedCITrigger {
   const factory ParsedCITrigger({
     required String type, // 'push', 'pullRequest', or 'release'
     required String branch, // The tag pattern for release triggers.
-    List<String>? paths,
+    List<String>? triggerPaths,
     List<String>? pathsIgnore,
   }) = _ParsedCITrigger;
 
@@ -62,19 +62,19 @@ abstract class ParsedCITrigger with _$ParsedCITrigger {
     return _matchesBranch(this.branch, branch);
   }
 
-  bool get hasPathFilter => paths != null || pathsIgnore != null;
+  bool get hasPathFilter => triggerPaths != null || pathsIgnore != null;
 
   /// Whether a repository-relative changed path satisfies the path filter.
   ///
   /// An omitted condition accepts all changes, including an empty diff.
   bool matchesChangedFiles(List<String> changedPaths) {
-    final patterns = paths ?? pathsIgnore;
+    final patterns = triggerPaths ?? pathsIgnore;
     if (patterns == null) return true;
 
     final globs = patterns.map(
       (pattern) => Glob(pattern, context: p.posix, caseSensitive: true),
     );
-    if (paths != null) {
+    if (triggerPaths != null) {
       return globs.any((glob) => changedPaths.any(glob.matches));
     }
     final ignored = globs.toList();
@@ -316,15 +316,28 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
     }
 
     String? branch;
-    List<String>? paths;
+    List<String>? triggerPaths;
+    String? triggerPathsArgument;
     List<String>? pathsIgnore;
     for (final argument in argumentList.arguments) {
       if (argument is! NamedExpression) continue;
-      switch (argument.name.label.name) {
+      final name = argument.name.label.name;
+      switch (name) {
         case 'branch':
           branch = _extractStringValue(argument.expression);
-        case 'paths':
-          paths = _extractPaths(argument.expression, '$triggerType.paths');
+        // Older workflow SDKs call the inclusion filter 'paths'.
+        case 'triggerPaths' || 'paths':
+          if (triggerPathsArgument != null) {
+            throw WorkflowConfigurationException(
+              '$fileName: CITrigger.$triggerType has multiple inclusion filters: '
+              '$triggerPathsArgument, $name',
+            );
+          }
+          triggerPathsArgument = name;
+          triggerPaths = _extractPaths(
+            argument.expression,
+            '$triggerType.$name',
+          );
         case 'pathsIgnore':
           pathsIgnore = _extractPaths(
             argument.expression,
@@ -332,16 +345,16 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
           );
       }
     }
-    if (paths != null && pathsIgnore != null) {
+    if (triggerPaths != null && pathsIgnore != null) {
       throw WorkflowConfigurationException(
-        '$fileName: CITrigger.$triggerType accepts either paths or pathsIgnore',
+        '$fileName: CITrigger.$triggerType accepts either $triggerPathsArgument or pathsIgnore',
       );
     }
     if (branch == null) return null;
     return ParsedCITrigger(
       type: triggerType!,
       branch: branch,
-      paths: paths,
+      triggerPaths: triggerPaths,
       pathsIgnore: pathsIgnore,
     );
   }

@@ -109,6 +109,6 @@ final ci = await OpenCI.init(
 When a new commit schedules the same workflow on the same repository and PR,
 the planner cancels older queued or running jobs if both jobs have cancellation
 enabled. Other PRs, push runs, completed jobs and same-commit reruns are
-unaffected. A run skipped by `paths` does not cancel an older run. Running jobs
+unaffected. A run skipped by `triggerPaths` does not cancel an older run. Running jobs
 normally observe cancellation within about 15 seconds, then clean up their VM
 and update the GitHub Check.

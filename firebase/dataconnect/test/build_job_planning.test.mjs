@@ -656,7 +656,7 @@ test("temporary failures remain retryable; invalid source is terminal", async (t
     {
       name: "bad.dart",
       content:
-        "void main() { OpenCI.init(workflowName: 'Bad', ciTriggers: [CITrigger.push(branch: '*', paths: [])]); }",
+        "void main() { OpenCI.init(workflowName: 'Bad', ciTriggers: [CITrigger.push(branch: '*', triggerPaths: [])]); }",
     },
   ];
   assert.equal(await invoke(f.taskId), "failed");
@@ -1500,7 +1500,7 @@ test("path-skipped revisions and disabled new workflows preserve existing PR run
         name: "ci.dart",
         content: disabled
           ? "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*')], cancelPreviousRuns: false); }"
-          : "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*', paths: ['mobile/**'])]); }",
+          : "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*', triggerPaths: ['mobile/**'])]); }",
       },
     ];
     await invoke(await nextRevision(f, "c".repeat(40)));
@@ -1611,7 +1611,7 @@ test("a previously queued base revalidation still coalesces with a real PR deliv
   const f = await autoCancelFixture(t);
   f.github.files = ["website", "android"].map((name) => ({
     name: name + ".dart",
-    content: `void main() { OpenCI.init(workflowName: '${name}', ciTriggers: [CITrigger.pullRequest(branch: '*', paths: ['apps/${name}/**'])]); }`,
+    content: `void main() { OpenCI.init(workflowName: '${name}', ciTriggers: [CITrigger.pullRequest(branch: '*', triggerPaths: ['apps/${name}/**'])]); }`,
   }));
   await invoke(f.taskId);
   const [original] = (await f.state()).buildJobs;
@@ -1761,7 +1761,7 @@ test("equivalent skipped plans retain one outbox row and its reported Check", as
     {
       name: "ci.dart",
       content:
-        "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*', paths: ['mobile/**'])]); }",
+        "void main() { OpenCI.init(workflowName: 'CI', ciTriggers: [CITrigger.pullRequest(branch: '*', triggerPaths: ['mobile/**'])]); }",
     },
   ];
   await invoke(f.taskId);
