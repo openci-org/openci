@@ -127,6 +127,13 @@ final ci = await OpenCI.init(
 await ci.dart.test();
 ```
 
+On hosted Linux Medium workers, the Flutter, Shorebird and Patrol Android build
+helpers set the Gradle daemon's maximum heap to 3 GiB. They preserve the other
+JVM options from the app's Gradle settings, reducing an initial heap above
+3 GiB to match. Set `useProjectGradleHeap: true` in `OpenCI.init()` to use the
+project's own heap settings. For a custom Android build, pass
+`androidBuild: true` to `ci.run()` and set its working directory to the app.
+
 ### Read the current execution context
 
 Use `openCI.context` to branch on the event that actually started this run:

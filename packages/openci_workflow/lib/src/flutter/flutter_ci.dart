@@ -1,4 +1,5 @@
 import '../app_store_connect_keys.dart';
+import '../command_runner.dart';
 import '../ios_signing/apply_ios_provisioning_profiles.dart';
 import '../ios_signing/fetch_ios_signing_files.dart';
 import '../ios_signing/import_ios_signing_certificates.dart';
@@ -21,9 +22,11 @@ import 'testflight/deploy_ipa_to_testflight.dart' as testflight;
 import 'testflight/testflight_export_compliance.dart';
 
 class FlutterCI {
-  const FlutterCI(this._run);
+  const FlutterCI(this._run, {WorkflowCommandRunner? runAndroid})
+    : _runAndroid = runAndroid ?? _run;
 
-  final Future<void> Function(String command, {String? workingDirectory}) _run;
+  final WorkflowCommandRunner _run;
+  final WorkflowCommandRunner _runAndroid;
 
   Future<void> pubGet({String? dir, bool enforceLockfile = false}) => _run(
     enforceLockfile ? 'flutter pub get --enforce-lockfile' : 'flutter pub get',
@@ -80,7 +83,7 @@ class FlutterCI {
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
-  }) => _run(
+  }) => _runAndroid(
     [
       'flutter build apk',
       if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
@@ -94,7 +97,7 @@ class FlutterCI {
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
-  }) => _run(
+  }) => _runAndroid(
     [
       'flutter build appbundle',
       if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
