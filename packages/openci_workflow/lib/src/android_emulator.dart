@@ -9,12 +9,17 @@ import 'ios_simulator.dart' show runSimulatorProcess;
 
 /// A headless Android virtual device owned by this workflow.
 class AndroidEmulator {
-  AndroidEmulator._(this.id, this._process, this._avdHome);
+  AndroidEmulator._(this.id, this._process, this._avdHome, this._adbPath);
 
   /// The adb serial, suitable for Flutter's or Patrol's `--device` argument.
   final String id;
+
+  /// Bluetooth controls for this emulator.
+  late final AndroidEmulatorBle ble = AndroidEmulatorBle._(this);
+
   final Process _process;
   final Directory _avdHome;
+  final String _adbPath;
   Future<void>? _disposal;
 
   /// Stops this emulator and removes its temporary AVD. Repeated calls are safe.
@@ -23,6 +28,57 @@ class AndroidEmulator {
         _disposal = null;
         Error.throwWithStackTrace(error, stack);
       });
+}
+
+/// Controls the Bluetooth adapter on a BLE-capable [AndroidEmulator].
+class AndroidEmulatorBle {
+  const AndroidEmulatorBle._(this._emulator);
+
+  final AndroidEmulator _emulator;
+
+  /// Turns Bluetooth on and waits for Android to report `STATE_ON`.
+  Future<void> turnOn() => _setState('enable', 'STATE_ON');
+
+  /// Turns Bluetooth off and waits for Android to report `STATE_OFF`.
+  Future<void> turnOff() => _setState('disable', 'STATE_OFF');
+
+  Future<void> _setState(String action, String state) async {
+    await _shell(['pm', 'has-feature', 'android.hardware.bluetooth_le']);
+    await _shell(['cmd', 'bluetooth_manager', action]);
+    // Android's state wait can time out while the adapter is still switching.
+    await _shell([
+      'cmd',
+      'bluetooth_manager',
+      'wait-for-state:$state',
+    ], maxAttempts: 3);
+    stdout.writeln(
+      'Bluetooth on Android emulator ${_emulator.id} reached $state.',
+    );
+  }
+
+  Future<void> _shell(List<String> command, {int maxAttempts = 1}) async {
+    final id = _emulator.id;
+    final adbPath = _emulator._adbPath;
+    final arguments = ['-s', id, 'shell', ...command];
+    for (var attempt = 1; ; attempt++) {
+      if (_emulator._disposal != null) {
+        throw StateError('Android emulator $id is disposed.');
+      }
+      final result = await runSimulatorProcess(
+        adbPath,
+        arguments,
+        timeout: const Duration(minutes: 1),
+      );
+      if (result.exitCode == 0) return;
+
+      final message = '${result.stdout}\n${result.stderr}'.trim();
+      if (attempt == maxAttempts ||
+          result.exitCode != 255 ||
+          !message.contains('${command.last}: Failed with status=-1')) {
+        throw ProcessException(adbPath, arguments, message, result.exitCode);
+      }
+    }
+  }
 }
 
 Future<AndroidEmulator> launchAndroidEmulator({
@@ -119,14 +175,10 @@ Future<AndroidEmulator> launchAndroidEmulator({
       environment: environment,
       mode: ProcessStartMode.inheritStdio,
     );
-    final id = await _waitForBoot(
-      process,
-      console,
-      p.join(sdk, 'platform-tools', 'adb'),
-      bootTimeout,
-    );
+    final adbPath = p.join(sdk, 'platform-tools', 'adb');
+    final id = await _waitForBoot(process, console, adbPath, bootTimeout);
     stdout.writeln('Android emulator $id is ready.');
-    return AndroidEmulator._(id, process, avdHome);
+    return AndroidEmulator._(id, process, avdHome, adbPath);
   } catch (_) {
     try {
       await _removeAvd(avdHome, process);

@@ -46,6 +46,24 @@ Future<void> main(List<String> args) async {
       await stop;
       log('stopped');
     case 'adb':
+      if (args.last == 'android.hardware.bluetooth_le') {
+        final supported = mode != 'no-ble';
+        stdout.writeln(supported);
+        exitCode = supported ? 0 : 1;
+        return;
+      }
+      if (args.last == 'wait-for-state:STATE_OFF' &&
+          (mode == 'slow-bluetooth' || mode == 'bluetooth-stays-on')) {
+        if (mode == 'slow-bluetooth') {
+          await File('$sdk/mode').writeAsString('ready');
+        }
+        stderr.writeln(
+          'BluetoothShellCommand: ${args.last}: Failed with status=-1',
+        );
+        exitCode = 255;
+        return;
+      }
+      if (args.last != 'sys.boot_completed') return;
       final marker = File('$sdk/first-probe');
       if (mode == 'never-ready' || !marker.existsSync()) {
         await marker.create();
