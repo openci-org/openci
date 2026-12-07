@@ -128,7 +128,6 @@ void main() {
       expect(retryButton(), findsOneWidget, reason: status.name);
     }
     for (final machine in [
-      'linux-small',
       'linux-medium',
       'linux-large',
       'linux-latest',
@@ -151,6 +150,11 @@ void main() {
     await emit(
       tester,
       job.copyWith(status: BuildJobStatus.FAILURE, runsOn: 'ubuntu-latest'),
+    );
+    expect(retryButton(), findsNothing);
+    await emit(
+      tester,
+      job.copyWith(status: BuildJobStatus.FAILURE, runsOn: 'linux-small'),
     );
     expect(retryButton(), findsNothing);
     await emit(tester, job.copyWith(runsOn: null));

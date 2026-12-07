@@ -147,7 +147,7 @@ const claim = (id, executorId = randomUUID()) =>
 const past = "2000-01-01T00:00:00Z";
 
 test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jobs", async (t) => {
-  const historical = await fixture(t, { runsOn: "linux-small", createdAt: "0" });
+  const historical = await fixture(t, { runsOn: "linux-latest", createdAt: "0" });
   const medium = await fixture(t, { runsOn: "linux-medium", createdAt: "1" });
   const mac = await fixture(t, { createdAt: "2" });
   assert.equal(await medium.run(), true);
@@ -176,7 +176,7 @@ test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jo
   resources["org.cirruslabs.memory-mib"] = 16384;
   assert.equal(await medium.run(), true);
   const previous = (await historical.state()).dispatch;
-  assert.equal(previous.runsOn, "linux-small");
+  assert.equal(previous.runsOn, "linux-latest");
   assert.equal(previous.cpu, 2);
   assert.equal(previous.memoryMiB, 8192);
   await assert.rejects(medium.run(), capacityUnavailable);
@@ -191,7 +191,7 @@ test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jo
   assert.equal((await claim(dispatch.id)).data.acquired, 1);
 });
 
-for (const runsOn of ["linux-medium", "linux-small", "linux-large", "linux-latest"]) {
+for (const runsOn of ["linux-medium", "linux-large", "linux-latest"]) {
   test(`a ${runsOn} reservation enforces admission, size and the claimed OS`, async (t) => {
     const f = await fixture(t, { runsOn });
     assert.equal(await store.acquireScheduler("scheduler"), true);

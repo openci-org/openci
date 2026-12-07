@@ -17,7 +17,6 @@ export const orchardMachines = {
   },
   "linux-medium": linuxMedium,
   // Queued jobs and retries keep their stored labels. New plans accept only Linux Medium.
-  "linux-small": linuxMedium,
   "linux-large": linuxMedium,
   "linux-latest": linuxMedium,
 } as const;

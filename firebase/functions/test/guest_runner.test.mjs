@@ -238,7 +238,7 @@ test(
     const dispatch = {
       id: "attempt",
       executorId: "owner",
-      runsOn: "linux-small",
+      runsOn: "linux-medium",
       vmName: "vm",
       deadlineAt: new Date(Date.now() + 20000).toISOString(),
     };

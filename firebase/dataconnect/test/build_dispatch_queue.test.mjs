@@ -154,7 +154,7 @@ for (const githubBaseUrl of ["https://github.com", "https://github.example"]) {
 
 test("older dispatchers that pass repository IDs retain their original scope", async (t) => {
   const pilot = {
-    runsOn: "linux-small",
+    runsOn: "linux-medium",
     repositoryId: "101",
     githubBaseUrl: "https://github.com",
   };
@@ -164,7 +164,7 @@ test("older dispatchers that pass repository IDs retain their original scope", a
     { ...pilot, runsOn: "linux-large", id: "pilot", createdAt: "2" },
     { id: "mac", createdAt: "3" },
   ]);
-  const machines = ["linux-small", "linux-medium", "linux-large", "linux-latest", "macos-latest"];
+  const machines = ["linux-medium", "linux-large", "linux-latest", "macos-latest"];
   assert.equal((await oldestQueuedJob(["macos-latest"])).id, mac.id);
   assert.equal((await oldestQueuedJob(machines, [])).id, mac.id);
   assert.equal((await oldestQueuedJob(machines, ["101"])).id, allowed.id);

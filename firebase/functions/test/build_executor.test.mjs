@@ -730,7 +730,6 @@ test("creates Linux Medium VMs and honors sizes in existing reservations", async
     ["GET", `/v1/vms/${medium.vmName}`],
   ]);
   for (const [runsOn, cpu, memory] of [
-    ["linux-small", 1, 2048],
     ["linux-medium", 2, 4096],
     ["linux-large", 4, 8192],
   ]) {
