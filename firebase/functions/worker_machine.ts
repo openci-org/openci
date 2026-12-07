@@ -1,10 +1,13 @@
 export const orchardWorkerNameLabel = "org.cirruslabs.orchard.worker-name";
 
-const linuxMedium = {
+const linuxPlatform = {
   os: "linux",
   runtime: "vetu",
   arch: "amd64",
   slots: "org.openci.vetu-vms",
+} as const;
+const linuxMedium = {
+  ...linuxPlatform,
   vm: { cpu: 2, memoryMiB: 8192, image: "base-linux" },
 } as const;
 
@@ -18,7 +21,10 @@ export const orchardMachines = {
   "linux-medium": linuxMedium,
   // Queued jobs and retries keep their stored labels. New plans accept only Linux Medium.
   "linux-small": linuxMedium,
-  "linux-large": linuxMedium,
+  "linux-large": {
+    ...linuxPlatform,
+    vm: { cpu: 4, memoryMiB: 16384, image: "base-linux" },
+  },
   "linux-latest": linuxMedium,
 } as const;
 

@@ -216,8 +216,7 @@ could allocate its capacity twice. Explicit terminal-job retries use
 
 With workflow SDK 0.10.0, `MachineType.linuxMedium` is the only Linux preset.
 Replace Small and Large in workflow files before deploying the Dart planner and
-the `webhooks` connector. Deploy the `dispatch` connector together with the
-dispatcher so both enforce the new reservation size.
+the `webhooks` connector.
 
 Release CD deploys the `dispatch` connector and then `startBuildGuest` before
 updating `dispatchBuildJob`. Older dispatchers keep their repository scope
@@ -226,8 +225,9 @@ until the new executor can admit jobs from every team.
 Before resuming `countryroad`, confirm it has a local `base-linux` image and
 advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard.
 The next dispatch notification picks up previously queued Linux jobs across
-repositories. All new Linux reservations request 2 vCPUs and 8192 MiB, including
-queued jobs and retries with historical Linux labels. The reservation records
+repositories. Queued jobs and retries keep their stored labels. The dispatcher
+requests 4 vCPUs and 16 GiB for `linux-large` and 2 vCPUs and 8 GiB for the
+other Linux labels. The reservation records
 the worker name and the executor requests that worker's Orchard label.
 Existing reservations retain their configuration and finish through normal recovery.
 The executor checks postpaid eligibility before starting billing or requesting a
