@@ -24,8 +24,8 @@ This is a SQL Connect API, not a new callable Function or REST router.
 ## Contract
 
 - macOS and Linux jobs can be retried after `SUCCESS`, `FAILURE`, `CANCELLED`
-  or `TIMED_OUT`. Each new Linux reservation gets 2 vCPUs and 8 GiB, including
-  retries of jobs stored with a retired Linux preset.
+  or `TIMED_OUT`. A retry with the stored label `linux-large` reserves 4 vCPUs
+  and 16 GiB. Other Linux labels reserve 2 vCPUs and 8 GiB.
 - The transaction changes the job to `QUEUED` and increments `retryCount` once.
   Its response is `{ retried: 1, result: { job: ... } }`. Acceptance means queued;
   capacity, current GitHub checkout validation and normal billing admission still
