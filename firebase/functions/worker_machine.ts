@@ -19,7 +19,7 @@ export const orchardMachines = {
     slots: "org.cirruslabs.tart-vms",
   },
   "linux-medium": linuxMedium,
-  // Queued jobs and retries keep their stored labels. New plans accept only Linux Medium.
+  // Queued jobs and retries keep their stored labels.
   "linux-small": linuxMedium,
   "linux-large": {
     ...linuxPlatform,

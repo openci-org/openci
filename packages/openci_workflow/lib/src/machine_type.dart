@@ -3,7 +3,10 @@ enum MachineType {
   macOsLatest('macos-latest'),
 
   /// A Linux VM with 2 vCPUs and 8 GiB of RAM.
-  linuxMedium('linux-medium');
+  linuxMedium('linux-medium'),
+
+  /// A Linux VM with 4 vCPUs and 16 GiB of RAM.
+  linuxLarge('linux-large');
 
   const MachineType(this.runsOn);
   final String runsOn;
