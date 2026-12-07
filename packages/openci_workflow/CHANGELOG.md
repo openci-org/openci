@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2
+
+- `flutter.deployAabToPlayConsole()` retries the same edit once when Google Play requires `changesNotSentForReview=true`. The CI log then prompts you to send the saved changes for review from Play Console.
+
 ## 0.13.1
 
 - Add `emulator.ble.turnOn()` and `emulator.ble.turnOff()` to set a BLE-capable Android emulator's Bluetooth state and wait for it to take effect.
