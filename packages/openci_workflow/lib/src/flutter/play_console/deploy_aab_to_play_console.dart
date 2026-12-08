@@ -125,30 +125,19 @@ Future<void> deployAabToPlayConsole({
       throw StateError('Google Play did not confirm the requested release.');
     }
 
-    final result = await _request(
-      client,
-      http.Request(
-        'POST',
-        _uri([
-          ...appPath,
-          '$editId:commit',
-        ]).replace(
-          queryParameters: {'changesInReviewBehavior': 'ERROR_IF_IN_REVIEW'},
-        ),
-      ),
-      'commit edit',
-    );
-    if (result['id'] != editId) {
-      throw StateError(
-        'Google Play returned an invalid commit response. '
-        'Check Play Console before retrying.',
-      );
+    var reviewStatus =
+        'Review and publishing status can be checked in Play Console.';
+    try {
+      await _commitEdit(client, appPath, editId);
+    } on _ManualReviewSubmissionRequired {
+      await _commitEdit(client, appPath, editId, changesNotSentForReview: true);
+      reviewStatus =
+          'Changes are awaiting manual submission for review in Play Console.';
     }
     committed = true;
     stdout.writeln(
       'Google Play edit committed: $packageName, version $versionCode, '
-      'track $track, status $status. '
-      'Review and publishing status can be checked in Play Console.',
+      'track $track, status $status. $reviewStatus',
     );
   } finally {
     if (client != null && editId != null && !committed) {
@@ -166,6 +155,31 @@ Future<void> deployAabToPlayConsole({
     }
     client?.close();
     baseClient.close();
+  }
+}
+
+Future<void> _commitEdit(
+  AuthClient client,
+  List<String> appPath,
+  String editId, {
+  bool changesNotSentForReview = false,
+}) async {
+  final uri = _uri([...appPath, '$editId:commit']).replace(
+    queryParameters: {
+      'changesInReviewBehavior': 'ERROR_IF_IN_REVIEW',
+      if (changesNotSentForReview) 'changesNotSentForReview': 'true',
+    },
+  );
+  final result = await _request(
+    client,
+    http.Request('POST', uri),
+    'commit edit',
+  );
+  if (result['id'] != editId) {
+    throw StateError(
+      'Google Play returned an invalid commit response. '
+      'Check Play Console before retrying.',
+    );
   }
 }
 
@@ -240,14 +254,7 @@ Future<Map<String, dynamic>> _request(
     throw StateError('Google Play $action request failed.');
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    final summary = _errorSummary(
-      response.bodyBytes,
-      client.credentials.accessToken.data,
-    );
-    throw HttpException(
-      'Google Play $action failed (HTTP ${response.statusCode}). $summary'
-          .trimRight(),
-    );
+    throw _requestError(response, action, client.credentials.accessToken.data);
   }
   if (allowEmpty && response.body.isEmpty) return {};
   try {
@@ -259,16 +266,22 @@ Future<Map<String, dynamic>> _request(
   throw StateError('Google Play returned an invalid $action response.');
 }
 
-String _errorSummary(List<int> bytes, String accessToken) {
-  if (bytes.length > 64 * 1024) return '';
+HttpException _requestError(
+  http.Response response,
+  String action,
+  String accessToken,
+) {
+  final failure = 'Google Play $action failed (HTTP ${response.statusCode}).';
+  final bytes = response.bodyBytes;
+  if (bytes.length > 64 * 1024) return HttpException(failure);
   final Object? error;
   try {
     final body = jsonDecode(utf8.decode(bytes));
     error = body is Map ? body['error'] : null;
   } on FormatException {
-    return '';
+    return HttpException(failure);
   }
-  if (error is! Map) return '';
+  if (error is! Map) return HttpException(failure);
 
   final codes = <String>{
     if (error['status'] case final String status) status,
@@ -280,10 +293,12 @@ String _errorSummary(List<int> bytes, String accessToken) {
     }
   }
   final displayCodes = codes.where(_errorCode.hasMatch).take(5);
-  final message = codes.contains('CHANGES_ALREADY_IN_REVIEW')
+  final alreadyInReview = codes.contains('CHANGES_ALREADY_IN_REVIEW');
+  final playMessage = error['message'];
+  final message = alreadyInReview
       ? 'The app already has changes in review. Wait for that review '
             'to finish before deploying again.'
-      : error['message'];
+      : playMessage;
   final parts = [
     if (displayCodes.isNotEmpty) '[${displayCodes.join(', ')}]',
     if (message is String)
@@ -298,9 +313,25 @@ String _errorSummary(List<int> bytes, String accessToken) {
       .trim();
   if (accessToken.isNotEmpty) text = text.replaceAll(accessToken, '[REDACTED]');
   text = text.replaceAll(_credentialsOrUrl, '[REDACTED]');
-  return text.length > 512 ? '${text.substring(0, 512)}…' : text;
+  final summary = text.length > 512 ? '${text.substring(0, 512)}…' : text;
+  final diagnostic = '$failure $summary'.trimRight();
+  if (response.statusCode == HttpStatus.badRequest &&
+      !alreadyInReview &&
+      playMessage is String &&
+      _manualReviewInstruction.hasMatch(playMessage)) {
+    return _ManualReviewSubmissionRequired(diagnostic);
+  }
+  return HttpException(diagnostic);
 }
 
+class _ManualReviewSubmissionRequired extends HttpException {
+  const _ManualReviewSubmissionRequired(super.message);
+}
+
+final _manualReviewInstruction = RegExp(
+  r'(?:^|[.!?]\s+)(?:Please set|Set) (?:the query parameter )?'
+  r'changesNotSentForReview to true(?:\.|$)',
+);
 final _errorCode = RegExp(r'^[A-Za-z][A-Za-z0-9_.-]{0,99}$');
 final _credentialsOrUrl = RegExp(
   r'''https?://[^\s<>"']+'''

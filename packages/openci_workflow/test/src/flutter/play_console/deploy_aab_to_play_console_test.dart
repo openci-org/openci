@@ -10,6 +10,9 @@ import 'package:test/test.dart';
 const _packageName = 'com.example.app';
 const _editsPath = '/androidpublisher/v3/applications/$_packageName/edits';
 const _editPath = '$_editsPath/123';
+const _manualReviewMessage =
+    'Changes cannot be sent for review automatically. '
+    'Please set the query parameter changesNotSentForReview to true.';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
   jsonEncode(body),
@@ -229,6 +232,105 @@ void main() {
       },
     );
 
+    test(
+      'retries the same commit when Play requires manual submission',
+      () async {
+        final file = await createAab();
+        handler = (r) async {
+          if (r.url.path == '$_editPath:commit' &&
+              !r.url.queryParameters.containsKey('changesNotSentForReview')) {
+            return _json({
+              'error': {
+                'status': 'INVALID_ARGUMENT',
+                'message': _manualReviewMessage,
+              },
+            }, 400);
+          }
+          return respond(r);
+        };
+
+        await deploy(path: file.path);
+        expect(requests.skip(1).map((r) => '${r.method} ${r.url.path}'), [
+          'POST $_editsPath',
+          'POST $uploadPath',
+          'PUT $_editPath/tracks/internal',
+          'POST $_editPath:commit',
+          'POST $_editPath:commit',
+        ]);
+        expect(requests[4].url.queryParameters, {
+          'changesInReviewBehavior': 'ERROR_IF_IN_REVIEW',
+        });
+        expect(requests[5].url.queryParameters, {
+          'changesInReviewBehavior': 'ERROR_IF_IN_REVIEW',
+          'changesNotSentForReview': 'true',
+        });
+        expect(requests[5].body, isEmpty);
+      },
+    );
+
+    test('reports the second rejection and discards the edit once', () async {
+      final file = await createAab();
+      var attempts = 0;
+      handler = (r) async {
+        if (r.url.path != '$_editPath:commit') return respond(r);
+        attempts++;
+        expect(attempts, lessThanOrEqualTo(2));
+        final message = attempts == 1
+            ? 'Set changesNotSentForReview to true.'
+            : 'Attempt $attempts. $_manualReviewMessage';
+        return _json({
+          'error': {'message': message},
+        }, 400);
+      };
+
+      await expectLater(
+        deploy(path: file.path),
+        throwsA(
+          isA<HttpException>().having(
+            (e) => e.message,
+            'message',
+            contains('Attempt 2.'),
+          ),
+        ),
+      );
+      expect(attempts, 2);
+      expect(
+        requests.where((r) => r.method == 'DELETE').single.url.path,
+        _editPath,
+      );
+    });
+
+    test('requires an explicit instruction on an HTTP 400 commit', () async {
+      final file = await createAab();
+      for (final (path, status, message) in [
+        (
+          '$_editPath:commit',
+          400,
+          'The query parameter changesNotSentForReview must not be set.',
+        ),
+        (
+          '$_editPath:commit',
+          400,
+          'Changes cannot be sent for review automatically.',
+        ),
+        ('$_editPath:commit', 503, _manualReviewMessage),
+        (uploadPath, 400, _manualReviewMessage),
+      ]) {
+        requests.clear();
+        handler = (r) async => r.url.path == path
+            ? _json({
+                'error': {'message': message},
+              }, status)
+            : respond(r);
+        await expectLater(
+          deploy(path: file.path),
+          throwsA(isA<HttpException>()),
+        );
+        expect(requests.where((r) => r.url.path == path), hasLength(1));
+        expect(requests.last.method, 'DELETE');
+      }
+    });
+
     test('can commit a draft to a custom track', () async {
       final file = await createAab();
       await deploy(path: file.path, track: 'wear:closed-test', draft: true);
@@ -390,7 +492,7 @@ void main() {
 
     test('includes Google Play diagnostics when a commit fails', () async {
       final file = await createAab();
-      const message = 'Set changesNotSentForReview to true.';
+      const message = 'The release is invalid.';
       final longMessage = 'Release validation failed. ' * 40;
       for (final (error, expected) in [
         (
@@ -492,7 +594,7 @@ void main() {
       handler = (r) async => r.url.path.endsWith(':commit')
           ? _json({
               'error': {
-                'message': 'private-response',
+                'message': 'private-response. $_manualReviewMessage',
                 'details': [
                   {'reason': 'CHANGES_ALREADY_IN_REVIEW'},
                 ],

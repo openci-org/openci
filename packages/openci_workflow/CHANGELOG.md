@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1
+
+- `flutter.deployAabToPlayConsole()` retries the same edit once when Google Play requires `changesNotSentForReview=true`. The CI log then prompts you to send the saved changes for review from Play Console.
+
 ## 0.14.0
 
 - Add `MachineType.linuxLarge` for Linux jobs that need 4 vCPUs and 16 GiB of RAM. Add a `linuxLarge` case to exhaustive switches on `MachineType`.
