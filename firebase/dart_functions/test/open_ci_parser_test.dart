@@ -7,6 +7,9 @@ void main() {
       'MachineType.linuxMedium': 'linux-medium',
       '(sdk.MachineType.linuxMedium)': 'linux-medium',
       '.linuxMedium': 'linux-medium',
+      'MachineType.linuxLarge': 'linux-large',
+      '(sdk.MachineType.linuxLarge)': 'linux-large',
+      '.linuxLarge': 'linux-large',
       'MachineType.macOsLatest': 'macos-latest',
       'existingMachineVariable': 'macos-latest',
       'legacyConfig.machine()': 'macos-latest',
@@ -22,8 +25,6 @@ void main() {
     for (final source in [
       'MachineType.linuxSmall',
       '.linuxSmall',
-      '(sdk.MachineType.linuxLarge)',
-      '.linuxLarge',
       'MachineType.linuxLatest',
       '(sdk.MachineType.linuxLatest)',
       '.linuxLatest',

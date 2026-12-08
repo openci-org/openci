@@ -214,9 +214,8 @@ could allocate its capacity twice. Explicit terminal-job retries use
 | `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions  |
 | `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor             |
 
-With workflow SDK 0.10.0, `MachineType.linuxMedium` is the only Linux preset.
-Replace Small and Large in workflow files before deploying the Dart planner and
-the `webhooks` connector.
+Workflow SDK 0.14.0 supports `MachineType.linuxMedium` and `MachineType.linuxLarge`.
+Deploy the `webhooks` connector and the updated Dart planner to enable new Linux Large jobs.
 
 Release CD deploys the `dispatch` connector and then `startBuildGuest` before
 updating `dispatchBuildJob`. Older dispatchers keep their repository scope
