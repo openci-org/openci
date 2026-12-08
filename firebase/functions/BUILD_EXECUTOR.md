@@ -277,7 +277,7 @@ from the job's reservation. Checkout and workflow execution share
 `/home/admin/openci-build`. The image supplies FVM, Java 17 and the Android SDK.
 After checkout, the executor loads team secrets for the workflow and masks their
 values in its logs, as it does on macOS.
-All connected teams can select Linux Medium. Cloud runs and retries use the same
+All connected teams can select Linux Medium or Linux Large. Cloud runs and retries use the same
 card verification and postpaid admission as macOS.
 
 For macOS, `ORCHARD_USE_WORKER_MEMORY=true` lets Orchard choose the VM's

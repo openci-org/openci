@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+
+- Add `MachineType.linuxLarge` for Linux jobs that need 4 vCPUs and 16 GiB of RAM. Add a `linuxLarge` case to exhaustive switches on `MachineType`.
+
 ## 0.13.1
 
 - Add `emulator.ble.turnOn()` and `emulator.ble.turnOff()` to set a BLE-capable Android emulator's Bluetooth state and wait for it to take effect.
