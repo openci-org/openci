@@ -99,6 +99,13 @@ cent (half up). Both the rate and USD amount are null when no rate is supplied.
 The current month includes usage already observed by the executor. After closing,
 reads use the saved runs and the recorded exchange rate.
 
+To waive accrued charges, read the current yen amount and record it with
+`RecordMonthlyUsageCredit`. Pass the team ID, the first day of the Japan calendar
+month, a stable reference for the adjustment, and the positive whole-yen amount.
+The monthly estimate and closing statement deduct the team's credits after yen
+rounding and before currency conversion, with a minimum charge of zero. A retry
+with the same reference and amount returns the original receipt.
+
 With the demo SQL Connect emulator running, from the repository root:
 
 ```sh

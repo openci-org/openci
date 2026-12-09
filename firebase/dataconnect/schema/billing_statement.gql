@@ -1,3 +1,13 @@
+# Each operator reference records a fixed yen credit for one team's Japan calendar month.
+type BillingMonthlyCredit @table(name: "billing_monthly_credits", key: ["teamId", "month", "reference"]) {
+  teamId: String!
+  billingAccount: BillingAccount! @ref(fields: "teamId", references: "teamId")
+  month: Date!
+  reference: String!
+  amountJpy: Int64!
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
 # Retain closed statements with the billing account even after team deletion.
 type BillingMonthlyStatement @table(name: "billing_monthly_statements", key: ["teamId", "month"]) {
   teamId: String!

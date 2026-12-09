@@ -58,7 +58,10 @@ fragment PostpaidMonthlyUsage on Query {
       FROM totals
     ), priced AS (
       SELECT run_count, measured_ms, macos_minutes + linux_minutes AS minutes,
-             floor(macos_minutes + linux_minutes * 0.1) AS amount_jpy,
+             greatest(0, floor(macos_minutes + linux_minutes * 0.1) - (
+               SELECT coalesce(sum(amount_jpy), 0) FROM billing_monthly_credits
+               WHERE team_id = $1 AND month = (SELECT local_start::date FROM calendar)
+             )) AS amount_jpy,
              CASE WHEN EXISTS (SELECT 1 FROM closed) THEN (SELECT jpy_per_usd FROM closed)
                   ELSE $3::text END AS rate FROM runner_minutes
     )

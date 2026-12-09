@@ -381,6 +381,61 @@ test("a positive Linux runtime with a sub-yen monthly total cannot be linked to 
   await assert.rejects(sdk.linkMonthlyStatementInvoice(dc, { ...vars, invoiceId: "in_zeroYen" }));
 });
 
+test("a monthly credit zeroes accrued charges once and leaves later usage billable", async (t) => {
+  const f = await fixture(t);
+  const anchor = Date.parse("2020-04-01T00:00:00+09:00");
+  const run = { start: 0, prepEnd: 0, observed: 180000 };
+  await seedMonthlyRuns(f, [run], {}, anchor);
+  await seedMonthlyRuns({ teamId: f.otherTeamId }, [run], {}, anchor);
+  await seedMonthlyRuns(f, [run], {}, Date.parse("2020-05-01T00:00:00+09:00"));
+  const vars = { teamId: f.teamId, month: "2020-04-01" };
+  const usage = async (overrides = {}) =>
+    (await sdk.getTeamMonthlyUsage(dc, { ...vars, jpyPerUsd: "150", ...overrides })).data.statement;
+  const credit = async (overrides = {}) =>
+    (
+      await sdk.recordMonthlyUsageCredit(dc, {
+        ...vars,
+        reference: "reset-1",
+        amountJpy: "3",
+        ...overrides,
+      })
+    ).data.receipt.credit;
+  const before = await usage();
+  const [first, retry] = await Promise.all([credit(), credit()]);
+  assert.deepEqual(first, retry);
+  assert.deepEqual(await usage(), {
+    ...before,
+    amountJpyTaxIncluded: "0",
+    amountUsdCentsTaxIncluded: "0",
+  });
+  assert.equal((await usage({ teamId: f.otherTeamId })).amountJpyTaxIncluded, "3");
+  assert.equal((await usage({ month: "2020-05-01" })).amountJpyTaxIncluded, "3");
+  await credit({ month: "2020-05-01", amountJpy: "4" });
+  assert.equal((await usage({ month: "2020-05-01" })).amountJpyTaxIncluded, "0");
+  await assert.rejects(credit({ amountJpy: "2" }));
+  await assert.rejects(credit({ reference: "negative", amountJpy: "-1" }));
+  await assert.rejects(credit({ month: "2020-04-02" }));
+  await assert.rejects(credit({ month: "2999-01-01" }));
+  await seedMonthlyRuns(f, [run], {}, anchor);
+  await credit();
+  assert.equal((await usage()).amountJpyTaxIncluded, "3");
+  await credit({ reference: "second-credit", amountJpy: "1" });
+  const receipt = (
+    await sdk.closeTeamMonthlyStatement(dc, {
+      ...vars,
+      currency: "USD",
+      jpyPerUsd: "150",
+      rateDate: "2020-04-30",
+    })
+  ).data.receipt.statement;
+  assert.equal(receipt.amountJpyTaxIncluded, "2");
+  assert.equal(receipt.amountUsdCentsTaxIncluded, "1");
+  assert.equal(receipt.billableMinutes, "6");
+  assert.deepEqual(await credit(), first);
+  await assert.rejects(credit({ reference: "after-close" }));
+  assert.equal((await usage()).amountJpyTaxIncluded, "2");
+});
+
 test("monthly close freezes all run pages and currency across concurrent closes and later writes", async (t) => {
   const f = await fixture(t);
   const anchor = Date.parse("2020-04-01T00:00:00+09:00");
@@ -1021,6 +1076,10 @@ test("all billing SDK operations reject Firebase clients, including team members
     [sdk.recordBillingCustomer, c],
     [sdk.closeBillingCheckoutCreation, { ...c, stripeCheckoutSessionId: "session", closedAt: "2" }],
     [sdk.getTeamMonthlyUsage, { ...team, month: "2026-11-01" }],
+    [
+      sdk.recordMonthlyUsageCredit,
+      { ...team, month: "2026-11-01", reference: "test", amountJpy: "1" },
+    ],
     [sdk.getClosedMonthlyStatement, { ...team, month: "2020-04-01" }],
     [sdk.closeTeamMonthlyStatement, { ...team, month: "2020-04-01", currency: "JPY" }],
     [sdk.linkMonthlyStatementInvoice, { ...team, month: "2020-04-01", invoiceId: "in_test" }],
@@ -1064,7 +1123,7 @@ test("all billing SDK operations reject Firebase clients, including team members
       );
     }
   }
-  assert.equal(cases.length, 28);
+  assert.equal(cases.length, 29);
   assert.equal((await context(f)).account, null);
 });
 
