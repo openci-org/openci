@@ -26,7 +26,7 @@ class GitHubCI {
       throw StateError('OPENCI_PR_COMMENT_TOKEN is required.');
     }
 
-    await http.post(
+    final response = await http.post(
       Uri.parse(url),
       headers: {
         'Authorization': 'Bearer $token',
@@ -34,5 +34,10 @@ class GitHubCI {
       },
       body: jsonEncode({'body': body}),
     );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw HttpException(
+        'PR comment request failed (HTTP ${response.statusCode}).',
+      );
+    }
   }
 }
