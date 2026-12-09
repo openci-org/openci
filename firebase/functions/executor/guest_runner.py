@@ -145,9 +145,12 @@ def run_step(client, step, script, masks):
     tail = b""
     env = os.environ.copy()
     env.pop("OPENCI_PR_COMMENT_TOKEN", None)
+    env.pop("OPENCI_PR_COMMENT_URL", None)
     comment_token = client.config.get("commentToken")
     if step == "run_workflow" and comment_token:
         env["OPENCI_PR_COMMENT_TOKEN"] = comment_token
+        if "commentUrl" in client.config:
+            env["OPENCI_PR_COMMENT_URL"] = client.config["commentUrl"]
         masks = [*masks, comment_token]
     with tempfile.TemporaryFile() as stdin, selectors.DefaultSelector() as selector:
         stdin.write(("{ :\n" + script + "\n} </dev/null\n").encode())

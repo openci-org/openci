@@ -27,6 +27,7 @@ query GetBuildExecution($id: String!, $jobId: String!, $runId: String!) @auth(le
     ...BuildDispatchFields
     guestControlHash
     guestLogHash
+    guestCommentHash
     guestCheckout
     guestPhase
   }
@@ -201,9 +202,7 @@ mutation ConfigureBuildExecutionRun(
   $pullRequestBaseSha: String = null
   $pullRequestBaseBranch: String = null
   $pullRequestMergeSha: String = null
-)
-@auth(level: NO_ACCESS)
-@transaction {
+) @auth(level: NO_ACCESS) @transaction {
   query @redact {
     dispatch: buildJobDispatch(id: $id)
       @check(
@@ -313,9 +312,7 @@ mutation RecordBuildExecutionCheck(
   $id: String!
   $checkRunId: String
   $previousCheckRunId: String = null
-)
-@auth(level: NO_ACCESS)
-@transaction {
+) @auth(level: NO_ACCESS) @transaction {
   buildJobDispatch_updateMany(
     where: {
       _and: [

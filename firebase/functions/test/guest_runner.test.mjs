@@ -66,6 +66,7 @@ for (const checkoutFails of [false, true]) {
               JSON.stringify({
                 script:
                   `test "$OPENCI_PR_COMMENT_TOKEN" = "${commentToken}" || exit 1\n` +
+                  `test "$OPENCI_PR_COMMENT_URL" = "${origin}/comment" || exit 1\n` +
                   'echo "comment=$OPENCI_PR_COMMENT_TOKEN"\n' +
                   "printf 'before MASK'; sleep 0.1; printf 'ME 日本語 after\\n'; printf MASKME >&2",
                 masks: ["MASKME"],
@@ -99,11 +100,12 @@ for (const checkoutFails of [false, true]) {
           logToken,
           controlToken,
           commentToken,
+          commentUrl: origin + "/comment",
           dispatchId: "attempt",
           jobId: "only-this-job",
           deadline: Date.now() / 1000 + 30,
           checkout:
-            'test -z "${OPENCI_PR_COMMENT_TOKEN+x}" || exit 1; ' +
+            'test -z "${OPENCI_PR_COMMENT_TOKEN+x}${OPENCI_PR_COMMENT_URL+x}" || exit 1; ' +
             "printf guest-checkout-; sleep 0.1; printf 'credential\\n'; echo " +
             sha +
             (checkoutFails ? "; exit 79" : ""),
