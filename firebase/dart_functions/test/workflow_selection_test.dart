@@ -327,6 +327,7 @@ void main() {
     'Dashboard TestFlight IPA',
     'Dashboard Google Play AAB',
     'Firebase SQL Connect and Functions CD',
+    'OpenCI Workflow CD',
   ]) {
     test('$name runs only for published releases', () {
       final workflow = definitions.singleWhere((w) => w.workflowName == name);

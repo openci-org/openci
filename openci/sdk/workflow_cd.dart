@@ -8,15 +8,7 @@ Future<void> main() async {
     workflowName: 'OpenCI Workflow CD',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_47_8,
-    ciTriggers: [
-      CITrigger.push(
-        branch: 'develop',
-        triggerPaths: [
-          'packages/openci_workflow/pubspec.yaml',
-          'packages/openci_workflow/CHANGELOG.md',
-        ],
-      ),
-    ],
+    ciTriggers: [CITrigger.release()],
     currentWorkingDirectory: WorkspacePaths.root.packages.openciWorkflow,
   );
 
