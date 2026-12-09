@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.3
+
+- Call `await ci.github.comment(body: 'Tests passed')` to post a Markdown comment on the pull request that triggered the workflow.
+
 ## 0.14.2
 
 - Add `captureVideo: true` to `patrol.testWithoutBuilding()` to record each test on an Android emulator. This requires a Patrol CLI version that supports `test-without-building --record-video`.
