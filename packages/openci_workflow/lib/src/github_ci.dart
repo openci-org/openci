@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
+
+import 'package:http/http.dart' as http;
 
 import 'workflow_context.dart';
 
@@ -24,19 +26,13 @@ class GitHubCI {
       throw StateError('OPENCI_PR_COMMENT_TOKEN is required.');
     }
 
-    final file = await _createTempFile();
-    await file.writeAsString(body);
-  }
-
-  Future<File> _createTempFile() async {
-    final output = await Directory('/tmp/openci-pr-comments').create();
-    final random = Random.secure();
-    final id = List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-    final file = File.fromUri(output.uri.resolve('comment-$id.md'));
-    await file.create(exclusive: true);
-    return file;
+    await http.post(
+      Uri.parse(url),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'body': body}),
+    );
   }
 }
