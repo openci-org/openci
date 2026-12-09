@@ -53,7 +53,7 @@ Future<void> main() async {
     fileName: 'firebase_options.dart',
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
-  await ci.run('flutter build web --release --wasm --no-pub');
+  await ci.flutter.buildWeb(wasm: true, noPub: true);
   switch (ci.context) {
     case PullRequestContext(:final number):
       final preview = await ci.firebaseHosting.deployPreview(

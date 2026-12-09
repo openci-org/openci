@@ -562,7 +562,8 @@ does not isolate a publishing key from other jobs in the team.
 
 ### Flutter builds and tests
 
-Call `await openCI.flutter.buildWeb()` to build a release web bundle. Use
+Call `await openCI.flutter.buildWeb()` to build a WebAssembly release bundle. Pass
+`wasm: false` to disable WebAssembly. Use
 `buildWeb(noPub: true)` when the workflow has already resolved dependencies.
 
 Run only tests tagged `golden` after the workflow has resolved dependencies.
