@@ -210,6 +210,20 @@ dependencies:
     }
   });
 
+  test('passes the recording flag when capturing video', () async {
+    await ci.patrol.testWithoutBuilding(
+      device: 'emulator-5556',
+      captureVideo: true,
+    );
+    expect((await invocation('apps/mobile'))['args'], [
+      'test-without-building',
+      '--debug',
+      '--device',
+      'emulator-5556',
+      '--record-video',
+    ]);
+  });
+
   test(
     'propagates a prebuilt test failure without attempting a build',
     () async {
