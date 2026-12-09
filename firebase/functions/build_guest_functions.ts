@@ -75,6 +75,7 @@ export const buildGuestEvent = onRequest(
               dispatchId: request.query.dispatchId,
               jobId: request.query.jobId,
               body: request.body?.body,
+              updateExisting: request.body?.updateExisting,
             }
           : request.body;
       const reply = await guestEvent(input, request.get("authorization"), dependencies());

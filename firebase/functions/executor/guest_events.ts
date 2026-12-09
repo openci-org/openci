@@ -161,6 +161,8 @@ export async function guestEvent(
     if (dispatch.activeJobId !== jobId) return { status: 410 };
     if (typeof input.body !== "string" || !input.body.trim() || input.body.includes("\0"))
       return { status: 400 };
+    if (input.updateExisting !== undefined && typeof input.updateExisting !== "boolean")
+      return { status: 400 };
     if (!job.teamId || !job.installationId) return { status: 403 };
     const { connection } = await deps.store.context(
       job.teamId,
@@ -171,7 +173,18 @@ export async function guestEvent(
     );
     if (!connection) return { status: 403 };
     signal.throwIfAborted();
-    await deps.github.postPullRequestComment(job, connection.accountId, input.body, signal);
+    await deps.github.postPullRequestComment(
+      job,
+      connection.accountId,
+      input.body,
+      signal,
+      input.updateExisting
+        ? {
+            runNumber,
+            withLease: (key, work) => deps.store.withPullRequestCommentLease(key, signal, work),
+          }
+        : undefined,
+    );
     return { status: 204 };
   }
 
