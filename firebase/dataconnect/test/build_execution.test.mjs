@@ -1702,15 +1702,18 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
   );
   assert.ok(f.reports.includes("pull_request_checkout_local_merge_completed"));
   const posted = [];
-  f.dependencies.github.postPullRequestComment = async (job, accountId, body) => {
-    posted.push([job.pullRequestNumber, accountId, body]);
+  f.dependencies.github.postPullRequestComment = async (job, accountId, body, _signal, update) => {
+    posted.push([job.pullRequestNumber, accountId, body, !!update]);
   };
   const commentUrl = new URL(config.commentUrl);
   assert.equal(commentUrl.origin + commentUrl.pathname, config.endpoint);
   const comment = { ...Object.fromEntries(commentUrl.searchParams), body: "Test results" };
-  const post = (token) => guestEvent(comment, "Bearer " + token, f.dependencies);
+  const post = (token, updateExisting) =>
+    guestEvent({ ...comment, updateExisting }, "Bearer " + token, f.dependencies);
   assert.equal((await post(config.controlToken)).status, 403);
   assert.equal((await post(config.commentToken)).status, 204);
+  assert.equal((await post(config.commentToken, "true")).status, 400);
+  assert.equal((await post(config.commentToken, true)).status, 204);
   const published = [];
   f.dependencies.orchard.exec = async (_, _script, output) => {
     await output("stdout", Buffer.from("https://preview.example/test\n"));
@@ -1725,5 +1728,8 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
   assert.deepEqual(published, [{ account: "10", url: "https://preview.example/test" }]);
   assert.equal((await f.state()).job.status, "SUCCESS");
   assert.equal((await post(config.commentToken)).status, 410);
-  assert.deepEqual(posted, [["7", "10", "Test results"]]);
+  assert.deepEqual(posted, [
+    ["7", "10", "Test results", false],
+    ["7", "10", "Test results", true],
+  ]);
 });

@@ -10,7 +10,14 @@ class GitHubCI {
 
   final WorkflowContext Function() _context;
 
-  Future<void> comment({required String body}) async {
+  /// Posts Markdown to the pull request that triggered this workflow.
+  ///
+  /// With [updateExisting], successive calls from the same workflow file share
+  /// one comment on that pull request, including across runs.
+  Future<void> comment({
+    required String body,
+    bool updateExisting = false,
+  }) async {
     if (body.trim().isEmpty) {
       throw ArgumentError('Expected a non-empty Markdown comment.');
     }
@@ -32,7 +39,7 @@ class GitHubCI {
         'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
       },
-      body: jsonEncode({'body': body}),
+      body: jsonEncode({'body': body, 'updateExisting': updateExisting}),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException(

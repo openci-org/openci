@@ -166,6 +166,47 @@ function fixture(t) {
   };
 }
 
+test("workflow comments append by default and can update one comment per workflow across calls and runs", async (t) => {
+  const f = fixture(t);
+  const signal = new AbortController().signal;
+  const withLease = (key, work) => f.store.withPullRequestCommentLease(key, signal, work);
+  const post = (body, runNumber, source = job) =>
+    f.github.postPullRequestComment(
+      source,
+      "4",
+      body,
+      signal,
+      runNumber === undefined ? undefined : { runNumber, withLease },
+    );
+
+  await post("Standalone");
+  await post("Standalone");
+  await Promise.all([post("Running", 1), post("Running", 1)]);
+  const managed = f.comments[2];
+  f.flags.loseResponse = true;
+  await post("Finished", 1);
+  await post("Finished", 1);
+  assert.match(managed.body, /^Finished\n/);
+  await post("New run", 2);
+  await post("Late update", 1);
+  await post("Other workflow", 2, { ...job, workflowFileName: "other.dart" });
+  assert.deepEqual(f.writes, ["create", "create", "create", "edit", "edit", "create"]);
+  assert.deepEqual(
+    f.comments.slice(0, 2).map((c) => c.body),
+    ["Standalone", "Standalone"],
+  );
+  assert.match(managed.body, /^New run\n/);
+  assert.match(f.comments[3].body, /^Other workflow\n/);
+
+  f.flags.loseResponse = false;
+  await post(managed.body);
+  const copy = f.comments.at(-1);
+  f.comments.splice(f.comments.indexOf(managed), 1);
+  await post("Replacement", 3);
+  assert.match(copy.body, /^New run\n/);
+  assert.match(f.comments.at(-1).body, /^Replacement\n/);
+});
+
 test("a PR failure posts linked diagnostics, then edits the same app comment on failure and recovery", async (t) => {
   const f = fixture(t);
   f.next("success");
