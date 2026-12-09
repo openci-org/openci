@@ -41,6 +41,7 @@ type BuildJobDispatch
   # Only digests are persisted. The checkout plan contains verified refs, never credentials.
   guestControlHash: String
   guestLogHash: String
+  guestCommentHash: String
   guestCheckout: String
   guestPhase: String
   runId: String

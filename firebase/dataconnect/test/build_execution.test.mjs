@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { deleteApp, getApps, initializeApp } from "firebase-admin/app";
 import * as dispatchSdk from "@openci/dispatch-admin";
@@ -1500,6 +1500,7 @@ for (const machine of ["macos-latest", "linux-small"]) {
       " with fenced, replayable callbacks",
     async (t) => {
       const { f, config, send } = await runningGuest(t, machine);
+      assert.equal(config.commentToken, undefined);
       await f.run(); // A second task cannot start another runner.
       assert.equal(f.scripts.length, 1);
       let reads = 0;
@@ -1586,6 +1587,7 @@ test("a full golden snapshot uses its own guest step without checkout, team secr
     };
   });
   assert.equal(config.checkoutToken, undefined);
+  assert.equal(config.commentToken, undefined);
   assert.equal(config.checkout, undefined);
   assert.equal(
     (await send("workflow", { durationMs: 1, checkoutSha: "a".repeat(40) })).status,
@@ -1677,7 +1679,7 @@ test("a lost workflow-script response can be abandoned without a second checkout
 });
 
 test("guest local merge pins the first SHA and keeps PR publishing in the control plane", async (t) => {
-  const { f, send } = await runningGuest(t, "macos-latest", async (f) => {
+  const { f, config, send } = await runningGuest(t, "macos-latest", async (f) => {
     await alterJob(f.jobId, { pullRequestNumber: "7" });
     const resolve = f.dependencies.github.resolveCheckout;
     f.dependencies.github.resolveCheckout = async (job) => ({
@@ -1686,6 +1688,16 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
       fallback: { attempts: 2, elapsedMs: 456 },
     });
   });
+  assert.match(config.commentToken, /^[0-9a-f]{64}$/);
+  const { buildJobDispatch } = await graphql(
+    "query($id: String!) { buildJobDispatch(id: $id) { guestCommentHash } }",
+    { id: f.id },
+  );
+  assert.equal(
+    buildJobDispatch.guestCommentHash,
+    createHash("sha256").update(config.commentToken).digest("hex"),
+  );
+  assert.equal((await send("heartbeat", {}, config.commentToken)).status, 403);
   const sha = "d".repeat(40);
   assert.equal((await send("workflow", { checkoutSha: sha, durationMs: 150 })).status, 200);
   assert.equal(

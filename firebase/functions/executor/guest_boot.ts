@@ -26,6 +26,7 @@ export async function bootGuest(
   const source = await readFile(join(__dirname, "guest_runner.py"));
   const controlToken = randomBytes(32).toString("hex");
   const logToken = randomBytes(32).toString("hex");
+  const commentToken = plan?.event === "pull_request" ? randomBytes(32).toString("hex") : undefined;
   const sha = plan ? (plan.checkoutSha === null ? plan.headSha : plan.checkoutSha) : job.commitSha;
   if (!plan && !job.goldenSourceHash) throw new Error("Missing checkout plan");
   const credential = sha ? await dependencies.github.checkout(job, accountId) : undefined;
@@ -36,6 +37,7 @@ export async function bootGuest(
       executorId: dispatch.executorId!,
       controlHash: tokenHash(controlToken),
       logHash: tokenHash(logToken),
+      commentHash: commentToken ? tokenHash(commentToken) : null,
       checkout: JSON.stringify(plan ?? null),
     });
     signal.throwIfAborted();
@@ -46,6 +48,7 @@ export async function bootGuest(
       deadline: Date.parse(dispatch.deadlineAt!) / 1000,
       controlToken,
       logToken,
+      commentToken,
       golden: !!job.goldenSourceHash,
       checkoutToken: credential?.token,
       revokeUrl: `${dependencies.github.options.apiBaseUrl}/installation/token`,

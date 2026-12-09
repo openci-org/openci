@@ -829,6 +829,7 @@ export interface PrepareBuildGuestVariables {
   executorId: string;
   controlHash: string;
   logHash: string;
+  commentHash?: string | null;
   checkout: string;
 }
 
