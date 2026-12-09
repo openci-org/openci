@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.2
+
+- Add `captureVideo: true` to `patrol.testWithoutBuilding()` to record each test on an Android emulator. This requires a Patrol CLI version that supports `test-without-building --record-video`.
+
 ## 0.14.1
 
 - `flutter.deployAabToPlayConsole()` retries the same edit once when Google Play requires `changesNotSentForReview=true`. The CI log then prompts you to send the saved changes for review from Play Console.
