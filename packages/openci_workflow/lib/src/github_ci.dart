@@ -14,6 +14,16 @@ class GitHubCI {
     }
     if (_context() is! PullRequestContext) return;
 
+    final url = Platform.environment['OPENCI_PR_COMMENT_URL'];
+    if (url == null || url.isEmpty) {
+      throw StateError('OPENCI_PR_COMMENT_URL is required.');
+    }
+
+    final token = Platform.environment['OPENCI_PR_COMMENT_TOKEN'];
+    if (token == null || token.isEmpty) {
+      throw StateError('OPENCI_PR_COMMENT_TOKEN is required.');
+    }
+
     final file = await _createTempFile();
     await file.writeAsString(body);
   }
