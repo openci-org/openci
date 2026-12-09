@@ -55,15 +55,15 @@ class PatrolCI {
     }
   }
 
-  /// Runs the debug tests built by [prepareApk] on [device].
-  /// Use the same project directory for both steps.
   Future<void> testWithoutBuilding({
     required String device,
     String? dir,
+    bool captureVideo = false,
   }) async {
     await _runCli('test-without-building', [
       '--debug',
       ..._deviceArguments(device),
+      if (captureVideo) '--record-video',
     ], directory: _resolveDirectory(dir));
   }
 

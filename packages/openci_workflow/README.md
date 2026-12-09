@@ -114,15 +114,16 @@ GitHub App subscribed to Release events with Contents read permission.
 
 ### Choose a worker
 
-Workflows use macOS by default. Set `machine: MachineType.linuxMedium`
-to run on an amd64 Linux VM with 2 vCPUs and 8 GiB of RAM.
+Workflows use macOS by default. For an amd64 Linux VM, choose
+`MachineType.linuxMedium` (2 vCPUs, 8 GiB of RAM) or
+`MachineType.linuxLarge` (4 vCPUs, 16 GiB of RAM).
 Linux workflows receive team secrets under the same conditions as macOS workflows.
 
 ```dart
 final ci = await OpenCI.init(
   workflowName: 'Linux Tests',
   ciTriggers: [CITrigger.push(branch: 'main')],
-  machine: MachineType.linuxMedium,
+  machine: MachineType.linuxLarge,
 );
 await ci.dart.test();
 ```
@@ -561,7 +562,8 @@ does not isolate a publishing key from other jobs in the team.
 
 ### Flutter builds and tests
 
-Call `await openCI.flutter.buildWeb()` to build a release web bundle. Use
+Call `await openCI.flutter.buildWeb()` to build a WebAssembly release bundle. Pass
+`wasm: false` to disable WebAssembly. Use
 `buildWeb(noPub: true)` when the workflow has already resolved dependencies.
 
 Run only tests tagged `golden` after the workflow has resolved dependencies.

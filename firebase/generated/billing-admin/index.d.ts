@@ -53,6 +53,13 @@ export interface BillingExecution_Key {
   __typename?: "BillingExecution_Key";
 }
 
+export interface BillingMonthlyCredit_Key {
+  teamId: string;
+  month: DateString;
+  reference: string;
+  __typename?: "BillingMonthlyCredit_Key";
+}
+
 export interface BillingMonthlyStatementRun_Key {
   teamId: string;
   month: DateString;
@@ -622,6 +629,25 @@ export interface RecordBillingCustomerVariables {
   stripeCustomerId: string;
 }
 
+export interface RecordMonthlyUsageCreditData {
+  receipt?: {
+    credit?: {
+      teamId: string;
+      month: DateString;
+      reference: string;
+      amountJpy: Int64String;
+      createdAt: TimestampString;
+    } & BillingMonthlyCredit_Key;
+  };
+}
+
+export interface RecordMonthlyUsageCreditVariables {
+  teamId: string;
+  month: DateString;
+  reference: string;
+  amountJpy: Int64String;
+}
+
 export interface ResolveBillingCardSetupData {
   updated: number;
 }
@@ -1002,6 +1028,18 @@ export function getBillingJob(
   vars: GetBillingJobVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<GetBillingJobData>>;
+
+/** Generated Node Admin SDK operation action function for the 'RecordMonthlyUsageCredit' Mutation. Allow users to execute without passing in DataConnect. */
+export function recordMonthlyUsageCredit(
+  dc: DataConnect,
+  vars: RecordMonthlyUsageCreditVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<RecordMonthlyUsageCreditData>>;
+/** Generated Node Admin SDK operation action function for the 'RecordMonthlyUsageCredit' Mutation. Allow users to pass in custom DataConnect instances. */
+export function recordMonthlyUsageCredit(
+  vars: RecordMonthlyUsageCreditVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<RecordMonthlyUsageCreditData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetClosedMonthlyStatement' Query. Allow users to execute without passing in DataConnect. */
 export function getClosedMonthlyStatement(

@@ -11,6 +11,7 @@ import 'firebase/firebase_ci.dart';
 import 'firebase_hosting/firebase_hosting_ci.dart';
 import 'flutter/flutter_ci.dart';
 import 'flutter/flutter_version.dart';
+import 'github_ci.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
 import 'patrol/patrol_ci.dart';
@@ -114,6 +115,8 @@ class OpenCI {
   late final FirebaseCI firebase = FirebaseCI(
     (dir) => resolveWorkingDirectory(dir ?? currentWorkingDirectory),
   );
+
+  late final GitHubCI github = GitHubCI(() => context);
 
   final PullRequestCI pullRequest = const PullRequestCI();
 

@@ -305,6 +305,17 @@ function getBillingJob(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.getBillingJob = getBillingJob;
 
+function recordMonthlyUsageCredit(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("RecordMonthlyUsageCredit", inputVars, inputOpts);
+}
+exports.recordMonthlyUsageCredit = recordMonthlyUsageCredit;
+
 function getClosedMonthlyStatement(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

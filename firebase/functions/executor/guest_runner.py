@@ -143,12 +143,21 @@ def run_step(client, step, script, masks):
     client.check()
     logs = Logs(client, step)
     tail = b""
+    env = os.environ.copy()
+    env.pop("OPENCI_PR_COMMENT_TOKEN", None)
+    env.pop("OPENCI_PR_COMMENT_URL", None)
+    comment_token = client.config.get("commentToken")
+    if step == "run_workflow" and comment_token:
+        env["OPENCI_PR_COMMENT_TOKEN"] = comment_token
+        if "commentUrl" in client.config:
+            env["OPENCI_PR_COMMENT_URL"] = client.config["commentUrl"]
+        masks = [*masks, comment_token]
     with tempfile.TemporaryFile() as stdin, selectors.DefaultSelector() as selector:
         stdin.write(("{ :\n" + script + "\n} </dev/null\n").encode())
         stdin.seek(0)
         child = subprocess.Popen(
             ["/bin/bash", "-s"], stdin=stdin, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, start_new_session=True,
+            stderr=subprocess.PIPE, start_new_session=True, env=env,
         )
         try:
             for stream in ("stdout", "stderr"):

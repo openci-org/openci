@@ -63,7 +63,7 @@ export async function updatePullRequestComment(
   appId: string,
   job: Job,
   target: NonNullable<Awaited<ReturnType<typeof pullRequestCommentTarget>>>,
-  kind: "qr" | "result",
+  kind: "qr" | "result" | "workflow",
   runNumber: number | bigint,
   withLease: WithCommentLease,
   render: (previous: string | null) => string | null | Promise<string | null>,
@@ -78,7 +78,7 @@ export async function updatePullRequestComment(
         target.repositoryId,
         number,
         job.workflowFileName,
-        ...(kind === "result" ? [kind, ...variant] : []),
+        ...(kind === "qr" ? [] : [kind, ...variant]),
       ]),
     )
     .digest("hex");
@@ -105,7 +105,7 @@ export async function updatePullRequestComment(
             id: comment.id,
             team: match[1],
             run: BigInt(match[2]),
-            body: comment.body!.slice(0, match.index).trimEnd(),
+            body: comment.body!,
           };
       }
       if (data.length < 100) return null;
@@ -113,12 +113,18 @@ export async function updatePullRequestComment(
   };
   await withLease(scope, async (renew) => {
     const existing = await findComment(renew);
-    const coversRun = (comment: typeof existing) =>
-      comment !== null && comment.team === team && comment.run >= BigInt(runNumber);
+    const order = BigInt(runNumber);
+    const coversRun = (comment: typeof existing, expectedBody?: string) => {
+      if (comment?.team !== team) return false;
+      if (comment.run !== order) return comment.run > order;
+      // A workflow can post progress more than once in the same run.
+      return kind !== "workflow" || comment.body === expectedBody;
+    };
     if (coversRun(existing)) return;
-    const content = await render(existing?.body ?? null);
-    if (content === null || !(await target.current())) return;
+    const content = await render(existing?.body.replace(footer, "").trimEnd() ?? null);
+    if (content === null) return;
     let body = `${content}\n\n${marker}`;
+    if (existing?.body === body || !(await target.current())) return;
     // Only the holder may make the bounded GitHub write; a late old run must
     // re-read the comment if another executor has taken its lease.
     await renew();
@@ -132,7 +138,7 @@ export async function updatePullRequestComment(
         return;
       } catch (error) {
         const observed = await findComment(renew);
-        if (coversRun(observed)) return;
+        if (coversRun(observed, body)) return;
         if (!hasStatus(error, 404) || observed) throw error;
         // Someone deleted the comment between the lookup and the edit.
         const replacement = await render(null);
@@ -147,7 +153,7 @@ export async function updatePullRequestComment(
         body,
       });
     } catch (error) {
-      if (!coversRun(await findComment(renew))) throw error;
+      if (!coversRun(await findComment(renew), body)) throw error;
     }
   });
 }

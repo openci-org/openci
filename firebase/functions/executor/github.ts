@@ -1,3 +1,4 @@
+import { warn } from "firebase-functions/logger";
 import { PullRequestCheckoutError, type MergeReadinessDiagnostics } from "./checkout_error.js";
 import {
   retireAmbiguousHeadCheck,
@@ -251,6 +252,47 @@ export class ExecutionGitHub {
       request: transport.defaults({ headers: { authorization: `token ${installation.token}` } }),
       token: installation.token,
     };
+  }
+
+  async postPullRequestComment(
+    job: Job,
+    accountId: string,
+    body: string,
+    signal: AbortSignal,
+    updateExisting?: { runNumber: number; withLease: WithCommentLease },
+  ): Promise<void> {
+    const client = await this.client(job, "pr_comment");
+    try {
+      const request = client.request.defaults({ request: { signal } });
+      const target = await pullRequestCommentTarget(request, job, accountId);
+      if (!target) throw new Error("Pull request no longer matches this job");
+      if (updateExisting) {
+        await updatePullRequestComment(
+          request,
+          this.options.appId,
+          job,
+          target,
+          "workflow",
+          updateExisting.runNumber,
+          updateExisting.withLease,
+          () => body,
+        );
+        return;
+      }
+      // A standalone comment can quote a managed comment, including its footer.
+      await request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", {
+        ...target.repo,
+        issue_number: target.number,
+        body: /\n<!-- openci-pr-[^\n]* -->\s*$/u.test(body)
+          ? `${body}\n\n<!-- openci-standalone -->`
+          : body,
+      });
+    } finally {
+      await client.request("DELETE /installation/token").catch((failure: unknown) => {
+        if (!hasStatus(failure, 401, 404))
+          warn("GitHub PR comment token revocation failed", { jobId: job.id });
+      });
+    }
   }
 
   async postPullRequestQrCodes(

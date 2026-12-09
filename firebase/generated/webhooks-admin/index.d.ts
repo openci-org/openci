@@ -56,6 +56,13 @@ export interface BillingExecution_Key {
   __typename?: "BillingExecution_Key";
 }
 
+export interface BillingMonthlyCredit_Key {
+  teamId: string;
+  month: DateString;
+  reference: string;
+  __typename?: "BillingMonthlyCredit_Key";
+}
+
 export interface BillingMonthlyStatementRun_Key {
   teamId: string;
   month: DateString;

@@ -351,7 +351,7 @@ test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) =>
   f.github.files.push({
     name: "android/aab.dart",
     content: `void main() {
-      OpenCI.init(workflowName: 'AAB', ciTriggers: [CITrigger.push(branch: 'develop')], machine: .linuxMedium);
+      OpenCI.init(workflowName: 'AAB', ciTriggers: [CITrigger.push(branch: 'develop')], machine: .linuxLarge);
     }`,
   });
   await invokeProcessWebhookTask(dartFunctionUrl, f.taskId);
@@ -360,7 +360,7 @@ test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) =>
   assert.deepEqual(
     buildJobs.map((job) => [job.workflowFileName, job.runsOn]),
     [
-      ["android/aab.dart", "linux-medium"],
+      ["android/aab.dart", "linux-large"],
       ["dashboard/ios/build.dart", "macos-latest"],
       ["sdk/build.dart", "linux-medium"],
     ],
@@ -509,7 +509,7 @@ test("workflow Flutter pins survive planning, SQL persistence and executor reads
 
 test("new plans reject retired Linux machines", async (t) => {
   const f = await fixture(t);
-  for (const runsOn of ["linux-small", "linux-large", "linux-latest"]) {
+  for (const runsOn of ["linux-small", "linux-latest"]) {
     await assert.rejects(
       sdk.completeWebhookTask(dc, {
         id: f.taskId,

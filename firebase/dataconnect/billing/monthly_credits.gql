@@ -1,0 +1,30 @@
+# Use the same reference and amount when retrying a credit.
+mutation RecordMonthlyUsageCredit($teamId: String!, $month: Date!, $reference: String!, $amountJpy: Int64!)
+@auth(level: NO_ACCESS) @transaction {
+  account: billingAccount_update(key: { teamId: $teamId }, data: { usageRevision_update: { inc: 0 } })
+    @redact @check(expr: "this != null", message: "Billing account not found")
+  created: _execute(
+    sql: """
+    INSERT INTO billing_monthly_credits (team_id, month, reference, amount_jpy, created_at)
+    SELECT $1, $2::date, $3, $4::bigint, now()
+    WHERE $4::bigint > 0 AND length(trim($3)) > 0
+      AND $2::date = date_trunc('month', $2::date)::date
+      AND $2::date <= (now() AT TIME ZONE 'Asia/Tokyo')::date
+      AND NOT EXISTS (
+        SELECT 1 FROM billing_monthly_statements WHERE team_id = $1 AND month = $2::date
+      )
+    ON CONFLICT (team_id, month, reference) DO NOTHING
+    """
+    params: [{ _expr: "response.account.teamId" }, $month, $reference, $amountJpy]
+  ) @redact
+  receipt: query {
+    credit: billingMonthlyCredit(key: { teamId: $teamId, month: $month, reference: $reference })
+      @check(expr: "this != null && int(this.amountJpy) == int(vars.amountJpy)", message: "Cannot record this monthly credit") {
+      teamId
+      month
+      reference
+      amountJpy
+      createdAt
+    }
+  }
+}

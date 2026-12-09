@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.14.4
+
+- `ci.flutter.buildWeb()` now builds with WebAssembly by default. Pass `wasm: false` to keep the previous JavaScript-only app build.
+
+## 0.14.3
+
+- Call `await ci.github.comment(body: 'Tests passed')` to post a Markdown comment on the pull request that triggered the workflow.
+
+## 0.14.2
+
+- Add `captureVideo: true` to `patrol.testWithoutBuilding()` to record each test on an Android emulator. This requires a Patrol CLI version that supports `test-without-building --record-video`.
+
+## 0.14.1
+
+- `flutter.deployAabToPlayConsole()` retries the same edit once when Google Play requires `changesNotSentForReview=true`. The CI log then prompts you to send the saved changes for review from Play Console.
+
+## 0.14.0
+
+- Add `MachineType.linuxLarge` for Linux jobs that need 4 vCPUs and 16 GiB of RAM. Add a `linuxLarge` case to exhaustive switches on `MachineType`.
+
 ## 0.13.1
 
 - Add `emulator.ble.turnOn()` and `emulator.ble.turnOff()` to set a BLE-capable Android emulator's Bluetooth state and wait for it to take effect.

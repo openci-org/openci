@@ -145,8 +145,25 @@ async function updateJob(id, status) {
 const claim = (id, executorId = randomUUID()) =>
   sdk.claimBuildJobExecution(dc, { id, executorId, executionName: "test-execution" });
 const past = "2000-01-01T00:00:00Z";
+const capacityUnavailable = (error) =>
+  error instanceof DispatchRetry && error.reason === "capacity_unavailable";
 
-test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jobs", async (t) => {
+function linuxSnapshot(resources) {
+  return {
+    workers: [
+      {
+        name: "linux",
+        runtime: "vetu",
+        arch: "amd64",
+        last_seen: new Date().toISOString(),
+        resources,
+      },
+    ],
+    vms: [],
+  };
+}
+
+test("dispatch reserves 2 vCPUs and 8 GiB for linux-medium and linux-latest", async (t) => {
   const historical = await fixture(t, { runsOn: "linux-latest", createdAt: "0" });
   const medium = await fixture(t, { runsOn: "linux-medium", createdAt: "1" });
   const mac = await fixture(t, { createdAt: "2" });
@@ -158,20 +175,7 @@ test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jo
     "org.cirruslabs.memory-mib": 8191,
     "org.openci.vetu-vms": 2,
   };
-  medium.dependencies.snapshot = async () => ({
-    workers: [
-      {
-        name: "linux",
-        runtime: "vetu",
-        arch: "amd64",
-        last_seen: new Date().toISOString(),
-        resources,
-      },
-    ],
-    vms: [],
-  });
-  const capacityUnavailable = (error) =>
-    error instanceof DispatchRetry && error.reason === "capacity_unavailable";
+  medium.dependencies.snapshot = async () => linuxSnapshot(resources);
   await assert.rejects(medium.run(), capacityUnavailable);
   resources["org.cirruslabs.memory-mib"] = 16384;
   assert.equal(await medium.run(), true);
@@ -189,6 +193,32 @@ test("dispatch reserves 2 vCPUs and 8 GiB for new and previously queued Linux jo
   assert.equal(dispatch.cpu, 2);
   assert.equal(dispatch.memoryMiB, 8192);
   assert.equal((await claim(dispatch.id)).data.acquired, 1);
+});
+
+test("dispatch runs three Linux Large jobs and one Medium while a fourth Large waits", async (t) => {
+  const largeJobs = [];
+  for (const createdAt of ["0", "1", "2", "3"]) {
+    largeJobs.push(await fixture(t, { runsOn: "linux-large", createdAt }));
+  }
+  const medium = await fixture(t, { runsOn: "linux-medium", createdAt: "4" });
+  medium.dependencies.snapshot = async () =>
+    linuxSnapshot({
+      "org.cirruslabs.logical-cores": 14,
+      "org.cirruslabs.memory-mib": 57344,
+      "org.openci.vetu-vms": 7,
+    });
+
+  for (const job of largeJobs.slice(0, 3)) {
+    assert.equal(await medium.run(), true);
+    const { dispatch } = await job.state();
+    assert.equal(dispatch.orchardWorker, "linux");
+    assert.equal(dispatch.cpu, 4);
+    assert.equal(dispatch.memoryMiB, 16384);
+  }
+  assert.equal(await medium.run(), true);
+  assert.equal((await medium.state()).dispatch.runsOn, "linux-medium");
+  await assert.rejects(medium.run(), capacityUnavailable);
+  assert.equal((await largeJobs[3].state()).dispatch, null);
 });
 
 for (const runsOn of ["linux-medium", "linux-large", "linux-latest"]) {
@@ -220,10 +250,20 @@ for (const runsOn of ["linux-medium", "linux-large", "linux-latest"]) {
     await assert.rejects(reserve({}), /Machine unavailable/);
     await assert.rejects(reserve({ linuxRepositoryIds: ["102"] }), /Machine unavailable/);
     const shared = { sharedMachines: [runsOn] };
-    await assert.rejects(reserve(shared, 4), /Resources do not match/);
+    await assert.rejects(reserve(shared, 4, 8192), /Resources do not match/);
+    await assert.rejects(reserve(shared, 2, 16384), /Resources do not match/);
+    const [expectedCpu, expectedMemory] = runsOn === "linux-large" ? [4, 16384] : [2, 8192];
+    const [otherCpu, otherMemory] = runsOn === "linux-large" ? [2, 8192] : [4, 16384];
+    await assert.rejects(reserve(shared, otherCpu, otherMemory), /Resources do not match/);
     await assert.rejects(reserve(shared, 2, 4096), /Resources do not match/);
     assert.equal((await f.state()).dispatch, null);
-    await reserve(shared);
+    await reserve(shared, expectedCpu, expectedMemory);
+    await store.releaseScheduler("scheduler");
+    assert.equal(await f.run(), true);
+    const [recovered] = f.launched;
+    assert.equal(recovered.id, id);
+    assert.equal(recovered.cpu, expectedCpu);
+    assert.equal(recovered.memoryMiB, expectedMemory);
     await updateDispatch(id, { runsOn: null });
     await assert.rejects(claim(id), /no longer queued/);
     await graphql(

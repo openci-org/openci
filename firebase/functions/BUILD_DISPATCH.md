@@ -214,10 +214,8 @@ could allocate its capacity twice. Explicit terminal-job retries use
 | `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` | CI App ID and bound private-key secret, on both Functions  |
 | `GITHUB_API_BASE_URL` / `GITHUB_BASE_URL`  | Same GitHub host configuration as the executor             |
 
-With workflow SDK 0.10.0, `MachineType.linuxMedium` is the only Linux preset.
-Replace Small and Large in workflow files before deploying the Dart planner and
-the `webhooks` connector. Deploy the `dispatch` connector together with the
-dispatcher so both enforce the new reservation size.
+Workflow SDK 0.14.0 supports `MachineType.linuxMedium` and `MachineType.linuxLarge`.
+Deploy the `webhooks` connector and the updated Dart planner to enable new Linux Large jobs.
 
 Release CD deploys the `dispatch` connector and then `startBuildGuest` before
 updating `dispatchBuildJob`. Older dispatchers keep their repository scope
@@ -229,9 +227,10 @@ Before deploying the Linux Small retirement, finish any queued or active jobs
 with the `linux-small` label.
 
 The next dispatch notification picks up supported queued Linux jobs across
-repositories. All new Linux reservations request 2 vCPUs and 8192 MiB, including
-queued jobs and retries with historical Linux labels. The reservation records
-the worker name and the executor requests that worker's Orchard label.
+repositories. Queued jobs and retries keep their stored labels. The dispatcher
+requests 4 vCPUs and 16 GiB for `linux-large` and 2 vCPUs and 8 GiB for
+`linux-medium` and `linux-latest`. The reservation records the worker name and
+the executor requests that worker's Orchard label.
 Existing reservations retain their configuration and finish through normal recovery.
 The executor checks postpaid eligibility before starting billing or requesting a
 VM. [Linux executor configuration](./BUILD_EXECUTOR.md#configuration-and-deployment)

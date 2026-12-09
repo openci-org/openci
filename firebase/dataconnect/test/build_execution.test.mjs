@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { deleteApp, getApps, initializeApp } from "firebase-admin/app";
 import * as dispatchSdk from "@openci/dispatch-admin";
@@ -1500,6 +1500,7 @@ for (const machine of ["macos-latest", "linux-medium"]) {
       " with fenced, replayable callbacks",
     async (t) => {
       const { f, config, send } = await runningGuest(t, machine);
+      assert.equal(config.commentToken, undefined);
       await f.run(); // A second task cannot start another runner.
       assert.equal(f.scripts.length, 1);
       let reads = 0;
@@ -1586,6 +1587,7 @@ test("a full golden snapshot uses its own guest step without checkout, team secr
     };
   });
   assert.equal(config.checkoutToken, undefined);
+  assert.equal(config.commentToken, undefined);
   assert.equal(config.checkout, undefined);
   assert.equal(
     (await send("workflow", { durationMs: 1, checkoutSha: "a".repeat(40) })).status,
@@ -1677,7 +1679,7 @@ test("a lost workflow-script response can be abandoned without a second checkout
 });
 
 test("guest local merge pins the first SHA and keeps PR publishing in the control plane", async (t) => {
-  const { f, send } = await runningGuest(t, "macos-latest", async (f) => {
+  const { f, config, send } = await runningGuest(t, "macos-latest", async (f) => {
     await alterJob(f.jobId, { pullRequestNumber: "7" });
     const resolve = f.dependencies.github.resolveCheckout;
     f.dependencies.github.resolveCheckout = async (job) => ({
@@ -1686,6 +1688,12 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
       fallback: { attempts: 2, elapsedMs: 456 },
     });
   });
+  assert.match(config.commentToken, /^[0-9a-f]{64}$/);
+  assert.equal(
+    (await f.state()).dispatch.guestCommentHash,
+    createHash("sha256").update(config.commentToken).digest("hex"),
+  );
+  assert.equal((await send("heartbeat", {}, config.commentToken)).status, 403);
   const sha = "d".repeat(40);
   assert.equal((await send("workflow", { checkoutSha: sha, durationMs: 150 })).status, 200);
   assert.equal(
@@ -1693,6 +1701,19 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
     409,
   );
   assert.ok(f.reports.includes("pull_request_checkout_local_merge_completed"));
+  const posted = [];
+  f.dependencies.github.postPullRequestComment = async (job, accountId, body, _signal, update) => {
+    posted.push([job.pullRequestNumber, accountId, body, !!update]);
+  };
+  const commentUrl = new URL(config.commentUrl);
+  assert.equal(commentUrl.origin + commentUrl.pathname, config.endpoint);
+  const comment = { ...Object.fromEntries(commentUrl.searchParams), body: "Test results" };
+  const post = (token, updateExisting) =>
+    guestEvent({ ...comment, updateExisting }, "Bearer " + token, f.dependencies);
+  assert.equal((await post(config.controlToken)).status, 403);
+  assert.equal((await post(config.commentToken)).status, 204);
+  assert.equal((await post(config.commentToken, "true")).status, 400);
+  assert.equal((await post(config.commentToken, true)).status, 204);
   const published = [];
   f.dependencies.orchard.exec = async (_, _script, output) => {
     await output("stdout", Buffer.from("https://preview.example/test\n"));
@@ -1706,4 +1727,9 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
   assert.equal((await send("finish", finished)).status, 200);
   assert.deepEqual(published, [{ account: "10", url: "https://preview.example/test" }]);
   assert.equal((await f.state()).job.status, "SUCCESS");
+  assert.equal((await post(config.commentToken)).status, 410);
+  assert.deepEqual(posted, [
+    ["7", "10", "Test results", false],
+    ["7", "10", "Test results", true],
+  ]);
 });

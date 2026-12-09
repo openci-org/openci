@@ -18,6 +18,7 @@ const sha = "a".repeat(40);
 const checkoutToken = "guest-checkout-credential";
 const logToken = "1".repeat(64);
 const controlToken = "2".repeat(64);
+const commentToken = "3".repeat(64);
 
 for (const checkoutFails of [false, true]) {
   test(
@@ -64,6 +65,9 @@ for (const checkoutFails of [false, true]) {
             response.end(
               JSON.stringify({
                 script:
+                  `test "$OPENCI_PR_COMMENT_TOKEN" = "${commentToken}" || exit 1\n` +
+                  `test "$OPENCI_PR_COMMENT_URL" = "${origin}/comment" || exit 1\n` +
+                  'echo "comment=$OPENCI_PR_COMMENT_TOKEN"\n' +
                   "printf 'before MASK'; sleep 0.1; printf 'ME 日本語 after\\n'; printf MASKME >&2",
                 masks: ["MASKME"],
               }),
@@ -95,10 +99,13 @@ for (const checkoutFails of [false, true]) {
           checkoutToken,
           logToken,
           controlToken,
+          commentToken,
+          commentUrl: origin + "/comment",
           dispatchId: "attempt",
           jobId: "only-this-job",
           deadline: Date.now() / 1000 + 30,
           checkout:
+            'test -z "${OPENCI_PR_COMMENT_TOKEN+x}${OPENCI_PR_COMMENT_URL+x}" || exit 1; ' +
             "printf guest-checkout-; sleep 0.1; printf 'credential\\n'; echo " +
             sha +
             (checkoutFails ? "; exit 79" : ""),
@@ -116,7 +123,11 @@ for (const checkoutFails of [false, true]) {
       const output = [...received.values()].map((e) => e.message).join("");
       assert.match(output, /\[REDACTED\]/);
       assert.ok(!output.includes(checkoutToken) && !output.includes("MASKME"));
-      if (!checkoutFails) assert.match(output, /before \[REDACTED\] 日本語 after/);
+      if (!checkoutFails) {
+        assert.match(output, /before \[REDACTED\] 日本語 after/);
+        assert.match(output, /comment=\[REDACTED\]/);
+        assert.ok(!output.includes(commentToken));
+      }
     },
   );
 }

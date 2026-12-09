@@ -71,10 +71,15 @@ class FlutterCI {
   Future<void> goldenTest({String? dir}) =>
       unitTests(dir: dir, noPub: true, tags: 'golden');
 
-  Future<void> buildWeb({String? dir, bool noPub = false}) => _run(
-    ['flutter build web --release', if (noPub) '--no-pub'].join(' '),
-    workingDirectory: dir,
-  );
+  Future<void> buildWeb({String? dir, bool wasm = true, bool noPub = false}) =>
+      _run(
+        [
+          'flutter build web --release',
+          if (wasm) '--wasm',
+          if (noPub) '--no-pub',
+        ].join(' '),
+        workingDirectory: dir,
+      );
 
   Future<void> buildApk({
     String? dir,

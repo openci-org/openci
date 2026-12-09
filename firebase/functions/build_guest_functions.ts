@@ -68,7 +68,17 @@ export const buildGuestEvent = onRequest(
       return;
     }
     try {
-      const reply = await guestEvent(request.body, request.get("authorization"), dependencies());
+      const input =
+        request.query.event === "comment"
+          ? {
+              event: "comment",
+              dispatchId: request.query.dispatchId,
+              jobId: request.query.jobId,
+              body: request.body?.body,
+              updateExisting: request.body?.updateExisting,
+            }
+          : request.body;
+      const reply = await guestEvent(input, request.get("authorization"), dependencies());
       if (reply.body !== undefined) response.status(reply.status).json(reply.body);
       else response.status(reply.status).end();
     } catch {

@@ -41,8 +41,10 @@ void main() {
           excludeTags: 'golden',
         ),
     'flutter build web --release': (flutter, {dir}) =>
+        flutter.buildWeb(dir: dir, wasm: false),
+    'flutter build web --release --wasm': (flutter, {dir}) =>
         flutter.buildWeb(dir: dir),
-    'flutter build web --release --no-pub': (flutter, {dir}) =>
+    'flutter build web --release --wasm --no-pub': (flutter, {dir}) =>
         flutter.buildWeb(dir: dir, noPub: true),
     'flutter build apk': (flutter, {dir}) => flutter.buildApk(dir: dir),
     "flutter build apk --flavor 'staging'": (flutter, {dir}) =>

@@ -101,6 +101,13 @@ export interface BillingExecution_Key {
   __typename?: "BillingExecution_Key";
 }
 
+export interface BillingMonthlyCredit_Key {
+  teamId: string;
+  month: DateString;
+  reference: string;
+  __typename?: "BillingMonthlyCredit_Key";
+}
+
 export interface BillingMonthlyStatementRun_Key {
   teamId: string;
   month: DateString;
@@ -428,6 +435,7 @@ export interface GetBuildExecutionData {
     finishedAt?: TimestampString | null;
     guestControlHash?: string | null;
     guestLogHash?: string | null;
+    guestCommentHash?: string | null;
     guestCheckout?: string | null;
     guestPhase?: string | null;
   } & BuildJobDispatch_Key;
@@ -829,6 +837,7 @@ export interface PrepareBuildGuestVariables {
   executorId: string;
   controlHash: string;
   logHash: string;
+  commentHash?: string | null;
   checkout: string;
 }
 

@@ -687,7 +687,7 @@ test("Orchard reconciles a lost VM create response without issuing a second POST
   assert.equal(posts, 1);
 });
 
-test("creates Linux Medium VMs and honors sizes in existing reservations", async (t) => {
+test("creates Linux VMs with the CPU and memory stored in each reservation", async (t) => {
   const medium = { ...dispatch, ...orchardMachines["linux-medium"].vm, runsOn: "linux-medium" };
   let observed, override;
   const calls = [];
@@ -732,9 +732,11 @@ test("creates Linux Medium VMs and honors sizes in existing reservations", async
   for (const [runsOn, cpu, memory] of [
     ["linux-medium", 2, 4096],
     ["linux-large", 4, 8192],
+    ["linux-large", 2, 8192],
+    ["linux-large", 4, 16384],
   ]) {
     await f.client.create(
-      { ...medium, vmName: `previous-${runsOn}`, runsOn, cpu, memoryMiB: memory },
+      { ...medium, vmName: `${runsOn}-${cpu}-${memory}`, runsOn, cpu, memoryMiB: memory },
       signal,
     );
     assert.equal(observed.cpu, cpu);
