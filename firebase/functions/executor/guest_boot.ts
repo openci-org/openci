@@ -41,14 +41,24 @@ export async function bootGuest(
       checkout: JSON.stringify(plan ?? null),
     });
     signal.throwIfAborted();
+    const endpoint = dependencies.configuration.guestApiUrl!;
+    let commentUrl: string | undefined;
+    if (commentToken) {
+      const url = new URL(endpoint);
+      url.searchParams.set("event", "comment");
+      url.searchParams.set("dispatchId", dispatch.id);
+      url.searchParams.set("jobId", job.id);
+      commentUrl = url.toString();
+    }
     const config = {
-      endpoint: dependencies.configuration.guestApiUrl,
+      endpoint,
       dispatchId: dispatch.id,
       jobId: job.id,
       deadline: Date.parse(dispatch.deadlineAt!) / 1000,
       controlToken,
       logToken,
       commentToken,
+      commentUrl,
       golden: !!job.goldenSourceHash,
       checkoutToken: credential?.token,
       revokeUrl: `${dependencies.github.options.apiBaseUrl}/installation/token`,

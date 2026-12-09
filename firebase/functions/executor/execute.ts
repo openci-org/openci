@@ -33,7 +33,12 @@ export interface ExecutorDependencies {
   verifyCard: (teamId: string, livemode: boolean) => Promise<string | null>;
   github: Pick<
     ExecutionGitHub,
-    "options" | "resolveCheckout" | "checkout" | "check" | "postPullRequestQrCodes"
+    | "options"
+    | "resolveCheckout"
+    | "checkout"
+    | "check"
+    | "postPullRequestQrCodes"
+    | "postPullRequestComment"
   >;
   orchard: Pick<OrchardExecutor, "create" | "ready" | "remove" | "exec" | "vmNames">;
   logs: (

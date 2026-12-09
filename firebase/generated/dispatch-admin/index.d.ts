@@ -428,6 +428,7 @@ export interface GetBuildExecutionData {
     finishedAt?: TimestampString | null;
     guestControlHash?: string | null;
     guestLogHash?: string | null;
+    guestCommentHash?: string | null;
     guestCheckout?: string | null;
     guestPhase?: string | null;
   } & BuildJobDispatch_Key;

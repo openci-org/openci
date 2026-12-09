@@ -106,11 +106,14 @@ export async function guestEvent(
     event !== "golden-input" &&
     event !== "golden-upload" &&
     event !== "finish" &&
-    event !== "abort"
+    event !== "abort" &&
+    event !== "comment"
   )
     return { status: 400 };
   const { dispatch, job, run } = await deps.store.read(id, jobId);
-  const expected = event === "logs" ? dispatch?.guestLogHash : dispatch?.guestControlHash;
+  let expected = dispatch?.guestControlHash;
+  if (event === "logs") expected = dispatch?.guestLogHash;
+  if (event === "comment") expected = dispatch?.guestCommentHash;
   if (
     !expected ||
     !digest.test(expected) ||
@@ -136,8 +139,9 @@ export async function guestEvent(
   )
     return { status: 410 };
   const remaining = Date.parse(dispatch.deadlineAt) - Date.now();
+  if (!Number.isFinite(remaining)) return { status: 410 };
   if (remaining <= 0 || job.status === "CANCELLED") {
-    if (event === "logs") return { status: 410 };
+    if (event === "logs" || event === "comment") return { status: 410 };
     if (
       await deps.store.result(
         id,
@@ -151,6 +155,25 @@ export async function guestEvent(
   if (job.status !== "IN_PROGRESS") return { status: 410 };
   const signal = AbortSignal.timeout(Math.min(remaining, 90000));
   const runNumber = Number(run.runNumber);
+
+  if (event === "comment") {
+    if (dispatch.guestPhase !== "run_workflow" || !job.pullRequestNumber) return { status: 409 };
+    if (dispatch.activeJobId !== jobId) return { status: 410 };
+    if (typeof input.body !== "string" || !input.body.trim() || input.body.includes("\0"))
+      return { status: 400 };
+    if (!job.teamId || !job.installationId) return { status: 403 };
+    const { connection } = await deps.store.context(
+      job.teamId,
+      job.installationId,
+      deps.github.options.appId,
+      deps.github.options.apiBaseUrl,
+      job.repositoryId,
+    );
+    if (!connection) return { status: 403 };
+    signal.throwIfAborted();
+    await deps.github.postPullRequestComment(job, connection.accountId, input.body, signal);
+    return { status: 204 };
+  }
 
   if (event === "heartbeat") {
     if (!(await deps.store.heartbeat(id, owner.executorId))) return { status: 410 };
