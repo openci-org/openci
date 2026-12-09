@@ -5,6 +5,7 @@ mutation PrepareBuildGuest(
   $executorId: String!
   $controlHash: String!
   $logHash: String!
+  $commentHash: String = null
   $checkout: String!
 ) @auth(level: NO_ACCESS) @transaction {
   jobFence: buildJob_updateMany(
@@ -16,7 +17,9 @@ mutation PrepareBuildGuest(
     data: { status: "IN_PROGRESS" }
   ) @redact @check(expr: "this == 1", message: "Guest job is inactive")
   jobKind: query @redact {
-    job: buildJob(id: $jobId) { goldenSourceHash }
+    job: buildJob(id: $jobId) {
+      goldenSourceHash
+    }
   }
   buildJobDispatch_updateMany(
     where: {
@@ -35,6 +38,7 @@ mutation PrepareBuildGuest(
       guestCheckout: $checkout
       guestControlHash: $controlHash
       guestLogHash: $logHash
+      guestCommentHash: $commentHash
     }
   ) @check(expr: "this == 1", message: "Guest is already configured or inactive")
   buildStep_insert(

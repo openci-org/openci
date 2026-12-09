@@ -20,9 +20,10 @@ The VM spec contains no bearer tokens. Checkout and workflow run in that process
 child shells. The launcher returns after bootstrap confirmation. A lost launch
 acknowledgment never reruns a command.
 
-The VM receives two random attempt-specific credentials through an anonymous file.
-Only their SHA-256 digests are stored in SQL Connect. One authorizes append-only
-log batches. The other authorizes heartbeats, workflow handoff and exit reporting.
+The VM receives random attempt-specific credentials through an anonymous file.
+Only their SHA-256 digests are stored in SQL Connect. The log token authorizes append-only
+log batches. The control token authorizes heartbeats, workflow handoff and exit reporting.
+PR workflows also receive a comment token in `OPENCI_PR_COMMENT_TOKEN`.
 Callbacks are bound to the active dispatch, job, step and server deadline.
 The VM revokes its repository-scoped GitHub token after checkout, before asking
 for the workflow script. An abrupt VM loss before revocation leaves the token
