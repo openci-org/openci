@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.0
+## 0.14.4
 
 - `ci.flutter.buildWeb()` now builds with WebAssembly by default. Pass `wasm: false` to keep the previous JavaScript-only app build.
 
