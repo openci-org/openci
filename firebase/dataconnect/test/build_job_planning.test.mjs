@@ -403,6 +403,7 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
     [
       "dashboard/ios/testflight.dart",
       "firebase/functions_cd.dart",
+      "sdk/workflow_cd.dart",
     ],
   );
   for (const job of buildJobs) {
@@ -835,7 +836,6 @@ const pushWorkflowFiles = [
   "repo/dart_format.dart",
   "repo/workflow_scripts_ci.dart",
   "sdk/shared_ci.dart",
-  "sdk/workflow_cd.dart",
   "sdk/workflow_ci.dart",
   "website/ci.dart",
 ];
