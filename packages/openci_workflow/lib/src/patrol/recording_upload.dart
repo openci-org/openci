@@ -22,19 +22,20 @@ Future<void> uploadPatrolRecording(File mp4, Uri signedUrl) async {
   }
 }
 
-Future<void> uploadPatrolRecordings(
+Future<List<String>> uploadPatrolRecordings(
   Directory directory, {
   Map<String, String>? environment,
 }) async {
   final env = environment ?? Platform.environment;
   final endpoint = env['OPENCI_RECORDING_URL'];
   final token = env['OPENCI_RECORDING_TOKEN'];
-  if (endpoint == null && token == null) return;
+  if (endpoint == null && token == null) return const [];
   if (endpoint == null || token == null || endpoint.isEmpty || token.isEmpty) {
     throw StateError('Incomplete Patrol recording upload configuration.');
   }
 
   final client = HttpClient();
+  final previews = <String>[];
   var failures = 0;
   try {
     await for (final file in directory.list(
@@ -55,6 +56,7 @@ Future<void> uploadPatrolRecordings(
         }
         final body = jsonDecode(await utf8.decoder.bind(response).join());
         await uploadPatrolRecording(file, Uri.parse(body['url'] as String));
+        if (body['previewUrl'] case final String url) previews.add(url);
       } catch (_) {
         // HTTP errors may include the signed URL. Keep it out of workflow logs.
         failures++;
@@ -66,4 +68,5 @@ Future<void> uploadPatrolRecordings(
   if (failures > 0) {
     throw StateError('Failed to upload $failures Patrol recording(s).');
   }
+  return previews;
 }

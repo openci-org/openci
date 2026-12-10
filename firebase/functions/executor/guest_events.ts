@@ -187,7 +187,7 @@ async function handleGuestRequest(
     const jobPath = Buffer.from(jobId).toString("base64url");
     const runPath = Buffer.from(dispatch.runId).toString("base64url");
     const object = `patrol-recordings/${jobPath}/${runPath}/${randomUUID()}.mp4`;
-    return { status: 200, body: { url: await signPatrolRecordingUpload(object, size) } };
+    return { status: 200, body: await signPatrolRecordingUpload(object, size) };
   }
 
   if (event === "comment") {

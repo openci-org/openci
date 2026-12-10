@@ -23,7 +23,12 @@ void main() {
         expect(request.headers.value('authorization'), 'Bearer test');
         final size = jsonDecode(utf8.decode(bytes))['size'] as int;
         sizes.add(size);
-        request.response.write(jsonEncode({'url': '$origin/upload/$size'}));
+        request.response.write(
+          jsonEncode({
+            'url': '$origin/upload/$size',
+            'previewUrl': '$origin/watch/$size',
+          }),
+        );
       } else {
         expect(request.method, 'PUT');
         expect(request.uri.path, '/upload/${bytes.length}');
@@ -32,13 +37,14 @@ void main() {
       }
       await request.response.close();
     });
-    await uploadPatrolRecordings(
+    final previews = await uploadPatrolRecordings(
       dir,
       environment: {
         'OPENCI_RECORDING_URL': '$origin/sign',
         'OPENCI_RECORDING_TOKEN': 'test',
       },
     );
+    expect(previews, unorderedEquals(['$origin/watch/1', '$origin/watch/2']));
     expect(sizes, unorderedEquals([1, 2]));
     expect(
       uploads,
