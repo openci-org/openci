@@ -13,10 +13,6 @@ Future<void> main() async {
     currentWorkingDirectory: dashboard,
   );
 
-  final context = ci.context;
-  if (context is! PushContext || !context.branch.startsWith('refs/tags/')) {
-    return;
-  }
   if (Secrets.shorebirdToken.value.trim().isEmpty) {
     throw StateError('SHOREBIRD_TOKEN is empty.');
   }
