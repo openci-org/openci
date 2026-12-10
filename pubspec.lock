@@ -26,14 +26,13 @@ packages:
     source: hosted
     version: "1.3.79"
   adb:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "packages/adb"
-      ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      url: "https://github.com/openci-org/patrol.git"
-    source: git
-    version: "0.6.2"
+      name: adb
+      sha256: ff7324138e3df9dcd8fab54050f9f74a224928321ae50161256109414a87f1d4
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.6.1"
   alchemist:
     dependency: transitive
     description:
@@ -1143,7 +1142,7 @@ packages:
     source: hosted
     version: "2.3.0"
   patrol:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
       path: "packages/patrol"
       ref: "29041913718ec1833a9ce30c8b1351928be56137"
@@ -1161,31 +1160,28 @@ packages:
     source: git
     version: "4.10.0"
   patrol_finders:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "packages/patrol_finders"
-      ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      url: "https://github.com/openci-org/patrol.git"
-    source: git
-    version: "3.7.1"
+      name: patrol_finders
+      sha256: "3d451a1cede00d1b4223f88bf616fd4fab9d21af09c21bef859541788307a88a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.7.0"
   patrol_log:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "packages/patrol_log"
-      ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      url: "https://github.com/openci-org/patrol.git"
-    source: git
+      name: patrol_log
+      sha256: eb7dbb4c7e679410bd9f4b349bbf0da4a56e5a2efe718613e268fa26f4b7bf41
+      url: "https://pub.dev"
+    source: hosted
     version: "0.10.2"
   patrol_mcp:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "packages/patrol_mcp"
-      ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      url: "https://github.com/openci-org/patrol.git"
-    source: git
+      name: patrol_mcp
+      sha256: "278c755bd4acc8788fed73e099b99a5877bb3bd8a43f77f344d4c371a610252a"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.2.2"
   pem:
     dependency: transitive
