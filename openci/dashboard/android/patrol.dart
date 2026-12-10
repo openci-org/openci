@@ -37,7 +37,15 @@ Future<void> main() async {
 
   final emulator = await ci.launchAndroidEmulator();
   try {
-    await ci.patrol.testWithoutBuilding(device: emulator.id);
+    final result = await ci.patrol.testWithoutBuilding(
+      device: emulator.id,
+      captureVideo: true,
+    );
+    final url = result.previewUrl;
+    if (url == null || url.isEmpty) {
+      throw Exception('No preview URL found for the test result.');
+    }
+    await ci.github.comment(body: '[録画を見る]($url)');
   } finally {
     await emulator.dispose();
   }
