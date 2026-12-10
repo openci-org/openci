@@ -45,7 +45,7 @@ void main() {
       expect(find.text('retry emulator-5554'), findsOneWidget);
       expect(find.text('failed emulator-5554'), findsOneWidget);
       expect(find.textContaining('expired'), findsNothing);
-      expect(find.byIcon(Icons.play_circle_outline), findsNWidgets(2));
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNWidgets(2));
     },
   );
 }

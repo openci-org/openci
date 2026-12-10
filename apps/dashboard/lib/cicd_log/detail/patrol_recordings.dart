@@ -56,7 +56,7 @@ class PatrolRecordings extends ConsumerWidget {
             ),
             for (final row in active)
               ListTile(
-                leading: const Icon(Icons.play_circle_outline),
+                leading: const Icon(Icons.play_arrow_rounded),
                 title: Text(
                   row.fileName
                       .replaceFirst('patrol_', '')
