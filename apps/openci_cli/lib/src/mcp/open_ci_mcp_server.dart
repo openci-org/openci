@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:cli_util/cli_logging.dart';
 import 'package:dart_mcp/server.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
 
 import '../auth/firebase_auth_client.dart';
+import '../commands/sync/sync_workspace.dart';
 import '../credential_store/credential_config.dart';
 import '../secrets/secrets_api.dart';
 import '../version.dart';
@@ -23,6 +27,27 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
        super.fromStreamChannel(
          implementation: Implementation(name: 'openci', version: openCIVersion),
        ) {
+    registerTool(
+      Tool(
+        name: 'sync_workspace',
+        description:
+            'Generate OpenCI workspace paths and secret references in a local checkout. Defaults to both generators.',
+        inputSchema: Schema.object(
+          properties: {
+            'directory': Schema.string(
+              description:
+                  'Absolute path to the workflow checkout or a subdirectory.',
+              minLength: 1,
+            ),
+            'mode': Schema.string(pattern: r'^(all|paths|secrets)$'),
+          },
+          required: ['directory'],
+          additionalProperties: false,
+        ),
+        annotations: ToolAnnotations(readOnlyHint: false, idempotentHint: true),
+      ),
+      _syncWorkspace,
+    );
     registerTool(
       Tool(
         name: 'find_jobs',
@@ -179,6 +204,24 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
     }
   }
 
+  Future<CallToolResult> _syncWorkspace(CallToolRequest request) async {
+    final args = request.arguments!;
+    final directory = Directory(args['directory'] as String);
+    if (!p.isAbsolute(directory.path) || !await directory.exists()) {
+      return _error('Pass an existing absolute directory path.');
+    }
+    final mode = args['mode'] ?? 'all';
+    final logger = _SyncLogger();
+    final code = await SyncWorkspace(
+      logger: logger,
+      workingDirectory: directory,
+    ).run(paths: mode != 'secrets', secrets: mode != 'paths');
+    return CallToolResult(
+      isError: code != 0,
+      content: [TextContent(text: logger.messages.join('\n'))],
+    );
+  }
+
   Future<CallToolResult> _registerSecret(CallToolRequest request) async {
     try {
       final args = request.arguments ?? {};
@@ -244,4 +287,15 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
 
   CallToolResult _error(String message) =>
       CallToolResult(isError: true, content: [TextContent(text: message)]);
+}
+
+// MCP reserves stdout for protocol frames. Include CLI diagnostics in the reply.
+final class _SyncLogger extends StandardLogger {
+  final messages = <String>[];
+
+  @override
+  void stdout(String message) => messages.add(message);
+
+  @override
+  void stderr(String message) => messages.add(message);
 }

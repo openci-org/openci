@@ -41,8 +41,41 @@ void main() {
           'get_job_logs',
           'cancel_job',
           'register_secret',
+          'sync_workspace',
         ]),
       );
+      final workspace = await Directory.systemTemp.createTemp('openci-sync-');
+      addTearDown(() => workspace.delete(recursive: true));
+      await Directory('${workspace.path}/openci').create();
+      await File(
+        '${workspace.path}/pubspec.yaml',
+      ).writeAsString('name: sample\n');
+      final synced = await connection.callTool(
+        CallToolRequest(
+          name: 'sync_workspace',
+          arguments: {'directory': workspace.path, 'mode': 'paths'},
+        ),
+      );
+      expect(synced.isError, isFalse);
+      expect(
+        await File(
+          '${workspace.path}/openci/generated/paths.g.dart',
+        ).readAsString(),
+        contains('WorkspacePaths'),
+      );
+      expect(
+        await File(
+          '${workspace.path}/openci/generated/secrets.g.dart',
+        ).exists(),
+        isFalse,
+      );
+      final invalidDirectory = await connection.callTool(
+        CallToolRequest(
+          name: 'sync_workspace',
+          arguments: {'directory': '.', 'mode': 'paths'},
+        ),
+      );
+      expect(invalidDirectory.isError, isTrue);
       final cancel = tools.tools.singleWhere((t) => t.name == 'cancel_job');
       expect(cancel.toolAnnotations!.readOnlyHint, isFalse);
       expect(cancel.toolAnnotations!.destructiveHint, isTrue);
