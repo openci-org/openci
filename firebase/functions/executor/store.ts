@@ -54,16 +54,16 @@ export class ExecutionStore {
   async read(id: string, jobId: string) {
     return (await sdk.getBuildExecution(this.dc, { id, jobId, runId: `run-${id}` })).data;
   }
-  async pullRequestCommentExecution(jobId: string) {
-    const { job, latest, latestForHead } = (
-      await sdk.getPullRequestCommentExecution(this.dc, { jobId })
+  async pullRequestCommentExecution(jobId: string, dispatchId: string) {
+    const { job, latest, latestForHead, recordings } = (
+      await sdk.getPullRequestCommentExecution(this.dc, { jobId, runId: `run-${dispatchId}` })
     ).data;
     const current =
       latestForHead &&
       typeof latestForHead === "object" &&
       "id" in latestForHead &&
       latestForHead.id === latest?.id;
-    return { job, latest: current ? latest : null };
+    return { job, latest: current ? latest : null, recordings };
   }
   async saveRecording(input: sdk.SaveBuildRunRecordingVariables) {
     await sdk.saveBuildRunRecording(this.dc, input);

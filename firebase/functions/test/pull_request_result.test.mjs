@@ -496,3 +496,36 @@ test("transient result failures only retry within thirty minutes of the original
   await reportPullRequestBuildResult.run({ ...event, time: "invalid" });
   assert.equal(ExecutionStore.prototype.pullRequestCommentExecution.mock.callCount(), 3);
 });
+
+test("recordings publish on first green and update one result across failure and retry", async (t) => {
+  const f = fixture(t);
+  function video(name) {
+    f.current.recordings = [
+      {
+        fileName: "patrol_" + name + "_emulator-5554_1800000000000.mp4",
+        playbackUrl: "https://storage.example/" + name,
+        expiresAt: "2030-01-02T03:04:05.000Z",
+      },
+    ];
+  }
+  f.next("success");
+  video("first");
+  await f.report();
+  assert.match(f.comments[0].body, /storage.example\/first/u);
+  assert.match(f.comments[0].body, /2030-01-02 03:04 UTC/u);
+  f.next("failure");
+  video("failed");
+  await f.report();
+  assert.match(f.comments[0].body, /storage.example\/failed/u);
+  f.next("success");
+  video("retried");
+  await f.report();
+  assert.equal(f.comments.length, 1);
+  assert.match(f.comments[0].body, /storage.example\/retried/u);
+  assert.doesNotMatch(f.comments[0].body, /storage.example\/(first|failed)/u);
+  f.next("success");
+  f.current.recordings = [];
+  await f.report();
+  assert.equal(f.comments.length, 1);
+  assert.doesNotMatch(f.comments[0].body, /storage.example|openci-patrol-recordings/u);
+});

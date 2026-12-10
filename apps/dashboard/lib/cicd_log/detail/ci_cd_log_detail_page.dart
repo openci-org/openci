@@ -2,6 +2,7 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/build_logs/build_jobs_provider.dart';
 import 'package:dashboard/cicd_log/detail/build_step_providers.dart';
 import 'package:dashboard/cicd_log/detail/job_status_icon.dart';
+import 'package:dashboard/cicd_log/detail/patrol_recordings.dart';
 import 'package:dashboard/cicd_log/detail/retry_job_button.dart';
 import 'package:dashboard/extensions/circular_progress_indicator_extensions.dart';
 import 'package:dashboard/responsive/desktop_max_width.dart';
@@ -162,6 +163,10 @@ class CicdLogDetailPage extends ConsumerWidget {
                   ),
                 if (hasSummary)
                   SliverToBoxAdapter(child: _FailureSummary(summary: summary)),
+                if (buildJob.teamId case final teamId?)
+                  SliverToBoxAdapter(
+                    child: PatrolRecordings(teamId: teamId, jobId: buildJobId),
+                  ),
                 stepsAsync.when(
                   data: (steps) {
                     if (steps.isEmpty) {

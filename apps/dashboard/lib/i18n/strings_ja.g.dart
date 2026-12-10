@@ -495,6 +495,18 @@ class _Translations$logs$ja extends Translations$logs$en {
   @override
   String get jobNotFound => 'ビルドジョブが見つかりません';
   @override
+  String get recordings => 'テスト録画';
+  @override
+  String recordingExpiry({
+    required Object run,
+    required Object date,
+    required Object time,
+  }) => '実行 #${run} · ${date} ${time} まで';
+  @override
+  String get recordingsUnavailable => 'テスト録画を読み込めませんでした。';
+  @override
+  String get recordingOpenFailed => '録画を開けませんでした。';
+  @override
   String get detailTitle => 'CI/CD詳細ログ';
   @override
   String get copyAll => '全体のログをコピー';
@@ -1019,6 +1031,12 @@ extension on TranslationsJa {
       'logs.loadFailed' =>
         ({required Object error}) => 'ログの取得中にエラーが発生しました: ${error}',
       'logs.jobNotFound' => 'ビルドジョブが見つかりません',
+      'logs.recordings' => 'テスト録画',
+      'logs.recordingExpiry' =>
+        ({required Object run, required Object date, required Object time}) =>
+            '実行 #${run} · ${date} ${time} まで',
+      'logs.recordingsUnavailable' => 'テスト録画を読み込めませんでした。',
+      'logs.recordingOpenFailed' => '録画を開けませんでした。',
       'logs.detailTitle' => 'CI/CD詳細ログ',
       'logs.copyAll' => '全体のログをコピー',
       'logs.nothingToCopy' => 'コピーするログがありません',

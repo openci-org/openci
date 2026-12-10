@@ -207,6 +207,7 @@ export function resolvedPullRequestComment(
   previous: string | null,
 ) {
   if (!previous?.startsWith("### ❌ ")) return null;
+  previous = previous.split(patrolRecordingsMarker)[0];
   const details = /\n<!-- openci-failure-details:(\d+) -->\n\n([\s\S]+)$/u.exec(previous);
   const section = [
     `### ✅ ${workflowName(job)} のエラーが解消しました`,
@@ -228,4 +229,23 @@ export function successfulPullRequestComment(job: Job, dashboardOrigin?: string)
     `${commitLink(job)} でワークフローが成功しました。`,
     ...(run ? [`[OpenCI で実行ログを見る](${run})`] : []),
   ].join("\n\n");
+}
+
+export const patrolRecordingsMarker = "\n\n<!-- openci-patrol-recordings -->";
+
+export function withPatrolRecordings(
+  body: string,
+  recordings: GetPullRequestCommentExecutionData["recordings"],
+  jobId: string,
+  dashboardOrigin?: string,
+) {
+  if (!recordings.length) return body;
+  const lines = recordings.slice(0, 8).map(({ fileName, playbackUrl, expiresAt }) => {
+    const label = fileName.replace(/^patrol_/u, "").replace(/_[0-9]{13}\.mp4$/u, "");
+    const expiry = new Date(expiresAt).toISOString().slice(0, 16).replace("T", " ");
+    return `- [録画を再生](${playbackUrl}) · ${inlineCode(label)} · ${expiry} UTC まで`;
+  });
+  const dashboard = dashboardRunUrl(dashboardOrigin, jobId);
+  if (recordings.length > 8 && dashboard) lines.push(`[すべての録画を見る](${dashboard})`);
+  return body + patrolRecordingsMarker + "\n\n### テスト録画\n\n" + lines.join("\n");
 }

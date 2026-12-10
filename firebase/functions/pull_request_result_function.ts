@@ -9,6 +9,8 @@ import { ExecutionStore } from "./executor/store.js";
 import { dispatchServiceAccount } from "./function_identity.js";
 import {
   failedPullRequestComment,
+  withPatrolRecordings,
+  patrolRecordingsMarker,
   resolvedPullRequestComment,
   successfulPullRequestComment,
 } from "./pull_request_failure.js";
@@ -31,7 +33,7 @@ export async function reportCompletedPullRequest(
     "options" | "currentPullRequestRevision" | "postPullRequestResult" | "check"
   >,
 ) {
-  const { job, latest } = await store.pullRequestCommentExecution(jobId);
+  const { job, latest } = await store.pullRequestCommentExecution(jobId, dispatchId);
   if (
     !job?.pullRequestNumber ||
     !job.teamId ||
@@ -74,20 +76,33 @@ export async function reportCompletedPullRequest(
         signal,
         (key, work) => store.withPullRequestCommentLease(key, signal, work),
         async (previous, files) => {
-          if (latest.outcome === "success" && !previous && latest.checkRunId) return null;
-          const current = await store.pullRequestCommentExecution(jobId);
+          const current = await store.pullRequestCommentExecution(jobId, dispatchId);
           if (current.latest?.id !== dispatchId || current.job?.status !== job.status) return null;
-          if (latest.outcome === "success")
-            return (
+          const recordings = current.recordings ?? [];
+          let body: string | null;
+          if (latest.outcome === "success") {
+            body =
               resolvedPullRequestComment(job, latest.checkRunId, previous) ??
-              (latest.checkRunId
+              (latest.checkRunId &&
+              !recordings.length &&
+              !previous?.includes(patrolRecordingsMarker)
                 ? null
-                : successfulPullRequestComment(job, github.options.dashboardOrigin))
+                : successfulPullRequestComment(job, github.options.dashboardOrigin));
+          } else {
+            const logs = latest.runId
+              ? await store.pullRequestFailureLog(jobId, latest.runId)
+              : undefined;
+            body = await failedPullRequestComment(
+              job,
+              latest,
+              logs,
+              files,
+              github.options.dashboardOrigin,
             );
-          const logs = latest.runId
-            ? await store.pullRequestFailureLog(jobId, latest.runId)
-            : undefined;
-          return failedPullRequestComment(job, latest, logs, files, github.options.dashboardOrigin);
+          }
+          return (
+            body && withPatrolRecordings(body, recordings, job.id, github.options.dashboardOrigin)
+          );
         },
         [job.workflowJobKey ?? "", job.matrixLabel ?? ""],
       );
@@ -104,7 +119,7 @@ export async function reportCompletedPullRequest(
     const runId = latest.runId;
     await store.withPullRequestCommentLease(`check:${dispatchId}`, signal, async (renew) => {
       const isCurrent = async () => {
-        const current = await store.pullRequestCommentExecution(jobId);
+        const current = await store.pullRequestCommentExecution(jobId, dispatchId);
         return (
           current.latest?.id === dispatchId &&
           !current.latest.checkRunId &&

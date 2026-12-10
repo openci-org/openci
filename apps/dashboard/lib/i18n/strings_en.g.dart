@@ -654,6 +654,22 @@ class Translations$logs$en {
   /// en: 'Build job not found'
   String get jobNotFound => 'Build job not found';
 
+  /// en: 'Test recordings'
+  String get recordings => 'Test recordings';
+
+  /// en: 'Run ${run} · Available until ${date} ${time}'
+  String recordingExpiry({
+    required Object run,
+    required Object date,
+    required Object time,
+  }) => 'Run ${run} · Available until ${date} ${time}';
+
+  /// en: 'Could not load test recordings.'
+  String get recordingsUnavailable => 'Could not load test recordings.';
+
+  /// en: 'Could not open this recording.'
+  String get recordingOpenFailed => 'Could not open this recording.';
+
   /// en: 'CI/CD log details'
   String get detailTitle => 'CI/CD log details';
 
@@ -1328,6 +1344,12 @@ extension on Translations {
       'logs.loadFailed' =>
         ({required Object error}) => 'Could not load logs: ${error}',
       'logs.jobNotFound' => 'Build job not found',
+      'logs.recordings' => 'Test recordings',
+      'logs.recordingExpiry' =>
+        ({required Object run, required Object date, required Object time}) =>
+            'Run ${run} · Available until ${date} ${time}',
+      'logs.recordingsUnavailable' => 'Could not load test recordings.',
+      'logs.recordingOpenFailed' => 'Could not open this recording.',
       'logs.detailTitle' => 'CI/CD log details',
       'logs.copyAll' => 'Copy all logs',
       'logs.nothingToCopy' => 'No logs to copy',

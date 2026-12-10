@@ -37,7 +37,10 @@ Future<void> main() async {
 
   final emulator = await ci.launchAndroidEmulator();
   try {
-    await ci.patrol.testWithoutBuilding(device: emulator.id);
+    await ci.patrol.testWithoutBuilding(
+      device: emulator.id,
+      captureVideo: true,
+    );
   } finally {
     await emulator.dispose();
   }
