@@ -56,7 +56,6 @@ class IosSimulator {
   }
 }
 
-/// Implementation of OpenCI.launchIosSimulator, with a testable process runner.
 Future<IosSimulator> launchIosSimulator({
   String device = 'iPhone 17 Pro',
   String name = 'OpenCI Simulator',

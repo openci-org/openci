@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 
 part 'open_ci_parser.freezed.dart';
 
-/// An invalid workflow trigger configuration.
 class WorkflowConfigurationException extends FormatException {
   const WorkflowConfigurationException(super.message);
 }
@@ -38,14 +37,14 @@ abstract class ParsedCITrigger with _$ParsedCITrigger {
   const ParsedCITrigger._();
 
   const factory ParsedCITrigger({
-    required String type, // 'push', 'pullRequest', or 'release'
+    required String type,
     required String branch, // The tag pattern for release triggers.
     List<String>? triggerPaths,
     List<String>? pathsIgnore,
   }) = _ParsedCITrigger;
 
   bool matches({
-    required String eventType, // 'push', 'pull_request', or 'release'
+    required String eventType, // GitHub spells pullRequest as pull_request.
     required String branch,
   }) {
     final expectedEventType = switch (type) {
@@ -64,9 +63,7 @@ abstract class ParsedCITrigger with _$ParsedCITrigger {
 
   bool get hasPathFilter => triggerPaths != null || pathsIgnore != null;
 
-  /// Whether a repository-relative changed path satisfies the path filter.
-  ///
-  /// An omitted condition accepts all changes, including an empty diff.
+  /// An omitted path filter accepts every change, including an empty diff.
   bool matchesChangedFiles(List<String> changedPaths) {
     final patterns = triggerPaths ?? pathsIgnore;
     if (patterns == null) return true;
@@ -121,7 +118,6 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     super.visitMethodInvocation(node);
 
-    // Look for OpenCI.init(...)
     final target = node.target;
     final methodName = node.methodName.name;
 
@@ -405,7 +401,7 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
         if (element is InterpolationString) {
           buffer.write(element.value);
         } else {
-          return null; // dynamic interpolation not statically resolvable
+          return null;
         }
       }
       return buffer.toString();

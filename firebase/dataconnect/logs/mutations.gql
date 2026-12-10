@@ -1,5 +1,4 @@
-# Scalar inputs support both Flutter and Node.js Admin SDK generation.
-# Functions read the write state and append missing entries one at a time.
+# Scalar inputs allow both the Flutter and Node.js Admin SDKs to generate this operation.
 mutation AppendBuildLog(
   $teamId: String!
   $runId: String!

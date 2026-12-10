@@ -14,7 +14,6 @@ final _reservedFields =
         .split(' ')
         .toSet();
 
-/// Generates typed directory access from repository-relative workspace paths.
 String generateWorkspacePaths(Iterable<String> paths) =>
     generateWorkspacePathsSource(buildWorkspacePathTree(paths));
 

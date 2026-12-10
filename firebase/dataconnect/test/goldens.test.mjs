@@ -74,8 +74,6 @@ test("golden submission binds the member and active repository and reuses ordina
   assert.equal(stored.job.goldenSourceHash, vars.sha);
   assert.deepEqual(stored.cardWait, []);
 
-  // Real callable, auth checks and database. Only object storage and the task
-  // queue are substituted at the network boundary.
   process.env.OPENCI_LINUX_PILOT_REPOSITORY_ID = repoId;
   process.env.GITHUB_APP_ID = "1";
   process.env.GCLOUD_PROJECT = "demo-openci";
@@ -115,7 +113,6 @@ test("golden submission binds the member and active repository and reuses ordina
     },
   }));
   const source = { sha: vars.sha, size: 9, package: "apps/ui", base: null, flutter: "3.47.8" };
-  // New repositories use the same authenticated billing check as the dashboard.
   process.env.OPENCI_LINUX_PILOT_REPOSITORY_ID = "";
   const fetchBefore = globalThis.fetch;
   let billingStatus = { canStartCi: true, cardSetupStatus: null };

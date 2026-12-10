@@ -16,8 +16,7 @@ const goldenRepository = defineString("OPENCI_LINUX_PILOT_REPOSITORY_ID", { defa
 
 async function requireGoldenCard(project: string, teamId: string, authorization?: string) {
   if (!authorization) throw new HttpsError("unauthenticated", "Sign in to update goldens");
-  // The billing callable verifies the caller and the team's current Stripe card.
-  // Keep the caller's token within this project's Functions endpoint.
+  // Only this project's billing endpoint should receive the caller's token.
   const billing = await fetch(`https://asia-northeast1-${project}.cloudfunctions.net/teamBilling`, {
     method: "POST",
     headers: { authorization, "content-type": "application/json" },

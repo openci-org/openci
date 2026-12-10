@@ -25,7 +25,6 @@ export function pullRequestRetryJobId(job: Pick<Job, "id" | "pullRequestNumber" 
   return job.pullRequestNumber && job.retryCount > 0 ? job.id : undefined;
 }
 
-/** Verified event metadata and the commit actually checked out. */
 export type ResolvedCheckout =
   | { event: "push"; branch: string; commitSha: string; checkoutSha: string }
   | {
@@ -40,7 +39,6 @@ export type ResolvedCheckout =
       checkoutSha: string;
     };
 
-/** A local test merge uses freshly verified base/head refs when GitHub is delayed. */
 export type CheckoutPlan =
   | ResolvedCheckout
   | (Omit<Extract<ResolvedCheckout, { event: "pull_request" }>, "checkoutSha"> & {

@@ -1,4 +1,3 @@
-// Blog code controls use the browser clipboard without a framework runtime.
 for (const button of document.querySelectorAll("[data-blog-copy]")) {
   button.addEventListener("click", async () => {
     const code = button.closest(".code-block").querySelector("code");

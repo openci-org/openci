@@ -1,4 +1,3 @@
-/* Astro's built-in Shiki theme follows each code surface's palette. */
 .astro-code {
   --astro-code-foreground: var(--code-text, var(--content-pre-code, #ddd));
   --astro-code-background: var(--code-bg, var(--content-pre-bg, #1b1d1b));

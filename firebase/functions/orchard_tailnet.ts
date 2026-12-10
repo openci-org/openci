@@ -133,7 +133,7 @@ async function connect(instance: Daemon, config: Config) {
   throw new Error("Orchard tailnet connection unavailable");
 }
 
-/** Bound the CONNECT negotiation separately from the lifetime of an upgraded guest socket. */
+/** A guest socket can outlive the timeout for its CONNECT handshake. */
 export function orchardProxyAgent(proxyUrl: string, signal?: AbortSignal, timeoutMs = 8000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs).unref();

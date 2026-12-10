@@ -392,8 +392,7 @@ for (const outcome of ["success", "failure", "cancelled", "timed_out", "blocked"
         },
       };
     });
-    // The SQL emulator returns the real mutation result; Eventarc delivery is
-    // supplied here because it is not part of the local emulator boundary.
+    // The SQL Connect emulator does not deliver Eventarc events.
     const event = {
       id: randomUUID(),
       authType: "admin",

@@ -77,8 +77,7 @@ mutation DeleteBillingTeam(
       idempotencyKey
     }
   }
-  # Return credential references before the Team FK cascades remove them.
-  # Functions must persist/retry Secret Manager cleanup, including lost responses.
+  # Deleting the team cascades to the credential references needed for Secret Manager cleanup.
   cleanup: query {
     secrets: secretReferences(
       where: { teamId: { eq_expr: "response.billingAccount_upsert.teamId" } }
@@ -114,7 +113,6 @@ mutation DeleteBillingTeam(
       cleanupAfter_expr: "request.time + duration('86400s')"
     }
   )
-  # Billing accounts/periods/trial claims/purchases and build history survive.
   team_delete(id_expr: "response.receipt.teamId")
     @check(expr: "this != null", message: "Team not found")
 }

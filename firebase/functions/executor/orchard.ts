@@ -227,8 +227,7 @@ export class OrchardExecutor {
         continue;
       const memory = Math.max(Number(vm.memory ?? 0), Number(vm.assignedMemory ?? 0));
       const limit = vm.worker ? defaults.get(String(vm.worker)) : Math.min(...defaults.values());
-      // Slot partitioning is safe only while all VMs fit their worker's partition.
-      // Reject mixed, larger manual VMs before requesting another default-sized VM.
+      // A larger manual VM can consume capacity reserved for other slots on the same worker.
       if (limit !== undefined && (!Number.isSafeInteger(memory) || memory < 0 || memory > limit))
         throw new Error("VM exceeds worker memory partition");
     }

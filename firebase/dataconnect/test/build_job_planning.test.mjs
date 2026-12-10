@@ -826,7 +826,6 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
   }
 });
 
-// Keep the expected job and skip lists independent of the planner output.
 const pushWorkflowFiles = [
   "cli/publish.dart",
   "dashboard/ios/patch.dart",
@@ -1840,7 +1839,6 @@ for (const merged of [false, true]) {
     await graphql("mutation Seed($jobs: [BuildJob_Data!]!) { buildJob_insertMany(data: $jobs) }", {
       jobs: [...protectedRows, running],
     });
-    // A close must work even if the original commit/workflow is inaccessible.
     f.github.commitStatus = 404;
     const taskId = await prAction(f, "closed", { merged });
     const beforeRequests = f.github.tokenRequests.length;

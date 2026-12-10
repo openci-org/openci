@@ -217,8 +217,7 @@ export class OctokitConnectionClient implements GitHubConnectionClient {
             `${installation.accountLogin}/${name}`.toLowerCase()
         )
           throw new Error("Invalid repository identity");
-        // Read and triage do not authorize linking CI. Write, maintain and admin
-        // all include push; missing permission metadata must not grant access.
+        // GitHub sets push for write, maintain and admin access.
         if (repository.permissions && object(repository.permissions).push === true)
           candidates.push({ ...installation, repositoryId, repositoryName: name });
       }

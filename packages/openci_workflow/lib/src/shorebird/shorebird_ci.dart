@@ -10,7 +10,6 @@ import '../ios_signing/initialize_ios_keychain.dart';
 import '../ios_signing/write_ios_signing_secrets.dart';
 import '../quote_shell_argument.dart';
 
-/// Shorebird release commands for a workflow.
 class ShorebirdCI {
   const ShorebirdCI(this._run);
 

@@ -162,7 +162,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
     pageListBuilder: (modalSheetContext) {
       final scaffoldBg = Theme.of(modalSheetContext).scaffoldBackgroundColor;
       return [
-        // Page 0: チーム選択
         WoltModalSheetPage(
           backgroundColor: scaffoldBg,
           pageTitle: Padding(
@@ -183,7 +182,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
             onDelete: () => pageIndexNotifier.value = 4,
           ),
         ),
-        // Page 1: メンバー一覧
         WoltModalSheetPage(
           backgroundColor: scaffoldBg,
           leadingNavBarWidget: BackButton(
@@ -201,7 +199,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
           ),
           child: const TeamMembersBottomSheet(),
         ),
-        // Page 2: メンバー招待
         WoltModalSheetPage(
           backgroundColor: scaffoldBg,
           leadingNavBarWidget: BackButton(
@@ -219,7 +216,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
           ),
           child: const InviteTeamMemberBottomSheet(),
         ),
-        // Page 3: チーム編集
         WoltModalSheetPage(
           backgroundColor: scaffoldBg,
           leadingNavBarWidget: BackButton(
@@ -237,7 +233,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
           ),
           child: const EditTeamBottomSheet(),
         ),
-        // Page 4: チーム削除
         WoltModalSheetPage(
           backgroundColor: scaffoldBg,
           leadingNavBarWidget: BackButton(
@@ -255,7 +250,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
           ),
           child: const DeleteTeamBottomSheet(),
         ),
-        // Page 5: チーム作成
         WoltModalSheetPage(
           backgroundColor: scaffoldBg,
           leadingNavBarWidget: BackButton(

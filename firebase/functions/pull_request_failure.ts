@@ -106,7 +106,6 @@ function failureDetails(run: Log) {
     )
       errors.push(line.slice(0, 320));
   }
-  // Prefer errors, then warnings (which can be fatal), then information-level lints.
   const severity = ["error", "warning", "info"].find((value) =>
     diagnostics.some((d) => d.severity === value),
   );

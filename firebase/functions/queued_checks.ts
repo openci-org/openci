@@ -52,7 +52,7 @@ function publicationInFlight(job: CheckState["job"]): boolean {
 }
 
 function publicationRun({ job, dispatch }: CheckState): string | undefined {
-  // Active reservations own their Checks. Never regress running/completed work.
+  // Once an executor claims a job, publishing its queued Check could overwrite a later status.
   if (
     !job ||
     job.goldenSourceHash ||
@@ -106,7 +106,6 @@ export class QueuedChecks {
       if (!latestRun) return;
       if (busy || publicationInFlight(latest.job) || latestRun !== runNumber)
         throw new DispatchRetry("check_publication_busy");
-      // No durable evidence of contention: retain the original failure/retry.
       throw failure;
     }
     const state = await this.store.read(jobId);

@@ -57,7 +57,7 @@ function consume(worker: Resources, size: Resources): void {
   worker.slots -= size.slots;
 }
 
-/** Charge pinned work first, then place older reservations that can run on any host. */
+/** Account for pinned work first so flexible reservations cannot take its only eligible host. */
 function availableWorkers(
   snapshot: OrchardSnapshot,
   reservations: VmReservation[],

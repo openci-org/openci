@@ -9,7 +9,6 @@ class SkippedWorkflow {
   final String workflowFileName;
 }
 
-/// A durable planning decision; skipped workflows never become build jobs.
 class WorkflowPlan {
   const WorkflowPlan({
     this.jobs = const [],
@@ -57,7 +56,6 @@ WorkflowPlan planJobs({
   final skipped = <SkippedWorkflow>[];
   final autoCancelWorkflowFiles = <String>{};
   String? fallback;
-  // A complete result for another revision is never safe to use.
   final complete =
       changedFiles?.isComplete == true &&
       changedFiles?.baseSha != null &&

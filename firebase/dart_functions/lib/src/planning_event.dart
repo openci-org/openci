@@ -8,7 +8,6 @@ class InvalidPlanningInput implements Exception {
   final String reason;
 }
 
-/// Retry the plan after a newer observation wins its fence or advances its base.
 class PlanningObservationSuperseded implements Exception {
   const PlanningObservationSuperseded([this.baseSha]);
   final String? baseSha;
@@ -49,7 +48,7 @@ class PlanningEvent {
 
   bool get isRelease => webhook.eventType == 'release';
 
-  /// Release payloads have no commit SHA. Pin the tag before fetching source.
+  /// Release payloads have no commit SHA.
   PlanningEvent withReleaseCommit(String sha) {
     if (!isRelease || !isCommitSha(sha)) _invalid();
     return PlanningEvent(

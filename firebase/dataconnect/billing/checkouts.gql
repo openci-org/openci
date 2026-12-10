@@ -45,7 +45,6 @@ mutation CreateBillingCheckoutCreation(
   )
 }
 
-# A retired checkout cannot acquire a new Stripe session.
 mutation RecordBillingCheckoutSession(
   $idempotencyKey: String!
   $teamId: String!
@@ -64,7 +63,6 @@ mutation RecordBillingCheckoutSession(
   team_update(key: { id: $teamId }, data: { updatedAt_expr: "int(request.time)" })
     @redact
     @check(expr: "false", message: "Monthly plan checkout is retired")
-  # Match every original parameter and the open state in the UPDATE itself.
   billingCheckoutCreation_updateMany(
     where: {
       _and: [

@@ -92,8 +92,7 @@ mutation ResolveBillingCardSetup(
   )
 }
 
-# Wakes waiting jobs after the default card is restored in the Customer Portal.
-# Resolution time and the original card consent remain immutable.
+# Waking queued jobs must preserve the original consent and resolution time.
 mutation ConfirmBillingCardReady($teamId: String!, $sessionId: String!, $livemode: Boolean!)
 @auth(level: NO_ACCESS) @transaction {
   updated: _execute(

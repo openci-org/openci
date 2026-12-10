@@ -29,8 +29,7 @@ function verifySession(
   );
 }
 
-// Only a stored, still-pending session can change a default. In particular,
-// replaying a completed setup must never undo a later Customer Portal change.
+// Replaying a completed setup could undo a later Customer Portal change.
 export async function reconcileCardSession(
   store: BillingStore,
   stripe: StripeBilling,
@@ -66,9 +65,8 @@ export async function reconcileCardSession(
     );
     paymentMethodId = method.id;
     const customer = await stripe.ownedCustomer(setup.teamId, setup.stripeCustomerId);
-    // Stripe commits the session marker and default together. If FSC is down
-    // after that write, a retry can finish even after Stripe's idempotency
-    // window, without reattaching a card since replaced or removed in Portal.
+    // Stripe saves the marker with the default card. It survives the idempotency window,
+    // so a retry can finish the database write without changing the card again.
     if (customer.metadata.postpaid_card_session !== session.id) {
       verify(id(method.customer) === setup.stripeCustomerId);
       const updated = await stripe.client.customers.update(

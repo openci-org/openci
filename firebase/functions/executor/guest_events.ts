@@ -228,8 +228,7 @@ async function handleGuestRequest(
     return { status: 200 };
   }
   if (event === "abort") {
-    // The handoff may have committed when the guest lost the script response.
-    // Fail the server's current step without accepting a guessed phase or running a command again.
+    // The handoff may have committed before the guest lost the response. Only the server knows the active step.
     if (!step(dispatch.guestPhase)) return { status: 409 };
     const active = await deps.logs(dispatch).step(dispatch.guestPhase);
     if (!active) throw new Error("Missing active guest step");

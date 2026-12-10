@@ -140,7 +140,6 @@ export async function updatePullRequestComment(
         const observed = await findComment(renew);
         if (coversRun(observed, body)) return;
         if (!hasStatus(error, 404) || observed) throw error;
-        // Someone deleted the comment between the lookup and the edit.
         const replacement = await render(null);
         if (replacement === null || !(await target.current())) return;
         body = `${replacement}\n\n${marker}`;

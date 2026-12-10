@@ -1,4 +1,3 @@
-# Match the existing Drift PostgreSQL tables without changing their storage types.
 type Team @table(name: "teams", key: "id") {
   id: String!
   name: String!

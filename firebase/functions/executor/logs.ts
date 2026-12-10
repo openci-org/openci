@@ -172,7 +172,6 @@ export class ExecutionLogs {
           message += character;
           length += bytes;
         }
-        // Prefer line boundaries so batching does not split otherwise complete lines.
         const lastNewline = message.lastIndexOf("\n");
         if (lastNewline >= 0) message = message.slice(0, lastNewline + 1);
         state.text = state.text.slice(message.length);

@@ -45,7 +45,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch(() => {
-  // Never serialize SDK errors, request variables, tokens, scripts, or logs.
   process.stderr.write(
     '{"severity":"ERROR","message":"Build executor failed; recovery required"}\n',
   );
