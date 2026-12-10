@@ -18,6 +18,7 @@ const sha = "a".repeat(40);
 const checkoutToken = "guest-checkout-credential";
 const logToken = "1".repeat(64);
 const controlToken = "2".repeat(64);
+const recordingToken = "4".repeat(64);
 const commentToken = "3".repeat(64);
 
 for (const checkoutFails of [false, true]) {
@@ -65,6 +66,9 @@ for (const checkoutFails of [false, true]) {
             response.end(
               JSON.stringify({
                 script:
+                  `test "$OPENCI_RECORDING_URL" = "${origin}/recording" || exit 1\n` +
+                  `test "$OPENCI_RECORDING_TOKEN" = "${recordingToken}" || exit 1\n` +
+                  'echo "recording=$OPENCI_RECORDING_TOKEN"\n' +
                   `test "$OPENCI_PR_COMMENT_TOKEN" = "${commentToken}" || exit 1\n` +
                   `test "$OPENCI_PR_COMMENT_URL" = "${origin}/comment" || exit 1\n` +
                   'echo "comment=$OPENCI_PR_COMMENT_TOKEN"\n' +
@@ -99,6 +103,8 @@ for (const checkoutFails of [false, true]) {
           checkoutToken,
           logToken,
           controlToken,
+          recordingToken,
+          recordingUrl: origin + "/recording",
           commentToken,
           commentUrl: origin + "/comment",
           dispatchId: "attempt",
@@ -127,6 +133,7 @@ for (const checkoutFails of [false, true]) {
         assert.match(output, /before \[REDACTED\] 日本語 after/);
         assert.match(output, /comment=\[REDACTED\]/);
         assert.ok(!output.includes(commentToken));
+        assert.ok(!output.includes(recordingToken));
       }
     },
   );
