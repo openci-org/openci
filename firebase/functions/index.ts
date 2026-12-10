@@ -24,6 +24,7 @@ export {
   dispatchBuildJob,
 } from "./build_dispatch_functions.js";
 export { startBuildGuest, buildGuestEvent } from "./build_guest_functions.js";
+export { getPatrolRecordingUploadUrl } from "./patrol_recording_upload_function.js";
 export { recoverBuildExecutions } from "./build_recovery_functions.js";
 export { reportPullRequestBuildResult } from "./pull_request_result_function.js";
 export { reportSkippedWorkflowChecks } from "./skipped_check_functions.js";

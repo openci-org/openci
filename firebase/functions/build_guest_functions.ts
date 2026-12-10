@@ -1,34 +1,15 @@
-import { error, warn } from "firebase-functions/logger";
-import { defineSecret, defineString } from "firebase-functions/params";
+import { error } from "firebase-functions/logger";
 import { onRequest } from "firebase-functions/v2/https";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { validJobId } from "./build_dispatch.js";
+import { guestDependencies, guestOptions } from "./build_guest_runtime.js";
 import { executeBuild } from "./executor/execute.js";
 import { guestExecutionName, guestUuid } from "./executor/guest_boot.js";
 import { guestEvent } from "./executor/guest_events.js";
-import { runtime } from "./executor/runtime.js";
-import { orchardNetworkOptions } from "./orchard_network.js";
-
-const options = {
-  ...orchardNetworkOptions,
-  region: "asia-northeast1",
-  serviceAccount: defineString("OPENCI_EXECUTOR_SERVICE_ACCOUNT", {
-    default: "openci-executor@openci-b1b91.iam.gserviceaccount.com",
-  }),
-  memory: "256MiB" as const,
-  cpu: 1,
-  minInstances: 0,
-  secrets: [defineSecret("ORCHARD_SERVICE_ACCOUNT_TOKEN"), defineSecret("GITHUB_APP_PRIVATE_KEY")],
-};
-function dependencies() {
-  return runtime(process.env, (reason, dispatchId, checkout) =>
-    warn("Build guest execution", { reason, dispatchId, checkout }),
-  );
-}
 
 export const startBuildGuest = onTaskDispatched(
   {
-    ...options,
+    ...guestOptions,
     timeoutSeconds: 540,
     concurrency: 1,
     retryConfig: { maxAttempts: 4, minBackoffSeconds: 5, maxBackoffSeconds: 30 },
@@ -42,7 +23,7 @@ export const startBuildGuest = onTaskDispatched(
           dispatchId: data.dispatchId,
           executionName: guestExecutionName(data.dispatchId),
         },
-        dependencies(),
+        guestDependencies(),
       );
     } catch {
       throw new Error("Guest preparation failed");
@@ -52,7 +33,7 @@ export const startBuildGuest = onTaskDispatched(
 
 export const buildGuestEvent = onRequest(
   {
-    ...options,
+    ...guestOptions,
     invoker: "public",
     timeoutSeconds: 120,
     concurrency: 8,
@@ -78,7 +59,7 @@ export const buildGuestEvent = onRequest(
               updateExisting: request.body?.updateExisting,
             }
           : request.body;
-      const reply = await guestEvent(input, request.get("authorization"), dependencies());
+      const reply = await guestEvent(input, request.get("authorization"), guestDependencies());
       if (reply.body !== undefined) response.status(reply.status).json(reply.body);
       else response.status(reply.status).end();
     } catch {

@@ -146,6 +146,12 @@ def run_step(client, step, script, masks):
     env = os.environ.copy()
     env.pop("OPENCI_PR_COMMENT_TOKEN", None)
     env.pop("OPENCI_PR_COMMENT_URL", None)
+    env.pop("OPENCI_RECORDING_URL", None)
+    env.pop("OPENCI_RECORDING_TOKEN", None)
+    if step == "run_workflow" and client.config.get("recordingToken"):
+        env["OPENCI_RECORDING_URL"] = client.config["recordingUrl"]
+        env["OPENCI_RECORDING_TOKEN"] = client.config["recordingToken"]
+        masks = [*masks, client.config["recordingToken"]]
     comment_token = client.config.get("commentToken")
     if step == "run_workflow" and comment_token:
         env["OPENCI_PR_COMMENT_TOKEN"] = comment_token
