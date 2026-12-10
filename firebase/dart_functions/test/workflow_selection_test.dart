@@ -177,7 +177,7 @@ void main() {
       pullRequest.matchesChangedFiles([
         'apps/dashboard/tool/configure_google_sign_in.dart',
       ]),
-      isTrue,
+      isFalse,
     );
     expect(
       pullRequest.matchesChangedFiles([
