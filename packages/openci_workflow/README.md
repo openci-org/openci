@@ -463,8 +463,6 @@ app. Its `reply` releases the ATT Write Response and the sender receives
 `accepted`. Each session owns one connection per role. Use
 `waitForPeer()` to wait for an app to publish before starting its partner.
 
-See the [two-simulator Flutter example](https://github.com/openci-org/openci/tree/develop/packages/openci_virtual_ble/example).
-
 ### Run Patrol tests
 
 To build the Android debug app and test APKs before starting an emulator, use

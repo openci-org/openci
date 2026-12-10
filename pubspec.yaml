@@ -11,5 +11,3 @@ workspace:
   - openci
   - packages/openci_workflow
   - packages/openci_shared
-  - packages/openci_virtual_ble
-  - packages/openci_virtual_ble/example
