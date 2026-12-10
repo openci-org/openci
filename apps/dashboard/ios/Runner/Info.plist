@@ -32,13 +32,13 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GIDClientID</key>
-	<string>$(OPENCI_GOOGLE_CLIENT_ID)</string>
+	<string>372767414789-oupbe9a6atkrse7namjsi8jermuvuoql.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>$(OPENCI_GOOGLE_REVERSED_CLIENT_ID)</string>
+				<string>com.googleusercontent.apps.372767414789-oupbe9a6atkrse7namjsi8jermuvuoql</string>
 			</array>
 		</dict>
 	</array>
