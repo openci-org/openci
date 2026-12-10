@@ -90,6 +90,12 @@ export interface BuildLog_Key {
   __typename?: "BuildLog_Key";
 }
 
+export interface BuildRunRecording_Key {
+  runId: string;
+  slot: number;
+  __typename?: "BuildRunRecording_Key";
+}
+
 export interface BuildRun_Key {
   id: string;
   __typename?: "BuildRun_Key";
@@ -163,6 +169,22 @@ export interface GetBuildJobData {
     githubBaseUrl?: string | null;
     failureSummary?: string | null;
   } & BuildJob_Key;
+}
+
+export interface GetBuildJobRecordingsData {
+  recordings: {
+    fileName: string;
+    expiresAt: TimestampString;
+    playbackUrl: string;
+    run: {
+      runNumber?: Int64String | null;
+    };
+  }[];
+}
+
+export interface GetBuildJobRecordingsVariables {
+  teamId: string;
+  jobId: string;
 }
 
 export interface GetBuildJobVariables {
@@ -339,3 +361,15 @@ export function findBuildJobs(
   vars: FindBuildJobsVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<FindBuildJobsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'GetBuildJobRecordings' Query. Allow users to execute without passing in DataConnect. */
+export function getBuildJobRecordings(
+  dc: DataConnect,
+  vars: GetBuildJobRecordingsVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<GetBuildJobRecordingsData>>;
+/** Generated Node Admin SDK operation action function for the 'GetBuildJobRecordings' Query. Allow users to pass in custom DataConnect instances. */
+export function getBuildJobRecordings(
+  vars: GetBuildJobRecordingsVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<GetBuildJobRecordingsData>>;

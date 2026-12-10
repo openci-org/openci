@@ -18,6 +18,8 @@ part 'get_expired_build_logs.dart';
 
 part 'delete_expired_build_logs.dart';
 
+part 'delete_expired_patrol_recording_links.dart';
+
 part 'create_build_step.dart';
 
 part 'update_build_step.dart';
@@ -120,6 +122,13 @@ class LogsConnector {
       dataConnect,
       runId: runId,
       throughSequence: throughSequence,
+    );
+  }
+
+  DeleteExpiredPatrolRecordingLinksVariablesBuilder
+  deleteExpiredPatrolRecordingLinks() {
+    return DeleteExpiredPatrolRecordingLinksVariablesBuilder(
+      dataConnect,
     );
   }
 

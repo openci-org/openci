@@ -483,6 +483,40 @@ ref.execute();
 ```
 
 
+### DeleteExpiredPatrolRecordingLinks
+#### Required Arguments
+```dart
+// No required arguments
+LogsConnector.instance.deleteExpiredPatrolRecordingLinks().execute();
+```
+
+
+
+#### Return Type
+`execute()` returns a `OperationResult<DeleteExpiredPatrolRecordingLinksData, void>`
+```dart
+/// Result of an Operation Request (query/mutation).
+class OperationResult<Data, Variables> {
+  OperationResult(this.dataConnect, this.data, this.ref);
+  Data data;
+  OperationRef<Data, Variables> ref;
+  FirebaseDataConnect dataConnect;
+}
+
+final result = await LogsConnector.instance.deleteExpiredPatrolRecordingLinks();
+DeleteExpiredPatrolRecordingLinksData data = result.data;
+final ref = result.ref;
+```
+
+#### Getting the Ref
+Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
+An example of how to use the `Ref` object is shown below:
+```dart
+final ref = LogsConnector.instance.deleteExpiredPatrolRecordingLinks().ref();
+ref.execute();
+```
+
+
 ### CreateBuildStep
 #### Required Arguments
 ```dart

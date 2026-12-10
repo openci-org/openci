@@ -85,6 +85,18 @@ function deleteExpiredBuildLogs(dcOrVarsOrOptions, varsOrOptions, options) {
 }
 exports.deleteExpiredBuildLogs = deleteExpiredBuildLogs;
 
+function deleteExpiredPatrolRecordingLinks(dcOrOptions, options) {
+  const { dc: dcInstance, options: inputOpts } = validateAdminArgs(
+    connectorConfig,
+    dcOrOptions,
+    options,
+    undefined,
+  );
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("DeleteExpiredPatrolRecordingLinks", undefined, inputOpts);
+}
+exports.deleteExpiredPatrolRecordingLinks = deleteExpiredPatrolRecordingLinks;
+
 function createBuildStep(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

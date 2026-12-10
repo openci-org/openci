@@ -158,6 +158,18 @@ final jobs = result.data.jobs;
 
 Use `commitSha(sha)` for a commit search. Supply `offset(offset)` to request the next page. The query accepts up to 21 jobs per page.
 
+### GetBuildJobRecordings
+
+Team members can subscribe to active playback links for all attempts of a job.
+Each entry includes the recording name, run number and expiration time.
+
+```dart
+final ref = BuildsConnector.instance
+    .getBuildJobRecordings(teamId: teamId, jobId: jobId)
+    .ref();
+final recordings = (await ref.execute()).data.recordings;
+```
+
 ## Mutations
 
 ### RetryBuildJob

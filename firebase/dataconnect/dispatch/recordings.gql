@@ -1,0 +1,44 @@
+mutation SaveBuildRunRecording(
+  $dispatchId: String!
+  $jobId: String!
+  $runId: String!
+  $slot: Int!
+  $fileName: String!
+  $sizeBytes: Int!
+  $createdAt: Timestamp!
+  $expiresAt: Timestamp!
+  $playbackUrl: String!
+) @auth(level: NO_ACCESS) @transaction {
+  query @redact {
+    buildJob(id: $jobId)
+      @check(
+        expr: "this != null && this.status == 'IN_PROGRESS' && this.latestRunId == vars.runId"
+        message: "Recording run is no longer active"
+      ) {
+      status
+      latestRunId
+    }
+    buildJobDispatch(id: $dispatchId)
+      @check(
+        expr: "this != null && this.jobId == vars.jobId && this.activeJobId == vars.jobId && this.runId == vars.runId && this.state == 'running' && this.guestPhase == 'run_workflow'"
+        message: "Recording attempt is no longer active"
+      ) {
+      jobId
+      activeJobId
+      runId
+      state
+      guestPhase
+    }
+  }
+  buildRunRecording_upsert(
+    data: {
+      runId: $runId
+      slot: $slot
+      fileName: $fileName
+      sizeBytes: $sizeBytes
+      createdAt: $createdAt
+      expiresAt: $expiresAt
+      playbackUrl: $playbackUrl
+    }
+  )
+}

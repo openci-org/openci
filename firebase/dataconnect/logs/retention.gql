@@ -24,3 +24,7 @@ mutation DeleteExpiredBuildLogs($runId: String!, $throughSequence: Int64!) @auth
     }
   )
 }
+
+mutation DeleteExpiredPatrolRecordingLinks @auth(level: NO_ACCESS) {
+  buildRunRecording_deleteMany(where: { expiresAt: { le_expr: "request.time" } })
+}

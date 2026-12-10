@@ -518,6 +518,17 @@ function releasePullRequestQrComment(dcOrVarsOrOptions, varsOrOptions, options) 
 }
 exports.releasePullRequestQrComment = releasePullRequestQrComment;
 
+function saveBuildRunRecording(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeMutation("SaveBuildRunRecording", inputVars, inputOpts);
+}
+exports.saveBuildRunRecording = saveBuildRunRecording;
+
 function reserveBuildDispatchRetry(dcOrVarsOrOptions, varsOrOptions, options) {
   const {
     dc: dcInstance,

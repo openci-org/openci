@@ -4,6 +4,7 @@
 final builds = BuildsConnector.instance;
 await builds.getBuildJobs(teamId: teamId).execute();
 await builds.getBuildJob(id: jobId).execute();
+await builds.getBuildJobRecordings(teamId: teamId, jobId: jobId).execute();
 await builds.retryBuildJob(id: jobId, expectedRetryCount: retryCount).execute();
 ```
 

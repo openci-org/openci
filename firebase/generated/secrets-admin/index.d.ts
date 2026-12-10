@@ -90,6 +90,12 @@ export interface BuildLog_Key {
   __typename?: "BuildLog_Key";
 }
 
+export interface BuildRunRecording_Key {
+  runId: string;
+  slot: number;
+  __typename?: "BuildRunRecording_Key";
+}
+
 export interface BuildRun_Key {
   id: string;
   __typename?: "BuildRun_Key";

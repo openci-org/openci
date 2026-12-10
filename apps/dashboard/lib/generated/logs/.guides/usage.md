@@ -8,6 +8,7 @@ LogsConnector.instance.GetBuildStepWriteState(getBuildStepWriteStateVariables).e
 LogsConnector.instance.GetBuildLogState(getBuildLogStateVariables).execute();
 LogsConnector.instance.GetExpiredBuildLogs().execute();
 LogsConnector.instance.DeleteExpiredBuildLogs(deleteExpiredBuildLogsVariables).execute();
+LogsConnector.instance.DeleteExpiredPatrolRecordingLinks().execute();
 LogsConnector.instance.CreateBuildStep(createBuildStepVariables).execute();
 LogsConnector.instance.UpdateBuildStep(updateBuildStepVariables).execute();
 

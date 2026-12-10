@@ -73,3 +73,17 @@ type BuildRun
   createdAt: Int64! @col(name: "created_at")
   updatedAt: Int64! @col(name: "updated_at")
 }
+
+# A numbered slot is immutable within a run. The read URL expires with the video.
+type BuildRunRecording
+  @table(name: "build_run_recordings", key: ["runId", "slot"])
+  @index(fields: ["expiresAt"]) {
+  runId: String! @col(name: "run_id")
+  run: BuildRun! @ref(fields: "runId", references: "id")
+  slot: Int!
+  fileName: String!
+  sizeBytes: Int!
+  createdAt: Timestamp!
+  expiresAt: Timestamp!
+  playbackUrl: String!
+}

@@ -14,6 +14,8 @@ part 'get_build_job.dart';
 
 part 'find_build_jobs.dart';
 
+part 'get_build_job_recordings.dart';
+
 String? bigIntToJson(BigInt? value) {
   return value?.toString();
 }
@@ -77,6 +79,17 @@ class BuildsConnector {
       githubBaseUrl: githubBaseUrl,
       owner: owner,
       repo: repo,
+    );
+  }
+
+  GetBuildJobRecordingsVariablesBuilder getBuildJobRecordings({
+    required String teamId,
+    required String jobId,
+  }) {
+    return GetBuildJobRecordingsVariablesBuilder(
+      dataConnect,
+      teamId: teamId,
+      jobId: jobId,
     );
   }
 

@@ -110,6 +110,12 @@ export interface BuildLog_Key {
   __typename?: "BuildLog_Key";
 }
 
+export interface BuildRunRecording_Key {
+  runId: string;
+  slot: number;
+  __typename?: "BuildRunRecording_Key";
+}
+
 export interface BuildRun_Key {
   id: string;
   __typename?: "BuildRun_Key";
@@ -140,6 +146,10 @@ export interface DeleteExpiredBuildLogsData {
 export interface DeleteExpiredBuildLogsVariables {
   runId: string;
   throughSequence: Int64String;
+}
+
+export interface DeleteExpiredPatrolRecordingLinksData {
+  buildRunRecording_deleteMany: number;
 }
 
 export interface GetBuildLogStateData {
@@ -394,6 +404,16 @@ export function deleteExpiredBuildLogs(
   vars: DeleteExpiredBuildLogsVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<DeleteExpiredBuildLogsData>>;
+
+/** Generated Node Admin SDK operation action function for the 'DeleteExpiredPatrolRecordingLinks' Mutation. Allow users to execute without passing in DataConnect. */
+export function deleteExpiredPatrolRecordingLinks(
+  dc: DataConnect,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<DeleteExpiredPatrolRecordingLinksData>>;
+/** Generated Node Admin SDK operation action function for the 'DeleteExpiredPatrolRecordingLinks' Mutation. Allow users to pass in custom DataConnect instances. */
+export function deleteExpiredPatrolRecordingLinks(
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<DeleteExpiredPatrolRecordingLinksData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CreateBuildStep' Mutation. Allow users to execute without passing in DataConnect. */
 export function createBuildStep(

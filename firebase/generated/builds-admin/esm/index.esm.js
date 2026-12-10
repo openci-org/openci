@@ -55,3 +55,13 @@ export function findBuildJobs(dcOrVarsOrOptions, varsOrOptions, options) {
   dcInstance.useGen(true);
   return dcInstance.executeQuery("FindBuildJobs", inputVars, inputOpts);
 }
+
+export function getBuildJobRecordings(dcOrVarsOrOptions, varsOrOptions, options) {
+  const {
+    dc: dcInstance,
+    vars: inputVars,
+    options: inputOpts,
+  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  dcInstance.useGen(true);
+  return dcInstance.executeQuery("GetBuildJobRecordings", inputVars, inputOpts);
+}

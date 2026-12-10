@@ -162,6 +162,12 @@ export interface BuildLog_Key {
   __typename?: "BuildLog_Key";
 }
 
+export interface BuildRunRecording_Key {
+  runId: string;
+  slot: number;
+  __typename?: "BuildRunRecording_Key";
+}
+
 export interface BuildRun_Key {
   id: string;
   __typename?: "BuildRun_Key";
@@ -675,11 +681,17 @@ export interface GetPullRequestCommentExecutionData {
     createdAt: TimestampString;
     finishedAt?: TimestampString | null;
   } & BuildJobDispatch_Key;
+  recordings: {
+    fileName: string;
+    expiresAt: TimestampString;
+    playbackUrl: string;
+  }[];
   latestForHead?: unknown | null;
 }
 
 export interface GetPullRequestCommentExecutionVariables {
   jobId: string;
+  runId?: string;
 }
 
 export interface GetPullRequestFailureLogData {
@@ -988,6 +1000,22 @@ export interface ResolveGoldenRepositoryVariables {
   appId: Int64String;
   owner: string;
   repo: string;
+}
+
+export interface SaveBuildRunRecordingData {
+  buildRunRecording_upsert: BuildRunRecording_Key;
+}
+
+export interface SaveBuildRunRecordingVariables {
+  dispatchId: string;
+  jobId: string;
+  runId: string;
+  slot: number;
+  fileName: string;
+  sizeBytes: number;
+  createdAt: TimestampString;
+  expiresAt: TimestampString;
+  playbackUrl: string;
 }
 
 export interface SecretReference_Key {
@@ -1575,6 +1603,18 @@ export function releasePullRequestQrComment(
   vars: ReleasePullRequestQrCommentVariables,
   options?: OperationOptions,
 ): Promise<ExecuteOperationResponse<ReleasePullRequestQrCommentData>>;
+
+/** Generated Node Admin SDK operation action function for the 'SaveBuildRunRecording' Mutation. Allow users to execute without passing in DataConnect. */
+export function saveBuildRunRecording(
+  dc: DataConnect,
+  vars: SaveBuildRunRecordingVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<SaveBuildRunRecordingData>>;
+/** Generated Node Admin SDK operation action function for the 'SaveBuildRunRecording' Mutation. Allow users to pass in custom DataConnect instances. */
+export function saveBuildRunRecording(
+  vars: SaveBuildRunRecordingVariables,
+  options?: OperationOptions,
+): Promise<ExecuteOperationResponse<SaveBuildRunRecordingData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ReserveBuildDispatchRetry' Mutation. Allow users to execute without passing in DataConnect. */
 export function reserveBuildDispatchRetry(

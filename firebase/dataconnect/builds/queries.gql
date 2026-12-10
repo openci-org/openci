@@ -104,3 +104,28 @@ query FindBuildJobs(
     params: [$teamId, $githubBaseUrl, $owner, $repo, $pullRequestNumber, $commitSha, $limit, $offset]
   )
 }
+
+query GetBuildJobRecordings($teamId: String!, $jobId: String!)
+@auth(expr: "auth != null && auth.token.firebase.sign_in_provider != 'anonymous'")
+@refresh(every: { seconds: 10 }) {
+  teamMembers(where: { teamId: { eq: $teamId }, userId: { eq_expr: "auth.uid" } }, limit: 1)
+    @redact
+    @check(expr: "size(this) == 1", message: "Team access denied") {
+    id
+  }
+  recordings: buildRunRecordings(
+    where: {
+      run: { buildJobId: { eq: $jobId }, buildJob: { teamId: { eq: $teamId } } }
+      expiresAt: { gt_expr: "request.time" }
+    }
+    orderBy: [{ createdAt: DESC }, { slot: ASC }]
+    limit: null
+  ) {
+    fileName
+    expiresAt
+    playbackUrl
+    run {
+      runNumber
+    }
+  }
+}

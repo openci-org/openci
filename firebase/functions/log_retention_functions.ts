@@ -18,15 +18,18 @@ export const expireBuildLogs = onSchedule(
   },
   async () => {
     const dc = isolatedConnector(sdk.connectorConfig);
-    await deleteExpiredLogs({
-      expired: async () =>
-        (await sdk.getExpiredBuildLogs(dc)).data.runs.map((run) => ({
-          id: run.id,
-          logs: run.expiredLogs,
-        })),
-      deleteThrough: async (runId, throughSequence) => {
-        await sdk.deleteExpiredBuildLogs(dc, { runId, throughSequence });
-      },
-    });
+    await Promise.all([
+      sdk.deleteExpiredPatrolRecordingLinks(dc),
+      deleteExpiredLogs({
+        expired: async () =>
+          (await sdk.getExpiredBuildLogs(dc)).data.runs.map((run) => ({
+            id: run.id,
+            logs: run.expiredLogs,
+          })),
+        deleteThrough: async (runId, throughSequence) => {
+          await sdk.deleteExpiredBuildLogs(dc, { runId, throughSequence });
+        },
+      }),
+    ]);
   },
 );

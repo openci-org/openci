@@ -1,6 +1,6 @@
 # Schema migration inventory
 
-These definitions cover 30 tables used by Functions, the Dart
+These definitions cover 31 tables used by Functions, the Dart
 planner, the Cloud Run executor and Dashboard. The legacy data cutover is complete;
 `schema/` is the source of truth for application storage. The new skipped-Check
 outbox is additive and must be deployed before changed-path filtering is enabled.
@@ -16,6 +16,7 @@ outbox is additive and must be deployed before changed-path filtering is enabled
 | `github_connection_sessions` | `GitHubConnectionSession` | `github.gql`            |
 | `build_jobs`                 | `BuildJob`                | `build.gql`             |
 | `build_runs`                 | `BuildRun`                | `build.gql`             |
+| `build_run_recordings`       | `BuildRunRecording`       | `build.gql`             |
 | `build_steps`                | `BuildStep`               | `build_log.gql`         |
 | `build_logs`                 | `BuildLog`                | `build_log.gql`         |
 | `build_dispatch_schedulers`  | `BuildDispatchScheduler`  | `build_dispatch.gql`    |
@@ -56,7 +57,8 @@ Their final source remains in Git history before the retirement commit.
 - Team deletion removes members, secret references, GitHub connection metadata,
   and OAuth requests/sessions. Build jobs and billing accounts have no Team foreign key,
   so their history survives. Build runs cascade with their owning job, and
-  their steps/logs cascade when a run is deleted.
+  their steps, logs and recording links cascade when a run is deleted. Recording
+  links expire 72 hours after upload, and the Storage bucket deletes objects at age three days.
 - Billing admissions/executions reference `(period_id, team_id)` together;
   referencing another team's period fails at the database layer.
 - Dispatch reservations use timestamp leases and a nullable unique
