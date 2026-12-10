@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "openci",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Investigate OpenCI build failures and configure Flutter workflows for Android Patrol and Linux visual regression testing (VRT).",
   "author": {
     "name": "OpenCI"
