@@ -64,14 +64,9 @@ class PatrolCI {
     final args = ['--debug', ..._deviceArguments(device)];
     if (captureVideo) {
       args.add('--record-video');
-      final videoDir = Platform.environment['OPENCI_PATROL_VIDEO_DIR'];
-      if (videoDir == null || videoDir.trim().isEmpty) {
-        throw StateError(
-          'OPENCI_PATROL_VIDEO_DIR environment variable is not set. '
-          'Set it to a directory where video recordings can be stored.',
-        );
-      }
-      final output = await Directory(videoDir).createTemp('capture-');
+      final videos = Directory(p.join(directory, 'build', 'patrol-videos'));
+      await videos.create(recursive: true);
+      final output = await videos.createTemp('capture-');
       args.addAll([
         '--video-output-dir',
         p.relative(output.path, from: p.absolute(directory)),
