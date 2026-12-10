@@ -223,6 +223,7 @@ fi
     required FlutterVersion flutterVersion,
     String? dir,
     String? flavor,
+    String? buildNumber,
     Map<String, String> dartDefines = const {},
     List<String> additionalArguments = const [],
     bool dryRun = false,
@@ -281,6 +282,7 @@ fi
       certificatePrivateKey: certificatePrivateKey,
     );
     final flutterArguments = [
+      if (buildNumber != null) '--build-number=$buildNumber',
       for (final entry in dartDefines.entries)
         '--dart-define=${entry.key}=${entry.value}',
       ...additionalArguments,
