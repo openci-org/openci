@@ -57,7 +57,6 @@ void main() {
       expect(arguments, hasLength(2));
       expect(arguments.first, '700');
       expect(await File(arguments.last).readAsBytes(), bytes);
-      // The stable path stays absent until verification and chmod succeed.
       expect(await executable.exists(), isFalse);
       return ProcessResult(0, 0, '', '');
     };

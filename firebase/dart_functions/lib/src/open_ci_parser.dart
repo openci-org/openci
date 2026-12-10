@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 
 part 'open_ci_parser.freezed.dart';
 
-/// An invalid workflow trigger configuration.
 class WorkflowConfigurationException extends FormatException {
   const WorkflowConfigurationException(super.message);
 }
@@ -121,7 +120,6 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     super.visitMethodInvocation(node);
 
-    // Look for OpenCI.init(...)
     final target = node.target;
     final methodName = node.methodName.name;
 

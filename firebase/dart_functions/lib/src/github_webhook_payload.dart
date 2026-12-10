@@ -58,7 +58,6 @@ abstract class GitHubWebhookPayload with _$GitHubWebhookPayload {
         commitMessage: commitMessage,
       );
     } else {
-      // push event
       final isDeleted = rawJson['deleted'] == true;
       final repoMap = rawJson['repository'] as Map<String, dynamic>?;
       if (repoMap == null) {
