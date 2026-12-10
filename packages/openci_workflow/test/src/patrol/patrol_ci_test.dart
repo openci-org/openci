@@ -244,9 +244,14 @@ dependencies:
     'propagates a prebuilt test failure without attempting a build',
     () async {
       late File recording;
+      late Directory attemptedUpload;
       final calls = <List<String>>[];
       final patrol = PatrolCI(
         (_) => workspace.path,
+        uploadRecordings: (directory) async {
+          attemptedUpload = directory;
+          throw StateError('Upload failed');
+        },
         processRunner: (_, args, {required workingDirectory}) async {
           calls.add(args);
           final output = args[args.indexOf('--video-output-dir') + 1];
@@ -261,6 +266,7 @@ dependencies:
           isA<ProcessException>().having((e) => e.errorCode, 'exit code', 23),
         ),
       );
+      expect(attemptedUpload.path, recording.parent.path);
       expect(await recording.readAsBytes(), [42]);
       expect(calls.single, contains('test-without-building'));
     },
