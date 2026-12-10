@@ -63,14 +63,8 @@ class PatrolCI {
     final directory = _resolveDirectory(dir);
     final args = ['--debug', ..._deviceArguments(device)];
     if (captureVideo) {
-      args.add('--record-video');
-      final videos = Directory(p.join(directory, 'build', 'patrol-videos'));
-      await videos.create(recursive: true);
-      final output = await videos.createTemp('capture-');
-      args.addAll([
-        '--video-output-dir',
-        p.relative(output.path, from: p.absolute(directory)),
-      ]);
+      final outputDir = await _createVideoOutputDirectory(directory);
+      args.addAll(['--record-video', '--video-output-dir', outputDir]);
     }
     await _runCli('test-without-building', args, directory: directory);
   }
@@ -161,6 +155,13 @@ class PatrolCI {
     } finally {
       await temp?.delete(recursive: true);
     }
+  }
+
+  Future<String> _createVideoOutputDirectory(String directory) async {
+    final videos = Directory(p.join(directory, 'build', 'patrol-videos'));
+    await videos.create(recursive: true);
+    final output = await videos.createTemp('capture-');
+    return p.relative(output.path, from: p.absolute(directory));
   }
 
   List<String> _deviceArguments(String device) {
