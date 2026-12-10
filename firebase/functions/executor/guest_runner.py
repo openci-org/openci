@@ -115,7 +115,8 @@ class Redactor:
 
 
 class Logs:
-    def __init__(self, client, step):
+    def __init__(self, client, step, until=None):
+        self.until = until
         self.client = client
         self.step = step
         self.entries = []
@@ -138,7 +139,7 @@ class Logs:
     def flush(self):
         if self.entries:
             # Retry the original ordered entries and IDs until acknowledged.
-            self.client.send("logs", step=self.step, entries=self.entries)
+            self.client.send("logs", until=self.until, step=self.step, entries=self.entries)
             self.entries.clear()
             self.size = 0
         self.last = time.monotonic()
@@ -231,19 +232,24 @@ def finalized_mp4(video, length):
     return False
 
 
-def upload_recording(client, video, descriptor, deadline):
-    digest = hashlib.md5()
-    remaining = descriptor["size"]
+def recording_chunks(video, size, deadline):
+    remaining = size
     while remaining > 0:
         if time.time() >= deadline:
-            raise TimeoutError("Recording checksum deadline")
-        chunk = video.read(min(1024 * 1024, remaining))
+            raise TimeoutError("Recording transfer deadline")
+        chunk = video.read(min(256 * 1024, remaining))
         if not chunk:
             raise ValueError("Recording truncated")
-        digest.update(chunk)
         remaining -= len(chunk)
+        yield chunk
     if video.read(1):
         raise ValueError("Recording changed")
+
+
+def upload_recording(client, video, descriptor, deadline):
+    digest = hashlib.md5()
+    for chunk in recording_chunks(video, descriptor["size"], deadline):
+        digest.update(chunk)
     descriptor["md5"] = base64.b64encode(digest.digest()).decode("ascii")
     upload = client.send("recording-upload", until=deadline, **descriptor)
     headers = {
@@ -257,9 +263,10 @@ def upload_recording(client, video, descriptor, deadline):
         if remaining <= 0:
             raise TimeoutError("Recording transfer deadline")
         video.seek(0)
-        request = urllib.request.Request(upload["url"], data=video, method="PUT", headers=headers)
+        chunks = recording_chunks(video, descriptor["size"], deadline)
+        request = urllib.request.Request(upload["url"], data=chunks, method="PUT", headers=headers)
         try:
-            with urllib.request.build_opener(NoRedirect).open(request, timeout=min(45, remaining)):
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=min(15, remaining)):
                 break
         except urllib.error.HTTPError as error:
             error.close()
@@ -274,11 +281,10 @@ def upload_recording(client, video, descriptor, deadline):
     client.send("recording-saved", until=deadline, **descriptor)
 
 
-def publish_recordings(client, root, logs):
+def publish_recordings(client, root, logs, deadline):
     directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     slot = 0
     total = 0
-    deadline = min(time.time() + 240, client.deadline - 30)
     # Open relative to directory descriptors: a child of the workflow cannot
     # swap a checked path for a symlink between inspection and upload.
     root_fd = os.open(root, directory_flags)
@@ -363,20 +369,29 @@ def main(config):
                 step = "run_workflow"
                 started = time.monotonic()
                 # The run owns a disposable VM. Only this workflow can produce files here.
-                recordings = tempfile.mkdtemp(prefix="openci-patrol-")
-                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks, recordings)
                 try:
-                    logs = Logs(client, step)
+                    recordings = tempfile.mkdtemp(prefix="openci-patrol-")
+                except OSError:
+                    recordings = None
+                try:
+                    code, _ = run_step(client, step, payload["script"], payload["masks"] + masks, recordings)
+                    deadline = min(time.time() + 240, client.deadline - 30)
+                    logs = Logs(client, step, until=deadline)
                     try:
-                        publish_recordings(client, recordings, logs)
+                        if recordings:
+                            publish_recordings(client, recordings, logs, deadline)
+                        else:
+                            logs.write("stderr", "OpenCI: Could not create Patrol recording directory.\n")
                     except Exception:
                         logs.write("stderr", "OpenCI: Patrol recording collection failed.\n")
-                    logs.flush()
-                except Exception:
-                    # A lost artifact warning must not replace the workflow exit code.
-                    pass
+                    try:
+                        logs.flush()
+                    except Exception:
+                        # A lost artifact warning must not replace the workflow exit code.
+                        pass
                 finally:
-                    shutil.rmtree(recordings, ignore_errors=True)
+                    if recordings:
+                        shutil.rmtree(recordings, ignore_errors=True)
         except Exception:
             # The server may already have advanced the phase when a response was lost.
             client.send("abort")
