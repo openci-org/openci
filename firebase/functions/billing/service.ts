@@ -130,7 +130,7 @@ export class Billing {
     try {
       await this.store.recordCustomer(intent, customer.id);
     } catch {
-      /* Confirm saved identity below. */
+      /* The write may have committed before the response was lost. */
     }
     const stored = (await this.store.context(teamId, userId)).customer;
     if (
@@ -143,8 +143,7 @@ export class Billing {
     return customer.id;
   }
 
-  // This endpoint is called by the trusted executor. A stored consent alone
-  // cannot authorize a run after the customer removes their default card.
+  // Customers can remove their default card after granting consent.
   async cardSessionForCi(teamId: string, livemode: boolean) {
     if (!this.config.enabled || this.config.selfHosted || livemode !== this.config.livemode)
       throw new BillingError("unavailable", "billing_unavailable");

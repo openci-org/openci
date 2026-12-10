@@ -63,8 +63,8 @@ fragment BuildJobFields on BuildJob {
   failureSummary
 }
 
-# Search within the selected team. GitHub names are case-insensitive and older
-# github.com jobs omit github_base_url. Each retry has its own stored run ID.
+# GitHub names are case-insensitive, and older github.com jobs omit github_base_url.
+# Each retry has its own stored run ID.
 query FindBuildJobs(
   $teamId: String!
   $githubBaseUrl: String!

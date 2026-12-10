@@ -1,5 +1,4 @@
-// Bootstrap entry point before GitHub/Orchard credentials are provisioned.
-// The full index exports these same Functions in the same codebase.
+// Bootstrap runs before GitHub and Orchard credentials are available.
 import { initializeApp } from "firebase-admin/app";
 
 initializeApp();

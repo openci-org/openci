@@ -1,4 +1,3 @@
-/// Flutter SDK releases used by OpenCI workflows.
 enum FlutterVersion {
   /// Used by the repository's Dart format check.
   v3_44_8('3.44.8'),

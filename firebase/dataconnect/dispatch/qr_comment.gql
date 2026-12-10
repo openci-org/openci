@@ -1,4 +1,3 @@
-# A single conditional insert/update elects exactly one first publisher.
 mutation ClaimPullRequestQrComment($id: String!, $owner: String!) @auth(level: NO_ACCESS) {
   acquired: _execute(
     sql: """

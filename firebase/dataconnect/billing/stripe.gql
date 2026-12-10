@@ -1,4 +1,3 @@
-# Server-only: historical billing records remain available after team deletion.
 query GetBillingStripeState($teamId: String!, $livemode: Boolean!)
 @auth(level: NO_ACCESS)
 @retired(reason: "Monthly plan reconciliation is retired") {

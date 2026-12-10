@@ -91,7 +91,6 @@ async function readBaseSha(
   return data.object.sha;
 }
 
-/** Read the base parent only from the advertised two-parent merge of this head. */
 async function readMergeBase(
   request: GitHubRequest,
   repo: { owner: string; repo: string },
@@ -356,8 +355,7 @@ export class ExecutionGitHub {
       const request = client.request.defaults({ request: { signal } });
       const target = await pullRequestCommentTarget(request, job, accountId);
       if (target) {
-        // Analyzer paths can be relative to a package inside a monorepo. Link
-        // only unambiguous files that exist at the PR head, including on retries.
+        // In a monorepo, a package-relative analyzer path can match several files at the PR head.
         const files = async (paths: string[]) => {
           const matches = new Map<string, string>();
           if (!paths.length) return matches;
@@ -398,7 +396,6 @@ export class ExecutionGitHub {
     }
   }
 
-  /** Report a persisted path exclusion without manufacturing a job or run. */
   async skippedCheck(check: SkippedCheck): Promise<string | null> {
     const connection = check.connection;
     const leaseExpiresAt = Date.parse(check.leaseExpiresAt ?? "");
@@ -520,7 +517,6 @@ export class ExecutionGitHub {
     }
   }
 
-  /** Select the GitHub test merge, or prepare a local merge from verified refs. */
   async resolveCheckout(
     job: CheckoutJob,
     accountId: string,
@@ -580,8 +576,6 @@ export class ExecutionGitHub {
       )
         throw new Error("Untrusted pull request source");
 
-      // Recheck the source, PR state and current base before selecting a local
-      // merge. Its inputs never come from GitHub's delayed synthetic commit.
       const readCandidate = async (): Promise<CheckoutPlan> => {
         checkDeadline();
         attempts++;
@@ -686,14 +680,11 @@ export class ExecutionGitHub {
       let candidate = await readCandidate();
       checkDeadline();
       if (candidate.checkoutSha === null) {
-        // One immediate reread catches a changed/closed PR or a newly ready
-        // GitHub merge. No polling delay reserves build capacity while idle.
+        // Recheck once for a newly available merge. Polling here would tie up a build slot.
         candidate = await readCandidate();
         checkDeadline();
         if (candidate.checkoutSha === null) {
-          // Verify the actual head branch as well as the PR metadata. Git will
-          // determine conflicts from these pinned refs inside the disposable VM;
-          // the synthetic merge's availability or ancestry is irrelevant.
+          // The VM determines conflicts from the pinned head and base even if GitHub has no test merge.
           const { data: head } = await client.request("GET /repos/{owner}/{repo}/git/ref/{ref}", {
             owner: job.owner,
             repo: job.repo,

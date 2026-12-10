@@ -1,4 +1,4 @@
-# Serializes capacity snapshots across Functions instances. No process-local lock.
+# The database lease serializes capacity snapshots across Functions instances.
 type BuildDispatchScheduler @table(name: "build_dispatch_schedulers", key: "id") {
   id: String!
   owner: String

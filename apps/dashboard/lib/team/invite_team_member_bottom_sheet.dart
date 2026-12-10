@@ -38,7 +38,6 @@ class InviteTeamMemberBottomSheet extends HookConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 12),
-            // ── Team selector ──
             teamListAsync.when(
               data: (teams) {
                 return Container(
@@ -168,7 +167,6 @@ class InviteTeamMemberBottomSheet extends HookConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // ── Email input ──
             Container(
               decoration: BoxDecoration(
                 color: colorScheme.surface,
@@ -216,7 +214,6 @@ class InviteTeamMemberBottomSheet extends HookConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // ── Invite button ──
             SizedBox(
               width: double.infinity,
               child: TextButton(

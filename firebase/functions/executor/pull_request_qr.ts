@@ -130,7 +130,6 @@ export async function readPullRequestQrCodes(
   vmName: string,
   signal: AbortSignal,
 ): Promise<PullRequestQrCode[]> {
-  // Bound both the legacy URL records and optional metadata before decoding.
   const urlLimit = maxUrls * (13 + maxUrlBytes + 1);
   const limit = Math.ceil(((urlLimit + maxUrls * maxReleaseMetadataBytes) * 4) / 3) + maxUrls * 32;
   let content = "";
@@ -211,8 +210,7 @@ function imagePath(url: string): string {
   return `qr/${createHash("sha256").update(url).digest("hex")}.svg`;
 }
 
-// Keep the media in the source repository so its access rules also protect the QR.
-// Root the branch at its first image and fast-forward it without changing application branches.
+// Storing QR images in the source repository gives them the same access controls as the PR.
 async function saveImages(
   request: GitHubRequest,
   repo: { owner: string; repo: string },

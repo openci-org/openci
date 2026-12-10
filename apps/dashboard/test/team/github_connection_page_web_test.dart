@@ -996,7 +996,6 @@ void main() {
       expect(find.text(t.team.gitHubConnectionCompleted), findsNothing);
       expect(find.textContaining(reference), findsNothing);
 
-      // A rejected confirmation must still allow a fresh authorization.
       respond = (_) async => jsonResponse({
         'success': true,
         'authorizationUrl': authorizationUrl,

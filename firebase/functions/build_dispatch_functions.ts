@@ -124,8 +124,7 @@ export const queueBuildJobs = onMutationExecuted(
       jobId = undefined;
       stage = "cancellation_payload";
       const { data, variables, errors } = event.data.payload;
-      // Older deployed connectors have no cancellation result. Redelivery of a
-      // successful cancellation pages the durable source again with stable IDs.
+      // Older connectors omit the cancellation count.
       if (!errors?.length && data && typeof data === "object" && "cancelled" in data) {
         if (!Number.isSafeInteger(data.cancelled) || Number(data.cancelled) < 0)
           throw new Error("Invalid cancellation count");
@@ -278,7 +277,6 @@ export const queueCancelledBuildJob = onMutationExecuted(
       )
         throw new Error("Invalid cancelled job");
       if (!job.cancellationSyncPending) return;
-      // Replays can recover a pending cancellation and share one task per attempt.
       await enqueue({ jobId: job.id }, dispatchTaskId(job.id, `manual-cancel-${job.retryCount}`));
     } catch (failure) {
       error("Build cancellation enqueue failed", {
@@ -302,8 +300,6 @@ export const queueRetriedBuildJob = onMutationExecuted(
         throw new Error("Invalid retried build job");
       const job = buildMutationJob(data);
       if (job.status !== "QUEUED" || job.retryCount < 1) throw new Error("Invalid retry identity");
-      // Each accepted retry has its own task; redelivery reuses that identity.
-      // The dispatcher publishes its queued Check before reserving execution.
       await enqueue({ jobId: job.id }, dispatchRetryTaskId(job.id, job.retryCount));
     } catch (failure) {
       error("Build retry enqueue failed", {
@@ -428,7 +424,6 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
         await store.completeRetryJob(changedJob.id);
       }
       if (launched || changedJob) {
-        // Fill other free slots and drain status changes without waiting a minute.
         await enqueue({ dispatch: true }, continuationId);
       }
       if (deferred || queuedJob || awaitingJobId) {
@@ -443,7 +438,6 @@ export const dispatchBuildJob = onTaskDispatched<unknown>(
       }
       if (deferred) info("Build dispatch deferred", { jobId, reason: deferred.reason });
     } catch (failure) {
-      // Never include SDK/HTTP exception objects: they can contain credentials.
       error("Build dispatch failed", { jobId, reason: dispatchFailureReason(failure) });
       throw new Error("Build dispatch failed; retry required");
     }

@@ -13,7 +13,6 @@ const messages = {
     "GitHub's test merge commit could not be read. Rerun this job. If it still fails, check the GitHub App's repository access and read permissions.",
 } as const;
 
-/** Validated identifiers only; never include response bodies or authentication. */
 export interface MergeReadinessDiagnostics {
   attempts: number;
   elapsedMs: number;
@@ -25,7 +24,7 @@ export interface MergeReadinessDiagnostics {
   checkoutSha?: string;
 }
 
-/** Only these fixed messages may be published; API errors can contain secrets. */
+/** Only fixed messages and validated identifiers are safe to publish. API errors can contain secrets. */
 export class PullRequestCheckoutError extends Error {
   constructor(
     readonly reason: keyof typeof messages,

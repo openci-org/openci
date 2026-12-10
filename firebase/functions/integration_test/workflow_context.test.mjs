@@ -50,7 +50,6 @@ for (const checkout of [
       join(root, "packages/openci_workflow/test/fixtures/read_workflow_context.dart"),
       entrypoint,
     );
-    // Run the path selected by the worker shell in a disposable checkout.
     const result = spawnSync("/bin/bash", ["-s"], {
       input:
         `

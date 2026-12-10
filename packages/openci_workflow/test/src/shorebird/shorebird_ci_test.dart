@@ -107,7 +107,6 @@ void main() {
           const arguments = [
             '--target',
             'lib/main dev.dart',
-            '--build-number=42',
           ];
           environment.buildDirectory = 'output with spaces';
 
@@ -115,6 +114,7 @@ void main() {
             bundleId: 'org.example.app.dev',
             dir: dir,
             flavor: 'dev',
+            buildNumber: '42',
             dartDefines: {'MESSAGE': define},
             additionalArguments: arguments,
           );
@@ -132,6 +132,7 @@ void main() {
           final release = environment.releaseArguments;
           expect(release[release.indexOf('--flavor') + 1], 'dev');
           expect(release.sublist(release.indexOf('--') + 1), [
+            '--build-number=42',
             '--dart-define=MESSAGE=$define',
             ...arguments,
           ]);
@@ -367,6 +368,7 @@ esac
     IosDistributionMethod distributionMethod = IosDistributionMethod.appStore,
     String? dir,
     String? flavor,
+    String? buildNumber,
     Map<String, String> dartDefines = const {},
     List<String> additionalArguments = const [],
     bool dryRun = false,
@@ -455,6 +457,7 @@ esac
         flutterVersion: .v3_47_8,
         dir: dir,
         flavor: flavor,
+        buildNumber: buildNumber,
         dartDefines: dartDefines,
         additionalArguments: additionalArguments,
         dryRun: dryRun,

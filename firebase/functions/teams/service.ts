@@ -52,7 +52,7 @@ export class TeamManagement {
     if (typeof teamId !== "string" || !teamId.trim() || teamId.length > 255)
       throw new TeamError("invalid-argument", "Invalid team ID");
 
-    // Authorize before looking up any account in Firebase Auth.
+    // Check membership first to keep Firebase Auth account lookups private to the team.
     const memberIds = await this.store.members(teamId, claims);
     if (data.action === "add") {
       if (typeof data.email !== "string" || data.email.length > 320)
@@ -73,7 +73,6 @@ export class TeamManagement {
           "The member must verify their email address before joining a team",
           { reason: "email-not-verified" },
         );
-      // The mutation locks the team and rechecks actor membership and duplicates.
       await this.store.add(teamId, claims, user.uid);
       return { success: true };
     }
@@ -96,8 +95,7 @@ export class TeamManagement {
         });
       }
     }
-    // Reject a removed caller and omit members removed during the Auth lookup.
-    // Deleted Auth accounts still have a removable membership represented by UID.
+    // Membership can change during the Auth lookup. Deleted Auth accounts remain removable by UID.
     const currentIds = await this.store.members(teamId, claims);
     return { success: true, members: currentIds.map((uid) => profiles.get(uid) ?? { uid }) };
   }

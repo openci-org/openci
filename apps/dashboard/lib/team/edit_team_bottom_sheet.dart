@@ -27,7 +27,6 @@ class EditTeamBottomSheet extends HookConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 12),
-              // ── Team selector ──
               Container(
                 decoration: BoxDecoration(
                   color: colorScheme.surface,
@@ -126,7 +125,6 @@ class EditTeamBottomSheet extends HookConsumerWidget {
                   },
                 ),
               ),
-              // ── Rename field ──
               if (selectedTeamId.value != null) ...[
                 const SizedBox(height: 16),
                 Form(

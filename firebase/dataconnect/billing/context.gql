@@ -73,7 +73,6 @@ fragment BillingCheckoutFields on BillingCheckoutCreation {
   openTeamId
 }
 
-# Resolve the customer for signed card setup and payment method events.
 query GetBillingCustomerByStripeId($stripeCustomerId: String!, $livemode: Boolean!)
 @auth(level: NO_ACCESS) {
   customer: billingCustomerCreation(
@@ -100,7 +99,6 @@ query GetBillingCheckoutCreation($teamId: String!, $idempotencyKey: String!, $li
   }
 }
 
-# Verify the complete definition when a concurrent caller creates this period.
 query GetBillingPeriod($teamId: String!, $id: String!) @auth(level: NO_ACCESS) {
   period: billingPeriod(first: { where: { teamId: { eq: $teamId }, id: { eq: $id } } }) {
     ...BillingPeriodFields

@@ -115,7 +115,6 @@ test("Functions connection flow writes FSC through the generated SDK without ret
     (await service.execute(f.userId, { ...input, action: "session" })).session.githubUserId,
     123,
   );
-  // Another member of the same team does not own this OAuth session.
   await assert.rejects(
     service.execute(f.otherUserId, { ...input, action: "candidates" }),
     /Restart/,

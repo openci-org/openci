@@ -13,8 +13,7 @@ query GetTeamMembers($teamId: String!) @auth(level: USER) {
   }
 }
 
-# Functions resolves the registered account by email and supplies the caller's
-# verified UID. Clients cannot insert an arbitrary Firebase Auth UID directly.
+# Functions resolves the member by email so clients cannot supply an arbitrary Firebase UID.
 mutation AddTeamMember($teamId: String!, $actorUid: String!, $userId: String!)
 @auth(level: NO_ACCESS)
 @transaction {

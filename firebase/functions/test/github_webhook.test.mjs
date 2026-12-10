@@ -300,7 +300,6 @@ test("rejects a conflicting reuse of a delivery ID", async () => {
 test("persistence failures return 503 without exposing payloads, secrets, or SDK errors", async () => {
   const d = dependencies({
     enqueue: async () => {
-      // An SDK error's status must not be mistaken for an invalid webhook.
       throw Object.assign(new Error(`private-payload ${secret}`), { status: 400 });
     },
   });

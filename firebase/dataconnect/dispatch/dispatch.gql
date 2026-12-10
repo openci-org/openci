@@ -58,12 +58,10 @@ query GetActiveBuildDispatches @auth(level: NO_ACCESS) {
   }
 }
 
-# Read exclusions under the scheduler lease before GetOldestQueuedBuildJob.
-# Blocked executions requeue without changing createdAt; allow the existing
-# 60-second retry interval before they can compete for capacity again.
+# Read under the scheduler lease. Blocked jobs keep their original createdAt and could
+# immediately win FIFO again without the retry cooldown.
 query GetBuildDispatchExclusions @auth(level: NO_ACCESS) {
-  # Leave unpaid jobs queued without launching more executors. A registration
-  # concurrent with the first attempt must wake it even if cleanup finishes later.
+  # A card registered during the first attempt must wake the job even if cleanup finishes later.
   waitingForCard: _select(
     sql: """
     SELECT DISTINCT j.id FROM build_jobs j
@@ -87,10 +85,8 @@ query GetBuildDispatchExclusions @auth(level: NO_ACCESS) {
   }
 }
 
-# Pass every jobId from GetBuildDispatchExclusions. Selection does not reserve
-# capacity: ReserveBuildJobDispatch must still validate the job and lease.
-# Current dispatchers pass all supported machines in sharedMachines. Its macOS
-# default preserves older dispatchers' Linux scope during a rolling deployment.
+# Selection reserves no capacity, so ReserveBuildJobDispatch rechecks the job and lease.
+# The macOS-only default limits older dispatchers to their Linux repository allowlist.
 query GetOldestQueuedBuildJob(
   $excludedJobIds: [String!]!
   $machines: [String!]! = ["macos-latest"]
@@ -166,7 +162,6 @@ mutation ReserveBuildJobDispatch(
   $image: String!
   $cloudRunJob: String!
 ) @auth(level: NO_ACCESS) @transaction {
-  # A stale scheduler cannot reserve after another invocation takes its lease.
   buildDispatchScheduler_updateMany(
     where: { id: { eq: "orchard" }, owner: { eq: $owner }, leaseUntil: { gt_expr: "request.time" } }
     data: { owner: $owner }
@@ -330,9 +325,8 @@ mutation RecordBuildDispatchLaunch($id: String!, $owner: String!, $operationName
   )
 }
 
-# G-1605 calls this once before billing admission, VM creation, or checkout.
-# executorId is a fresh process UUID. A restarted/duplicate container must exit
-# when acquired == 0, even if CLOUD_RUN_EXECUTION is the same.
+# Claim with a fresh process UUID before billing, checkout or VM creation. A process that
+# acquires zero rows must exit even when it shares CLOUD_RUN_EXECUTION with the winner.
 mutation ClaimBuildJobExecution(
   $id: String!
   $executorId: String!

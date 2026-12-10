@@ -1,4 +1,3 @@
-# Server-only: new runs use Japan-calendar postpaid periods.
 mutation CreateBillingPeriod(
   $id: String!
   $teamId: String!

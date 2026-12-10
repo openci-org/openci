@@ -16,7 +16,6 @@ function field(label: string, value?: string) {
 
 function signupMessage(user: UserRecord) {
   return {
-    // Keep the notification fallback free of user-controlled Slack markup too.
     text: "New OpenCI signup",
     blocks: [
       {

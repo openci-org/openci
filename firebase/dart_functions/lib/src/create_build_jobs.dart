@@ -88,7 +88,6 @@ class BuildJobPlanner {
             if (retryingConflict &&
                 await _observePullRequest(event) ==
                     PullRequestObservation.stale) {
-              // Retire this delivery without displacing the current planner.
               return await _completeTask(task.id);
             }
             fence = await store.beginPullRequestPlanning(

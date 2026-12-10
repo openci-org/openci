@@ -89,8 +89,6 @@ function fixture(t) {
     baseUrl: job.githubBaseUrl,
     dashboardOrigin: "https://dash.example",
   });
-  // Use the production REST routes and publication/ownership checks; only the
-  // transport and the isolated repository are in memory.
   const request = async (route, args = {}) => {
     if (route.startsWith("DELETE /installation/token")) {
       revoked++;

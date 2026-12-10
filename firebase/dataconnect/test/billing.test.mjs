@@ -336,7 +336,6 @@ test("Linux and macOS minutes are totaled by runner before the monthly charge is
   const vars = { teamId: f.teamId, month: "2020-04-01", jpyPerUsd: "100" };
   const usage = async () => (await sdk.getTeamMonthlyUsage(dc, vars)).data.statement;
 
-  // Small, Medium and Large contribute to the same monthly Linux total.
   await seedMonthlyRuns(f, [run(5970000)], { runsOn: "linux-small" }, anchor);
   await seedMonthlyRuns(f, [run(2970000)], { runsOn: "linux-medium" }, anchor);
   await seedMonthlyRuns(f, [run(3000000)], { runsOn: "linux-large" }, anchor);
@@ -350,7 +349,6 @@ test("Linux and macOS minutes are totaled by runner before the monthly charge is
   assert.equal(next.billableMinutes, "200");
   assert.equal(next.amountJpyTaxIncluded, "20");
 
-  // Legacy jobs and explicit macOS jobs contribute to the same minute.
   await seedMonthlyRuns(f, [run(15000)], {}, anchor);
   await seedMonthlyRuns(f, [run(15000)], { runsOn: "macos-latest" }, anchor);
   const mixed = await usage();
@@ -1013,7 +1011,6 @@ test("CommonJS default SDK and admission expiry preserve queued jobs", async (t)
   });
   const job = await seedJob(f);
   const id = randomUUID();
-  // Older executors still send the optional VM name on the wire.
   await dc.executeMutation("CreateBillingAdmission", {
     id,
     teamId: f.teamId,

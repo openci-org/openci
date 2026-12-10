@@ -39,7 +39,6 @@ mutation CreateGitHubConnectionSession(
     )
 }
 
-# Used by status/candidate/confirmation Functions after authenticating the user.
 query GetGitHubConnectionSession($teamId: String!, $userId: String!, $referenceHash: String!)
 @auth(level: NO_ACCESS) {
   teamMembers(where: { teamId: { eq: $teamId }, userId: { eq: $userId } }, limit: 1)

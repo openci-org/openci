@@ -132,7 +132,6 @@ class Logs:
 
     def flush(self):
         if self.entries:
-            # Retry the original ordered entries and IDs until acknowledged.
             self.client.send("logs", step=self.step, entries=self.entries)
             self.entries.clear()
             self.size = 0

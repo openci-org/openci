@@ -195,12 +195,10 @@ export function BuildJobCardDemo({ lang = "ja" }: { lang?: "en" | "ja" }) {
 
   return (
     <div className="w-full bg-white rounded-2xl border border-neutral-950/8 p-6 text-left shadow-sm">
-      {/* Card Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-neutral-950/6 pb-4">
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-neutral-950">release.yml</h3>
-            {/* Overall Status Pill */}
             {isCanceled ? (
               <div className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[#FFF0F0] border border-[#FFD0D0] text-[#D93838]">
                 <svg
@@ -277,13 +275,11 @@ export function BuildJobCardDemo({ lang = "ja" }: { lang?: "en" | "ja" }) {
         </div>
       </div>
 
-      {/* Card Body - Matrix jobs */}
       <div className="mt-5">
         <div className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-4 select-none">
           Jobs
         </div>
 
-        {/* Dependency Flow - Responsive pipeline (vertical on mobile/tablet, horizontal on desktop) */}
         <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-3 pt-2 lg:pt-1 justify-center lg:justify-start">
           <JobChip
             label="setup"
@@ -321,7 +317,6 @@ export function BuildJobCardDemo({ lang = "ja" }: { lang?: "en" | "ja" }) {
             />
           </svg>
 
-          {/* Matrix build group */}
           <div className="relative border border-neutral-950/6 bg-neutral-50/50 px-3 py-3.5 rounded-xl flex gap-2 items-center shrink-0">
             <div className="absolute -top-2 left-3 bg-[#fdfdfd] px-1.5 text-[9px] font-bold text-neutral-400 uppercase select-none leading-none">
               build
@@ -354,7 +349,6 @@ export function BuildJobCardDemo({ lang = "ja" }: { lang?: "en" | "ja" }) {
             />
           </svg>
 
-          {/* Matrix deploy group */}
           <div className="relative border border-neutral-950/6 bg-neutral-50/50 px-3 py-3.5 rounded-xl flex gap-2 items-center shrink-0">
             <div className="absolute -top-2 left-3 bg-[#fdfdfd] px-1.5 text-[9px] font-bold text-neutral-400 uppercase select-none leading-none">
               deploy
@@ -375,7 +369,6 @@ export function BuildJobCardDemo({ lang = "ja" }: { lang?: "en" | "ja" }) {
         </div>
       </div>
 
-      {/* Button Footer */}
       <div className="mt-6 pt-4 border-t border-neutral-950/6 flex justify-end">
         {isFinished ? (
           <button

@@ -2,7 +2,6 @@ import { mkdir, readFile, writeFile, cp, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Render deployment artifacts without changing the production defaults or SDKs.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const project = process.argv[2];
 if (!project || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project)) {

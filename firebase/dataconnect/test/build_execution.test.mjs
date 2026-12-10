@@ -1197,7 +1197,6 @@ test("a parked Cloud job resumes once after card confirmation and writes one pos
     return store.read(id, f.jobId);
   }
 
-  // Removal before dispatch wins even when the checkout ledger says registered.
   card.state.defaultMethod = null;
   assert.equal((await retry()).dispatch.outcome, "card_required");
   assert.equal(await queue.oldestQueued(), null);
@@ -1501,7 +1500,7 @@ for (const machine of ["macos-latest", "linux-medium"]) {
     async (t) => {
       const { f, config, send } = await runningGuest(t, machine);
       assert.equal(config.commentToken, undefined);
-      await f.run(); // A second task cannot start another runner.
+      await f.run();
       assert.equal(f.scripts.length, 1);
       let reads = 0;
       f.dependencies.secrets = async () => {
@@ -1644,7 +1643,7 @@ test("deadline recovery removes a silent guest and never calls Cloud Run", async
   const { f, send } = await runningGuest(t);
   await alterDispatch(f.id, { deadlineAt: "2000-01-01T00:00:00Z" });
   await recoverExecutions(f.dependencies);
-  // Deletion is confirmed immediately. Capacity stays reserved until the metering lease can expire.
+  // The metering lease can outlive VM deletion.
   const first = await f.state();
   assert.ok(first.dispatch.vmDeletedAt);
   assert.equal(first.dispatch.activeJobId, f.jobId);

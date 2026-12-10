@@ -271,7 +271,6 @@ test(
           },
           orchard: {
             async exec(_vm, bootstrap) {
-              // The local VM stand-in uses an isolated home instead of /home/admin.
               const local = bootstrap.replace(
                 /config\.write\(base64\.b64decode\('([^']+)'\)\)/,
                 (_, encoded) => {

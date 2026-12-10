@@ -16,7 +16,6 @@ final _reservedFields =
 
 bool isReservedAccessorName(String name) => _reservedFields.contains(name);
 
-/// Generates typed directory access from repository-relative workspace paths.
 String generateWorkspacePaths(Iterable<String> paths) =>
     generateWorkspacePathsSource(buildWorkspacePathTree(paths));
 

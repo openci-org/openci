@@ -6,8 +6,7 @@ import { configuredConnector } from "./data_connect_config.js";
 import { workerMachines } from "./worker_machine.js";
 
 export function getDispatchDataConnect(app: App = getApp()): DataConnect {
-  // Admin SDK 14.5 caches by service/location, ignoring the connector ID.
-  // A dedicated app keeps webhook and dispatch calls separate in one process.
+  // Admin SDK 14.5 caches by service and location, so each connector needs its own app.
   const name = `${app.name}:build-dispatch`;
   const isolated =
     getApps().find((candidate) => candidate.name === name) ?? initializeApp(app.options, name);

@@ -136,7 +136,6 @@ export async function cleanupExecution(
   await store.complete(id, jobId, owner);
 }
 
-/** Claim one reservation. Guest launches hand off after boot; legacy Jobs run to completion. */
 export async function executeBuild(
   input: { dispatchId: string; jobId: string; executionName: string },
   dependencies: ExecutorDependencies,
@@ -158,8 +157,7 @@ export async function executeBuild(
     throw new Error("Execution does not match reservation");
   if (!initial.job || initial.job.status !== "QUEUED") return;
   const executorId = randomUUID();
-  // Even a lost successful claim response exits. Recovery owns that attempt;
-  // it must never be resumed by a second process with a different executor ID.
+  // A lost claim response leaves this attempt with recovery. A second executor ID cannot resume it.
   if (
     !(await store.claim(
       input.dispatchId,
@@ -439,8 +437,7 @@ export async function recoverExecutions(
   budgetMs = 40000,
 ): Promise<void> {
   const started = Date.now();
-  // A timed-out POST can be committed by the controller after cleanup saw 404.
-  // Only closed attempts with matching stable VM names are eligible here.
+  // A timed-out VM creation request can commit after cleanup has already seen a 404.
   try {
     const names = (await dependencies.orchard.vmNames()).filter((name) =>
       /^openci-[a-f0-9-]{36}$/.test(name),

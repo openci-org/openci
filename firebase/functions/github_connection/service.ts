@@ -135,8 +135,6 @@ export class GitHubConnections {
     );
     if (!selected)
       throw new ConnectionError("permission-denied", "Repository is not available to connect");
-    // Rechecks team membership, session ownership/expiry and the unique
-    // repository owner and legacy installation claims in the same FSC transaction.
     await this.store.confirm(teamId, userId, hash(reference), selected);
     await this.release(session.accessTokenSecretVersionPath);
     return { success: true };

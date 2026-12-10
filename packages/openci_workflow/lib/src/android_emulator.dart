@@ -14,7 +14,6 @@ class AndroidEmulator {
   /// The adb serial, suitable for Flutter's or Patrol's `--device` argument.
   final String id;
 
-  /// Bluetooth controls for this emulator.
   late final AndroidEmulatorBle ble = AndroidEmulatorBle._(this);
 
   final Process _process;

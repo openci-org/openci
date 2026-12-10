@@ -1,6 +1,4 @@
-# Completing the task and publishing all jobs is atomic. The SDK generator does
-# not support BuildJob_Data inputs, so only the bulk insert uses PostgreSQL's
-# jsonb_to_recordset. All SQL parameters are bound, never interpolated.
+# The Admin SDK generator lacks bulk _Data inputs, so both inserts use jsonb_to_recordset.
 mutation CompleteWebhookTask(
   $id: String!
   $jobsJson: String!
@@ -149,13 +147,9 @@ mutation CompleteWebhookTask(
       $id
     ]
   ) @check(expr: "size(this) == vars.jobCount", message: "Invalid build job batch")
-  # Closure cancels every active workflow in the verified PR scope. Superseding
-  # commits still require both jobs to opt in and have different SHAs.
-  # Use the returned job IDs for both steps: a duplicate plan reuses an existing ID.
-  # SQL Connect can bind an empty response.jobs list as JSON null. Normalize
-  # both consumers to an empty array before expanding the returned job IDs.
-  # Lock dispatches before jobs, matching executor admission/result lock order.
-  # A terminal result that won the race keeps its billing and Check conclusion.
+  # Closing a PR cancels all its active workflows. Superseding a commit requires both jobs to opt in.
+  # A duplicate plan returns the existing job IDs. SQL Connect can return JSON null for an empty list.
+  # Lock dispatches before jobs to match the executor and preserve a terminal result that won the race.
   cancellationLocks: _execute(
     sql: """
     UPDATE build_job_dispatches AS dispatch SET updated_at = dispatch.updated_at
@@ -252,8 +246,6 @@ mutation CompleteWebhookTask(
       { _expr: "int(request.time)" }
     ]
   )
-  # Bulk _Data inputs are not supported by the Admin SDK generator; use the
-  # same parameterized jsonb_to_recordset strategy as the jobs above.
   skipped: _executeReturning(
     sql: """
     INSERT INTO skipped_workflow_checks (

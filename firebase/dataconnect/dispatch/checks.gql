@@ -11,10 +11,8 @@ query GetQueuedBuildCheck($jobId: String!) @auth(level: NO_ACCESS) {
   }
 }
 
-# Serialize GitHub POST/reconciliation and fence reservation creation. The lease
-# outlasts the bounded GitHub request budget even when an acknowledgement is lost.
-# Zero updated rows are expected contention, not a query failure. When acquired,
-# the transaction still checks the run and reservation after locking the job.
+# Check publication and reservation creation share the job lock. The lease must outlast
+# a GitHub write whose response is lost. Zero updated rows indicate contention.
 mutation AcquireQueuedBuildCheck($jobId: String!, $owner: String!, $runNumber: Int64!)
 @auth(level: NO_ACCESS)
 @transaction {

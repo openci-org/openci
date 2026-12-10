@@ -10,7 +10,6 @@ import '../ios_signing/initialize_ios_keychain.dart';
 import '../ios_signing/write_ios_signing_secrets.dart';
 import '../quote_shell_argument.dart';
 
-/// Shorebird release commands for a workflow.
 class ShorebirdCI {
   const ShorebirdCI(this._run);
 
@@ -223,6 +222,7 @@ fi
     required FlutterVersion flutterVersion,
     String? dir,
     String? flavor,
+    String? buildNumber,
     Map<String, String> dartDefines = const {},
     List<String> additionalArguments = const [],
     bool dryRun = false,
@@ -281,6 +281,7 @@ fi
       certificatePrivateKey: certificatePrivateKey,
     );
     final flutterArguments = [
+      if (buildNumber != null) '--build-number=$buildNumber',
       for (final entry in dartDefines.entries)
         '--dart-define=${entry.key}=${entry.value}',
       ...additionalArguments,

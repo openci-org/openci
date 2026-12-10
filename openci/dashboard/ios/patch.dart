@@ -19,7 +19,6 @@ Future<void> main() async {
           'apps/dashboard/assets/**',
           'apps/dashboard/pubspec.yaml',
           'apps/dashboard/shorebird.yaml',
-          'apps/dashboard/tool/configure_google_sign_in.dart',
           'packages/openci_shared/lib/**',
           'packages/openci_workflow/lib/**',
           'packages/*/pubspec.yaml',
@@ -39,7 +38,6 @@ Future<void> main() async {
           'apps/dashboard/assets/**',
           'apps/dashboard/pubspec.yaml',
           'apps/dashboard/shorebird.yaml',
-          'apps/dashboard/tool/configure_google_sign_in.dart',
           'packages/openci_shared/lib/**',
           'packages/openci_workflow/lib/**',
           'packages/*/pubspec.yaml',
@@ -75,7 +73,6 @@ Future<void> main() async {
     fileName: 'GoogleService-Info.plist',
     base64Content: Secrets.googleServiceInfoPlistBase64.value,
   );
-  await ci.run('dart run tool/configure_google_sign_in.dart ios');
   await ci.run(
     'CI=true shorebird patch ios --release-version=$release --no-codesign '
     '${mode.shorebirdArgument}',
