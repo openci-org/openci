@@ -1,5 +1,4 @@
 import 'package:openci_workflow/openci_workflow.dart';
-import 'package:openci_workflows/dashboard_store_build_number.dart';
 
 import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
@@ -33,7 +32,6 @@ Future<void> main() async {
     keyId: Secrets.openciGeneratedAscKeyId.value,
     privateKeyBase64: Secrets.openciGeneratedP8Base64.value,
   );
-  final buildNumber = dashboardStoreBuildNumber(ci.runNumber);
   final ipaPath = await ci.shorebird.releaseIos(
     bundleId: 'org.openci.dashboard.prod',
     flutterVersion: ci.flutterVersion!,
@@ -41,7 +39,7 @@ Future<void> main() async {
     ascKeys: ascKeys,
     certificatePrivateKey:
         Secrets.openciGeneratedIosCertificatePrivateKey.value,
-    additionalArguments: ['--build-number=$buildNumber'],
+    buildNumber: ci.runNumber.toString(),
   );
   await ci.flutter.deployIpaToTestFlight(ipaPath: ipaPath, ascKeys: ascKeys);
 }
