@@ -38,7 +38,6 @@ export const teamSecrets = onCall(
       return await runtime().service.execute(request.auth.uid, request.data);
     } catch (error) {
       if (error instanceof SecretError) throw new HttpsError(error.code, error.message);
-      // Never serialize SDK errors, operation variables or secret values.
       throw new HttpsError("unavailable", "Secret operation failed; try again");
     }
   },

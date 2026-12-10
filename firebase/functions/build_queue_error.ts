@@ -49,7 +49,6 @@ export function buildQueueFailureReason(failure: unknown): string {
   if (!failure || typeof failure !== "object") return "unknown";
   if ("code" in failure && typeof failure.code === "string" && codes.has(failure.code))
     return failure.code;
-  // Octokit exposes HTTP status without requiring access to its private response body.
   if ("status" in failure && typeof failure.status === "number" && httpStatuses.has(failure.status))
     return `http_${failure.status}`;
   if (failure instanceof Error) {
@@ -60,7 +59,6 @@ export function buildQueueFailureReason(failure: unknown): string {
   return "unknown";
 }
 
-/** Preserve the safe reason when replacing a task SDK exception. Never retain its cause. */
 export class BuildQueueEnqueueError extends Error {
   readonly reason: string;
 

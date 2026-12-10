@@ -1,8 +1,7 @@
 import { beforeUserCreated, HttpsError } from "firebase-functions/v2/identity";
 import { apiServiceAccount } from "./function_identity.js";
 
-// Keep the deployed trigger name so existing Identity Platform registrations
-// receive the new policy. Existing password accounts can still sign in.
+// Existing Identity Platform registrations refer to this trigger by name.
 export const requireGoogleSignup = beforeUserCreated(
   { region: "asia-northeast1", serviceAccount: apiServiceAccount },
   (event) => {

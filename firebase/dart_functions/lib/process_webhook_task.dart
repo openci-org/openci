@@ -4,7 +4,6 @@ import 'package:shelf/shelf.dart';
 
 typedef ProcessTask = Future<String> Function(String taskId);
 
-/// The private endpoint accepts only an ID and loads all inputs from FSC.
 Future<Response> processWebhookTask(
   Request request,
   ProcessTask process,

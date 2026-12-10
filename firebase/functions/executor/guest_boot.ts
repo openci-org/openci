@@ -82,8 +82,7 @@ export async function bootGuest(
             )
           : undefined,
     };
-    // Only the trusted runner source is in argv. The anonymous input file closes
-    // in the guest before checkout. No bearer is stored in Orchard VM metadata.
+    // The runner reads bearer tokens from an anonymous file before checkout to keep them out of argv and VM metadata.
     const bootstrap = [
       "set -eu",
       "/usr/bin/python3 -I - <<'OPENCI_BOOT'",

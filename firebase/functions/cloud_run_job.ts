@@ -42,8 +42,7 @@ export async function launchCloudRunJob(
     retry: false,
     maxRedirects: 0,
   });
-  // The API may canonicalize a project ID to its numeric project number.
-  // This is an operation identifier, never a caller-controlled request URL.
+  // Cloud Run can return the project number in this operation name even when the request used its ID.
   if (
     !data ||
     typeof data !== "object" ||

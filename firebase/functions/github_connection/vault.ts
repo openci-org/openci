@@ -49,7 +49,6 @@ export class GitHubCredentialVault implements CredentialVault {
       if (this.name(path) !== name) throw new Error("Unexpected credential version");
       return path;
     } catch {
-      // The secret has its own expiry even if cleanup also fails.
       await this.destroy(`${name}/versions/1`).catch(() => {});
       throw new Error("Could not store GitHub credential");
     }

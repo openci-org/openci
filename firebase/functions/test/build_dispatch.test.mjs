@@ -99,7 +99,7 @@ test("seven pinned Linux Medium reservations fill 14 vCPUs and 56 GiB", () => {
   });
   assert.equal(next(), null);
   reservations.pop();
-  assert.equal(next(), "host-a"); // The pending VM and its reservation count once.
+  assert.equal(next(), "host-a");
   snapshot.vms[0].worker = "host-a";
   assert.equal(next(), "host-a");
   primary.scheduling_paused = true;

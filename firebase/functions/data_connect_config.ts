@@ -8,7 +8,6 @@ export function dataConnectServiceId(environment: NodeJS.ProcessEnv = process.en
   return serviceId;
 }
 
-// Generated SDKs describe operations; deployment configuration selects the service.
 export function configuredConnector(config: ConnectorConfig): ConnectorConfig {
   return { ...config, serviceId: dataConnectServiceId() };
 }

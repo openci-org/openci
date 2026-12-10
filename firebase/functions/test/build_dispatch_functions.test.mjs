@@ -548,8 +548,7 @@ function mockQueue(t, enqueue) {
   return enqueueMock;
 }
 
-// Exercise the Firebase HTTP wrapper as well as the handler: an unhandled
-// exception becomes both an ERROR log and an HTTP 500, even after an INFO log.
+// An unhandled exception in the Firebase HTTP wrapper adds an ERROR log and returns HTTP 500.
 async function deliverTask(id, data = { jobId: "job" }) {
   const headers = { "content-type": "application/json", "x-cloudtasks-taskname": id };
   const response = {

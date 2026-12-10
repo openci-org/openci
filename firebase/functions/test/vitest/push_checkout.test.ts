@@ -78,7 +78,6 @@ test("古い merge ref を使わず固定した base と head からテストマ
   repo.git("add", "base.txt");
   repo.git("commit", "-q", "-m", "base change");
   const baseSha = repo.git("rev-parse", "HEAD");
-  // Neither moving branch may change the already selected checkout snapshot.
   repo.commitVersion("later base change");
   repo.git("checkout", "-q", "pr");
   repo.commitVersion("later PR change");

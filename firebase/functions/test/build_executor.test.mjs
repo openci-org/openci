@@ -204,7 +204,6 @@ test("workflows expose VM toolchains when Orchard supplies a minimal PATH", () =
   const macWorkflow = workflowScript(job, dispatch, 1, {}, pushCheckout);
   assert.doesNotMatch(macWorkflow, /-Dorg\.gradle\.jvmargs=/);
   const result = spawnSync("/bin/bash", ["-s"], {
-    // Stub only the VM workspace and Flutter; execute the generated environment setup.
     input:
       'cd() { :; }\nflutter() { if [[ "$2" == run ]]; then printf "%s" "$PATH"; fi; }\n' +
       macWorkflow,
@@ -1017,7 +1016,6 @@ for (const retryCount of [0, 1]) {
     const id = await github.queuedCheck(queuedJob, externalId, null, "10", signal);
     assert.equal(id, "42");
     const reserved = { ...dispatch, checkRunId: id, resultAt: new Date().toISOString() };
-    // Admission can lose the saved Check ID; reconcile the same retry's Check.
     await github.check(queuedJob, { ...reserved, checkRunId: null }, "card_required");
     assert.match(
       states.at(-1).output.summary,

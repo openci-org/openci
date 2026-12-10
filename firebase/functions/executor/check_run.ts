@@ -251,8 +251,7 @@ export async function writeCheckRun(
       },
     );
     if (typeof id === "string") {
-      // Reconcile existing mirrors through the rollout. Local runs and path
-      // exclusions could acquire their mirror before they had a merge check ID.
+      // Older local runs and path exclusions could publish a head mirror before obtaining a merge check ID.
       const keys = options.legacyHeadKey ? [options.legacyHeadKey, id] : [id];
       for (const key of keys)
         await writeCommitCheck(
@@ -274,8 +273,7 @@ export async function writeCheckRun(
     if (previous !== null) return previous === sharedCommit ? null : previous;
   }
 
-  // Keep the workflow's required name on the head. An unresolved local merge
-  // may differ from GitHub's stacked merge and cannot pass a required check yet.
+  // A local merge can differ from GitHub's stacked merge, so its required check must stay pending.
   const pending = target.sha === null && target.reason === "pending";
   // A skip can wait without publishing a check, but a shared head may already
   // carry a passing result that belongs to another PR.
@@ -340,8 +338,7 @@ async function writeCommitCheck(
     preserveCompleted = false,
   }: WriteOptions & { scopeState?: Scope; kind?: "merge" | "head"; preserveCompleted?: boolean },
 ): Promise<string | null | typeof sharedCommit> {
-  // A stored PR check can predate this reporting scheme or belong to a previous
-  // test merge. GitHub cannot change its head_sha with PATCH.
+  // GitHub cannot change head_sha on a check saved for an earlier test merge.
   const scope = target.pullRequest ? `pr:${target.pullRequest.number}:` : "";
   const qualifiedId = scope + externalId;
   const sharedId = `shared-pr-${kind}:${target.sha}`;

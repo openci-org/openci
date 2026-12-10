@@ -51,8 +51,7 @@ abstract interface class PlanningStore {
   Future<void> reject(String id, String reason);
 }
 
-/// Calls the same privileged connector operations as the Node Admin SDK.
-/// The supplied HTTP client carries ADC in production; no user impersonation.
+/// Production calls use application default credentials without impersonating an end user.
 class DataConnectPlanningStore implements PlanningStore {
   DataConnectPlanningStore({
     required this.client,

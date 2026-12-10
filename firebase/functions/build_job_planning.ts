@@ -18,7 +18,6 @@ export function requestedWebhookTaskId(payload: {
   return task.id;
 }
 
-/** The Dart Function owns the entire planning transaction; Node only dispatches. */
 export async function invokeProcessWebhookTask(functionUrl: string, taskId: string): Promise<void> {
   const url = new URL(functionUrl);
   const local =

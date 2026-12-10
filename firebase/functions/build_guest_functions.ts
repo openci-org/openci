@@ -63,7 +63,6 @@ export const buildGuestEvent = onRequest(
       if (reply.body !== undefined) response.status(reply.status).json(reply.body);
       else response.status(reply.status).end();
     } catch {
-      // Never log request bodies, headers, credentials, scripts or SDK errors.
       error("Build guest event could not be persisted");
       response.status(503).end();
     }
