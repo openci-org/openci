@@ -430,7 +430,7 @@ await openCI.patrol.testWithVirtualBle(
 ```
 
 Use Patrol's [build-time test discovery](https://patrol.leancode.co/documentation/ci/build-time-test-discovery)
-with the static iOS XCTest runner. The example uses Patrol 4.11.0 and `patrol_cli` 4.9.0.
+with the static iOS XCTest runner. The example uses the OpenCI fork of Patrol 4.12.0 and `patrol_cli` 4.10.0.
 The returned directory contains per-device logs and XCTest result bundles.
 Pass `resultJsonFile` to collect a JSON file written to each app's `tmp` directory
 as `A.json` and `B.json` for workflow-specific assertions.
@@ -471,6 +471,11 @@ To build the Android debug app and test APKs before starting an emulator, use
 `prepareApk()`. Omit `targets` to build all configured tests. Once a device is
 ready, call `testWithoutBuilding(device: deviceId)` from the same project
 directory to run the tests listed in the generated manifest.
+
+For Android emulator recordings, use the same [OpenCI Patrol fork dependencies](https://github.com/openci-org/openci/blob/develop/pubspec.yaml)
+for the app and CLI, then pass `captureVideo: true`. Each started test can produce an MP4 on success or failure.
+OpenCI links the recordings in the job details and pull request result. Anyone with a link can play
+that recording for 72 hours after upload. Local runs save videos to Patrol's output directory.
 
 `prepareApk()` runs the project's Gradle wrapper with `--stop` after a
 successful build to free memory before the emulator starts. This stops all

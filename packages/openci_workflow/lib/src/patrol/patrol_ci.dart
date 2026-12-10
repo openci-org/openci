@@ -55,16 +55,28 @@ class PatrolCI {
     }
   }
 
+  /// Records each started Android emulator test when [captureVideo] is enabled.
+  /// OpenCI uploads the videos for three days. Local runs use Patrol's output directory.
   Future<void> testWithoutBuilding({
     required String device,
     String? dir,
     bool captureVideo = false,
   }) async {
+    final directory = _resolveDirectory(dir);
+    final deviceArgs = _deviceArguments(device);
+    final staging = Platform.environment['OPENCI_PATROL_VIDEO_DIR'];
+    final output = captureVideo && staging != null
+        ? await Directory(staging).createTemp('capture-')
+        : null;
     await _runCli('test-without-building', [
       '--debug',
-      ..._deviceArguments(device),
+      ...deviceArgs,
       if (captureVideo) '--record-video',
-    ], directory: _resolveDirectory(dir));
+      if (output != null) ...[
+        '--video-output-dir',
+        p.relative(output.path, from: p.absolute(directory)),
+      ],
+    ], directory: directory);
   }
 
   /// Builds one Debug iOS app, then runs [target] on two fresh simulators.

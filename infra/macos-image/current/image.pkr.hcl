@@ -26,7 +26,12 @@ variable "ssh_password" {
 }
 
 locals {
-  toolchain = jsondecode(file("${path.root}/toolchain.json"))
+  cli = yamldecode(file("${path.root}/../../../pubspec.lock")).packages.patrol_cli
+  toolchain = merge(jsondecode(file("${path.root}/toolchain.json")), {
+    patrol_cli_version = local.cli.version
+    patrol_fork_url    = local.cli.description.url
+    patrol_fork_ref    = local.cli.description["resolved-ref"]
+  })
 }
 
 source "tart-cli" "current" {
@@ -51,13 +56,13 @@ build {
     inline = ["sudo -n mkdir -p /usr/local/share/openci-image", "sudo -n chown admin:staff /usr/local/share/openci-image"]
   }
 
-  # v0.1.8 retains the v0.1.7 native toolchain and adds two Node releases.
+  # The source image retains the released native toolchain and Node runtimes.
   provisioner "file" {
     source      = "${path.root}/../released/toolchain.json"
     destination = "/usr/local/share/openci-image/toolchain.json"
   }
   provisioner "file" {
-    source      = "${path.root}/toolchain.json"
+    content     = jsonencode(local.toolchain)
     destination = "/usr/local/share/openci-image/current.json"
   }
 
@@ -83,9 +88,10 @@ build {
     custom_data = {
       source_image          = local.toolchain.source_image
       target_release        = local.toolchain.target_release
-      toolchain_sha256      = sha256(file("${path.root}/toolchain.json"))
+      toolchain_sha256      = sha256(jsonencode(local.toolchain))
       native_toolchain_hash = sha256(file("${path.root}/../released/toolchain.json"))
       patrol_cli_version    = local.toolchain.patrol_cli_version
+      patrol_fork_ref       = local.toolchain.patrol_fork_ref
     }
   }
 }

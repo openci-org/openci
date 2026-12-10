@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.5
+
+- Publish Android emulator recordings from `testWithoutBuilding(captureVideo: true)` in the job details and PR result for 72 hours.
+
 ## 0.14.4
 
 - `ci.flutter.buildWeb()` now builds with WebAssembly by default. Pass `wasm: false` to keep the previous JavaScript-only app build.

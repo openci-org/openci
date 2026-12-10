@@ -42,7 +42,7 @@ await ci.run('flutter analyze --fatal-infos');
 
 `openci_workflow` 0.4.4 以降では、シミュレータを起動してその端末 ID を Patrol に渡せます。ワークフローを実行する Mac に Xcode と対応する iOS シミュレータランタイムをインストールしてください。既定の端末は iPhone 17 Pro で、iOS 26 以降が必要です。
 
-アプリに Patrol 用の iOS テストターゲットを設定します。ヘルパーはプロジェクトの `patrol_cli` を実行するので、依存関係に含まれていなければ、アプリのディレクトリで `flutter pub add --dev patrol_cli` を実行してください。例のテストファイルはアプリ内のパスに置き換えます。[Patrol のセットアップ手順](https://patrol.leancode.co/documentation)
+アプリに Patrol 用の iOS テストターゲットを設定します。ヘルパーはプロジェクトの `patrol_cli` を実行します。Patrol 関連パッケージを [OpenCI の pubspec](https://github.com/openci-org/openci/blob/develop/pubspec.yaml) と同じ fork のリビジョンに固定し、`flutter pub get` を実行してください。例のテストファイルはアプリ内のパスに置き換えます。[Patrol のセットアップ手順](https://patrol.leancode.co/documentation)
 
 ```dart
 final simulator = await ci.launchIosSimulator();

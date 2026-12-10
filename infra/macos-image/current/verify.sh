@@ -4,6 +4,9 @@ set -euo pipefail
 [[ $(id -un) == admin && $HOME == /Users/admin && $(sysctl -n hw.model) == VirtualMac* ]]
 config=/usr/local/share/openci-image/current.json
 version=$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["patrol_cli_version"])' "$config")
+revision=$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["patrol_fork_ref"])' "$config")
+repo=/usr/local/share/openci-image/patrol
+[[ $(git -c safe.directory="$repo" -C "$repo" rev-parse 'HEAD^') == "$revision" ]]
 mise_bin=$(command -v mise || true)
 
 # Deliberately omit .pub-cache/bin, as some callers use a minimal CI PATH.
@@ -15,7 +18,8 @@ export PUB_HOSTED_URL=http://127.0.0.1:9
 patrol test --help >/dev/null
 patrol build android --help >/dev/null
 patrol build ios --help >/dev/null
-dart pub global list | grep -Fx "patrol_cli $version"
+patrol test-without-building --help | grep -F -- '--video-output-dir' >/dev/null
+dart pub global list | grep -Fx "patrol_cli $version from Git repository \"$repo\""
 
 node_versions=$(/usr/bin/python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["node_versions"]))' "$config")
 while IFS= read -r node_version; do

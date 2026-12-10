@@ -13,3 +13,36 @@ workspace:
   - packages/openci_shared
   - packages/openci_virtual_ble
   - packages/openci_virtual_ble/example
+
+# Keep the SDK, CLI and the Patrol packages they share on the same revision.
+dependency_overrides:
+  patrol:
+    git:
+      url: &patrol_url https://github.com/openci-org/patrol.git
+      ref: &patrol_ref 29041913718ec1833a9ce30c8b1351928be56137
+      path: packages/patrol
+  patrol_cli:
+    git:
+      url: *patrol_url
+      ref: *patrol_ref
+      path: packages/patrol_cli
+  patrol_finders:
+    git:
+      url: *patrol_url
+      ref: *patrol_ref
+      path: packages/patrol_finders
+  patrol_log:
+    git:
+      url: *patrol_url
+      ref: *patrol_ref
+      path: packages/patrol_log
+  patrol_mcp:
+    git:
+      url: *patrol_url
+      ref: *patrol_ref
+      path: packages/patrol_mcp
+  adb:
+    git:
+      url: *patrol_url
+      ref: *patrol_ref
+      path: packages/adb

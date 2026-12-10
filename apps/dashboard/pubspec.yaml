@@ -62,7 +62,8 @@ dev_dependencies:
   freezed: 3.2.6-dev.1
   google_sign_in_platform_interface: ^3.1.0
   json_serializable: ^6.13.0
-  patrol: ^4.11.0
+  patrol: ^4.12.0
+  patrol_cli: ^4.10.0
   patrol_mcp: ^0.2.2
   riverpod_generator: ^4.0.4
   sentry_dart_plugin: ^3.3.0

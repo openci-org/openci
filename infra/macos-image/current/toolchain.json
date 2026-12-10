@@ -1,7 +1,6 @@
 {
-  "source_image": "ghcr.io/openci-org/base-macos@sha256:1f361388caca4b7affee6cd263b73fb43ee224b8464ee97005c8be7cadb77f12",
-  "source_release": "v0.1.8",
-  "target_release": "v0.1.9",
-  "patrol_cli_version": "4.9.0",
+  "source_image": "ghcr.io/openci-org/base-macos@sha256:aba93a829d611353fff9826605330b281fe39b585b8c2e16698a7ef406939ea7",
+  "source_release": "v0.1.9",
+  "target_release": "v0.1.10-patrol.1",
   "node_versions": ["22.23.4", "24.22.2"]
 }
