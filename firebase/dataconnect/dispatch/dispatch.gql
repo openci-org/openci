@@ -106,7 +106,7 @@ query GetOldestQueuedBuildJob(
             _or: [
               { runsOn: { in: $sharedMachines } }
               {
-                runsOn: { in: ["linux-small", "linux-medium", "linux-large", "linux-latest"] }
+                runsOn: { in: ["linux-medium", "linux-large", "linux-latest"] }
                 githubBaseUrl: { eq: "https://github.com" }
                 repositoryId: { in: $linuxRepositoryIds }
               }
@@ -189,7 +189,7 @@ mutation ReserveBuildJobDispatch(
   query @redact {
     job: buildJob(id: $jobId)
       @check(
-        expr: "vars.runsOn == 'macos-latest' || (vars.runsOn in ['linux-small', 'linux-medium', 'linux-large', 'linux-latest'] && (vars.runsOn in vars.sharedMachines || (this.githubBaseUrl == 'https://github.com' && this.repositoryId in vars.linuxRepositoryIds)))"
+        expr: "vars.runsOn == 'macos-latest' || (vars.runsOn in ['linux-medium', 'linux-large', 'linux-latest'] && (vars.runsOn in vars.sharedMachines || (this.githubBaseUrl == 'https://github.com' && this.repositoryId in vars.linuxRepositoryIds)))"
         message: "Machine unavailable for this repository"
       )
       @check(
@@ -268,7 +268,7 @@ mutation CancelUnstartedBuildDispatch($jobId: String!) @auth(level: NO_ACCESS) @
   query @redact {
     job: buildJob(id: $jobId)
       @check(
-        expr: "this == null || this.status != 'QUEUED' || !(this.runsOn in ['macos-latest', 'linux-small', 'linux-medium', 'linux-large', 'linux-latest'])"
+        expr: "this == null || this.status != 'QUEUED' || !(this.runsOn in ['macos-latest', 'linux-medium', 'linux-large', 'linux-latest'])"
         message: "Job is still eligible"
       ) {
       status

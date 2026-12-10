@@ -263,7 +263,7 @@ test("self-hosted builds run without subscription or usage admission and still r
 
 test("a Linux reservation uses one workspace and provides team secrets to the workflow", async () => {
   const f = executionFixture(true);
-  f.job.runsOn = f.dispatch.runsOn = "linux-small";
+  f.job.runsOn = f.dispatch.runsOn = "linux-medium";
   const value = "linux-workflow-test-value";
   f.dependencies.secrets = async (job, checkout) => {
     assert.equal(job, f.job);

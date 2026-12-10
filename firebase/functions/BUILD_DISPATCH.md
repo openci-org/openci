@@ -223,11 +223,14 @@ until the new executor can admit jobs from every team.
 
 Before resuming `countryroad`, confirm it has a local `base-linux` image and
 advertises seven Vetu slots, 14 logical CPUs and 57,344 MiB to Orchard.
-The next dispatch notification picks up previously queued Linux jobs across
+Before deploying the Linux Small retirement, finish any queued or active jobs
+with the `linux-small` label.
+
+The next dispatch notification picks up supported queued Linux jobs across
 repositories. Queued jobs and retries keep their stored labels. The dispatcher
-requests 4 vCPUs and 16 GiB for `linux-large` and 2 vCPUs and 8 GiB for the
-other Linux labels. The reservation records
-the worker name and the executor requests that worker's Orchard label.
+requests 4 vCPUs and 16 GiB for `linux-large` and 2 vCPUs and 8 GiB for
+`linux-medium` and `linux-latest`. The reservation records the worker name and
+the executor requests that worker's Orchard label.
 Existing reservations retain their configuration and finish through normal recovery.
 The executor checks postpaid eligibility before starting billing or requesting a
 VM. [Linux executor configuration](./BUILD_EXECUTOR.md#configuration-and-deployment)

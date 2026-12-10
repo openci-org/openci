@@ -18,7 +18,6 @@ class RetryJobButton extends ConsumerWidget {
         job.teamId!.isNotEmpty &&
         const {
           'macos-latest',
-          'linux-small',
           'linux-medium',
           'linux-large',
           'linux-latest',

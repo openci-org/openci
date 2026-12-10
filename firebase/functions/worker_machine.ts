@@ -19,12 +19,11 @@ export const orchardMachines = {
     slots: "org.cirruslabs.tart-vms",
   },
   "linux-medium": linuxMedium,
-  // Queued jobs and retries keep their stored labels.
-  "linux-small": linuxMedium,
   "linux-large": {
     ...linuxPlatform,
     vm: { cpu: 4, memoryMiB: 16384, image: "base-linux" },
   },
+  // Queued jobs and retries keep their legacy label.
   "linux-latest": linuxMedium,
 } as const;
 

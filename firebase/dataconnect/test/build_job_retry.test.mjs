@@ -312,7 +312,13 @@ for (const status of ["SUCCESS", "FAILURE", "CANCELLED", "TIMED_OUT"]) {
   });
 }
 
-for (const runsOn of ["linux-small", "linux-medium", "linux-large", "linux-latest"]) {
+test("a retired Linux Small job cannot be retried", async (t) => {
+  const f = await fixture(t, { runsOn: "linux-small", status: "FAILURE" });
+  await assert.rejects(f.retry(), /Job changed or is not ready to retry/);
+  assert.equal((await f.state()).job.status, "FAILURE");
+});
+
+for (const runsOn of ["linux-medium", "linux-large", "linux-latest"]) {
   test(`retrying a ${runsOn} job preserves its machine`, async (t) => {
     const f = await fixture(t, { runsOn, status: "FAILURE" });
     assert.equal((await f.retry()).data.retried, 1);

@@ -730,7 +730,6 @@ test("creates Linux VMs with the CPU and memory stored in each reservation", asy
     ["GET", `/v1/vms/${medium.vmName}`],
   ]);
   for (const [runsOn, cpu, memory] of [
-    ["linux-small", 1, 2048],
     ["linux-medium", 2, 4096],
     ["linux-large", 4, 8192],
     ["linux-large", 2, 8192],

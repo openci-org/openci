@@ -60,7 +60,7 @@ test("publishes queued Checks for supported Linux machines across connected repo
     ["linux-medium", "101", "https://github.com", true],
     ["linux-medium", "102", "https://github.com", true],
     ["linux-medium", "101", "https://github.example", true],
-    ["linux-small", "101", "https://github.com", true],
+    ["linux-small", "101", "https://github.com", false],
     ["linux-large", "101", "https://github.com", true],
     ["linux-latest", "101", "https://github.com", true],
     ["ubuntu-latest", "101", "https://github.com", false],

@@ -1493,7 +1493,7 @@ async function runningGuest(t, machine = "macos-latest", configure) {
   return { f, config, send };
 }
 
-for (const machine of ["macos-latest", "linux-small"]) {
+for (const machine of ["macos-latest", "linux-medium"]) {
   test(
     "detached guest owns checkout and workflow on " +
       machine +
@@ -1563,7 +1563,7 @@ for (const machine of ["macos-latest", "linux-small"]) {
 }
 
 test("a full golden snapshot uses its own guest step without checkout, team secrets or GitHub checks", async (t) => {
-  const { f, config, send } = await runningGuest(t, "linux-small", async (f) => {
+  const { f, config, send } = await runningGuest(t, "linux-medium", async (f) => {
     await alterJob(f.jobId, {
       workflowFileName: "",
       goldenPackage: "apps/ui",

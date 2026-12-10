@@ -163,8 +163,8 @@ function linuxSnapshot(resources) {
   };
 }
 
-test("dispatch reserves 2 vCPUs and 8 GiB for Linux Medium and historical Small jobs", async (t) => {
-  const historical = await fixture(t, { runsOn: "linux-small", createdAt: "0" });
+test("dispatch reserves 2 vCPUs and 8 GiB for linux-medium and linux-latest", async (t) => {
+  const historical = await fixture(t, { runsOn: "linux-latest", createdAt: "0" });
   const medium = await fixture(t, { runsOn: "linux-medium", createdAt: "1" });
   const mac = await fixture(t, { createdAt: "2" });
   assert.equal(await medium.run(), true);
@@ -180,7 +180,7 @@ test("dispatch reserves 2 vCPUs and 8 GiB for Linux Medium and historical Small 
   resources["org.cirruslabs.memory-mib"] = 16384;
   assert.equal(await medium.run(), true);
   const previous = (await historical.state()).dispatch;
-  assert.equal(previous.runsOn, "linux-small");
+  assert.equal(previous.runsOn, "linux-latest");
   assert.equal(previous.cpu, 2);
   assert.equal(previous.memoryMiB, 8192);
   await assert.rejects(medium.run(), capacityUnavailable);
@@ -221,7 +221,7 @@ test("dispatch runs three Linux Large jobs and one Medium while a fourth Large w
   assert.equal((await largeJobs[3].state()).dispatch, null);
 });
 
-for (const runsOn of ["linux-medium", "linux-small", "linux-large", "linux-latest"]) {
+for (const runsOn of ["linux-medium", "linux-large", "linux-latest"]) {
   test(`a ${runsOn} reservation enforces admission, size and the claimed OS`, async (t) => {
     const f = await fixture(t, { runsOn });
     assert.equal(await store.acquireScheduler("scheduler"), true);
