@@ -73,7 +73,6 @@ dev_dependencies:
   url_launcher_platform_interface: ^2.3.2
 
 dependency_overrides:
-  # Use the fork when patrol_mcp resolves patrol_cli.
   patrol_cli:
     git:
       url: https://github.com/openci-org/patrol.git
