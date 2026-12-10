@@ -1144,19 +1144,21 @@ packages:
   patrol:
     dependency: transitive
     description:
-      name: patrol
-      sha256: "6449bf2d2107f1f56a7134857c88e4bb0dd7c732e4368ad37bb3e18fbcfb3bd7"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.11.0"
+      path: "packages/patrol"
+      ref: "29041913718ec1833a9ce30c8b1351928be56137"
+      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
+      url: "https://github.com/openci-org/patrol.git"
+    source: git
+    version: "4.12.0"
   patrol_cli:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: patrol_cli
-      sha256: e06884aceb7ed4fb77d90046cd06f247958537e0b3013fb451d987f91d56f64a
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.9.0"
+      path: "packages/patrol_cli"
+      ref: "29041913718ec1833a9ce30c8b1351928be56137"
+      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
+      url: "https://github.com/openci-org/patrol.git"
+    source: git
+    version: "4.10.0"
   patrol_finders:
     dependency: transitive
     description:

@@ -62,11 +62,22 @@ dev_dependencies:
   freezed: 3.2.6-dev.1
   google_sign_in_platform_interface: ^3.1.0
   json_serializable: ^6.13.0
-  patrol: ^4.11.0
+  patrol:
+    git:
+      url: https://github.com/openci-org/patrol.git
+      ref: 29041913718ec1833a9ce30c8b1351928be56137
+      path: packages/patrol
   patrol_mcp: ^0.2.2
   riverpod_generator: ^4.0.4
   sentry_dart_plugin: ^3.3.0
   url_launcher_platform_interface: ^2.3.2
+
+dependency_overrides:
+  patrol_cli:
+    git:
+      url: https://github.com/openci-org/patrol.git
+      ref: 29041913718ec1833a9ce30c8b1351928be56137
+      path: packages/patrol_cli
 
 patrol:
   app_name: OpenCI
