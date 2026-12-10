@@ -65,6 +65,9 @@ export class ExecutionStore {
       latestForHead.id === latest?.id;
     return { job, latest: current ? latest : null };
   }
+  async saveRecording(input: sdk.SaveBuildRunRecordingVariables) {
+    await sdk.saveBuildRunRecording(this.dc, input);
+  }
   async pullRequestFailureLog(jobId: string, runId: string) {
     return (await sdk.getPullRequestFailureLog(this.dc, { jobId, runId })).data.run;
   }

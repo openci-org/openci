@@ -321,3 +321,21 @@ cleanup. The guest runner obtains signed transfers through its control callback 
 running the Flutter tests. It returns only changed golden PNGs and omits team
 secrets and GitHub Check publication. Transfers use short-lived, object-scoped
 URLs. The bucket expires inputs and results after one day.
+
+### Android Patrol recordings
+
+An opted-in `testWithoutBuilding` invocation stages its MP4s in a fresh directory
+under the guest's `OPENCI_PATROL_VIDEO_DIR`. After the workflow exits, the guest
+uploads finalized files directly to the private Firebase Storage bucket. The
+control callback issues create-only signed PUTs and verifies the object checksum
+before storing a playback link on its numbered run. An upload failure produces a
+workflow log warning. The collection budget is 128 files, 512 MiB per file,
+2 GiB per run and four minutes. The guest reserves time to report the test result.
+
+Apply the recording bucket in `infra/orchard` and deploy the SQL Connect schema
+and connectors before the guest, PR result and log retention Functions. The
+Dashboard reads links through the team-scoped builds connector. Each link expires
+72 hours after Storage creates the object. The playback Function checks the random
+object token and the creation time, then redirects the browser to a signed Storage
+GET valid for up to one hour or the remaining retention period. The bucket's three-day lifecycle
+deletes eligible videos asynchronously and the log retention sweep removes expired links.

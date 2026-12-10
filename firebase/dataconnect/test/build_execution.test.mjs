@@ -7,6 +7,7 @@ import * as billingSdk from "@openci/billing-admin";
 import * as buildsSdk from "@openci/builds-admin";
 import * as logsSdk from "@openci/logs-admin";
 import * as webhookSdk from "@openci/webhooks-admin";
+import { transferRecording } from "../../lib/functions/executor/patrol_recordings.js";
 import { guestEvent } from "../../lib/functions/executor/guest_events.js";
 import { ExecutionStore, isolatedConnector } from "../../lib/functions/executor/store.js";
 import { ExecutionBilling } from "../../lib/functions/executor/billing.js";
@@ -1732,4 +1733,91 @@ test("guest local merge pins the first SHA and keeps PR publishing in the contro
     ["7", "10", "Test results", false],
     ["7", "10", "Test results", true],
   ]);
+});
+
+test("Patrol recordings are scoped to the active attempt and team, expire from upload time and replay safely", async (t) => {
+  const { f, send, config } = await runningGuest(t, "linux-medium");
+  const { job, dispatch } = await f.state();
+  const file = {
+    slot: 0,
+    size: 123,
+    fileName: "patrol_example_emulator-5554_1890000000000.mp4",
+    md5: "RjmbYIA6zBG9nexjeDFKjQ==",
+  };
+  const timeCreated = new Date(Date.now() - 3600000).toISOString();
+  const playbackId = randomUUID();
+  const playbackUrl = new URL(
+    "https://asia-northeast1-demo-openci.cloudfunctions.net/playPatrolRecording",
+  );
+  playbackUrl.searchParams.set("file", [f.teamId, f.jobId, dispatch.runId, "0.mp4"].join("/"));
+  playbackUrl.searchParams.set("id", playbackId);
+  const metadata = {
+    contentType: "video/mp4",
+    size: "123",
+    metadata: { "file-name": file.fileName, "playback-id": playbackId },
+    timeCreated,
+    md5Hash: file.md5,
+  };
+  const bucket = {
+    file(key) {
+      assert.equal(key, [f.teamId, f.jobId, dispatch.runId, "0.mp4"].join("/"));
+      return {
+        getMetadata: async () => [metadata],
+        getSignedUrl: async (options) => {
+          assert.equal(options.version, "v4");
+          assert.equal(options.action, "write");
+          assert.equal(options.contentMd5, file.md5);
+          assert.equal(options.extensionHeaders["x-goog-if-generation-match"], "0");
+          assert.equal(options.extensionHeaders["content-length"], "123");
+          return ["https://storage.example.test/put"];
+        },
+      };
+    },
+  };
+  f.dependencies.recording = (d, event, entry) =>
+    transferRecording(bucket, store, d, event, entry, "demo-openci");
+  assert.equal((await send("recording-upload", file)).status, 409);
+  assert.equal(
+    (await send("workflow", { durationMs: 10, checkoutSha: job.commitSha })).status,
+    200,
+  );
+  assert.equal((await send("recording-upload", file, config.logToken)).status, 403);
+  assert.equal((await send("recording-upload", { ...file, fileName: "../other.mp4" })).status, 400);
+  assert.equal((await send("recording-upload", file)).body.url, "https://storage.example.test/put");
+  await assert.rejects(send("recording-saved", { ...file, size: 122 }), /does not match/);
+  for (let i = 0; i < 2; i++) assert.equal((await send("recording-saved", file)).status, 200);
+  const variables = { teamId: f.teamId, jobId: f.jobId };
+  const user = randomUUID();
+  await graphql(
+    "mutation($team: String!, $user: String!) { teamMember_insert(data: {teamId: $team, userId: $user}) }",
+    { team: f.teamId, user },
+  );
+  const read = (sub) =>
+    buildsSdk.getBuildJobRecordings(buildsDc, variables, {
+      impersonate: { authClaims: { sub, firebase: { sign_in_provider: "password" } } },
+    });
+  assert.deepEqual(
+    (await read(user)).data.recordings.map((r) => r.playbackUrl),
+    [playbackUrl.href],
+  );
+  assert.equal(
+    Date.parse((await read(user)).data.recordings[0].expiresAt) - Date.parse(timeCreated),
+    72 * 3600000,
+  );
+  await assert.rejects(read(randomUUID()), /denied/i);
+  assert.equal(
+    (await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 23 })).status,
+    200,
+  );
+  assert.equal((await f.state()).job.status, "FAILURE");
+  assert.equal((await send("recording-saved", file)).status, 410);
+  await graphql(
+    'mutation($run: String!) { buildRunRecording_update(key:{runId:$run,slot:0}, data:{expiresAt:"2000-01-01T00:00:00Z"}) }',
+    { run: dispatch.runId },
+  );
+  assert.deepEqual((await read(user)).data.recordings, []);
+  assert.ok(
+    (await logsSdk.deleteExpiredPatrolRecordingLinks(logsDc)).data.buildRunRecording_deleteMany >=
+      1,
+  );
 });

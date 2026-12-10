@@ -1,11 +1,13 @@
 """One disposable build. The launcher supplies credentials on an anonymous fd."""
 import base64
 import codecs
+import hashlib
 import http.client
 import json
 import os
 import re
 import selectors
+import shutil
 import signal
 import stat
 import subprocess
@@ -43,16 +45,19 @@ class Client:
         if self.stop.is_set() or time.time() >= self.deadline:
             raise RuntimeError("Attempt stopped")
 
-    def send(self, event, **fields):
+    def send(self, event, *, until=None, **fields):
         config = self.config
         message = dict(fields, event=event, jobId=config["jobId"], dispatchId=config["dispatchId"])
         body = json.dumps(message).encode()
         token = config["logToken" if event == "logs" else "controlToken"]
+        deadline = min(until, self.deadline) if until is not None else self.deadline
         for attempt in range(4):
             self.check()
+            if time.time() >= deadline:
+                raise TimeoutError("Guest event deadline")
             try:
                 timeout = 45 if event in ("workflow", "finish") else 12
-                return request(config["endpoint"], token, body, timeout=min(timeout, self.deadline - time.time()))
+                return request(config["endpoint"], token, body, timeout=min(timeout, deadline - time.time()))
             except urllib.error.HTTPError as error:
                 error.close()
                 if error.code < 500 and error.code not in (408, 429):
@@ -60,7 +65,7 @@ class Client:
             except (OSError, EOFError, http.client.IncompleteRead, json.JSONDecodeError):
                 pass
             if attempt < 3:
-                self.stop.wait(2 ** attempt)
+                self.stop.wait(min(2 ** attempt, max(0, deadline - time.time())))
         raise RuntimeError("Guest event was not acknowledged")
 
     def heartbeat(self):
@@ -139,13 +144,16 @@ class Logs:
         self.last = time.monotonic()
 
 
-def run_step(client, step, script, masks):
+def run_step(client, step, script, masks, recording_dir=None):
     client.check()
     logs = Logs(client, step)
     tail = b""
     env = os.environ.copy()
     env.pop("OPENCI_PR_COMMENT_TOKEN", None)
     env.pop("OPENCI_PR_COMMENT_URL", None)
+    env.pop("OPENCI_PATROL_VIDEO_DIR", None)
+    if recording_dir:
+        env["OPENCI_PATROL_VIDEO_DIR"] = recording_dir
     comment_token = client.config.get("commentToken")
     if step == "run_workflow" and comment_token:
         env["OPENCI_PR_COMMENT_TOKEN"] = comment_token
@@ -191,6 +199,137 @@ def run_step(client, step, script, masks):
             child.stderr.close()
 
 
+def finalized_mp4(video, length):
+    # Android screenrecord writes the movie index when it stops. A partial
+    # file can already have both an ftyp header and megabytes of video data.
+    offset = 0
+    boxes = set()
+    # screenrecord produces a handful of top-level boxes.
+    for _ in range(4096):
+        if offset + 8 > length:
+            return False
+        video.seek(offset)
+        header = video.read(8)
+        if len(header) != 8:
+            return False
+        size = int.from_bytes(header[:4], "big")
+        kind = header[4:]
+        if offset == 0 and kind != b"ftyp":
+            return False
+        minimum = 8
+        if size == 1:
+            size = int.from_bytes(video.read(8), "big")
+            minimum = 16
+        elif size == 0:
+            size = length - offset
+        if size < minimum or size > length - offset:
+            return False
+        boxes.add(kind)
+        offset += size
+        if {b"moov", b"mdat"} <= boxes:
+            return True
+    return False
+
+
+def upload_recording(client, video, descriptor, deadline):
+    digest = hashlib.md5()
+    remaining = descriptor["size"]
+    while remaining > 0:
+        if time.time() >= deadline:
+            raise TimeoutError("Recording checksum deadline")
+        chunk = video.read(min(1024 * 1024, remaining))
+        if not chunk:
+            raise ValueError("Recording truncated")
+        digest.update(chunk)
+        remaining -= len(chunk)
+    if video.read(1):
+        raise ValueError("Recording changed")
+    descriptor["md5"] = base64.b64encode(digest.digest()).decode("ascii")
+    upload = client.send("recording-upload", until=deadline, **descriptor)
+    headers = {
+        "Content-Type": "video/mp4", "Content-Length": str(descriptor["size"]),
+        "Content-MD5": descriptor["md5"], "Cache-Control": "private, no-store",
+        "x-goog-if-generation-match": "0", "x-goog-meta-file-name": descriptor["fileName"],
+        "x-goog-meta-playback-id": upload["playbackId"],
+    }
+    for attempt in range(3):
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            raise TimeoutError("Recording transfer deadline")
+        video.seek(0)
+        request = urllib.request.Request(upload["url"], data=video, method="PUT", headers=headers)
+        try:
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=min(45, remaining)):
+                break
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code == 412:
+                # The first PUT may already have succeeded. The server verifies its MD5.
+                break
+            if attempt == 2 or (error.code < 500 and error.code not in (408, 429)):
+                raise
+        except (OSError, http.client.HTTPException):
+            if attempt == 2:
+                raise
+    client.send("recording-saved", until=deadline, **descriptor)
+
+
+def publish_recordings(client, root, logs):
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    slot = 0
+    total = 0
+    deadline = min(time.time() + 240, client.deadline - 30)
+    # Open relative to directory descriptors: a child of the workflow cannot
+    # swap a checked path for a symlink between inspection and upload.
+    root_fd = os.open(root, directory_flags)
+    try:
+        for capture in sorted(os.listdir(root_fd)):
+            if not re.fullmatch(r"capture-[a-zA-Z0-9]+", capture):
+                continue
+            try:
+                capture_fd = os.open(capture, directory_flags, dir_fd=root_fd)
+            except OSError:
+                logs.write("stderr", "OpenCI: Could not open Patrol recording directory.\n")
+                continue
+            try:
+                names = sorted(name for name in os.listdir(capture_fd)
+                               if re.fullmatch(r"patrol_[A-Za-z0-9_-]{1,244}\.mp4", name))
+                if not names:
+                    logs.write("stderr", "OpenCI: Patrol produced no recording for this invocation.\n")
+                for name in names:
+                    if slot >= 128 or time.time() >= deadline:
+                        logs.write("stderr", "OpenCI: Patrol recording collection limit reached.\n")
+                        return
+                    ordinal = slot
+                    slot += 1
+                    try:
+                        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=capture_fd)
+                        with os.fdopen(fd, "rb") as video:
+                            info = os.fstat(fd)
+                            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or
+                                    not 0 < info.st_size <= 512 * 1024 * 1024 or
+                                    not finalized_mp4(video, info.st_size)):
+                                raise ValueError("Invalid recording")
+                            total += info.st_size
+                            if total > 2 * 1024 ** 3:
+                                logs.write("stderr", "OpenCI: Patrol recording byte limit reached.\n")
+                                return
+                            video.seek(0)
+                            upload_recording(client, video, dict(slot=ordinal, fileName=name, size=info.st_size), deadline)
+                    except Exception as error:
+                        # HTTP exceptions can contain signed URLs. Only report safe diagnostics.
+                        reason = type(error).__name__
+                        if isinstance(error, urllib.error.HTTPError):
+                            reason = f"HTTP {error.code}"
+                        elif isinstance(error, ValueError):
+                            reason = "invalid or unfinished MP4"
+                        logs.write("stderr", f"OpenCI: Could not save Patrol recording {ordinal + 1} ({reason}).\n")
+            finally:
+                os.close(capture_fd)
+    finally:
+        os.close(root_fd)
+
+
 def main(config):
     client = Client(config)
     pulse = threading.Thread(target=client.heartbeat, daemon=True)
@@ -223,7 +362,21 @@ def main(config):
                 payload = client.send("workflow", checkoutSha=sha, durationMs=int((time.monotonic() - started) * 1000))
                 step = "run_workflow"
                 started = time.monotonic()
-                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks)
+                # The run owns a disposable VM. Only this workflow can produce files here.
+                recordings = tempfile.mkdtemp(prefix="openci-patrol-")
+                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks, recordings)
+                try:
+                    logs = Logs(client, step)
+                    try:
+                        publish_recordings(client, recordings, logs)
+                    except Exception:
+                        logs.write("stderr", "OpenCI: Patrol recording collection failed.\n")
+                    logs.flush()
+                except Exception:
+                    # A lost artifact warning must not replace the workflow exit code.
+                    pass
+                finally:
+                    shutil.rmtree(recordings, ignore_errors=True)
         except Exception:
             # The server may already have advanced the phase when a response was lost.
             client.send("abort")

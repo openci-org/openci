@@ -26,8 +26,14 @@ import type { ExecutionBilling } from "./billing.js";
 import type { ExecutionGitHub } from "./github.js";
 import type { ExecutionLogs } from "./logs.js";
 import type { OrchardExecutor } from "./orchard.js";
+import type { Recording, RecordingEvent } from "./patrol_recordings.js";
 
 export interface ExecutorDependencies {
+  recording: (
+    dispatch: Dispatch,
+    event: RecordingEvent,
+    file: Recording,
+  ) => Promise<{ url: string; playbackId: string } | void>;
   store: Pick<ExecutionStore, keyof ExecutionStore>;
   billing: Pick<ExecutionBilling, "period" | "admit" | "start" | "heartbeat" | "close">;
   verifyCard: (teamId: string, livemode: boolean) => Promise<string | null>;

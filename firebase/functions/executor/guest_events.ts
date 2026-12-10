@@ -13,6 +13,7 @@ import {
   type ResolvedCheckout,
   type Stream,
 } from "./model.js";
+import { recordingFile } from "./patrol_recordings.js";
 import { qrPublicationFailure, readPullRequestQrCodes } from "./pull_request_qr.js";
 
 const digest = /^[0-9a-f]{64}$/;
@@ -105,6 +106,8 @@ export async function guestEvent(
     event !== "workflow" &&
     event !== "golden-input" &&
     event !== "golden-upload" &&
+    event !== "recording-upload" &&
+    event !== "recording-saved" &&
     event !== "finish" &&
     event !== "abort" &&
     event !== "comment"
@@ -221,6 +224,13 @@ export async function guestEvent(
       });
     }
     return { status: 200 };
+  }
+  if (event === "recording-upload" || event === "recording-saved") {
+    if (dispatch.guestPhase !== "run_workflow" || dispatch.activeJobId !== jobId)
+      return { status: 409 };
+    const file = recordingFile(input);
+    if (!file) return { status: 400 };
+    return { status: 200, body: await deps.recording(dispatch, event, file) };
   }
   if (event === "golden-input" || event === "golden-upload") {
     if (!job.goldenSourceHash || dispatch.guestPhase !== "update_goldens") return { status: 409 };

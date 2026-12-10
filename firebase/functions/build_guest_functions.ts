@@ -6,6 +6,7 @@ import { validJobId } from "./build_dispatch.js";
 import { executeBuild } from "./executor/execute.js";
 import { guestExecutionName, guestUuid } from "./executor/guest_boot.js";
 import { guestEvent } from "./executor/guest_events.js";
+import { openRecording, recordingBucket } from "./executor/patrol_recordings.js";
 import { runtime } from "./executor/runtime.js";
 import { orchardNetworkOptions } from "./orchard_network.js";
 
@@ -85,6 +86,38 @@ export const buildGuestEvent = onRequest(
       // Never log request bodies, headers, credentials, scripts or SDK errors.
       error("Build guest event could not be persisted");
       response.status(503).end();
+    }
+  },
+);
+
+export const playPatrolRecording = onRequest(
+  {
+    region: options.region,
+    serviceAccount: options.serviceAccount,
+    invoker: "public",
+    timeoutSeconds: 30,
+  },
+  async (request, response) => {
+    response.set("Cache-Control", "private, no-store");
+    response.set("Referrer-Policy", "no-referrer");
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      response.set("Allow", "GET, HEAD").sendStatus(405);
+      return;
+    }
+    try {
+      const project = process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT;
+      if (!project) throw new Error("Missing project");
+      const url = await openRecording(
+        recordingBucket(project),
+        request.query.file,
+        request.query.id,
+      );
+      if (!url) response.sendStatus(404);
+      else if (request.method === "HEAD") response.type("video/mp4").end();
+      else response.redirect(302, url);
+    } catch {
+      error("Patrol recording playback temporarily unavailable");
+      response.sendStatus(503);
     }
   },
 );

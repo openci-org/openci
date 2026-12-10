@@ -7,6 +7,7 @@ import { ExecutionStore, isolatedConnector } from "./store.js";
 import { ExecutionBilling } from "./billing.js";
 import { ExecutionGitHub } from "./github.js";
 import { ExecutionLogs } from "./logs.js";
+import { recordingBucket, transferRecording } from "./patrol_recordings.js";
 import { goldenInput, goldenUpload, updateGoldenImages } from "./goldens.js";
 import { OrchardExecutor } from "./orchard.js";
 import { orchardTailnetTransport } from "../orchard_tailnet.js";
@@ -98,6 +99,8 @@ export function runtime(
     },
     github,
     orchard,
+    recording: (dispatch, event, file) =>
+      transferRecording(recordingBucket(project), store, dispatch, event, file, project),
     goldenInput: (job) => goldenInput(job, project),
     goldenUpload: (job, dispatch, size) => goldenUpload(job, dispatch, project, size),
     updateGoldens: (job, dispatch, accountId, write, signal) =>

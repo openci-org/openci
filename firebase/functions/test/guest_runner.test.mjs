@@ -299,3 +299,84 @@ test(
     assert.deepEqual([result.event, result.step, result.exitCode], ["finish", "run_workflow", 0]);
   },
 );
+
+for (const [workflowCode, storageCode] of [
+  [0, 200],
+  [23, 200],
+  [0, 403],
+  [23, 412],
+]) {
+  test(
+    `Patrol video upload ${storageCode} preserves workflow exit ${workflowCode}`,
+    { timeout: 15000 },
+    async (t) => {
+      const events = [];
+      const warnings = [];
+      const video = Buffer.from(
+        "0000000c6674797069736f6d000000096d64617401000000086d6f6f76",
+        "hex",
+      );
+      let finish, upload;
+      const server = createServer(async (req, res) => {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const data = Buffer.concat(chunks);
+        if (req.method === "PUT") {
+          upload = data;
+          assert.equal(req.headers["content-type"], "video/mp4");
+          assert.equal(req.headers["x-goog-if-generation-match"], "0");
+          assert.equal(req.headers["x-goog-meta-playback-id"], "share-id");
+          res.writeHead(storageCode).end();
+          return;
+        }
+        const msg = JSON.parse(data);
+        events.push(msg.event);
+        if (msg.event === "workflow") {
+          res.end(
+            JSON.stringify({
+              script: [
+                'dir="$OPENCI_PATROL_VIDEO_DIR/capture-Abc123"',
+                'mkdir "$dir"',
+                `printf '%s' '${video.toString("base64")}' | base64 -d > "$dir/patrol_case.mp4"`,
+                'printf 0000ftypunfinished > "$dir/patrol_partial.mp4"',
+                'ln -s "$dir/patrol_case.mp4" "$dir/patrol_symlink.mp4"',
+                "exit " + workflowCode,
+              ].join("\n"),
+              masks: [],
+            }),
+          );
+        } else if (msg.event === "recording-upload") {
+          assert.equal(msg.fileName, "patrol_case.mp4");
+          res.end(JSON.stringify({ url: origin + "/upload", playbackId: "share-id" }));
+        } else {
+          if (msg.event === "logs") warnings.push(...msg.entries.map((e) => e.message));
+          if (msg.event === "finish") finish = msg;
+          res.end();
+        }
+      });
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      t.after(() => server.close());
+      const origin = "http://127.0.0.1:" + server.address().port;
+      const child = spawn("python3", ["-I", runner], { stdio: ["pipe", "pipe", "pipe"] });
+      const done = once(child, "close");
+      child.stdin.end(
+        JSON.stringify({
+          endpoint: origin,
+          jobId: "job",
+          dispatchId: "attempt",
+          controlToken,
+          logToken,
+          deadline: Date.now() / 1000 + 120,
+        }),
+      );
+      assert.equal((await done)[0], 0);
+      assert.deepEqual(upload, video);
+      assert.equal(events.filter((e) => e === "recording-upload").length, 1);
+      assert.equal(events.includes("recording-saved"), storageCode !== 403);
+      assert.equal(events.at(-1), "finish");
+      assert.equal(finish.exitCode, workflowCode);
+      assert.ok(warnings.length > 0);
+    },
+  );
+}
