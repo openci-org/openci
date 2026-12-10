@@ -1,9 +1,54 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:openci_workflow/src/patrol/recording_upload.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('requests a URL per MP4 and uploads each recording', () async {
+    final dir = await Directory.systemTemp.createTemp();
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/one.mp4').writeAsBytes([1]);
+    await File('${dir.path}/two.mp4').writeAsBytes([2, 3]);
+    await File('${dir.path}/log.txt').writeAsString('skip');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final origin = 'http://127.0.0.1:${server.port}';
+    final sizes = <int>[];
+    final uploads = <List<int>>[];
+    server.listen((request) async {
+      final bytes = await request.expand((chunk) => chunk).toList();
+      if (request.uri.path == '/sign') {
+        expect(request.method, 'POST');
+        expect(request.headers.value('authorization'), 'Bearer test');
+        final size = jsonDecode(utf8.decode(bytes))['size'] as int;
+        sizes.add(size);
+        request.response.write(jsonEncode({'url': '$origin/upload/$size'}));
+      } else {
+        expect(request.method, 'PUT');
+        expect(request.uri.path, '/upload/${bytes.length}');
+        expect(request.headers.value('authorization'), isNull);
+        uploads.add(bytes);
+      }
+      await request.response.close();
+    });
+    await uploadPatrolRecordings(
+      dir,
+      environment: {
+        'OPENCI_RECORDING_URL': '$origin/sign',
+        'OPENCI_RECORDING_TOKEN': 'test',
+      },
+    );
+    expect(sizes, unorderedEquals([1, 2]));
+    expect(
+      uploads,
+      unorderedEquals([
+        [1],
+        [2, 3],
+      ]),
+    );
+  });
+
   for (final status in [200, 403]) {
     test('PUTs one recording and handles HTTP $status', () async {
       final dir = await Directory.systemTemp.createTemp();

@@ -5,15 +5,20 @@ import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 import '../secret.dart';
+import 'recording_upload.dart';
 
 class PatrolCI {
   const PatrolCI(
     this._resolveDirectory, {
     @visibleForTesting PatrolProcessRunner processRunner = runPatrolProcess,
-  }) : _processRunner = processRunner;
+    @visibleForTesting
+    Future<void> Function(Directory) uploadRecordings = uploadPatrolRecordings,
+  }) : _processRunner = processRunner,
+       _uploadRecordings = uploadRecordings;
 
   final String Function(String? dir) _resolveDirectory;
   final PatrolProcessRunner _processRunner;
+  final Future<void> Function(Directory) _uploadRecordings;
 
   /// Builds the Android debug app and test APKs with a Patrol test manifest.
   /// Stops Gradle after a successful build to free memory for the emulator.
@@ -64,6 +69,21 @@ class PatrolCI {
     if (captureVideo) {
       final outputDir = await _createVideoOutputDirectory(directory);
       args.addAll(['--record-video', '--video-output-dir', outputDir]);
+      final recordings = Directory(p.join(directory, outputDir));
+      try {
+        await _runCli('test-without-building', args, directory: directory);
+      } catch (_) {
+        try {
+          await _uploadRecordings(recordings);
+        } catch (_) {
+          stderr.writeln(
+            'Failed to upload Patrol recordings after test failure.',
+          );
+        }
+        rethrow;
+      }
+      await _uploadRecordings(recordings);
+      return;
     }
     await _runCli('test-without-building', args, directory: directory);
   }
