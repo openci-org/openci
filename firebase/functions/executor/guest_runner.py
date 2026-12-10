@@ -337,6 +337,7 @@ def publish_recordings(client, root, logs, deadline):
 
 
 def main(config):
+    recordings = None
     client = Client(config)
     pulse = threading.Thread(target=client.heartbeat, daemon=True)
     pulse.start()
@@ -372,9 +373,9 @@ def main(config):
                 try:
                     recordings = tempfile.mkdtemp(prefix="openci-patrol-")
                 except OSError:
-                    recordings = None
+                    pass
+                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks, recordings)
                 try:
-                    code, _ = run_step(client, step, payload["script"], payload["masks"] + masks, recordings)
                     deadline = min(time.time() + 240, client.deadline - 30)
                     logs = Logs(client, step, until=deadline)
                     try:
@@ -384,14 +385,10 @@ def main(config):
                             logs.write("stderr", "OpenCI: Could not create Patrol recording directory.\n")
                     except Exception:
                         logs.write("stderr", "OpenCI: Patrol recording collection failed.\n")
-                    try:
-                        logs.flush()
-                    except Exception:
-                        # A lost artifact warning must not replace the workflow exit code.
-                        pass
-                finally:
-                    if recordings:
-                        shutil.rmtree(recordings, ignore_errors=True)
+                    logs.flush()
+                except Exception:
+                    # A lost artifact warning must not replace the workflow exit code.
+                    pass
         except Exception:
             # The server may already have advanced the phase when a response was lost.
             client.send("abort")
@@ -400,6 +397,8 @@ def main(config):
     finally:
         client.stop.set()
         pulse.join(timeout=1)
+        if recordings:
+            shutil.rmtree(recordings, ignore_errors=True)
 
 
 if __name__ == "__main__":
