@@ -10,7 +10,16 @@ vi.mock("firebase-admin/storage", () => ({ getStorage: () => ({ bucket: () => ({
 test("requests a ten-minute PUT URL for the recording", async ({ onTestFinished }) => {
   const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
   onTestFinished(() => clock.mockRestore());
-  expect(await signPatrolRecordingUpload("recording.mp4", 1234)).toBe("signed-url");
+  getSignedUrl.mockResolvedValueOnce(["put"]).mockResolvedValueOnce(["get"]);
+  expect(await signPatrolRecordingUpload("recording.mp4", 1234)).toEqual({
+    url: "put",
+    previewUrl: "get",
+  });
+  expect(getSignedUrl).toHaveBeenCalledWith({
+    version: "v4",
+    action: "read",
+    expires: 1000 + 3 * 24 * 60 * 60_000,
+  });
   expect(file).toHaveBeenCalledWith("recording.mp4");
   expect(getSignedUrl).toHaveBeenCalledWith({
     version: "v4",

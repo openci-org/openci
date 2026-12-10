@@ -240,6 +240,35 @@ dependencies:
     },
   );
 
+  test('exposes uploaded previews on success and on Patrol failure', () async {
+    const urls = ['https://example.com/one', 'https://example.com/two'];
+    for (final exitCode in [0, 23]) {
+      final patrol = PatrolCI(
+        (_) => workspace.path,
+        processRunner: (_, _, {required workingDirectory}) async => exitCode,
+        uploadRecordings: (_) async => urls,
+      );
+      final run = patrol.testWithoutBuilding(
+        device: 'device',
+        captureVideo: true,
+      );
+      if (exitCode == 0) {
+        final result = await run;
+        expect(result.previewUrl, urls.first);
+        expect(result.previewUrls, urls);
+      } else {
+        await expectLater(
+          run,
+          throwsA(
+            isA<PatrolTestFailure>()
+                .having((e) => e.errorCode, 'exit code', exitCode)
+                .having((e) => e.result.previewUrls, 'previews', urls),
+          ),
+        );
+      }
+    }
+  });
+
   test(
     'propagates a prebuilt test failure without attempting a build',
     () async {

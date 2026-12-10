@@ -7,18 +7,33 @@ import 'package:path/path.dart' as p;
 import '../secret.dart';
 import 'recording_upload.dart';
 
+class PatrolTestResult {
+  PatrolTestResult(List<String> urls) : previewUrls = List.unmodifiable(urls);
+
+  final List<String> previewUrls;
+  String? get previewUrl => previewUrls.firstOrNull;
+}
+
+class PatrolTestFailure extends ProcessException {
+  PatrolTestFailure(ProcessException cause, this.result)
+    : super(cause.executable, cause.arguments, cause.message, cause.errorCode);
+
+  final PatrolTestResult result;
+}
+
 class PatrolCI {
   const PatrolCI(
     this._resolveDirectory, {
     @visibleForTesting PatrolProcessRunner processRunner = runPatrolProcess,
     @visibleForTesting
-    Future<void> Function(Directory) uploadRecordings = uploadPatrolRecordings,
+    Future<List<String>> Function(Directory) uploadRecordings =
+        uploadPatrolRecordings,
   }) : _processRunner = processRunner,
        _uploadRecordings = uploadRecordings;
 
   final String Function(String? dir) _resolveDirectory;
   final PatrolProcessRunner _processRunner;
-  final Future<void> Function(Directory) _uploadRecordings;
+  final Future<List<String>> Function(Directory) _uploadRecordings;
 
   /// Builds the Android debug app and test APKs with a Patrol test manifest.
   /// Stops Gradle after a successful build to free memory for the emulator.
@@ -59,7 +74,7 @@ class PatrolCI {
     }
   }
 
-  Future<void> testWithoutBuilding({
+  Future<PatrolTestResult> testWithoutBuilding({
     required String device,
     String? dir,
     bool captureVideo = false,
@@ -72,20 +87,27 @@ class PatrolCI {
       final recordings = Directory(p.join(directory, outputDir));
       try {
         await _runCli('test-without-building', args, directory: directory);
-      } catch (_) {
+      } catch (error, stack) {
+        List<String> urls = const [];
         try {
-          await _uploadRecordings(recordings);
+          urls = await _uploadRecordings(recordings);
         } catch (_) {
           stderr.writeln(
             'Failed to upload Patrol recordings after test failure.',
           );
         }
+        if (error is ProcessException && urls.isNotEmpty) {
+          Error.throwWithStackTrace(
+            PatrolTestFailure(error, PatrolTestResult(urls)),
+            stack,
+          );
+        }
         rethrow;
       }
-      await _uploadRecordings(recordings);
-      return;
+      return PatrolTestResult(await _uploadRecordings(recordings));
     }
     await _runCli('test-without-building', args, directory: directory);
+    return PatrolTestResult(const []);
   }
 
   Future<void> test({

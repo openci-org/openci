@@ -5,7 +5,9 @@ import { guestEvent, recordingUploadRequest } from "../../executor/guest_events.
 import { signPatrolRecordingUpload } from "../../executor/patrol_recording_upload.js";
 
 vi.mock("../../executor/patrol_recording_upload.js", () => ({
-  signPatrolRecordingUpload: vi.fn().mockResolvedValue("signed-url"),
+  signPatrolRecordingUpload: vi
+    .fn()
+    .mockResolvedValue({ url: "signed-url", previewUrl: "read-url" }),
 }));
 
 const token = "a".repeat(64);
@@ -50,7 +52,7 @@ test.each(["", "recording:"])(
     for (let i = 0; i < 2; i++) {
       expect(await recordingUploadRequest(request, auth, deps)).toEqual({
         status: 200,
-        body: { url: "signed-url" },
+        body: { url: "signed-url", previewUrl: "read-url" },
       });
     }
     const paths = signer.mock.calls.map(([path, size]) => {
