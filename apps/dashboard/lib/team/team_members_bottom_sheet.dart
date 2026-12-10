@@ -217,7 +217,6 @@ class TeamMembersBottomSheet extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    // Avatar
                     Container(
                       width: 38,
                       height: 38,
@@ -247,7 +246,6 @@ class TeamMembersBottomSheet extends ConsumerWidget {
                           : null,
                     ),
                     const SizedBox(width: 12),
-                    // Info
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

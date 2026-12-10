@@ -36,8 +36,7 @@ String decodeUtf16(List<int> bytes, {required bool isLittleEndian}) {
   return String.fromCharCodes(chars);
 }
 
-/// Tries to parse file content as JSON (google-services.json) and returns
-/// a [SelfHostedConfig] if successful.
+/// Accepts Firebase web configuration or Android google-services.json.
 ///
 /// Throws a [FormatException] if parsing fails or required keys are missing.
 SelfHostedConfig parseJsonConfig(String content) {
@@ -48,7 +47,6 @@ SelfHostedConfig parseJsonConfig(String content) {
     throw FormatException(t.config.jsonParseFailed(error: e));
   }
 
-  // Web-style firebase config JSON (has apiKey at top-level)
   if (map.containsKey('apiKey')) {
     final apiKey = map['apiKey'] as String?;
     final appId = map['appId'] as String?;
@@ -68,7 +66,6 @@ SelfHostedConfig parseJsonConfig(String content) {
     return SelfHostedConfig.fromJson(map);
   }
 
-  // Android google-services.json style
   final projectInfo = map['project_info'] as Map<String, dynamic>?;
   final clients = map['client'] as List<dynamic>?;
   if (projectInfo != null && clients != null && clients.isNotEmpty) {
@@ -167,8 +164,6 @@ SelfHostedConfig parsePlist(String plistContent) {
   );
 }
 
-/// Parses a `<dict>` element into a `Map<String, Object>`.
-///
 /// Supports `<string>`, `<integer>`, `<real>`, `<true/>`, `<false/>`,
 /// `<array>`, and nested `<dict>` values.
 Map<String, Object> _parseDictElement(XmlElement dict) {

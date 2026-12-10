@@ -103,7 +103,6 @@ class AuthPage extends HookConsumerWidget {
                                 ),
                           ),
 
-                          // ── Connection indicator ──
                           if (localDevelopment != null) ...[
                             const SizedBox(height: 12),
                             Text(
@@ -156,7 +155,6 @@ class AuthPage extends HookConsumerWidget {
                           const LanguageSelector(),
                           const SizedBox(height: 24),
 
-                          // ── Form card ──
                           Container(
                             padding: const EdgeInsets.all(24),
                             decoration: BoxDecoration(
@@ -170,7 +168,6 @@ class AuthPage extends HookConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // ── Terms checkbox ──
                                   Row(
                                     children: [
                                       Checkbox(
@@ -263,7 +260,6 @@ class AuthPage extends HookConsumerWidget {
                                     ).textTheme.labelLarge,
                                   ),
                                   const SizedBox(height: 16),
-                                  // ── Email field ──
                                   TextFormField(
                                     controller: emailController,
                                     autofillHints: const [AutofillHints.email],
@@ -284,7 +280,6 @@ class AuthPage extends HookConsumerWidget {
                                     },
                                   ),
                                   const SizedBox(height: 14),
-                                  // ── Password field ──
                                   TextFormField(
                                     controller: passwordController,
                                     autofillHints: const [
@@ -322,7 +317,6 @@ class AuthPage extends HookConsumerWidget {
                                   ),
                                   const SizedBox(height: 20),
 
-                                  // ── Existing email/password login ──
                                   OutlinedButton(
                                     onPressed:
                                         (isAgreed.value &&
@@ -372,7 +366,6 @@ class AuthPage extends HookConsumerWidget {
 
                           const SizedBox(height: 24),
 
-                          // ── Tertiary actions ──
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(16),
@@ -762,7 +755,6 @@ class FirebaseFormSheet extends HookConsumerWidget {
                       ),
                     const SizedBox(height: 8),
                   ],
-                  // ── Import from file button ──
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: isBusy ? null : pickConfigFile,

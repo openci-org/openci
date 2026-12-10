@@ -153,7 +153,6 @@ Future<void> clearSelfHostedConfig() async {
   await prefs.remove('selected_team_id');
 }
 
-/// Riverpod provider to expose the self-hosted config to UI widgets.
 final selfHostedConfigProvider = FutureProvider<SelfHostedConfig?>((ref) {
   return loadSelfHostedConfig();
 });

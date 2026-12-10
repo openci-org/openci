@@ -53,18 +53,12 @@ final deepLinkListenerProvider = Provider<void>((ref) {
     await handleUri(initialUri);
   }());
 
-  // Custom URL scheme (openci://) via app_links
   final subscription = appLinks.uriLinkStream.listen((uri) {
     unawaited(handleUri(uri));
   });
   ref.onDispose(subscription.cancel);
 });
 
-/// Converts an incoming URI to an in-app route location.
-///
-/// Handles both Universal Links (`https://dashboard.openci.org/runs/...`)
-/// and custom URL scheme (`openci://runs/...`).
-///
 /// For the custom scheme, `openci://runs/abc` is parsed as
 /// host="runs", path="/abc", so we reconstruct the full path.
 String? _toAppLocation(Uri uri) {

@@ -108,7 +108,6 @@ class SecretManagerPage extends HookConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(top: 12, bottom: 80),
             children: [
-              // Setup cards
               ...setupCards.map(
                 (card) => Center(
                   child: ConstrainedBox(
@@ -125,7 +124,6 @@ class SecretManagerPage extends HookConsumerWidget {
                   ),
                 ),
               ),
-              // Flat list of secrets
               ...secrets.map(
                 (secret) => _SecretListTile(secret: secret),
               ),
@@ -395,7 +393,6 @@ class _SecretListTile extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  // Key icon
                   Container(
                     width: 32,
                     height: 32,
@@ -828,7 +825,6 @@ class _SecretValueDialog extends StatelessWidget {
   }
 }
 
-/// Small icon button with hover effect for secret actions.
 class _ActionIconButton extends StatelessWidget {
   const _ActionIconButton({
     required this.icon,
@@ -1000,7 +996,6 @@ class _AddSecretBottomSheet extends HookConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Secret Name ──
             Container(
               decoration: BoxDecoration(
                 color: colors.surface,
@@ -1051,7 +1046,6 @@ class _AddSecretBottomSheet extends HookConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Input Mode Toggle ──
             Container(
               decoration: BoxDecoration(
                 color: colors.surface,
@@ -1094,7 +1088,6 @@ class _AddSecretBottomSheet extends HookConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Value Input (Text Mode) ──
             if (inputMode.value == _InputMode.text)
               Container(
                 decoration: BoxDecoration(
@@ -1144,7 +1137,6 @@ class _AddSecretBottomSheet extends HookConsumerWidget {
                   },
                 ),
               )
-            // ── File Upload (File Mode) ──
             else
               InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -1437,7 +1429,6 @@ class _SecretFormActionBar extends StatelessWidget {
   }
 }
 
-/// A pill-shaped tab for the Text/File mode toggle.
 class _ModeTab extends StatelessWidget {
   const _ModeTab({
     required this.label,
@@ -1515,7 +1506,6 @@ class _EditSecretBottomSheet extends HookConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Secret Name ──
             Container(
               decoration: BoxDecoration(
                 color: colors.surface,
@@ -1564,7 +1554,6 @@ class _EditSecretBottomSheet extends HookConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Input Mode Toggle ──
             Container(
               decoration: BoxDecoration(
                 color: colors.surface,
@@ -1605,7 +1594,6 @@ class _EditSecretBottomSheet extends HookConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // ── Value Input (Text Mode) ──
             if (inputMode.value == _InputMode.text)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1652,7 +1640,6 @@ class _EditSecretBottomSheet extends HookConsumerWidget {
                       ),
                     ),
                   ),
-                  // ── Hint ──
                   Padding(
                     padding: const EdgeInsets.only(left: 4, top: 6),
                     child: Text(
@@ -1665,7 +1652,6 @@ class _EditSecretBottomSheet extends HookConsumerWidget {
                   ),
                 ],
               )
-            // ── File Upload (File Mode) ──
             else
               InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -1783,7 +1769,6 @@ class _EditSecretBottomSheet extends HookConsumerWidget {
               _SecretFormError(message),
             const SizedBox(height: 20),
 
-            // ── Submit Button ──
             SizedBox(
               width: double.infinity,
               child: TextButton(
