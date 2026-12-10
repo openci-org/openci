@@ -73,7 +73,6 @@ fragment BillingCheckoutFields on BillingCheckoutCreation {
   openTeamId
 }
 
-# Resolve the customer for signed card setup and payment method events.
 query GetBillingCustomerByStripeId($stripeCustomerId: String!, $livemode: Boolean!)
 @auth(level: NO_ACCESS) {
   customer: billingCustomerCreation(

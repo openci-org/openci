@@ -89,7 +89,6 @@ test("seven pinned Linux Medium reservations fill 14 vCPUs and 56 GiB", () => {
     });
   }
   assert.equal(next(), null);
-  // The first VM appears before Orchard assigns it, then becomes running.
   snapshot.vms.push({
     name: "vm-0",
     runtime: "vetu",

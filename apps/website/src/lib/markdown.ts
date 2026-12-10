@@ -53,7 +53,6 @@ const svg = (name: string): Element =>
     },
     [{ type: "raw", value: icons[name] } as unknown as ElementContent],
   );
-/** Add site controls around Astro's heading IDs and Shiki code blocks. */
 function genuineMarkdown() {
   return (tree: Root, file: { path?: string }) => {
     const ja = /[/\\]ja[/\\]/.test(file.path ?? "");

@@ -1501,7 +1501,7 @@ for (const machine of ["macos-latest", "linux-medium"]) {
     async (t) => {
       const { f, config, send } = await runningGuest(t, machine);
       assert.equal(config.commentToken, undefined);
-      await f.run(); // A second task cannot start another runner.
+      await f.run();
       assert.equal(f.scripts.length, 1);
       let reads = 0;
       f.dependencies.secrets = async () => {
