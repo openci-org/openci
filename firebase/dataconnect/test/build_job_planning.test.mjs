@@ -401,7 +401,6 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
     [
-      "dashboard/android/play_aab.dart",
       "dashboard/ios/testflight.dart",
       "firebase/functions_cd.dart",
     ],
@@ -829,7 +828,6 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
 // Keep the expected job and skip lists independent of the planner output.
 const pushWorkflowFiles = [
   "cli/publish.dart",
-  "dashboard/android/patch.dart",
   "dashboard/ios/patch.dart",
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
@@ -842,7 +840,6 @@ const pushWorkflowFiles = [
   "website/ci.dart",
 ];
 const prWorkflowFiles = [
-  "dashboard/android/patch.dart",
   "dashboard/android/patrol.dart",
   "dashboard/ios/patch.dart",
   "dashboard/linux/goldens.dart",
@@ -1017,14 +1014,14 @@ test("only the original skipped Check sender can record the outcome, even after 
 
 test("a failed skipped Check is final and other workflows in the same event still report", async (t) => {
   const f = await fixture(t);
-  const patchFiles = ["dashboard/android/patch.dart", "dashboard/ios/patch.dart"];
-  await configurePathWorkflows(f, patchFiles);
+  const workflowFiles = ["dashboard/ios/patch.dart", "website/ci.dart"];
+  await configurePathWorkflows(f, workflowFiles);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
   const { skippedWorkflowChecks } = await skippedState(f);
   assert.deepEqual(
     skippedWorkflowChecks.map((check) => check.workflowFileName),
-    patchFiles,
+    workflowFiles,
   );
   const ids = skippedWorkflowChecks.map((check) => check.id);
   const attempts = [];
@@ -1091,8 +1088,8 @@ test("legacy skipped Check operations keep their response and finalize an old fi
 test("old retry rows and abandoned senders cannot send again, while a delayed first delivery can finish", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f, [
-    "dashboard/android/patch.dart",
     "dashboard/ios/patch.dart",
+    "dashboard/web/hosting.dart",
     "website/ci.dart",
   ]);
   f.github.changedFiles = [{ filename: "README.md" }];

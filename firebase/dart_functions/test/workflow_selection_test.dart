@@ -134,62 +134,59 @@ void main() {
       )
       .toList();
 
-  for (final (name, platform) in [
-    ('Dashboard iOS Patch', 'ios'),
-    ('Dashboard Android Patch', 'android'),
-  ]) {
-    test('$name checks matching PRs and develop pushes', () {
-      final workflow = definitions.singleWhere((w) => w.workflowName == name);
-      final push = workflow.ciTriggers.singleWhere((t) => t.type == 'push');
-      final pullRequest = workflow.ciTriggers.singleWhere(
-        (t) => t.type == 'pullRequest',
-      );
-      expect(workflow.cancelPreviousRuns, isTrue);
-      expect(push.matches(eventType: 'push', branch: 'develop'), isTrue);
-      expect(workflow.matches(eventType: 'push', branch: 'feature'), isFalse);
-      expect(workflow.matches(eventType: 'release', branch: 'v2.5.1'), isFalse);
-      for (final base in ['develop', 'feature']) {
-        expect(
-          pullRequest.matches(eventType: 'pull_request', branch: base),
-          isTrue,
-        );
-      }
-      expect(pullRequest.triggerPaths, push.triggerPaths);
-      for (final path in [
-        'apps/dashboard/lib/main.dart',
-        'apps/dashboard/pubspec.yaml',
-        'packages/openci_shared/pubspec.yaml',
-        'openci/${workflow.workflowFileName}',
-        'openci/lib/dashboard_patch_mode.dart',
-        'apps/dashboard/shorebird.yaml',
-        'pubspec.yaml',
-        'pubspec.lock',
-      ]) {
-        expect(pullRequest.matchesChangedFiles([path]), isTrue, reason: path);
-      }
-      for (final directory in ['ios', 'android', 'macos', 'web']) {
-        final path = 'apps/dashboard/$directory/file';
-        expect(
-          pullRequest.matchesChangedFiles([path]),
-          directory == platform,
-          reason: path,
-        );
-      }
+  test('Dashboard iOS Patch checks matching PRs and develop pushes', () {
+    final workflow = definitions.singleWhere(
+      (w) => w.workflowName == 'Dashboard iOS Patch',
+    );
+    final push = workflow.ciTriggers.singleWhere((t) => t.type == 'push');
+    final pullRequest = workflow.ciTriggers.singleWhere(
+      (t) => t.type == 'pullRequest',
+    );
+    expect(workflow.cancelPreviousRuns, isTrue);
+    expect(push.matches(eventType: 'push', branch: 'develop'), isTrue);
+    expect(workflow.matches(eventType: 'push', branch: 'feature'), isFalse);
+    expect(workflow.matches(eventType: 'release', branch: 'v2.5.1'), isFalse);
+    for (final base in ['develop', 'feature']) {
       expect(
-        pullRequest.matchesChangedFiles([
-          'apps/dashboard/tool/configure_google_sign_in.dart',
-        ]),
-        platform == 'ios',
+        pullRequest.matches(eventType: 'pull_request', branch: base),
+        isTrue,
       );
+    }
+    expect(pullRequest.triggerPaths, push.triggerPaths);
+    for (final path in [
+      'apps/dashboard/lib/main.dart',
+      'apps/dashboard/pubspec.yaml',
+      'packages/openci_shared/pubspec.yaml',
+      'openci/${workflow.workflowFileName}',
+      'openci/lib/dashboard_patch_mode.dart',
+      'apps/dashboard/shorebird.yaml',
+      'pubspec.yaml',
+      'pubspec.lock',
+    ]) {
+      expect(pullRequest.matchesChangedFiles([path]), isTrue, reason: path);
+    }
+    for (final directory in ['ios', 'android', 'macos', 'web']) {
+      final path = 'apps/dashboard/$directory/file';
       expect(
-        pullRequest.matchesChangedFiles([
-          'README.md',
-          'apps/openci_cli/pubspec.yaml',
-        ]),
-        isFalse,
+        pullRequest.matchesChangedFiles([path]),
+        directory == 'ios',
+        reason: path,
       );
-    });
-  }
+    }
+    expect(
+      pullRequest.matchesChangedFiles([
+        'apps/dashboard/tool/configure_google_sign_in.dart',
+      ]),
+      isTrue,
+    );
+    expect(
+      pullRequest.matchesChangedFiles([
+        'README.md',
+        'apps/openci_cli/pubspec.yaml',
+      ]),
+      isFalse,
+    );
+  });
 
   test('website source runs only Website CI', () {
     final result = plan(
@@ -243,7 +240,6 @@ void main() {
       'Dart Format Check',
       'Dashboard Linux Goldens',
       'Dashboard Web Hosting',
-      'Dashboard Android Patch',
       'Dashboard iOS Patch',
     });
   });
@@ -260,7 +256,6 @@ void main() {
       'Workflow Scripts CI',
       'Dart Format Check',
       'Dashboard Android Patrol',
-      'Dashboard Android Patch',
       'Dashboard iOS Patch',
     });
   });
@@ -325,7 +320,6 @@ void main() {
   });
   for (final name in [
     'Dashboard TestFlight IPA',
-    'Dashboard Google Play AAB',
     'Firebase SQL Connect and Functions CD',
     'OpenCI Workflow CD',
   ]) {
