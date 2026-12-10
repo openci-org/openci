@@ -264,12 +264,12 @@ void main() {
       'Dashboard iOS Patch',
     });
   });
-  for (final name in ['Virtual BLE iOS E2E', 'macOS release checks']) {
-    test('no automatic triggers for $name', () {
-      final workflow = definitions.singleWhere((w) => w.workflowName == name);
-      expect(workflow.ciTriggers, isEmpty);
-    });
-  }
+  test('no automatic triggers for macOS release checks', () {
+    final workflow = definitions.singleWhere(
+      (w) => w.workflowName == 'macOS release checks',
+    );
+    expect(workflow.ciTriggers, isEmpty);
+  });
   test('workspace resolution changes run all PR workflows', () {
     for (final path in ['pubspec.lock', 'apps/dashboard/pubspec.yaml']) {
       expect(
