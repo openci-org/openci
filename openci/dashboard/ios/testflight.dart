@@ -1,6 +1,7 @@
 import 'package:openci_workflow/openci_workflow.dart';
 import 'package:openci_workflows/dashboard_store_build_number.dart';
 
+import '../../generated/bundle_ids.g.dart';
 import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
 
@@ -36,7 +37,7 @@ Future<void> main() async {
   await ci.run('dart run tool/configure_google_sign_in.dart ios');
   final buildNumber = dashboardStoreBuildNumber(ci.runNumber);
   final ipaPath = await ci.shorebird.releaseIos(
-    bundleId: 'org.openci.dashboard.prod',
+    bundleId: BundleIds.org.openci.dashboard.prod,
     flutterVersion: ci.flutterVersion!,
     distributionMethod: IosDistributionMethod.appStore,
     ascKeys: ascKeys,

@@ -14,6 +14,8 @@ final _reservedFields =
         .split(' ')
         .toSet();
 
+bool isReservedAccessorName(String name) => _reservedFields.contains(name);
+
 /// Generates typed directory access from repository-relative workspace paths.
 String generateWorkspacePaths(Iterable<String> paths) =>
     generateWorkspacePathsSource(buildWorkspacePathTree(paths));
@@ -87,7 +89,7 @@ String workspaceDirectoryNameToField(String name) {
       'Rename the directory.',
     );
   }
-  return _reservedFields.contains(field) ? '${field}_' : field;
+  return isReservedAccessorName(field) ? '${field}_' : field;
 }
 
 String _capitalizeDirectoryIdentifier(String identifier) {
