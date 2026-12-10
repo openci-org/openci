@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- **Breaking:** Remove `patrol.testWithVirtualBle()`. Workflows can manage a virtual radio with `startVirtualBle()`.
+
 ## 0.14.4
 
 - `ci.flutter.buildWeb()` now builds with WebAssembly by default. Pass `wasm: false` to keep the previous JavaScript-only app build.
