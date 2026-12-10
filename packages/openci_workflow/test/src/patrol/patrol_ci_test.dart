@@ -210,19 +210,43 @@ dependencies:
     }
   });
 
-  test('passes the recording flag when capturing video', () async {
-    await ci.patrol.testWithoutBuilding(
-      device: 'emulator-5556',
-      captureVideo: true,
+  test('rejects a blank output directory when capturing video', () async {
+    final result = await runWithEnv(
+      {'OPENCI_PATROL_VIDEO_DIR': '  '},
+      arguments: ['--prebuilt', '--capture'],
     );
-    expect((await invocation('apps/mobile'))['args'], [
-      'test-without-building',
-      '--debug',
-      '--device',
-      'emulator-5556',
-      '--record-video',
-    ]);
+    expect(result.exitCode, isNot(0));
+    expect(result.stderr, contains('OPENCI_PATROL_VIDEO_DIR'));
   });
+
+  test(
+    'stages each recorded invocation separately and skips disabled capture',
+    () async {
+      final staging = await workspace.createTemp('recordings-');
+      final env = {'OPENCI_PATROL_VIDEO_DIR': staging.path};
+      final outputs = <String>{};
+      for (final capture in [true, false, true]) {
+        final result = await runWithEnv(
+          env,
+          arguments: ['--prebuilt', if (capture) '--capture'],
+        );
+        expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+        final args = (await invocation('apps/mobile'))['args'] as List;
+        expect(args.contains('--record-video'), capture);
+        expect(args.contains('--video-output-dir'), capture);
+        if (capture) {
+          final output = p.normalize(
+            p.join(workspace.path, 'apps/mobile', args.last as String),
+          );
+          expect(p.dirname(output), staging.path);
+          expect(await Directory(output).exists(), isTrue);
+          outputs.add(output);
+        }
+      }
+      expect(outputs, hasLength(2));
+      expect(await staging.list().length, 2);
+    },
+  );
 
   test(
     'propagates a prebuilt test failure without attempting a build',

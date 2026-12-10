@@ -60,11 +60,24 @@ class PatrolCI {
     String? dir,
     bool captureVideo = false,
   }) async {
-    await _runCli('test-without-building', [
-      '--debug',
-      ..._deviceArguments(device),
-      if (captureVideo) '--record-video',
-    ], directory: _resolveDirectory(dir));
+    final directory = _resolveDirectory(dir);
+    final args = ['--debug', ..._deviceArguments(device)];
+    if (captureVideo) {
+      args.add('--record-video');
+      final videoDir = Platform.environment['OPENCI_PATROL_VIDEO_DIR'];
+      if (videoDir == null || videoDir.trim().isEmpty) {
+        throw StateError(
+          'OPENCI_PATROL_VIDEO_DIR environment variable is not set. '
+          'Set it to a directory where video recordings can be stored.',
+        );
+      }
+      final output = await Directory(videoDir).createTemp('capture-');
+      args.addAll([
+        '--video-output-dir',
+        p.relative(output.path, from: p.absolute(directory)),
+      ]);
+    }
+    await _runCli('test-without-building', args, directory: directory);
   }
 
   /// Builds one Debug iOS app, then runs [target] on two fresh simulators.
