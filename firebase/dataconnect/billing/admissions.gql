@@ -21,8 +21,7 @@ fragment BillingAdmissionFields on BillingAdmission {
   openJobId
 }
 
-# Functions verify the default card and select a queued job within worker capacity.
-# Never accept the period or time from a client.
+# Only the server may choose the billing period and timestamp.
 mutation CreateBillingAdmission(
   $id: String!
   $teamId: String!
@@ -74,7 +73,6 @@ mutation CreateBillingAdmission(
       paymentMethodId
     }
   }
-  # Reject a concurrently changed account revision before claiming the job.
   billingAccount_updateMany(
     where: {
       teamId: { eq_expr: "response.team_update.id" }

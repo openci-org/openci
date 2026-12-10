@@ -1,4 +1,3 @@
-# Each operator reference records a fixed yen credit for one team's Japan calendar month.
 type BillingMonthlyCredit @table(name: "billing_monthly_credits", key: ["teamId", "month", "reference"]) {
   teamId: String!
   billingAccount: BillingAccount! @ref(fields: "teamId", references: "teamId")

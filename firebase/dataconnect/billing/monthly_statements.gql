@@ -19,8 +19,6 @@ query GetClosedMonthlyStatement($teamId: String!, $month: Date!) @auth(level: NO
   }
 }
 
-# The first day identifies the month. The operator supplies the applied rate and
-# its date only for USD. afterRunId selects a page of the returned frozen breakdown.
 mutation CloseTeamMonthlyStatement(
   $teamId: String!
   $month: Date!

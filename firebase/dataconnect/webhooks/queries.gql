@@ -12,7 +12,6 @@ query GetWebhookTaskByDeliveryId($deliveryId: String!) @auth(level: NO_ACCESS) {
   }
 }
 
-# The consumer re-reads the durable task instead of trusting an event payload.
 query GetWebhookTask($id: String!) @auth(level: NO_ACCESS) {
   webhookTask(id: $id) {
     id

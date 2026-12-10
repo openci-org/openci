@@ -155,7 +155,6 @@ test("pending work retains a leased last job and only hands off tracked status c
     queuedJob: null,
     changedJob: { id: waiting, status: "CANCELLED" },
   });
-  // If the job is queued again during handoff, its cancellation marker must stay.
   await updateJob(waiting, { status: "QUEUED" });
   await store.completeRetryJob(waiting);
   assert.equal((await trackedJobs([waiting]))[0].dispatchRetryPending, true);
@@ -185,7 +184,6 @@ test("reserving execution transfers responsibility from the shared retry to star
     cloudRunJob: "projects/demo-openci/locations/asia-northeast1/jobs/build-executor",
   });
   assert.equal((await trackedJobs([jobId]))[0].dispatchRetryPending, false);
-  // A queued startup still keeps a shared fallback alive if it is the last job.
   assert.equal((await store.pendingWork()).queuedJob.id, jobId);
 });
 
