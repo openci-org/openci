@@ -12,7 +12,7 @@ Future<void> main() async {
     currentWorkingDirectory: WorkspacePaths.root.packages.openciWorkflow,
   );
 
-  await ci.dart.publishToPubDev(
+  await ci.pubDev.publish(
     serviceAccountJsonBase64: Secrets.pubDevServiceAccountJsonBase64.value,
     skipIfPublished: true,
   );

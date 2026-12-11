@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
+
+- **Breaking change.** Replace `ci.dart.publishToPubDev()` with `ci.pubDev.publish()`. The arguments and return type are unchanged.
 
 - **Breaking change.** Removed `OpenCI.startVirtualBle()`, `VirtualBleSession`, and `VirtualBlePeer`.
 

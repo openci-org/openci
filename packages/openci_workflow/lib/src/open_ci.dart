@@ -15,6 +15,7 @@ import 'github_ci.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
 import 'patrol/patrol_ci.dart';
+import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'shorebird/shorebird_ci.dart';
 import 'workspace_directory.dart';
@@ -92,8 +93,9 @@ class OpenCI {
   })
   _runCommand;
 
-  late final DartCI dart = DartCI(
-    run,
+  late final DartCI dart = DartCI(run);
+
+  late final PubDevCI pubDev = PubDevCI(
     resolveDirectory: (dir) =>
         resolveWorkingDirectory(dir ?? currentWorkingDirectory),
   );

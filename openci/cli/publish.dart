@@ -22,7 +22,7 @@ Future<void> main() async {
 
   await ci.dart.analyze();
   await ci.dart.test();
-  await ci.dart.publishToPubDev(
+  await ci.pubDev.publish(
     serviceAccountJsonBase64: Secrets.pubDevServiceAccountJsonBase64.value,
     skipIfPublished: true,
   );

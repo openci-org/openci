@@ -453,7 +453,7 @@ void main() {
       p.join(another.path, 'pubspec.yaml'),
     ).writeAsString('name: invalid-name\nversion: 1.2.3\n');
     await expectLater(
-      ci.dart.publishToPubDev(serviceAccountJsonBase64: ''),
+      ci.pubDev.publish(serviceAccountJsonBase64: ''),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
@@ -463,7 +463,7 @@ void main() {
       ),
     );
     await expectLater(
-      ci.dart.publishToPubDev(serviceAccountJsonBase64: '', dir: 'another'),
+      ci.pubDev.publish(serviceAccountJsonBase64: '', dir: 'another'),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
