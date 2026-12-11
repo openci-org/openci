@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
@@ -6,7 +5,10 @@ import 'package:path/path.dart' as p;
 
 import '../android_emulator.dart' as android;
 import '../secret.dart';
+import 'create_patrol_env.dart';
 import 'recording_upload.dart';
+
+part 'stop_gradle_daemon.dart';
 
 class PatrolTestResult {
   PatrolTestResult(List<String> urls) : previewUrls = List.unmodifiable(urls);
@@ -61,9 +63,6 @@ class PatrolCI {
     }
   }
 
-  /// Builds the Android debug app and test APKs with a Patrol test manifest.
-  /// Stops Gradle after a successful build to free memory for the emulator.
-  /// Set [stopGradleDaemon] to false to reuse the daemon for later builds.
   Future<void> prepareApk({
     String? dir,
     List<String> targets = const [],
@@ -84,25 +83,7 @@ class PatrolCI {
     );
 
     if (stopGradleDaemon) {
-      final android = p.absolute(directory, 'android');
-      final wrapper = p.join(
-        android,
-        Platform.isWindows ? 'gradlew.bat' : 'gradlew',
-      );
-      const arguments = ['--stop'];
-      final code = await _processRunner(
-        wrapper,
-        arguments,
-        workingDirectory: android,
-      );
-      if (code != 0) {
-        throw ProcessException(
-          wrapper,
-          arguments,
-          'Failed to stop Gradle daemons.',
-          code,
-        );
-      }
+      await _stopGradleDaemon(directory, _processRunner);
     }
   }
 
@@ -148,26 +129,6 @@ class PatrolCI {
     return PatrolTestResult(const []);
   }
 
-  Future<void> test({
-    required String device,
-    String? dir,
-    List<String> targets = const [],
-    List<Secret> env = const [],
-    bool verbose = false,
-    List<String> additionalArguments = const [],
-  }) async {
-    final deviceArguments = _deviceArguments(device);
-    final targetArguments = _targetArguments(targets);
-    await _runCli(
-      'test',
-      [...deviceArguments, ...targetArguments],
-      directory: _resolveDirectory(dir),
-      verbose: verbose,
-      env: env,
-      additionalArguments: additionalArguments,
-    );
-  }
-
   Future<String> _createVideoOutputDirectory(String directory) async {
     final videos = Directory(p.join(directory, 'build', 'patrol-videos'));
     await videos.create(recursive: true);
@@ -199,52 +160,29 @@ class PatrolCI {
     String command,
     List<String> arguments, {
     required String directory,
-    bool verbose = false,
     List<Secret> env = const [],
-    List<String> additionalArguments = const [],
   }) async {
-    final values = <String, String>{};
-    for (final secret in env) {
-      final value = secret.value;
-      if (value.isEmpty) {
-        throw StateError("Secret '${secret.key}' is empty.");
-      }
-      values[secret.key] = value;
-    }
-    Directory? temp;
-    try {
-      File? defines;
-      if (values.isNotEmpty) {
-        temp = await Directory.systemTemp.createTemp('openci-patrol-');
-        defines = File.fromUri(temp.uri.resolve('defines.json'));
-        await defines.writeAsString(jsonEncode(values));
-      }
-      final cli = ['run', 'patrol_cli:main'];
-      final code = await _processRunner(
+    await createPatrolEnv(directory, {
+      for (final secret in env) secret.key: secret.value,
+    });
+    final cli = ['run', 'patrol_cli:main'];
+    final code = await _processRunner(
+      'dart',
+      [
+        ...cli,
+        command,
+        ...arguments,
+      ],
+      workingDirectory: directory,
+    );
+    if (code != 0) {
+      // Additional arguments may contain credentials. Keep them out of errors.
+      throw ProcessException(
         'dart',
-        [
-          ...cli,
-          if (verbose) '--verbose',
-          command,
-          ...arguments,
-          if (defines != null)
-            '--dart-define-from-file=${defines.absolute.path}',
-          ...additionalArguments,
-        ],
-        workingDirectory: directory,
+        [...cli, command],
+        'Patrol $command failed. See the command output above.',
+        code,
       );
-      if (code != 0) {
-        // Additional arguments may contain credentials. Keep them out of errors.
-        final operation = command == 'test' ? 'tests' : command;
-        throw ProcessException(
-          'dart',
-          [...cli, command],
-          'Patrol $operation failed. See the command output above.',
-          code,
-        );
-      }
-    } finally {
-      await temp?.delete(recursive: true);
     }
   }
 }
