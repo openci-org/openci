@@ -37,9 +37,6 @@ class PatrolCI {
   final PatrolProcessRunner _processRunner;
   final Future<List<String>> Function(Directory) _uploadRecordings;
 
-  /// Builds the Android debug app and test APKs with a Patrol test manifest.
-  /// Stops Gradle after a successful build to free memory for the emulator.
-  /// Set [stopGradleDaemon] to false to reuse the daemon for later builds.
   Future<void> prepareApk({
     String? dir,
     List<String> targets = const [],
