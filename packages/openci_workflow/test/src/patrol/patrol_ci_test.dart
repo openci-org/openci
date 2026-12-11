@@ -129,7 +129,7 @@ dependencies:
 
     final project = ci.resolveWorkingDirectory(dir);
     final android = p.join(project, 'android');
-    final wrapper = Platform.isWindows ? 'gradlew.bat' : 'gradlew';
+    const wrapper = 'gradlew';
     expect(calls, [
       [
         'dart',
