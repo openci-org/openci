@@ -11,6 +11,13 @@ Future<Directory> prepareAscKeyDirectory({
   final data = dataDirectory ?? Directory(BaseDirectories('openci').dataHome);
   final parent = Directory(p.join(data.absolute.path, 'asc-api-keys'));
   await parent.create(recursive: true);
-  // createTemp makes a unique directory with mode 0700 on macOS.
-  return parent.createTemp('key-');
+  if (Platform.isWindows) return parent.createTemp('key-');
+
+  // mktemp reserves the directory with owner-only permissions at creation.
+  final template = p.join(parent.path, 'key-XXXXXXXXXX');
+  final result = await Process.run('mktemp', ['-d', template]);
+  if (result.exitCode != 0) {
+    throw FileSystemException('mktemp failed: ${result.stderr}', template);
+  }
+  return Directory((result.stdout as String).trimRight());
 }
