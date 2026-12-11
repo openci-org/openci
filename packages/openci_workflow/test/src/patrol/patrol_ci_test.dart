@@ -96,6 +96,35 @@ dependencies:
     includeParentEnvironment: false,
   );
 
+  for (final exitCode in [0, 1]) {
+    test('runTest disposes the emulator after test exit $exitCode', () async {
+      final events = <String>[];
+      final patrol = PatrolCI(
+        (_) => workspace.path,
+        launchEmulator: () async {
+          events.add('launch');
+          return _TestEmulator(events);
+        },
+        processRunner: (executable, args, {required workingDirectory}) async {
+          if (args.contains('test-without-building')) {
+            expect(args.last, 'emulator-test');
+            events.add('test');
+            return exitCode;
+          }
+          events.add(args.contains('build') ? 'build' : args.single);
+          return 0;
+        },
+      );
+      final run = patrol.runTest();
+      if (exitCode == 0) {
+        await run;
+      } else {
+        await expectLater(run, throwsA(isA<ProcessException>()));
+      }
+      expect(events, ['build', '--stop', 'launch', 'test', 'dispose']);
+    });
+  }
+
   test(
     'uses the project CLI and inherits or overrides the workflow directory',
     () async {
@@ -477,4 +506,18 @@ dependencies:
       await expectLater(run(), throwsArgumentError);
     }
   });
+}
+
+class _TestEmulator implements AndroidEmulator {
+  _TestEmulator(this.events);
+  final List<String> events;
+
+  @override
+  String get id => 'emulator-test';
+
+  @override
+  AndroidEmulatorBle get ble => throw UnimplementedError();
+
+  @override
+  Future<void> dispose() async => events.add('dispose');
 }

@@ -81,8 +81,8 @@ class AndroidEmulatorBle {
 }
 
 Future<AndroidEmulator> launchAndroidEmulator({
-  required String device,
-  required Duration bootTimeout,
+  String device = 'pixel_2',
+  Duration bootTimeout = const Duration(minutes: 5),
   String? systemImage,
   String? sdkRoot,
 }) async {
