@@ -828,6 +828,7 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
 
 const pushWorkflowFiles = [
   "cli/publish.dart",
+  "cli/test.dart",
   "dashboard/ios/patch.dart",
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
@@ -839,12 +840,14 @@ const pushWorkflowFiles = [
   "website/ci.dart",
 ];
 const prWorkflowFiles = [
+  "cli/test.dart",
   "dashboard/android/patrol.dart",
   "dashboard/ios/patch.dart",
   "dashboard/linux/goldens.dart",
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
   "firebase/functions_ci.dart",
+  "firebase/sql_connect_ci.dart",
   "repo/dart_format.dart",
   "repo/workflow_scripts_ci.dart",
   "sdk/shared_ci.dart",
