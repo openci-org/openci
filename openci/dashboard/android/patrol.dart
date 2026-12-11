@@ -33,12 +33,19 @@ Future<void> main() async {
     fileName: 'google-services.json',
     base64Content: Secrets.googleServicesJsonBase64.value,
   );
-  await ci.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
-
-  final emulator = await ci.launchAndroidEmulator();
-  try {
-    await ci.patrol.testWithoutBuilding(device: emulator.id);
-  } finally {
-    await emulator.dispose();
+  await ci.placeFileFromBase64(
+    dir: dashboard.lib,
+    fileName: 'firebase_options.dart',
+    base64Content: Secrets.firebaseOptionsDartBase64.value,
+  );
+  final result = await ci.patrol.runTest(
+    targets: ['patrol_test/app_startup_test.dart'],
+    env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
+    captureVideo: true,
+  );
+  final url = result.previewUrl;
+  if (url == null || url.isEmpty) {
+    throw StateError('Dashboard Android Patrol produced no recording URL.');
   }
+  await ci.github.comment(body: '[Dashboard Android Patrol の録画を見る]($url)');
 }
