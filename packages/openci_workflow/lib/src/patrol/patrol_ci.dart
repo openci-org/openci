@@ -115,7 +115,13 @@ class PatrolCI {
     final args = ['--debug', ..._deviceArguments(device)];
     if (captureVideo) {
       final outputDir = await _createVideoOutputDirectory(directory);
-      args.addAll(['--record-video', '--video-output-dir', outputDir]);
+      args.addAll([
+        '--record-video',
+        '--video-size',
+        '540x960',
+        '--video-output-dir',
+        outputDir,
+      ]);
       final recordings = Directory(p.join(directory, outputDir));
       try {
         await _runCli('test-without-building', args, directory: directory);

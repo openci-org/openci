@@ -240,7 +240,7 @@ dependencies:
   });
 
   test(
-    'creates a separate output directory only when recording',
+    'requests 540x960 video in a separate directory only when recording',
     () async {
       final videos = Directory(
         p.join(workspace.path, 'apps/mobile/build/patrol-videos'),
@@ -254,8 +254,10 @@ dependencies:
         expect(await videos.exists(), capture);
         final args = (await invocation('apps/mobile'))['args'] as List;
         expect(args.contains('--record-video'), capture);
+        expect(args.contains('--video-size'), capture);
         expect(args.contains('--video-output-dir'), capture);
         if (capture) {
+          expect(args[args.indexOf('--video-size') + 1], '540x960');
           final output = p.normalize(
             p.join(workspace.path, 'apps/mobile', args.last as String),
           );
