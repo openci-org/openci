@@ -235,6 +235,7 @@ void main() {
       diff(['packages/openci_shared/lib/openci_shared.dart']),
     );
     expect(result.jobs.map((j) => j.workflowName).toSet(), {
+      'ci: openci_cli',
       'OpenCI Shared CI',
       'Dart Functions CI',
       'Dart Format Check',
@@ -249,6 +250,7 @@ void main() {
       diff(['packages/openci_workflow/lib/openci_workflow.dart']),
     );
     expect(result.jobs.map((job) => job.workflowName).toSet(), {
+      'ci: openci_cli',
       'Firebase Functions CI',
       'Dart Functions CI',
       'OpenCI Shared CI',

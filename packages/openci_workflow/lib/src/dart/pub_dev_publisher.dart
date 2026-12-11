@@ -240,7 +240,7 @@ Future<_Package> _readPackage(String directory) async {
   final publishTo = data['publish_to'];
   if (publishTo != null && publishTo != _host && publishTo != '$_host/') {
     throw const FormatException(
-      'publishToPubDev only accepts packages published to https://pub.dev.',
+      'pubDev.publish only accepts packages published to https://pub.dev.',
     );
   }
   return (name: name, version: version);
