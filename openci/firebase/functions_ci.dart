@@ -3,6 +3,7 @@ import 'package:openci_workflow/openci_workflow.dart';
 Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'Firebase Functions CI',
+    flutterVersion: FlutterVersion.v3_50_3,
     machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
     ciTriggers: [

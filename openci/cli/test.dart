@@ -5,6 +5,7 @@ import '../generated/paths.g.dart';
 Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'ci: openci_cli',
+    flutterVersion: FlutterVersion.v3_50_3,
     machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
     ciTriggers: [

@@ -4,7 +4,7 @@ Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'Dart Format Check',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_44_8,
+    flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',

@@ -6,7 +6,7 @@ import '../generated/secrets.g.dart';
 Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'OpenCI CLI CD',
-    flutterVersion: FlutterVersion.v3_47_8,
+    flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [
       CITrigger.push(
         branch: 'develop',

@@ -6,7 +6,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Dashboard Linux Goldens',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8,
+    flutterVersion: FlutterVersion.v3_50_3,
     currentWorkingDirectory: WorkspacePaths.root.apps.dashboard,
     cancelPreviousRuns: true,
     ciTriggers: [

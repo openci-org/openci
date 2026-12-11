@@ -5,6 +5,7 @@ import '../generated/paths.g.dart';
 Future<void> main() async {
   final openCI = await OpenCI.init(
     workflowName: 'Dart Functions CI',
+    flutterVersion: FlutterVersion.v3_50_3,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(

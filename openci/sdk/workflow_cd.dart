@@ -7,7 +7,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'OpenCI Workflow CD',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8,
+    flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [CITrigger.release()],
     currentWorkingDirectory: WorkspacePaths.root.packages.openciWorkflow,
   );
