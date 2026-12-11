@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 import '../secret.dart';
+import 'create_patrol_env.dart';
 import 'recording_upload.dart';
 
 class PatrolTestResult {
@@ -185,11 +186,20 @@ class PatrolCI {
     List<String> arguments, {
     required String directory,
     bool verbose = false,
+    List<Secret> env = const [],
   }) async {
+    await createPatrolEnv(directory, {
+      for (final secret in env) secret.key: secret.value,
+    });
     final cli = ['run', 'patrol_cli:main'];
     final code = await _processRunner(
       'dart',
-      [...cli, if (verbose) '--verbose', command, ...arguments],
+      [
+        ...cli,
+        if (verbose) '--verbose',
+        command,
+        ...arguments,
+      ],
       workingDirectory: directory,
     );
     if (code != 0) {
