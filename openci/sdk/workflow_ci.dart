@@ -37,4 +37,5 @@ Future<void> main() async {
 
   await openCI.dart.analyze(fatalInfos: true);
   await openCI.dart.test();
+  await openCI.pubDev.dryRun();
 }
