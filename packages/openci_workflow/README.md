@@ -392,23 +392,6 @@ Boot errors and timeouts trigger cleanup of the newly created device. After a
 successful launch, call `dispose()` in `finally` to shut down and delete it.
 Repeated disposal is safe, and failed deletion can be retried.
 
-Use `patrol.test()` inside `try/finally` so the simulator is also disposed when a
-test fails:
-
-```dart
-final simulator = await openCI.launchIosSimulator();
-try {
-  await openCI.patrol.test(
-    dir: 'apps/dashboard',
-    device: simulator.id,
-    targets: ['patrol_test/app_startup_test.dart'],
-    env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
-  );
-} finally {
-  await simulator.dispose();
-}
-```
-
 ### Exchange GATT values between two simulators
 
 `startVirtualBle()` starts one loopback WebSocket server and two Bumble GATT
@@ -453,33 +436,13 @@ daemons for the wrapper's Gradle version in the same Gradle user home. Pass
 
 ```dart
 await openCI.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
+final emulator = await openCI.launchAndroidEmulator();
+try {
+  await openCI.patrol.testWithoutBuilding(device: emulator.id);
+} finally {
+  await emulator.dispose();
+}
 ```
-
-`openCI.patrol.test()` runs `dart run patrol_cli:main test` using the project's
-resolved `patrol_cli` package. Configure Patrol in the app, resolve dependencies,
-and make the test device available first. No global CLI installation is needed.
-
-```dart
-await openCI.patrol.test(
-  dir: 'apps/mobile',
-  device: 'emulator-5554',
-  targets: ['patrol_test/login_test.dart'],
-  verbose: true,
-  additionalArguments: ['--flavor', 'staging', '--tags', 'smoke && !slow'],
-);
-```
-
-`device` is required. Omit `targets` to use Patrol's configured test directory.
-`env` accepts generated `Secret` references with non-empty values. Use
-`String.fromEnvironment` in the test to read a value by its original key.
-The SDK passes a temporary JSON file to Patrol and deletes it when the command
-finishes.
-`dir` overrides the workflow's working directory for this call. Additional CLI
-arguments are passed individually without shell expansion; Patrol's own parsing
-rules still apply. Command output streams to the workflow log. Nonzero exits
-throw `ProcessException`, allowing callers to use `finally` for cleanup before
-the workflow fails. The helper does not create devices or configure native test
-targets.
 
 ### Publish a Dart package to pub.dev
 
