@@ -26,4 +26,5 @@ Future<void> main() async {
   );
 
   await ci.dart.test();
+  await ci.run('dart pub publish --dry-run');
 }
