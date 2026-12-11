@@ -43,6 +43,7 @@ Future<void> main() async {
   final result = await ci.patrol.runTest(
     targets: ['patrol_test/app_startup_test.dart'],
     env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
+    captureVideo: true,
   );
 
   await ci.github.comment(body: 'Patrol test result: ${result.previewUrl}');
