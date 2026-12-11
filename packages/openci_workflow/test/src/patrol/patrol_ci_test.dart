@@ -65,6 +65,41 @@ dependencies:
           )
           as Map<String, dynamic>;
 
+  PatrolCI patrolWithEmulator(List<String> events, {int testExitCode = 0}) {
+    return PatrolCI(
+      (_) => workspace.path,
+      launchEmulator: () async {
+        events.add('launch');
+        return _TestEmulator(events);
+      },
+      processRunner: (executable, args, {required workingDirectory}) async {
+        if (args.contains('test-without-building')) {
+          expect(args.last, 'emulator-test');
+          events.add('test');
+          return testExitCode;
+        }
+        events.add(args.contains('build') ? 'build' : args.single);
+        return 0;
+      },
+    );
+  }
+
+  test(
+    'runTest stops Gradle before boot and disposes the emulator after success',
+    () async {
+      final events = <String>[];
+      await patrolWithEmulator(events).runTest();
+      expect(events, ['build', '--stop', 'launch', 'test', 'dispose']);
+    },
+  );
+
+  test('runTest disposes the emulator and propagates a test failure', () async {
+    final events = <String>[];
+    final patrol = patrolWithEmulator(events, testExitCode: 1);
+    await expectLater(patrol.runTest(), throwsA(isA<ProcessException>()));
+    expect(events, ['build', '--stop', 'launch', 'test', 'dispose']);
+  });
+
   test(
     'uses the project CLI and inherits or overrides the workflow directory',
     () async {
@@ -119,6 +154,7 @@ dependencies:
     final calls = <List<String>>[];
     final patrol = PatrolCI(
       ci.resolveWorkingDirectory,
+      launchEmulator: ci.launchAndroidEmulator,
       processRunner: (executable, args, {required workingDirectory}) async {
         calls.add([executable, workingDirectory, ...args]);
         return 0;
@@ -152,6 +188,7 @@ dependencies:
         final steps = <String>[];
         final patrol = PatrolCI(
           (_) => workspace.path,
+          launchEmulator: ci.launchAndroidEmulator,
           processRunner: (executable, args, {required workingDirectory}) async {
             final step = executable == 'dart' ? 'build' : args.single;
             steps.add(step);
@@ -219,6 +256,7 @@ dependencies:
     for (final exitCode in [0, 23]) {
       final patrol = PatrolCI(
         (_) => workspace.path,
+        launchEmulator: ci.launchAndroidEmulator,
         processRunner: (_, _, {required workingDirectory}) async => exitCode,
         uploadRecordings: (_) async => urls,
       );
@@ -251,6 +289,7 @@ dependencies:
       final calls = <List<String>>[];
       final patrol = PatrolCI(
         (_) => workspace.path,
+        launchEmulator: ci.launchAndroidEmulator,
         uploadRecordings: (directory) async {
           attemptedUpload = directory;
           throw StateError('Upload failed');
@@ -279,6 +318,7 @@ dependencies:
     final completed = Completer<int>();
     final patrol = PatrolCI(
       (_) => workspace.path,
+      launchEmulator: ci.launchAndroidEmulator,
       processRunner: (_, _, {required workingDirectory}) => completed.future,
     );
     var finished = false;
@@ -295,6 +335,7 @@ dependencies:
   test('rejects empty device or target without starting a process', () async {
     final patrol = PatrolCI(
       (_) => workspace.path,
+      launchEmulator: ci.launchAndroidEmulator,
       processRunner: (_, _, {required workingDirectory}) async {
         fail('Invalid options must not start Patrol.');
       },
@@ -306,4 +347,18 @@ dependencies:
       await expectLater(run(), throwsArgumentError);
     }
   });
+}
+
+class _TestEmulator implements AndroidEmulator {
+  _TestEmulator(this.events);
+  final List<String> events;
+
+  @override
+  String get id => 'emulator-test';
+
+  @override
+  AndroidEmulatorBle get ble => throw UnimplementedError();
+
+  @override
+  Future<void> dispose() async => events.add('dispose');
 }

@@ -104,6 +104,7 @@ class OpenCI {
   /// Runs the project's Patrol tests on a prepared device or simulator.
   late final PatrolCI patrol = PatrolCI(
     (dir) => resolveWorkingDirectory(dir ?? currentWorkingDirectory),
+    launchEmulator: launchAndroidEmulator,
   );
 
   /// Deploys static sites to Firebase Hosting, including expiring PR previews.
