@@ -12,6 +12,8 @@ extension _PrebuiltPatrolTests on PatrolCI {
       args.addAll([
         '--record-video',
         '--video-size',
+        // Without an explicit size, the CI emulator records at full resolution.
+        // Its encoder can fall behind and miss the final screens of the test.
         '540x960',
         '--video-output-dir',
         outputDir,
