@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
+
+- Add `FlutterVersion.v3_50_3` to select Flutter 3.50.3 in workflows.
 
 - Add `ci.pubDev.dryRun()` to validate a package before publishing. It runs `dart pub publish --dry-run` in the workflow directory by default. Pass `dir` to select another package in the workspace.
 
