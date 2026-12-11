@@ -96,6 +96,7 @@ class OpenCI {
   late final DartCI dart = DartCI(run);
 
   late final PubDevCI pubDev = PubDevCI(
+    commandRunner: _runCommand,
     resolveDirectory: (dir) =>
         resolveWorkingDirectory(dir ?? currentWorkingDirectory),
   );
