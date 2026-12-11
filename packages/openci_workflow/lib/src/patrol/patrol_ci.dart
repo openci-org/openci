@@ -10,6 +10,7 @@ import 'recording_upload.dart';
 
 part 'patrol_test_result.dart';
 part 'stop_gradle_daemon.dart';
+part 'test_without_building.dart';
 
 class PatrolCI {
   const PatrolCI(
@@ -75,51 +76,11 @@ class PatrolCI {
     required String device,
     String? dir,
     bool captureVideo = false,
-  }) async {
-    final directory = _resolveDirectory(dir);
-    final args = ['--debug', ..._deviceArguments(device)];
-    if (captureVideo) {
-      final outputDir = await _createVideoOutputDirectory(directory);
-      args.addAll(['--record-video', '--video-output-dir', outputDir]);
-      final recordings = Directory(p.join(directory, outputDir));
-      try {
-        await _runCli('test-without-building', args, directory: directory);
-      } catch (error, stack) {
-        List<String> urls = const [];
-        try {
-          urls = await _uploadRecordings(recordings);
-        } catch (_) {
-          stderr.writeln(
-            'Failed to upload Patrol recordings after test failure.',
-          );
-        }
-        if (error is ProcessException && urls.isNotEmpty) {
-          Error.throwWithStackTrace(
-            PatrolTestFailure(error, PatrolTestResult(urls)),
-            stack,
-          );
-        }
-        rethrow;
-      }
-      return PatrolTestResult(await _uploadRecordings(recordings));
-    }
-    await _runCli('test-without-building', args, directory: directory);
-    return PatrolTestResult(const []);
-  }
-
-  Future<String> _createVideoOutputDirectory(String directory) async {
-    final videos = Directory(p.join(directory, 'build', 'patrol-videos'));
-    await videos.create(recursive: true);
-    final output = await videos.createTemp('capture-');
-    return p.relative(output.path, from: p.absolute(directory));
-  }
-
-  List<String> _deviceArguments(String device) {
-    if (device.trim().isEmpty) {
-      throw ArgumentError.value(device, 'device', 'Specify a test device.');
-    }
-    return ['--device', device];
-  }
+  }) => _testWithoutBuilding(
+    directory: _resolveDirectory(dir),
+    device: device,
+    captureVideo: captureVideo,
+  );
 
   List<String> _targetArguments(List<String> targets) {
     if (targets.any((target) => target.trim().isEmpty)) {
