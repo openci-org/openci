@@ -20,6 +20,9 @@
   window.addEventListener("flutter-first-frame", hideLoader, { once: true });
 
   _flutter.loader.load({
+    config: {
+      wasmAllowList: { webkit: true, gecko: true },
+    },
     serviceWorkerSettings: {
       serviceWorkerVersion: null,
     },
