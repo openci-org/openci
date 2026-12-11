@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking change.** Removed `OpenCI.startVirtualBle()`, `VirtualBleSession`, and `VirtualBlePeer`.
+
 ## 0.16.0
 
 - **Breaking change.** `ci.patrol.test()` has been removed. Use `ci.patrol.runTest()` to build the APKs and run tests on an Android emulator. To use an existing device, call `ci.patrol.prepareApk()` followed by `ci.patrol.testWithoutBuilding(device: ...)`.
