@@ -112,6 +112,7 @@ void main() {
     for (final (preset, version) in [
       ('FlutterVersion.v3_44_8', '3.44.8'),
       ('.v3_47_8', '3.47.8'),
+      ('.v3_50_3', '3.50.3'),
       ('(sdk.FlutterVersion.v3_47_8)', '3.47.8'),
       ('FlutterVersion.v3_44_8.value', '3.44.8'),
       ('FlutterVersion.v3_47_8.value', '3.47.8'),
