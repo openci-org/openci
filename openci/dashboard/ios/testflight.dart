@@ -1,5 +1,6 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
+import '../../generated/bundle_ids.g.dart';
 import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
 
@@ -33,7 +34,7 @@ Future<void> main() async {
     privateKeyBase64: Secrets.openciGeneratedP8Base64.value,
   );
   final ipaPath = await ci.shorebird.releaseIos(
-    bundleId: 'org.openci.dashboard.prod',
+    bundleId: BundleIds.org.openci.dashboard.prod,
     flutterVersion: ci.flutterVersion!,
     distributionMethod: IosDistributionMethod.appStore,
     ascKeys: ascKeys,

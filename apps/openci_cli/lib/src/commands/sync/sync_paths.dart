@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../../extensions/file_extensions.dart';
 import '../../i18n/i18n.dart';
+import 'generate_bundle_ids.dart';
 import 'generate_workspace_paths.dart';
 import 'read_workspace_directories.dart';
 import 'read_workspace_packages.dart';
@@ -26,12 +27,18 @@ class SyncPaths {
       }
       final packages = await readWorkspacePackages(root);
       final paths = await readWorkspaceDirectories(root, packages.values);
+      final ids = await readIosBundleIds(root, packages.values);
       final source = generateWorkspacePaths(paths);
       final file = File(
         p.join(root.path, 'openci', 'generated', 'paths.g.dart'),
       );
       await file.writeAsStringAtomic(source);
       _logger.stdout(t.sync.paths.saved(path: file.path));
+      final bundleFile = File(p.join(file.parent.path, 'bundle_ids.g.dart'));
+      if (ids.isNotEmpty || await bundleFile.exists()) {
+        await bundleFile.writeAsStringAtomic(generateBundleIds(ids));
+        _logger.stdout(t.sync.paths.saved(path: bundleFile.path));
+      }
       return 0;
     } on FormatException catch (error) {
       _logger.stderr(t.common.error(error: error.message));
