@@ -38,6 +38,7 @@ Future<void> main() async {
     currentWorkingDirectory: WorkspacePaths.root.apps.openciCli,
   );
 
+  await ci.dart.analyze();
   await ci.dart.test();
-  await ci.run('dart pub publish --dry-run');
+  await ci.pubDev.dryRun();
 }

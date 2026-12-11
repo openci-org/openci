@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `ci.pubDev.dryRun()` to validate a package before publishing. It runs `dart pub publish --dry-run` in the workflow directory by default. Pass `dir` to select another package in the workspace.
+
 ## 0.17.0
 
 - **Breaking change.** Replace `ci.dart.publishToPubDev()` with `ci.pubDev.publish()`. The arguments and return type are unchanged.
