@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../generated/paths.g.dart';
@@ -41,17 +39,11 @@ Future<void> main() async {
     fileName: 'firebase_options.dart',
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
-  final credentials = File('${ci.workspacePath}/$dashboard/.patrol.env');
-  await credentials.create(exclusive: true);
-  try {
-    await credentials.writeAsString(
-      'DASHBOARD_PATROL_EMAIL="${Secrets.dashboardPatrolEmail.value}"\n'
-      'DASHBOARD_PATROL_PASSWORD="${Secrets.dashboardPatrolPassword.value}"\n',
-    );
-    await ci.patrol.prepareApk(targets: ['patrol_test/app_startup_test.dart']);
-  } finally {
-    await credentials.delete();
-  }
+
+  await ci.patrol.prepareApk(
+    targets: ['patrol_test/app_startup_test.dart'],
+    env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
+  );
 
   final emulator = await ci.launchAndroidEmulator();
   try {
