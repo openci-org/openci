@@ -5,17 +5,16 @@ description: Write or review an OpenCI workflow that runs Flutter Patrol tests o
 
 # Configure Android Patrol in OpenCI
 
-Build the debug app and test APKs before launching the emulator. In `openci_workflow` 0.9.3 and later, `prepareApk()` stops Gradle by default after a successful build. This frees Gradle's memory before the emulator boots and lowers peak RAM usage on the runner.
-
-Use the Flutter app as the workflow's `currentWorkingDirectory` so `testWithoutBuilding()` can find the APKs and test manifest from `prepareApk()`. Substitute the project's Patrol test target in this example.
+Use `ci.patrol.runTest()` by default for Android Patrol workflows. Set the workflow's `currentWorkingDirectory` to the Flutter app and pass the project's Patrol test targets.
 
 ```dart
-await ci.patrol.prepareApk(targets: ['patrol_test/smoke_test.dart']);
-
-final emulator = await ci.launchAndroidEmulator();
-try {
-  await ci.patrol.testWithoutBuilding(device: emulator.id);
-} finally {
-  await emulator.dispose();
-}
+await ci.patrol.runTest(
+  targets: ['patrol_test/app_startup_test.dart'],
+);
 ```
+
+`runTest()` builds the debug APKs, stops Gradle to free memory, starts an Android emulator, and runs the tests. It disposes the emulator after either success or failure.
+
+For tests that read credentials with `String.fromEnvironment`, pass the corresponding generated `Secret` references in `env`. Set `captureVideo: true` when a recording is needed.
+
+Use `prepareApk()` and `testWithoutBuilding()` separately when the workflow needs to configure the emulator between building and testing, or reuse a device across runs.
