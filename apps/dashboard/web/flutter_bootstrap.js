@@ -1,13 +1,5 @@
-{
-  {
-    flutter_js;
-  }
-}
-{
-  {
-    flutter_build_config;
-  }
-}
+{{flutter_js}}
+{{flutter_build_config}}
 
 (() => {
   const loader = document.getElementById("app-loader");
