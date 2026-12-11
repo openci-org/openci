@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
+import '../android_emulator.dart' as android;
 import '../secret.dart';
 import 'create_patrol_env.dart';
 import 'recording_upload.dart';
@@ -26,16 +27,38 @@ class PatrolTestFailure extends ProcessException {
 class PatrolCI {
   const PatrolCI(
     this._resolveDirectory, {
+    required Future<android.AndroidEmulator> Function() launchEmulator,
     @visibleForTesting PatrolProcessRunner processRunner = runPatrolProcess,
     @visibleForTesting
     Future<List<String>> Function(Directory) uploadRecordings =
         uploadPatrolRecordings,
-  }) : _processRunner = processRunner,
+  }) : _launchEmulator = launchEmulator,
+       _processRunner = processRunner,
        _uploadRecordings = uploadRecordings;
 
   final String Function(String? dir) _resolveDirectory;
+  final Future<android.AndroidEmulator> Function() _launchEmulator;
   final PatrolProcessRunner _processRunner;
   final Future<List<String>> Function(Directory) _uploadRecordings;
+
+  Future<PatrolTestResult> runTest({
+    String? dir,
+    List<String> targets = const [],
+    List<Secret> env = const [],
+    bool captureVideo = false,
+  }) async {
+    await prepareApk(dir: dir, targets: targets, env: env);
+    final emulator = await _launchEmulator();
+    try {
+      return await testWithoutBuilding(
+        device: emulator.id,
+        dir: dir,
+        captureVideo: captureVideo,
+      );
+    } finally {
+      await emulator.dispose();
+    }
+  }
 
   Future<void> prepareApk({
     String? dir,
