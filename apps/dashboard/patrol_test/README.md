@@ -30,7 +30,7 @@ The app uses the Cloud connection to Firebase Auth and Data Connect.
 
    ```json
    {
-     "testFile": "patrol_test/smoke_test.dart",
+     "testFile": "patrol_test/app_startup_test.dart",
      "device": "DEVICE_ID",
      "timeoutMinutes": 20
    }
@@ -51,16 +51,16 @@ and add `$ANDROID_HOME/platform-tools` to `PATH` so Patrol can run `adb`.
 
 ```sh
 dart run patrol_cli:main doctor
-dart run patrol_cli:main test --target patrol_test/smoke_test.dart --device emulator-5554
+dart run patrol_cli:main test --target patrol_test/app_startup_test.dart --device emulator-5554
 ```
 
 ## OpenCI workflows
 
-`Dashboard Android Patrol` runs `smoke_test.dart` on Linux Medium for pull
+`Dashboard Android Patrol` runs `app_startup_test.dart` on Linux Medium for pull
 requests that change the Android project, Patrol tests, workflow, or dependencies.
-It uses `GOOGLE_SERVICES_JSON_BASE64` for the Android build. The job builds both
-APKs, stops Gradle, then runs the test on a fresh API 35 emulator. The smoke test
-runs without a login.
+The job supplies the Firebase configuration and test account through OpenCI secrets,
+records the sign-in test on a fresh Android emulator, and posts the recording link
+on the pull request after the test passes.
 
 The iOS Patrol check is paused on pull requests and pushes to `develop`
 because its simulator runs have been unreliable.
@@ -79,11 +79,6 @@ signed out with the Cloud connection selected. The test does not clear saved
 preferences or sign out an existing session. A reused authenticated or
 self-hosted session can therefore prevent the expected login screen from
 appearing.
-
-`smoke_test.dart` remains a self-contained Patrol setup check: it taps a Flutter
-button, opens the device's home screen, returns to the app, and checks that state
-survived.
-To exercise Dashboard sign-in, select `patrol_test/app_startup_test.dart`.
 
 The `RunnerUITests` target uses the app's existing Swift Package Manager
 integration. Physical iOS devices additionally require signing configuration;
