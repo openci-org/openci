@@ -41,15 +41,21 @@ class PatrolCI {
   Future<void> prepareApk({
     String? dir,
     List<String> targets = const [],
+    List<Secret> env = const [],
     bool stopGradleDaemon = true,
   }) async {
     final directory = _resolveDirectory(dir);
-    await _runCli('build', [
-      'android',
-      '--debug',
-      '--emit-test-manifest',
-      ..._targetArguments(targets),
-    ], directory: directory);
+    await _runCli(
+      'build',
+      [
+        'android',
+        '--debug',
+        '--emit-test-manifest',
+        ..._targetArguments(targets),
+      ],
+      directory: directory,
+      env: env,
+    );
 
     if (stopGradleDaemon) {
       final android = p.absolute(directory, 'android');
