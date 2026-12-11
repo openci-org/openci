@@ -40,15 +40,8 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
-  await ci.patrol.prepareApk(
+  await ci.patrol.runTest(
     targets: ['patrol_test/app_startup_test.dart'],
     env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
   );
-
-  final emulator = await ci.launchAndroidEmulator();
-  try {
-    await ci.patrol.testWithoutBuilding(device: emulator.id);
-  } finally {
-    await emulator.dispose();
-  }
 }
