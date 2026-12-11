@@ -26,8 +26,7 @@ No app tests or signing credentials are included in the image.
 
 Workflows can run `patrol test` or `dart pub global run patrol_cli:main test`
 without activating the CLI when using the v0.1.9 image and its default Dart SDK.
-With the upcoming `openci_workflow` Patrol API, this also allows calling
-`openCI.patrol.test()` without `install()`. Activate a different CLI version when
+Activate a different CLI version when
 required by the app's `patrol` dependency. Native app setup and starting a
 simulator or emulator are still workflow responsibilities.
 

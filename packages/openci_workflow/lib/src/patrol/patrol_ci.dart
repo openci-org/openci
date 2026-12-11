@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
@@ -111,49 +110,6 @@ class PatrolCI {
     return PatrolTestResult(const []);
   }
 
-  Future<void> test({
-    required String device,
-    String? dir,
-    List<String> targets = const [],
-    List<Secret> env = const [],
-    bool verbose = false,
-    List<String> additionalArguments = const [],
-  }) async {
-    final deviceArguments = _deviceArguments(device);
-    final targetArguments = _targetArguments(targets);
-    final values = <String, String>{};
-    for (final secret in env) {
-      final value = secret.value;
-      if (value.isEmpty) {
-        throw StateError("Secret '${secret.key}' is empty.");
-      }
-      values[secret.key] = value;
-    }
-    Directory? temp;
-    try {
-      File? defines;
-      if (values.isNotEmpty) {
-        temp = await Directory.systemTemp.createTemp('openci-patrol-');
-        defines = File.fromUri(temp.uri.resolve('defines.json'));
-        await defines.writeAsString(jsonEncode(values));
-      }
-      await _runCli(
-        'test',
-        [
-          ...deviceArguments,
-          ...targetArguments,
-          if (defines != null)
-            '--dart-define-from-file=${defines.absolute.path}',
-          ...additionalArguments,
-        ],
-        directory: _resolveDirectory(dir),
-        verbose: verbose,
-      );
-    } finally {
-      await temp?.delete(recursive: true);
-    }
-  }
-
   Future<String> _createVideoOutputDirectory(String directory) async {
     final videos = Directory(p.join(directory, 'build', 'patrol-videos'));
     await videos.create(recursive: true);
@@ -185,7 +141,6 @@ class PatrolCI {
     String command,
     List<String> arguments, {
     required String directory,
-    bool verbose = false,
     List<Secret> env = const [],
   }) async {
     await createPatrolEnv(directory, {
@@ -196,7 +151,6 @@ class PatrolCI {
       'dart',
       [
         ...cli,
-        if (verbose) '--verbose',
         command,
         ...arguments,
       ],
@@ -204,11 +158,10 @@ class PatrolCI {
     );
     if (code != 0) {
       // Additional arguments may contain credentials. Keep them out of errors.
-      final operation = command == 'test' ? 'tests' : command;
       throw ProcessException(
         'dart',
         [...cli, command],
-        'Patrol $operation failed. See the command output above.',
+        'Patrol $command failed. See the command output above.',
         code,
       );
     }

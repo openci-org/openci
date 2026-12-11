@@ -42,14 +42,14 @@ await ci.run('flutter analyze --fatal-infos');
 
 With `openci_workflow` 0.4.4 or later, you can start a simulator and pass its device ID to Patrol. On the Mac running the workflow, install Xcode and a compatible iOS simulator runtime. The default device is an iPhone 17 Pro and requires iOS 26 or later.
 
-Configure Patrol's iOS test target in your app. The helper runs the project's copy of `patrol_cli`. If the package is missing, add it from the app directory with `flutter pub add --dev patrol_cli`. Replace the test path below with one from your app. [Patrol setup guide](https://patrol.leancode.co/documentation)
+Configure Patrol's iOS test target in your app. The example runs the project's copy of `patrol_cli`. If the package is missing, add it from the app directory with `flutter pub add --dev patrol_cli`. Replace the test path below with one from your app. [Patrol setup guide](https://patrol.leancode.co/documentation)
 
 ```dart
 final simulator = await ci.launchIosSimulator();
 try {
-  await ci.patrol.test(
-    device: simulator.id,
-    targets: ['patrol_test/app_startup_test.dart'],
+  await ci.run(
+    'dart run patrol_cli:main test --device ${simulator.id} '
+    '--target patrol_test/app_startup_test.dart',
   );
 } finally {
   await simulator.dispose();
