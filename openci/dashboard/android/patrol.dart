@@ -40,8 +40,10 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
-  await ci.patrol.runTest(
+  final result = await ci.patrol.runTest(
     targets: ['patrol_test/app_startup_test.dart'],
     env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
   );
+
+  await ci.github.comment(body: 'Patrol test result: ${result.previewUrl}');
 }
