@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- **Breaking change.** `ci.patrol.test()` has been removed. Use `ci.patrol.runTest()` to build the APKs and run tests on an Android emulator. To use an existing device, call `ci.patrol.prepareApk()` followed by `ci.patrol.testWithoutBuilding(device: ...)`.
+- Android Patrol tests now record at 540×960 when `captureVideo: true`. The smaller frame size reduces the risk of the CI emulator's encoder missing the final screens.
+- Pass secrets in `env` to `ci.patrol.prepareApk()` or `ci.patrol.runTest()` to make them available during the Android build.
+- `ci.shorebird.releaseIos()` now accepts `buildNumber` to set the iOS build number.
+
 ## 0.15.0
 
 - **Breaking:** Remove `patrol.testWithVirtualBle()`. Workflows can manage a virtual radio with `startVirtualBle()`.
