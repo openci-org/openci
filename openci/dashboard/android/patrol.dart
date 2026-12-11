@@ -33,8 +33,14 @@ Future<void> main() async {
     fileName: 'google-services.json',
     base64Content: Secrets.googleServicesJsonBase64.value,
   );
+  await ci.placeFileFromBase64(
+    dir: dashboard.lib,
+    fileName: 'firebase_options.dart',
+    base64Content: Secrets.firebaseOptionsDartBase64.value,
+  );
   final result = await ci.patrol.runTest(
-    targets: ['patrol_test/smoke_test.dart'],
+    targets: ['patrol_test/app_startup_test.dart'],
+    env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
     captureVideo: true,
   );
   final url = result.previewUrl;
