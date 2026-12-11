@@ -41,15 +41,21 @@ class PatrolCI {
   Future<void> prepareApk({
     String? dir,
     List<String> targets = const [],
+    List<Secret> env = const [],
     bool stopGradleDaemon = true,
   }) async {
     final directory = _resolveDirectory(dir);
-    await _runCli('build', [
-      'android',
-      '--debug',
-      '--emit-test-manifest',
-      ..._targetArguments(targets),
-    ], directory: directory);
+    await _runCli(
+      'build',
+      [
+        'android',
+        '--debug',
+        '--emit-test-manifest',
+        ..._targetArguments(targets),
+      ],
+      directory: directory,
+      env: env,
+    );
 
     if (stopGradleDaemon) {
       final android = p.absolute(directory, 'android');
@@ -120,37 +126,14 @@ class PatrolCI {
   }) async {
     final deviceArguments = _deviceArguments(device);
     final targetArguments = _targetArguments(targets);
-    final values = <String, String>{};
-    for (final secret in env) {
-      final value = secret.value;
-      if (value.isEmpty) {
-        throw StateError("Secret '${secret.key}' is empty.");
-      }
-      values[secret.key] = value;
-    }
-    Directory? temp;
-    try {
-      File? defines;
-      if (values.isNotEmpty) {
-        temp = await Directory.systemTemp.createTemp('openci-patrol-');
-        defines = File.fromUri(temp.uri.resolve('defines.json'));
-        await defines.writeAsString(jsonEncode(values));
-      }
-      await _runCli(
-        'test',
-        [
-          ...deviceArguments,
-          ...targetArguments,
-          if (defines != null)
-            '--dart-define-from-file=${defines.absolute.path}',
-          ...additionalArguments,
-        ],
-        directory: _resolveDirectory(dir),
-        verbose: verbose,
-      );
-    } finally {
-      await temp?.delete(recursive: true);
-    }
+    await _runCli(
+      'test',
+      [...deviceArguments, ...targetArguments],
+      directory: _resolveDirectory(dir),
+      verbose: verbose,
+      env: env,
+      additionalArguments: additionalArguments,
+    );
   }
 
   Future<String> _createVideoOutputDirectory(String directory) async {
@@ -185,22 +168,51 @@ class PatrolCI {
     List<String> arguments, {
     required String directory,
     bool verbose = false,
+    List<Secret> env = const [],
+    List<String> additionalArguments = const [],
   }) async {
-    final cli = ['run', 'patrol_cli:main'];
-    final code = await _processRunner(
-      'dart',
-      [...cli, if (verbose) '--verbose', command, ...arguments],
-      workingDirectory: directory,
-    );
-    if (code != 0) {
-      // Additional arguments may contain credentials. Keep them out of errors.
-      final operation = command == 'test' ? 'tests' : command;
-      throw ProcessException(
+    final values = <String, String>{};
+    for (final secret in env) {
+      final value = secret.value;
+      if (value.isEmpty) {
+        throw StateError("Secret '${secret.key}' is empty.");
+      }
+      values[secret.key] = value;
+    }
+    Directory? temp;
+    try {
+      File? defines;
+      if (values.isNotEmpty) {
+        temp = await Directory.systemTemp.createTemp('openci-patrol-');
+        defines = File.fromUri(temp.uri.resolve('defines.json'));
+        await defines.writeAsString(jsonEncode(values));
+      }
+      final cli = ['run', 'patrol_cli:main'];
+      final code = await _processRunner(
         'dart',
-        [...cli, command],
-        'Patrol $operation failed. See the command output above.',
-        code,
+        [
+          ...cli,
+          if (verbose) '--verbose',
+          command,
+          ...arguments,
+          if (defines != null)
+            '--dart-define-from-file=${defines.absolute.path}',
+          ...additionalArguments,
+        ],
+        workingDirectory: directory,
       );
+      if (code != 0) {
+        // Additional arguments may contain credentials. Keep them out of errors.
+        final operation = command == 'test' ? 'tests' : command;
+        throw ProcessException(
+          'dart',
+          [...cli, command],
+          'Patrol $operation failed. See the command output above.',
+          code,
+        );
+      }
+    } finally {
+      await temp?.delete(recursive: true);
     }
   }
 }

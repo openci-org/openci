@@ -359,6 +359,24 @@ dependencies:
     await ci.patrol.test(device: 'emulator-5554');
   });
 
+  test('prepareApk passes build secrets through a temporary file', () async {
+    const values = {'PATROL_FIXTURE_PASSWORD': 'a quoted "value" = 1'};
+    final result = await runWithEnv(values, arguments: ['--prepare-apk']);
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+    final call = await invocation('apps/mobile');
+    expect(call['defines'], values);
+    const option = '--dart-define-from-file=';
+    final args = (call['args'] as List).cast<String>();
+    expect(args, [
+      'build',
+      'android',
+      '--debug',
+      '--emit-test-manifest',
+      startsWith(option),
+    ]);
+    expect(await File(args.last.substring(option.length)).exists(), isFalse);
+  });
+
   test('passes env by file and removes it on success and failure', () async {
     const values = {
       'PATROL_FIXTURE_EMAIL': 'tester@example.test',
