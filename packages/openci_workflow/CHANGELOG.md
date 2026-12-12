@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2
+
+- Revert the Patrol diagnostics added in 0.18.1. Recording, uploads, and preview URLs work as they did in 0.18.0.
+
 ## 0.18.1
 
 - Report the Patrol CLI exit code on failure. When video capture returns no preview URL, check for a local MP4 and report the sizes of Patrol recordings left on the Android emulator before it shuts down.
