@@ -6,7 +6,7 @@ import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/deep_link/deep_link_listener.dart';
 import 'package:dashboard/root.dart';
 import 'package:dashboard/router/router.dart';
-import 'package:dashboard/utilities/sentry_provider_observer.dart';
+import 'package:dashboard/utilities/crash_reporting.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +39,7 @@ void main() {
     addTearDown(router.dispose);
     container = ProviderContainer.test(
       retry: (_, _) => null,
-      observers: [SentryProviderObserver()],
+      observers: [CrashReportingObserver(null)],
       overrides: [
         accountSetupProvider.overrideWith((_) async {}),
         authStateChangesProvider.overrideWith((ref) {

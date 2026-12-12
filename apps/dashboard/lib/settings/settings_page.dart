@@ -19,7 +19,6 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 class SettingsPage extends HookConsumerWidget {
   const SettingsPage({super.key, this.onSwitchTeam});
@@ -370,9 +369,6 @@ class _TeamSettingsTile extends ConsumerWidget {
       ),
       error: (error, stackTrace) {
         debugPrint('error: $error, stackTrace: $stackTrace');
-        unawaited(
-          Sentry.captureException(error, stackTrace: stackTrace),
-        );
         return _SettingsInfoItem(
           icon: Icons.groups_2_outlined,
           title: context.t.team.selectTeamLabel,

@@ -16,6 +16,7 @@ dependencies:
   file_picker: ^12.0.0-beta.1
   firebase_auth: ^7.0.1
   firebase_core: ^5.1.0
+  firebase_crashlytics: ^6.1.0
   firebase_data_connect: ^0.4.1
   flutter:
     sdk: flutter
@@ -39,7 +40,6 @@ dependencies:
     path: ../../packages/openci_shared
   package_info_plus: ^10.1.0
   riverpod_annotation: ^4.0.2
-  sentry_flutter: ^9.20.0
   shared_preferences: ^2.5.5
   slang: ^4.19.0
   slang_flutter: ^4.19.0
@@ -69,7 +69,6 @@ dev_dependencies:
       path: packages/patrol
   patrol_mcp: ^0.2.2
   riverpod_generator: ^4.0.4
-  sentry_dart_plugin: ^3.3.0
   url_launcher_platform_interface: ^2.3.2
 
 dependency_overrides:
@@ -90,9 +89,3 @@ flutter:
   assets:
     - shorebird.yaml
   uses-material-design: true
-
-sentry:
-  org: openci-inc
-  project: flutter
-  upload_debug_symbols: true
-  upload_source_maps: true

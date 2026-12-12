@@ -243,6 +243,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				5301BE2835AB4416A34E1301 /* Upload Crashlytics symbols */,
 			);
 			buildRules = (
 			);
@@ -333,6 +334,16 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		5301BE2835AB4416A34E1301 /* Upload Crashlytics symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Upload Crashlytics symbols";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"$CONFIGURATION\" = \"Release\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" --build-phase -gsp \"$PROJECT_DIR/Runner/GoogleService-Info.plist\"\nfi\n";
+		};
 		36B2AECB5D4F9FB3E451C64B /* xcode_backend build */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

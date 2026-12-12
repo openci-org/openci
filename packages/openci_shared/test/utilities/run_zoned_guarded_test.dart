@@ -1,10 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:openci_shared/openci_shared.dart';
-import 'package:sentry/sentry.dart';
 import 'package:test/test.dart';
 
 class _RecordingStderr implements Stdout {
@@ -36,28 +33,6 @@ void main() {
 
   for (final mode in ['synchronous', 'asynchronous', 'unawaited']) {
     test('reports $mode errors before terminating with exit code 1', () async {
-      final events = <SentryEvent>[];
-      var networkRequests = 0;
-      final client = MockClient((_) async {
-        networkRequests++;
-        return http.Response('', 503);
-      });
-      addTearDown(client.close);
-      await Sentry.init((options) {
-        options.dsn = 'https://public@sentry.example.test/1';
-        options.debug = false;
-        options.httpClient = client;
-        for (final integration in options.integrations) {
-          options.removeIntegration(integration);
-        }
-        options.beforeSend = (event, hint) async {
-          await Future<void>.delayed(Duration.zero);
-          events.add(event);
-          return null;
-        };
-      });
-      addTearDown(Sentry.close);
-
       final error = StateError('fatal $mode error');
       final stack = StackTrace.fromString('original guarded stack');
       final output = _RecordingStderr();
@@ -80,7 +55,7 @@ void main() {
           openCIRunZonedGuarded(
             body,
             exitProcess: (code) {
-              expect(events, hasLength(1));
+              expect(output.lines, hasLength(2));
               exited.complete(code);
             },
           ),
@@ -89,12 +64,10 @@ void main() {
       );
 
       expect(await exited.future.timeout(const Duration(seconds: 5)), 1);
-      expect(events.single.throwable, same(error));
       expect(output.lines, [
         'FATAL UNCAUGHT ERROR: $error',
         stack.toString(),
       ]);
-      expect(networkRequests, 0);
     });
   }
 }

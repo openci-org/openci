@@ -19,7 +19,7 @@ We use access controls to restrict team data and a managed secret store for cred
 
 ## Usage, diagnostics and support
 
-We use build times, job results and usage records to operate runners, calculate charges and investigate failures. We may collect IP addresses, device and browser information, and diagnostic events to keep the service secure and improve its reliability. When dashboard diagnostics are enabled, Sentry may receive crash reports, performance data, screenshots and session replays. These may include information visible on screen.
+We use build times, job results and usage records to operate runners, calculate charges and investigate failures. We may collect IP addresses, device and browser information, and diagnostic events to keep the service secure and improve its reliability. On Android, iOS and macOS, Firebase Crashlytics may receive crash reports and error diagnostics from the dashboard.
 
 The website and dashboard use browser storage or cookies for functions such as keeping you signed in and remembering your language or display settings. You can manage them through your browser. If you contact support, we use the information you provide to respond and to send notices about your account or the service.
 
