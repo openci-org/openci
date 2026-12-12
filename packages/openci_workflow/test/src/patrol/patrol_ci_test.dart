@@ -65,16 +65,26 @@ dependencies:
           )
           as Map<String, dynamic>;
 
-  PatrolCI patrolWithEmulator(List<String> events, {int testExitCode = 0}) {
+  PatrolCI patrolWithEmulator(
+    List<String> events, {
+    int testExitCode = 0,
+    Future<void> Function(PatrolTestResult)? postRecording,
+  }) {
     return PatrolCI(
       (_) => workspace.path,
       launchEmulator: () async {
         events.add('launch');
         return _TestEmulator(events);
       },
+      postRecording: postRecording,
+      uploadRecordings: (_) async {
+        events.add('upload');
+        return ['https://example.com/video'];
+      },
       processRunner: (executable, args, {required workingDirectory}) async {
         if (args.contains('test-without-building')) {
-          expect(args.last, 'emulator-test');
+          expect(args[args.indexOf('--device') + 1], 'emulator-test');
+          if (args.contains('--record-video')) events.add('record');
           events.add('test');
           return testExitCode;
         }
@@ -99,6 +109,64 @@ dependencies:
     await expectLater(patrol.runTest(), throwsA(isA<ProcessException>()));
     expect(events, ['build', '--stop', 'launch', 'test', 'dispose']);
   });
+
+  test('captureVideo alone does not comment', () async {
+    final events = <String>[];
+    final patrol = patrolWithEmulator(
+      events,
+      postRecording: (_) async => events.add('comment'),
+    );
+    await patrol.runTest(captureVideo: true);
+    expect(events, contains('upload'));
+    expect(events, isNot(contains('comment')));
+  });
+
+  for (final exitCode in [0, 23]) {
+    for (final failComment in [false, true]) {
+      test(
+        'commentRecording with exit $exitCode and failComment=$failComment',
+        () async {
+          final events = <String>[];
+          final patrol = patrolWithEmulator(
+            events,
+            testExitCode: exitCode,
+            postRecording: (result) async {
+              events.add('comment ${result.previewUrl}');
+              if (failComment) throw StateError('comment failed');
+            },
+          );
+          final run = patrol.runTest(commentRecording: true);
+          if (exitCode != 0) {
+            await expectLater(
+              run,
+              throwsA(
+                isA<PatrolTestFailure>().having(
+                  (e) => e.errorCode,
+                  'exit code',
+                  exitCode,
+                ),
+              ),
+            );
+          } else if (failComment) {
+            await expectLater(run, throwsStateError);
+          } else {
+            expect((await run).previewUrl, 'https://example.com/video');
+          }
+          expect(
+            events,
+            containsAllInOrder([
+              'record',
+              'test',
+              'upload',
+              'comment https://example.com/video',
+            ]),
+          );
+          expect(events.where((e) => e.startsWith('comment')), hasLength(1));
+          expect(events, contains('dispose'));
+        },
+      );
+    }
+  }
 
   test(
     'uses the project CLI and inherits or overrides the workflow directory',

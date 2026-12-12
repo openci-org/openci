@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- Pass `commentRecording: true` to `ci.patrol.runTest()` to record the test run and add or update a pull request comment with a “Watch recording” link, even if the test fails.
+
 ## 0.18.2
 
 - Revert the Patrol diagnostics added in 0.18.1. Recording, uploads, and preview URLs work as they did in 0.18.0.

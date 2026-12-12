@@ -18,8 +18,8 @@ import 'patrol/patrol_ci.dart';
 import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'shorebird/shorebird_ci.dart';
-import 'workspace_directory.dart';
 import 'workflow_context.dart';
+import 'workspace_directory.dart';
 
 class OpenCI {
   /// Whether newer PR revisions supersede older runs by default.
@@ -103,10 +103,20 @@ class OpenCI {
 
   late final FlutterCI flutter = FlutterCI(run);
 
-  /// Runs the project's Patrol tests on a prepared device or simulator.
   late final PatrolCI patrol = PatrolCI(
     (dir) => resolveWorkingDirectory(dir ?? currentWorkingDirectory),
     launchEmulator: launchAndroidEmulator,
+    postRecording: (result) async {
+      if (context is! PullRequestContext) return;
+      final url = result.previewUrl;
+      if (url == null || url.isEmpty) {
+        throw StateError('Android Patrol produced no recording URL.');
+      }
+      await github.comment(
+        body: '[Watch recording]($url)',
+        updateExisting: true,
+      );
+    },
   );
 
   /// Deploys static sites to Firebase Hosting, including expiring PR previews.
