@@ -1,6 +1,6 @@
 import 'package:dashboard/build_logs/chips/base_chip.dart';
 import 'package:dashboard/build_logs/chips/job_status.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class JobChip extends StatelessWidget {
   const JobChip({

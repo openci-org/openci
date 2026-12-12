@@ -1,7 +1,7 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/team/connect_github_button.dart';
 import 'package:dashboard/team/github_app_installation_link.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GitHubConnectionHelp extends StatelessWidget {
   const GitHubConnectionHelp({

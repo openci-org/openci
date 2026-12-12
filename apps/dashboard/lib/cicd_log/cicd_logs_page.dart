@@ -2,8 +2,8 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/cicd_log/cicd_log_providers.dart';
 import 'package:dashboard/cicd_log/widgets/cicd_log_summary_card.dart';
 import 'package:dashboard/cicd_log/widgets/monthly_usage_tile.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CicdLogsPage extends ConsumerWidget {
   const CicdLogsPage({required this.teamId, super.key});
