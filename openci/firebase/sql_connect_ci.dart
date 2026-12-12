@@ -4,7 +4,7 @@ Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'SQL Connect CI',
     machine: MachineType.linuxMedium,
-    flutterVersion: FlutterVersion.v3_47_8,
+    flutterVersion: FlutterVersion.v3_50_3,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(

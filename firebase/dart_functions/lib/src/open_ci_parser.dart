@@ -136,9 +136,9 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
     String? flutterVersion;
 
     for (final argument in argumentList.arguments) {
-      if (argument is NamedExpression) {
-        final paramName = argument.name.label.name;
-        final expression = argument.expression;
+      if (argument is NamedArgument) {
+        final paramName = argument.name.lexeme;
+        final expression = argument.argumentExpression;
 
         if (paramName == 'workflowName') {
           workflowName = _extractStringValue(expression);
@@ -295,12 +295,12 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
     if (triggerType == 'release') {
       var tag = '*';
       for (final argument in argumentList.arguments) {
-        if (argument is! NamedExpression || argument.name.label.name != 'tag') {
+        if (argument is! NamedArgument || argument.name.lexeme != 'tag') {
           throw WorkflowConfigurationException(
             '$fileName: CITrigger.release only accepts a tag filter',
           );
         }
-        final value = _extractStringValue(argument.expression);
+        final value = _extractStringValue(argument.argumentExpression);
         if (value == null || value.trim().isEmpty || value.trim() != value) {
           throw WorkflowConfigurationException(
             '$fileName: CITrigger.release.tag must be a nonempty literal string',
@@ -316,11 +316,11 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
     String? triggerPathsArgument;
     List<String>? pathsIgnore;
     for (final argument in argumentList.arguments) {
-      if (argument is! NamedExpression) continue;
-      final name = argument.name.label.name;
+      if (argument is! NamedArgument) continue;
+      final name = argument.name.lexeme;
       switch (name) {
         case 'branch':
-          branch = _extractStringValue(argument.expression);
+          branch = _extractStringValue(argument.argumentExpression);
         // Older workflow SDKs call the inclusion filter 'paths'.
         case 'triggerPaths' || 'paths':
           if (triggerPathsArgument != null) {
@@ -331,12 +331,12 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
           }
           triggerPathsArgument = name;
           triggerPaths = _extractPaths(
-            argument.expression,
+            argument.argumentExpression,
             '$triggerType.$name',
           );
         case 'pathsIgnore':
           pathsIgnore = _extractPaths(
-            argument.expression,
+            argument.argumentExpression,
             '$triggerType.pathsIgnore',
           );
       }
