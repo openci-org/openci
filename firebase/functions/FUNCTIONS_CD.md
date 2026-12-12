@@ -174,7 +174,7 @@ not revert database migrations or application data.
 
 ## Local verification
 
-From the repository root, using Flutter 3.47.8:
+From the repository root, using Flutter 3.50.3:
 
 ```sh
 flutter pub get
