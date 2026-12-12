@@ -19,20 +19,12 @@ extension _PrebuiltPatrolTests on PatrolCI {
         outputDir,
       ]);
       final recordings = Directory(p.join(directory, outputDir));
-      Future<List<String>> upload() async {
-        final urls = await _uploadRecordings(recordings);
-        if (urls.isEmpty) {
-          stderr.writeln(await recordingDiagnostics(recordings, device));
-        }
-        return urls;
-      }
-
       try {
         await _runCli('test-without-building', args, directory: directory);
       } catch (error, stack) {
         List<String> urls = const [];
         try {
-          urls = await upload();
+          urls = await _uploadRecordings(recordings);
         } catch (_) {
           stderr.writeln(
             'Failed to upload Patrol recordings after test failure.',
@@ -46,7 +38,7 @@ extension _PrebuiltPatrolTests on PatrolCI {
         }
         rethrow;
       }
-      return PatrolTestResult(await upload());
+      return PatrolTestResult(await _uploadRecordings(recordings));
     }
     await _runCli('test-without-building', args, directory: directory);
     return PatrolTestResult(const []);
