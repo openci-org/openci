@@ -96,7 +96,16 @@ dependencies:
   test('runTest disposes the emulator and propagates a test failure', () async {
     final events = <String>[];
     final patrol = patrolWithEmulator(events, testExitCode: 1);
-    await expectLater(patrol.runTest(), throwsA(isA<ProcessException>()));
+    await expectLater(
+      patrol.runTest(),
+      throwsA(
+        isA<ProcessException>().having(
+          (e) => e.message,
+          'message',
+          contains('exit 1'),
+        ),
+      ),
+    );
     expect(events, ['build', '--stop', 'launch', 'test', 'dispose']);
   });
 

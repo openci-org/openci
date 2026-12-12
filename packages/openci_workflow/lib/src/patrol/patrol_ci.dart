@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import '../android_emulator.dart' as android;
 import '../secret.dart';
 import 'create_patrol_env.dart';
+import 'recording_diagnostics.dart';
 import 'recording_upload.dart';
 
 part 'patrol_test_result.dart';
@@ -119,7 +120,7 @@ class PatrolCI {
       throw ProcessException(
         'dart',
         [...cli, command],
-        'Patrol $command failed. See the command output above.',
+        'Patrol $command failed (exit $code). See the command output above.',
         code,
       );
     }

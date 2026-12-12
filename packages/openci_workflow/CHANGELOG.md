@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1
+
+- Report the Patrol CLI exit code on failure. When video capture returns no preview URL, check for a local MP4 and report the sizes of Patrol recordings left on the Android emulator before it shuts down.
+
 ## 0.18.0
 
 - Add `FlutterVersion.v3_50_3` to select Flutter 3.50.3 in workflows.
