@@ -504,7 +504,10 @@ void main() {
   ) async {
     cloudAuth = _Auth(_User('cloud'));
     await pumpApp(tester, location: '/settings');
-    expect(container.exists(billingStatusProvider('company-team')), isFalse);
+    expect(
+      container.read(billingStatusProvider('company-team').exists),
+      isFalse,
+    );
     if (kIsWeb) {
       expect(find.text('課金を管理'), findsOneWidget);
       await tester.tap(find.text('課金を管理'));
@@ -522,7 +525,10 @@ void main() {
     await store.save(store.load().copyWith(activeId: 'company'));
     await pumpApp(tester, location: '/settings');
     expect(find.text('課金を管理'), findsNothing);
-    expect(container.exists(billingStatusProvider('company-team')), isFalse);
+    expect(
+      container.read(billingStatusProvider('company-team').exists),
+      isFalse,
+    );
   });
 
   testWidgets('hides return to Cloud in settings when Cloud is selected', (
