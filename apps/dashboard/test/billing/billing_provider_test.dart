@@ -189,7 +189,7 @@ void main() {
     await tester.pump(Duration.zero);
     subscription.close();
     await tester.pump(Duration.zero);
-    expect(container.exists(provider), isFalse);
+    expect(container.read(provider.exists), isFalse);
     container.listen(provider, (_, _) {});
     await tester.pump(Duration.zero);
     expect(requests, hasLength(2));
