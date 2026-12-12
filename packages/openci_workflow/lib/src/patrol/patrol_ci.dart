@@ -16,16 +16,19 @@ class PatrolCI {
   const PatrolCI(
     this._resolveDirectory, {
     required Future<android.AndroidEmulator> Function() launchEmulator,
+    Future<void> Function(PatrolTestResult)? postRecording,
     @visibleForTesting PatrolProcessRunner processRunner = runPatrolProcess,
     @visibleForTesting
     Future<List<String>> Function(Directory) uploadRecordings =
         uploadPatrolRecordings,
   }) : _launchEmulator = launchEmulator,
+       _postRecording = postRecording,
        _processRunner = processRunner,
        _uploadRecordings = uploadRecordings;
 
   final String Function(String? dir) _resolveDirectory;
   final Future<android.AndroidEmulator> Function() _launchEmulator;
+  final Future<void> Function(PatrolTestResult)? _postRecording;
   final PatrolProcessRunner _processRunner;
   final Future<List<String>> Function(Directory) _uploadRecordings;
 
@@ -34,18 +37,33 @@ class PatrolCI {
     List<String> targets = const [],
     List<Secret> env = const [],
     bool captureVideo = false,
+    bool commentRecording = false,
   }) async {
+    final post = commentRecording ? _postRecording : null;
+    if (commentRecording && post == null) {
+      throw StateError('Recording comments require a postRecording callback.');
+    }
     await prepareApk(dir: dir, targets: targets, env: env);
     final emulator = await _launchEmulator();
+    final PatrolTestResult result;
     try {
-      return await testWithoutBuilding(
+      result = await testWithoutBuilding(
         device: emulator.id,
         dir: dir,
-        captureVideo: captureVideo,
+        captureVideo: captureVideo || commentRecording,
       );
+    } on PatrolTestFailure catch (error) {
+      try {
+        await post?.call(error.result);
+      } catch (_) {
+        stderr.writeln('Failed to post the Patrol recording link.');
+      }
+      rethrow;
     } finally {
       await emulator.dispose();
     }
+    await post?.call(result);
+    return result;
   }
 
   Future<void> prepareApk({
