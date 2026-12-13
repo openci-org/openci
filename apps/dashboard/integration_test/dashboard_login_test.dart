@@ -3,12 +3,28 @@ import 'package:dashboard/auth/auth_page.dart';
 import 'package:dashboard/main.dart' as app;
 import 'package:dashboard/root.dart';
 import 'package:dashboard/root/dashboard_root.dart';
+// Match the widget types imported by AuthPage until its Material migration.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/common.dart' show Failure;
 import 'package:integration_test/integration_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  var stage = 'checking test configuration';
+  // Release mode drops FlutterErrorDetails text. Report only the stage and
+  // failure type so AndroidJUnitRunner diagnostics never include credentials.
+  final report = reportTestException;
+  reportTestException = (details, name) {
+    report(details, name);
+    if (binding.results[name] is Failure) {
+      binding.results[name] = Failure(
+        name,
+        'Failed while $stage (${details.exception.runtimeType})',
+      );
+    }
+  };
   testWidgets('Dashboard signs in with email and password', (tester) async {
     const email = String.fromEnvironment('DASHBOARD_PATROL_EMAIL');
     const password = String.fromEnvironment('DASHBOARD_PATROL_PASSWORD');
@@ -16,18 +32,20 @@ void main() {
       fail('Missing Dashboard test account.');
     }
 
-    Future<void> waitFor(String stage, bool Function() ready) async {
+    Future<void> waitFor(String target, bool Function() ready) async {
+      stage = 'waiting for $target';
       final timer = Stopwatch()..start();
       while (!ready()) {
         if (timer.elapsed > const Duration(seconds: 60)) {
-          fail('Timed out waiting for $stage');
+          fail('Timed out waiting for $target');
         }
         await tester.pump(const Duration(milliseconds: 150));
         expect(tester.takeException(), isNull);
       }
-      debugPrint('DROID_STAGE $stage');
+      stage = 'checking $target';
     }
 
+    stage = 'starting Dashboard';
     await app.main();
     await waitFor(
       'login page',
@@ -68,6 +86,7 @@ void main() {
     Overlay.of(tester.element(emailField), rootOverlay: true).insert(mask);
     await tester.pump();
     try {
+      stage = 'entering credentials';
       await tester.enterText(emailField, email);
       await tester.pump();
       await tester.enterText(passwordField, password);
@@ -76,9 +95,14 @@ void main() {
         'submit enabled',
         () => tester.widget<OutlinedButton>(login).onPressed != null,
       );
+      stage = 'submitting the form';
       await tester.tap(login);
       await waitFor(
-        'dashboard',
+        'Firebase sign-in',
+        () => find.byType(AuthPage).evaluate().isEmpty,
+      );
+      await waitFor(
+        'team dashboard',
         () =>
             find.byType(DashboardRoot).evaluate().isNotEmpty &&
             find.byType(AuthPage, skipOffstage: false).evaluate().isEmpty,

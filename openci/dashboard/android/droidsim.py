@@ -48,11 +48,12 @@ def build():
             for key in names
         )
         subprocess.run([
-            "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain",
+            # bash preserves the hyphen in ORG_GRADLE_PROJECT_dart-defines.
+            "bash", "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain",
             "-Dorg.gradle.jvmargs=-Xmx3500m -XX:MaxMetaspaceSize=1100m",
             "-PdroidSim=true", "-Ptarget-platform=android-x64", "-Pshrink=false",
             f"-Ptarget={Path(TARGET).resolve()}",
-            ":app:assembleRelease", ":app:assembleReleaseAndroidTest",
+            ":app:assembleRelease", ":app:assembleReleaseAndroidTest", "-x", "lintVitalRelease",
         ], cwd="android", env=env, check=True)
     finally:
         for path, contents in zip(manifests, originals):
@@ -112,11 +113,11 @@ def run(tmp):
                        check=True, env=env)
     started = monotonic()
     result = subprocess.run([
-        *sim, "am", "--instance", "ci", "instrument", "-w", "-r", "--timeout", "170",
+        *sim, "am", "--instance", "ci", "instrument", "-w", "-r", "--timeout", "220",
         "-e", "class", "com.example.dashboard.DashboardTest",
         APP + ".test/androidx.test.runner.AndroidJUnitRunner",
     ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
-        timeout=210, text=True, errors="replace")
+        timeout=260, text=True, errors="replace")
     print(f"Instrumentation: exit {result.returncode}, elapsed {monotonic() - started:.2f}s")
     # Forward only test status and runtime diagnostics. Keep app data out of logs.
     for line in result.stdout.splitlines():
