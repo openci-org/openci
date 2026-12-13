@@ -37,6 +37,7 @@ class PatrolCI {
     List<String> targets = const [],
     List<Secret> env = const [],
     bool captureVideo = false,
+    bool verbose = false,
     bool commentRecording = false,
   }) async {
     final post = commentRecording ? _postRecording : null;
@@ -51,6 +52,7 @@ class PatrolCI {
         device: emulator.id,
         dir: dir,
         captureVideo: captureVideo || commentRecording,
+        verbose: verbose,
       );
     } on PatrolTestFailure catch (error) {
       try {
@@ -94,10 +96,12 @@ class PatrolCI {
     required String device,
     String? dir,
     bool captureVideo = false,
+    bool verbose = false,
   }) => _testWithoutBuilding(
     directory: _resolveDirectory(dir),
     device: device,
     captureVideo: captureVideo,
+    verbose: verbose,
   );
 
   List<String> _targetArguments(List<String> targets) {
@@ -117,6 +121,7 @@ class PatrolCI {
     String command,
     List<String> arguments, {
     required String directory,
+    bool verbose = false,
     List<Secret> env = const [],
   }) async {
     await createPatrolEnv(directory, {
@@ -127,6 +132,7 @@ class PatrolCI {
       'dart',
       [
         ...cli,
+        if (verbose) '--verbose',
         command,
         ...arguments,
       ],

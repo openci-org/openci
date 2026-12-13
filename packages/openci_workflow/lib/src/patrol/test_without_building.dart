@@ -5,8 +5,16 @@ extension _PrebuiltPatrolTests on PatrolCI {
     required String device,
     required String directory,
     required bool captureVideo,
+    required bool verbose,
   }) async {
     final args = ['--debug', ..._deviceArguments(device)];
+    Future<void> runTests() => _runCli(
+      'test-without-building',
+      args,
+      directory: directory,
+      verbose: verbose,
+    );
+
     if (captureVideo) {
       final outputDir = await _createVideoOutputDirectory(directory);
       args.addAll([
@@ -20,7 +28,7 @@ extension _PrebuiltPatrolTests on PatrolCI {
       ]);
       final recordings = Directory(p.join(directory, outputDir));
       try {
-        await _runCli('test-without-building', args, directory: directory);
+        await runTests();
       } catch (error, stack) {
         List<String> urls = const [];
         try {
@@ -40,7 +48,7 @@ extension _PrebuiltPatrolTests on PatrolCI {
       }
       return PatrolTestResult(await _uploadRecordings(recordings));
     }
-    await _runCli('test-without-building', args, directory: directory);
+    await runTests();
     return PatrolTestResult(const []);
   }
 
