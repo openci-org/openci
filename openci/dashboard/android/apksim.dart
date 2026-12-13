@@ -50,16 +50,33 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
-  // Keep Sentry disabled and avoid its Platform.environment fallback, which
-  // can crash Dart during startup under apksim.
-  await ci.run(
-    'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs=-Xmx3500m '
-    '-Dorg.gradle.daemon=false" '
-    'flutter build apk --release --target-platform android-x64 -t $_target '
-    '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false '
-    '--dart-define=SENTRY_DSN= --dart-define=SENTRY_ENVIRONMENT=apksim '
-    '--dart-define=SENTRY_RELEASE=dashboard-e2e --dart-define=SENTRY_DIST=1',
+  // Impeller crashes in Mesa's libgallium on the Linux guest. Release builds
+  // ignore engine flags in launch intents, so select Skia for this APK only.
+  final manifest = File(
+    '${ci.workspacePath}/$dashboard/android/app/src/release/AndroidManifest.xml',
   );
+  await manifest.create(recursive: true, exclusive: true);
+  try {
+    await manifest.writeAsString('''
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />
+  </application>
+</manifest>
+''');
+    // Keep Sentry disabled and avoid its Platform.environment fallback, which
+    // can crash Dart during startup under apksim.
+    await ci.run(
+      'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs=-Xmx3500m '
+      '-Dorg.gradle.daemon=false" '
+      'flutter build apk --release --target-platform android-x64 -t $_target '
+      '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false '
+      '--dart-define=SENTRY_DSN= --dart-define=SENTRY_ENVIRONMENT=apksim '
+      '--dart-define=SENTRY_RELEASE=dashboard-e2e --dart-define=SENTRY_DIST=1',
+    );
+  } finally {
+    await manifest.delete();
+  }
 
   // Flutter needs EGL even with apksim's software renderer.
   await ci.run(
