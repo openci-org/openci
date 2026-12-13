@@ -111,6 +111,8 @@ def run(tmp):
     if not MAC and (platform.system(), platform.machine()) != ("Linux", "x86_64"):
         raise RuntimeError("Expected Linux amd64 or macOS arm64")
     print(platform.platform())
+    if not MAC:
+        subprocess.run(["bash", Path(__file__).with_name("droidsim_linux.sh")], check=True)
     cli = tmp / "android-cli"
     download(CLI, cli, CLI_SHA256)
     cli.chmod(0o700)
@@ -126,8 +128,9 @@ def run(tmp):
     base = Path("build/app/outputs/apk")
     # Retry only native startup crashes, never a failed login or assertion.
     if not MAC:
-        env.update(XDG_RUNTIME_DIR=str(tmp), LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
-    for mode in (("default",) if MAC else ("software", "mesa")):
+        env.update(XDG_RUNTIME_DIR=str(tmp), EGL_PLATFORM="surfaceless",
+                   LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
+    for mode in (("default",) if MAC else ("mesa", "software")):
         print(f"Testing renderer: {mode}")
         if instrument(tmp, base, sim, env, mode):
             return
@@ -145,7 +148,7 @@ def run(tmp):
 
 def crash_diagnostics(output):
     for line in output.splitlines():
-        if re.search(r"backtrace:|#[0-9]+ |[.]so\b|[.]cc:[0-9]+|DROIDSIM-|^pid:|EGL_|Vulkan|libGL| F | E flutter|E AndroidRuntime|cannot open|signal [0-9]", line):
+        if re.search(r"backtrace:|#0[0-9] |droidsim-ndk|EGL_|Vulkan|libGL| F | E flutter|E AndroidRuntime|cannot open|signal [0-9]", line):
             print(line[:230])
     # Print log tags without application data, even when no backtrace is available.
     tags = re.findall(r"\d+\s+\d+\s+[EWFI]\s+([a-zA-Z._0-9-]+)\s*:", output)
