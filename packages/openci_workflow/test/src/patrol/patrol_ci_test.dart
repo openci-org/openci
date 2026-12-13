@@ -82,6 +82,15 @@ dependencies:
         return ['https://example.com/video'];
       },
       processRunner: (executable, args, {required workingDirectory}) async {
+        if (args.contains('--verbose')) {
+          expect(args.take(4), [
+            'run',
+            'patrol_cli:main',
+            '--verbose',
+            'test-without-building',
+          ]);
+          events.add('verbose');
+        }
         if (args.contains('test-without-building')) {
           expect(args[args.indexOf('--device') + 1], 'emulator-test');
           if (args.contains('--record-video')) events.add('record');
@@ -102,6 +111,22 @@ dependencies:
       expect(events, ['build', '--stop', 'launch', 'test', 'dispose']);
     },
   );
+
+  for (final capture in [false, true]) {
+    test(
+      'runTest enables verbose test logs with captureVideo=$capture',
+      () async {
+        final events = <String>[];
+        await patrolWithEmulator(
+          events,
+        ).runTest(verbose: true, captureVideo: capture);
+        expect(
+          events,
+          containsAllInOrder(['build', 'launch', 'verbose', 'test']),
+        );
+      },
+    );
+  }
 
   test('runTest disposes the emulator and propagates a test failure', () async {
     final events = <String>[];
