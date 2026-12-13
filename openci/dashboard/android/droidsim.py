@@ -283,7 +283,7 @@ def instrument(tmp, base, sim, env):
     )
     # Forward only test status and runtime diagnostics. Keep app data out of logs.
     diagnostics = re.compile(
-        r"DroidSim: verified Data Connect TLS|DroidSimProbe|FlutterLoader|UnsatisfiedLinkError|FATAL EXCEPTION|"
+        r"DroidSimProbe|FlutterLoader|UnsatisfiedLinkError|FATAL EXCEPTION|"
         r"error while loading shared libraries|[.]so[.:].*not found|[.]so: cannot open|"
         r"SIG(SEGV|ABRT)|DartVM|^Error:|no host EGL|#0[0-3] pc "
     )

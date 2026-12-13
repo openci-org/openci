@@ -17,39 +17,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/common.dart' show Failure;
 import 'package:integration_test/integration_test.dart';
 
-// Data Connect uses Dart's TLS stack, while Firebase Auth uses Android's.
-// If Dart cannot see the system roots in DroidSim, use the Linux runner's
-// trusted CA bundle. Both connections require a valid certificate and host.
-Future<void> _checkDataConnectTls() async {
+// Dart's Android root store can be unavailable in DroidSim. Use the trusted
+// Linux roots for this test's HTTP clients, keeping normal TLS verification.
+class _DroidSimHttpOverrides extends HttpOverrides {
+  _DroidSimHttpOverrides(this.roots);
+
+  final SecurityContext roots;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context ?? roots);
+}
+
+Future<void> _useRunnerRoots() async {
   const asset = String.fromEnvironment('DROIDSIM_CA_ASSET');
   if (asset.isEmpty) return;
-
-  Future<void> connect() async {
-    final socket = await SecureSocket.connect(
-      'firebasedataconnect.googleapis.com',
-      443,
-      timeout: const Duration(seconds: 12),
-    );
-    socket.destroy();
-  }
-
-  try {
-    await connect();
-  } on HandshakeException catch (e) {
-    if (!e.toString().contains('CERTIFICATE_VERIFY_FAILED')) rethrow;
-    final bundle = await rootBundle.load(asset);
-    SecurityContext.defaultContext.setTrustedCertificatesBytes(
+  final bundle = await rootBundle.load(asset);
+  final roots = SecurityContext()
+    ..setTrustedCertificatesBytes(
       bundle.buffer.asUint8List(bundle.offsetInBytes, bundle.lengthInBytes),
     );
-    await connect();
-    stderr.writeln('DroidSim: verified Data Connect TLS with runner CA bundle');
-  }
+  final previous = HttpOverrides.current;
+  HttpOverrides.global = _DroidSimHttpOverrides(roots);
+  addTearDown(() => HttpOverrides.global = previous);
 }
 
 String _errorCategory(Object error) {
   final text = error.toString();
   for (final category in const [
+    'Failed to find root cert cache',
+    'Failure trusting builtin roots',
     'CERTIFICATE_VERIFY_FAILED',
+    'TlsException',
     'HandshakeException',
     'Failed host lookup',
     'SocketException',
@@ -108,11 +107,11 @@ void main() {
     tester.testTextInput.register();
     addTearDown(tester.testTextInput.unregister);
 
-    stage = 'checking Data Connect TLS';
+    stage = 'loading test CA bundle';
     try {
-      await _checkDataConnectTls();
+      await _useRunnerRoots();
     } catch (error) {
-      stage = 'checking Data Connect TLS (${_errorCategory(error)})';
+      stage = 'loading test CA bundle (${_errorCategory(error)})';
       rethrow;
     }
     stage = 'starting Dashboard';
@@ -204,14 +203,23 @@ void main() {
         return false;
       });
       await waitFor('team dashboard', () {
-        if (!providers.read(accountSetupProvider.exists)) return false;
+        if (!providers.read(accountSetupProvider.exists)) {
+          stage = 'waiting for account setup to start';
+          return false;
+        }
         final setup = providers.read(accountSetupProvider);
+        stage = setup.isLoading
+            ? 'waiting for account setup'
+            : 'waiting for dashboard route';
         if (setup.hasError) {
           stage = 'loading account (${_errorCategory(setup.error!)})';
           fail('Account setup failed');
         }
         if (providers.read(teamListProvider.exists)) {
           final teams = providers.read(teamListProvider);
+          stage = teams.isLoading
+              ? 'waiting for team query'
+              : 'waiting for team selection';
           if (teams.hasError) {
             stage = 'loading teams (${_errorCategory(teams.error!)})';
             fail('Team list failed');
