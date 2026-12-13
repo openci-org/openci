@@ -1,4 +1,4 @@
-"""Run the isolated Dashboard login experiment on an OpenCI Linux Medium VM."""
+"""Run the Dashboard login experiment in an isolated OpenCI job."""
 
 import base64
 import hashlib
@@ -16,8 +16,21 @@ import zipfile
 
 APP = "org.openci.dashboard.prod"
 TARGET = "integration_test/dashboard_login_test.dart"
-CLI = "https://dl.google.com/android/cli/1.1.17205650/linux_x86_64/android-cli"
+MAC = (platform.system(), platform.machine()) == ("Darwin", "arm64")
+TARGET_PLATFORM = "android-arm64" if MAC else "android-x64"
+CLI_BASE = "https://dl.google.com/android/cli/1.1.17205650"
+CLI = CLI_BASE + ("/darwin_arm64/android-cli" if MAC else "/linux_x86_64/android-cli")
+CLI_SHA256 = (
+    "7e0dd284b4f0e61d715d87e33905f77ab9a04a2b2567cf12f0f56a99e48aa9f6" if MAC
+    else "b212fd14721f4d8eb384da72901230546bc67277a211eb1f41ef32f964896981"
+)
+WHEEL_SHA256 = (
+    "b1ae3173414b5fc5f538a726c4e48ea97edc0d2cdc11f103afee655c463fa742" if MAC
+    else "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"
+)
 WHEEL = (
+    "https://files.pythonhosted.org/packages/40/5c/f3d8a657d362cc93b81aab8feda487317da5b5d31c0e1fdfd5e986e55d17/"
+    "imageio_ffmpeg-0.6.0-py3-none-macosx_11_0_arm64.whl" if MAC else
     "https://files.pythonhosted.org/packages/a0/2d/43c8522a2038e9d0e7dbdf3a61195ecc31ca576fb1527a528c877e87d973/"
     "imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl"
 )
@@ -39,7 +52,7 @@ def build():
         subprocess.run(["flutter", "pub", "add", "--offline",
                         'integration_test:{"sdk":"flutter"}'], check=True)
         subprocess.run(["flutter", "build", "apk", "--config-only", "--release",
-                        "--target-platform", "android-x64", "-t", TARGET],
+                        "--target-platform", TARGET_PLATFORM, "-t", TARGET],
                        check=True)
         env = os.environ.copy()
         names = ["DASHBOARD_PATROL_EMAIL", "DASHBOARD_PATROL_PASSWORD"]
@@ -51,7 +64,7 @@ def build():
             # bash preserves the hyphen in ORG_GRADLE_PROJECT_dart-defines.
             "bash", "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain",
             "-Dorg.gradle.jvmargs=-Xmx3500m -XX:MaxMetaspaceSize=1100m",
-            "-PdroidSim=true", "-Ptarget-platform=android-x64", "-Pshrink=false",
+            "-PdroidSim=true", f"-Ptarget-platform={TARGET_PLATFORM}", "-Pshrink=false",
             f"-Ptarget={Path(TARGET).resolve()}",
             ":app:assembleRelease", ":app:assembleReleaseAndroidTest", "-x", "lintVitalRelease",
         ], cwd="android", env=env, check=True)
@@ -64,7 +77,7 @@ def encode(tmp, frames):
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         wheel = tmp / "ffmpeg.whl"
-        download(WHEEL, wheel, "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282")
+        download(WHEEL, wheel, WHEEL_SHA256)
         with zipfile.ZipFile(wheel) as archive:
             binary = next(f for f in archive.namelist() if "/binaries/ffmpeg-" in f)
             ffmpeg = tmp / "ffmpeg"
@@ -95,22 +108,26 @@ def encode(tmp, frames):
 
 
 def run(tmp):
-    if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
-        raise RuntimeError("Expected Linux amd64")
+    if not MAC and (platform.system(), platform.machine()) != ("Linux", "x86_64"):
+        raise RuntimeError("Expected Linux amd64 or macOS arm64")
     print(platform.platform())
     cli = tmp / "android-cli"
-    download(CLI, cli, "b212fd14721f4d8eb384da72901230546bc67277a211eb1f41ef32f964896981")
+    download(CLI, cli, CLI_SHA256)
     cli.chmod(0o700)
     # Give the simulator a fresh home without CI credentials or earlier sessions.
     env = {"HOME": str(tmp), "PATH": os.environ["PATH"], "LANG": "C.UTF-8",
            "ANDROID_CLI_APKSIM": "1", "CI": "true", "ANDROID_CLI_DISABLE_ANALYTICS": "1"}
+    if MAC:
+        env.update(TMPDIR=str(tmp) + "/", ANDROID_USER_HOME=str(tmp / ".android"),
+                   ANDROID_CLI_HOME=str(tmp / ".android/cli"))
     sim = [cli, "--no-metrics", "apksim", "--"]
     subprocess.run([*sim, "version"], check=True, env=env)
     build()
     base = Path("build/app/outputs/apk")
     # Retry only native startup crashes, never a failed login or assertion.
-    env.update(XDG_RUNTIME_DIR=str(tmp), LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
-    for mode in ("software", "mesa"):
+    if not MAC:
+        env.update(XDG_RUNTIME_DIR=str(tmp), LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
+    for mode in (("default",) if MAC else ("software", "mesa")):
         print(f"Testing renderer: {mode}")
         if instrument(tmp, base, sim, env, mode):
             return
@@ -135,6 +152,37 @@ def crash_diagnostics(output):
     print("Last log tags:", " ".join(tags[-18:]))
 
 
+def run_instrumentation(command, env):
+    # Sample the launcher and its descendants, excluding Gradle and encoding.
+    peak_kib = 0
+    deadline = monotonic() + 260
+    with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, errors="replace") as process:
+        while True:
+            try:
+                output, _ = process.communicate(timeout=0.1)
+                break
+            except subprocess.TimeoutExpired:
+                if monotonic() > deadline:
+                    process.kill()
+                    raise
+                rows = subprocess.check_output(["ps", "-A", "-o", "pid=,ppid=,rss="], text=True)
+                children = {}
+                for row in rows.splitlines():
+                    pid, parent, rss = map(int, row.split())
+                    if parent != os.getpid() or pid == process.pid:
+                        children.setdefault(parent, []).append((pid, rss))
+                stack = [os.getpid()]
+                total = 0
+                while stack:
+                    for pid, rss in children.pop(stack.pop(), []):
+                        total += rss
+                        stack.append(pid)
+                peak_kib = max(peak_kib, total)
+    print(f"Sampled child process RSS peak: {peak_kib / 1024:.1f} MiB")
+    return subprocess.CompletedProcess(command, process.returncode, output)
+
+
 def instrument(tmp, base, sim, env, mode):
     for apk in ["release/app-release.apk", "androidTest/release/app-release-androidTest.apk"]:
         subprocess.run([*sim, "install", "--instance", mode, (base / apk).resolve()],
@@ -142,13 +190,12 @@ def instrument(tmp, base, sim, env, mode):
     flags = (["--renderer", "software", "-e", "software", "true"]
              if mode == "software" else [])
     started = monotonic()
-    result = subprocess.run([
+    result = run_instrumentation([
         *sim, "am", "--instance", mode, "instrument", "-w", "-r", "--timeout", "220",
         "--audio", "null", *flags,
         "-e", "class", "com.example.dashboard.DashboardTest",
         APP + ".test/androidx.test.runner.AndroidJUnitRunner",
-    ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
-        timeout=260, text=True, errors="replace")
+    ], env)
     print(f"Instrumentation: exit {result.returncode}, elapsed {monotonic() - started:.2f}s")
     # Forward only test status and runtime diagnostics. Keep app data out of logs.
     for line in result.stdout.splitlines():
@@ -171,5 +218,5 @@ def instrument(tmp, base, sim, env, mode):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="droidsim-") as work:
+    with tempfile.TemporaryDirectory(prefix="droidsim-", dir="/tmp") as work:
         run(Path(work))

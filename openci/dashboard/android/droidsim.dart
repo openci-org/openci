@@ -16,9 +16,21 @@ Future<void> main() async {
     flutterVersion: FlutterVersion.v3_50_3,
     currentWorkingDirectory: dashboard,
     ciTriggers: [
-      CITrigger.push(branch: 'experiment/dashboard-droidsim-linux'),
+      CITrigger.push(
+        branch: 'experiment/dashboard-droidsim-linux',
+        triggerPaths: [
+          'apps/dashboard/android/app/src/droidsim/**',
+          'apps/dashboard/integration_test/**',
+          'openci/dashboard/android/droidsim_linux.*',
+        ],
+      ),
     ],
   );
+  await runDroidSim(ci);
+}
+
+Future<void> runDroidSim(OpenCI ci) async {
+  final dashboard = WorkspacePaths.root.apps.dashboard;
   for (final secret in [
     Secrets.dashboardPatrolEmail,
     Secrets.dashboardPatrolPassword,
