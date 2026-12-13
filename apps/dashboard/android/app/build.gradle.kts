@@ -10,7 +10,6 @@ plugins {
 import java.io.FileInputStream
 import java.util.Properties
 
-val apksim = providers.gradleProperty("apksim").orNull == "true"
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
@@ -33,19 +32,12 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        if (apksim) {
-            testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        } else {
-            testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
-            testInstrumentationRunnerArguments["clearPackageData"] = "true"
-        }
+        testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
-    if (apksim) {
-        testBuildType = "release"
-        sourceSets.getByName("androidTest").java.setSrcDirs(listOf("src/apksim/java"))
-    } else {
-        testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
     signingConfigs {
@@ -59,11 +51,7 @@ android {
 
     buildTypes {
         release {
-            if (apksim) {
-                isMinifyEnabled = false
-                isShrinkResources = false
-            }
-            signingConfig = if (!apksim && keystorePropertiesFile.exists()) {
+            signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
@@ -83,10 +71,5 @@ flutter {
 }
 
 dependencies {
-    if (apksim) {
-        implementation("androidx.test:runner:1.7.0")
-        implementation("androidx.test:rules:1.7.0")
-    } else {
-        androidTestUtil("androidx.test:orchestrator:1.5.1")
-    }
+    androidTestUtil("androidx.test:orchestrator:1.5.1")
 }

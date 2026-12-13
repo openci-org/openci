@@ -23,7 +23,6 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           'apps/dashboard/integration_test/**',
-          'apps/dashboard/android/app/src/apksim/**',
           'apps/dashboard/android/app/build.gradle.kts',
           'openci/dashboard/android/apksim.dart',
           '**/pubspec.yaml',
@@ -50,22 +49,11 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
-  // Flutter omits dev-only plugins from the release registrant. Promote
-  // integration_test only in this disposable checkout, never in shipped APKs.
-  await ci.run('flutter pub get');
   await ci.run(
-    'flutter pub add --offline \'integration_test:{"sdk":"flutter"}\'',
-  );
-  await ci.run(
-    'flutter build apk --config-only --release --target-platform android-x64 -t $_target',
-  );
-  await ci.run(
-    'bash ./gradlew --no-daemon --max-workers=2 --console=plain '
-    '"-Dorg.gradle.jvmargs=-Xmx3500m -XX:MaxMetaspaceSize=1100m" '
-    '-Papksim=true -Ptarget-platform=android-x64 -Pshrink=false '
-    '-Ptarget="\$PWD/../$_target" '
-    ':app:assembleRelease :app:assembleReleaseAndroidTest -x lintVitalRelease',
-    workingDirectory: dashboard.android,
+    'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs=-Xmx3500m '
+    '-Dorg.gradle.daemon=false" '
+    'flutter build apk --release --target-platform android-x64 -t $_target '
+    '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
   );
 
   // Flutter needs EGL even with apksim's software renderer.
@@ -79,99 +67,92 @@ Future<void> main() async {
   try {
     await ci.run(
       'cd "${home.path}" && curl -fsSL --retry 3 $_cli -o android-cli && '
-      'echo "$_sha256  android-cli" | sha256sum -c - && chmod 700 android-cli',
+      'echo "$_sha256  android-cli" | sha256sum -c - && chmod 700 android-cli && '
+      // Download the runtime before measuring the test.
+      r'env -i HOME="$PWD" PATH="$PATH" ANDROID_CLI_APKSIM=1 '
+      './android-cli --no-metrics apksim -- version',
     );
     await _runTest(
       home,
-      '${ci.workspacePath}/$dashboard/build/app/outputs/apk',
+      '${ci.workspacePath}/$dashboard/build/app/outputs/flutter-apk/app-release.apk',
     );
   } finally {
     await home.delete(recursive: true);
   }
 }
 
-Future<void> _runTest(Directory home, String apkDir) async {
-  Future<String> apksim(List<String> args) async {
-    final result = await Process.run(
+Future<void> _runTest(Directory home, String apk) async {
+  final sdk = Platform.environment['ANDROID_HOME'] ?? '/opt/android-sdk';
+  final result = await Process.run(
+    'timeout',
+    [
+      '--kill-after=10s',
+      '120s',
       '/usr/bin/time',
-      [
-        '-f',
-        'apksim ${args.first}: elapsed=%es user=%Us system=%Ss maxRSS=%M KiB',
-        '${home.path}/android-cli',
-        '--no-metrics',
-        'apksim',
-        '--',
-        ...args,
-      ],
-      includeParentEnvironment: false,
-      environment: {
-        'HOME': home.path,
-        'PATH': Platform.environment['PATH']!,
-        'LANG': 'C.UTF-8',
-        'ANDROID_CLI_APKSIM': '1',
-        'ANDROID_CLI_DISABLE_ANALYTICS': '1',
-        'CI': 'true',
-        'XDG_RUNTIME_DIR': home.path,
-        'EGL_PLATFORM': 'surfaceless',
-        'LIBGL_ALWAYS_SOFTWARE': '1',
-        'LP_NUM_THREADS': '2',
-      },
-    );
-    final output = '${result.stdout}\n${result.stderr}';
-    for (final line in output.split('\n')) {
-      if (line.startsWith('INSTRUMENTATION_') ||
-          line.startsWith('OK (') ||
-          line.startsWith('apksim ') ||
-          line.startsWith('droidsim ') ||
-          line.startsWith('Tests run:') ||
-          line.contains('FATAL EXCEPTION') ||
-          line.startsWith('Error:')) {
-        stdout.writeln(line);
-      }
-    }
-    if (result.exitCode != 0) {
-      throw StateError('apksim ${args.first} exited with ${result.exitCode}');
-    }
-    return output;
+      '-f',
+      'apksim elapsed=%es user=%Us system=%Ss maxRSS=%M KiB',
+      'sh',
+      '-ec',
+      r'''
+adb start-server
+./android-cli --no-metrics apksim -- adbd --port 5575 --instance dashboard --headless &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+adb wait-for-device
+test "$(adb shell getprop ro.hardware)" = droidsim
+adb install -t "$1"
+adb shell am start -n org.openci.dashboard.prod/com.example.dashboard.MainActivity
+while true; do
+  log=$(adb shell logcat -d)
+  case "$log" in
+    *"All tests passed!"*|*"Some tests failed."*|*"Fatal signal"*)
+      printf '%s\n' "$log"
+      break ;;
+  esac
+  sleep 0.5
+done
+''',
+      'dashboard-apksim',
+      apk,
+    ],
+    workingDirectory: home.path,
+    includeParentEnvironment: false,
+    environment: {
+      'HOME': home.path,
+      'PATH': '$sdk/platform-tools:${Platform.environment['PATH']}',
+      'LANG': 'C.UTF-8',
+      'ANDROID_SERIAL': 'emulator-5574',
+      'ANDROID_CLI_APKSIM': '1',
+      'ANDROID_CLI_DISABLE_ANALYTICS': '1',
+      'CI': 'true',
+      'XDG_RUNTIME_DIR': home.path,
+      'EGL_PLATFORM': 'surfaceless',
+      'LIBGL_ALWAYS_SOFTWARE': '1',
+      'LP_NUM_THREADS': '2',
+    },
+  );
+  stderr.write(result.stderr);
+  if (result.exitCode != 0) {
+    throw StateError('apksim exited with ${result.exitCode}');
   }
-
-  await apksim(['version']);
-  for (final apk in [
-    'release/app-release.apk',
-    'androidTest/release/app-release-androidTest.apk',
-  ]) {
-    await apksim(['install', '--instance', 'dashboard', '$apkDir/$apk']);
+  final log = result.stdout as String;
+  for (final line in log.split('\n')) {
+    if (line.contains(' I flutter : ') || line.contains('Fatal signal')) {
+      stdout.writeln(line);
+    }
   }
-  final output = await apksim([
-    'am',
-    '--instance',
-    'dashboard',
-    'instrument',
-    '-w',
-    '-r',
-    '--timeout',
-    '90',
-    '--audio',
-    'null',
-    '--renderer',
-    'software',
-    '-e',
-    'class',
-    'com.example.dashboard.DashboardTest',
-    'org.openci.dashboard.prod.test/androidx.test.runner.AndroidJUnitRunner',
-  ]);
-  if (!startupPassed(output)) {
+  if (!startupPassed(log)) {
     throw StateError('Dashboard sign-in screen was not confirmed.');
   }
 }
 
-// am instrument can exit zero for a failed or empty test suite.
-bool startupPassed(String output) {
-  final lines = output.split('\n').map((line) => line.trim()).toSet();
-  return lines.contains(
-        'INSTRUMENTATION_STATUS: test=Dashboard shows the sign-in screen',
+// am start only reports whether Android accepted the launch request.
+bool startupPassed(String log) {
+  final lines = log.split('\n');
+  return lines.any(
+        (line) => line.endsWith(': Dashboard shows the sign-in screen'),
       ) &&
-      lines.contains('INSTRUMENTATION_STATUS_CODE: 0') &&
-      lines.contains('OK (1 test)') &&
-      !lines.contains('FAILURES!!!');
+      lines.any((line) => line.endsWith(': All tests passed!')) &&
+      !log.contains('Some tests failed.') &&
+      !log.contains('Fatal signal');
 }
