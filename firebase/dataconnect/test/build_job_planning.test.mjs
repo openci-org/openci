@@ -400,11 +400,7 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.equal(webhookTask.status, "completed");
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
-    [
-      "dashboard/ios/testflight.dart",
-      "firebase/functions_cd.dart",
-      "sdk/workflow_cd.dart",
-    ],
+    ["dashboard/ios/testflight.dart", "firebase/functions_cd.dart", "sdk/workflow_cd.dart"],
   );
   for (const job of buildJobs) {
     assert.equal(job.commitSha, sha);
@@ -841,6 +837,7 @@ const pushWorkflowFiles = [
 ];
 const prWorkflowFiles = [
   "cli/test.dart",
+  "dashboard/android/apksim.dart",
   "dashboard/android/patrol.dart",
   "dashboard/ios/patch.dart",
   "dashboard/linux/goldens.dart",
