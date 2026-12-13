@@ -45,6 +45,11 @@ void main() {
       stage = 'checking $target';
     }
 
+    // Release builds reject text events sent with the debug-only client ID -1.
+    // Register the test keyboard before any field opens its input connection.
+    tester.testTextInput.register();
+    addTearDown(tester.testTextInput.unregister);
+
     stage = 'starting Dashboard';
     await app.main();
     await waitFor(
@@ -91,16 +96,39 @@ void main() {
       await tester.pump();
       await tester.enterText(passwordField, password);
       await tester.pump();
+      // Compare booleans so failing assertions never print either credential.
+      expect(
+        tester.widget<TextFormField>(emailField).controller!.text == email,
+        isTrue,
+      );
+      expect(
+        tester.widget<TextFormField>(passwordField).controller!.text ==
+            password,
+        isTrue,
+      );
       await waitFor(
         'submit enabled',
         () => tester.widget<OutlinedButton>(login).onPressed != null,
       );
       stage = 'submitting the form';
+      expect(login.hitTestable(), findsOneWidget);
       await tester.tap(login);
-      await waitFor(
-        'Firebase sign-in',
-        () => find.byType(AuthPage).evaluate().isEmpty,
-      );
+      await waitFor('Firebase sign-in', () {
+        if (find.byType(AuthPage).evaluate().isEmpty) return true;
+        for (final error in {
+          'network error': t.common.networkFailed,
+          'invalid credentials': t.auth.invalidCredentials,
+          'rate limited': t.settings.emailVerificationRateLimited,
+          'account disabled': t.auth.accountDisabled,
+          'authentication error': t.auth.operationFailed,
+        }.entries) {
+          if (find.text(error.value).evaluate().isNotEmpty) {
+            stage = 'signing in (${error.key})';
+            fail('Sign-in failed');
+          }
+        }
+        return false;
+      });
       await waitFor(
         'team dashboard',
         () =>

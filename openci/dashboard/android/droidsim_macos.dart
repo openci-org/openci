@@ -12,7 +12,10 @@ Future<void> main() async {
     ciTriggers: [
       CITrigger.push(
         branch: 'experiment/dashboard-droidsim-linux',
-        triggerPaths: ['openci/dashboard/android/droidsim_macos.dart'],
+        triggerPaths: [
+          'apps/dashboard/integration_test/**',
+          'openci/dashboard/android/droidsim_macos.dart',
+        ],
       ),
     ],
   );
