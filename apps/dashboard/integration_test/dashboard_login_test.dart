@@ -1,0 +1,95 @@
+import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/auth/auth_page.dart';
+import 'package:dashboard/main.dart' as app;
+import 'package:dashboard/root.dart';
+import 'package:dashboard/root/dashboard_root.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Dashboard signs in with email and password', (tester) async {
+    const email = String.fromEnvironment('DASHBOARD_PATROL_EMAIL');
+    const password = String.fromEnvironment('DASHBOARD_PATROL_PASSWORD');
+    if (email.isEmpty || password.isEmpty) {
+      fail('Missing Dashboard test account.');
+    }
+
+    Future<void> waitFor(String stage, bool Function() ready) async {
+      final timer = Stopwatch()..start();
+      while (!ready()) {
+        if (timer.elapsed > const Duration(seconds: 60)) {
+          fail('Timed out waiting for $stage');
+        }
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(tester.takeException(), isNull);
+      }
+      debugPrint('DROID_STAGE $stage');
+    }
+
+    await app.main();
+    await waitFor(
+      'login page',
+      () => find.byType(AuthPage).evaluate().isNotEmpty,
+    );
+    expect(find.byType(Root), findsOneWidget);
+    expect(find.text('OpenCI'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    final google = find.widgetWithText(FilledButton, t.auth.continueWithGoogle);
+    await waitFor(
+      'login enabled',
+      () =>
+          google.evaluate().isNotEmpty &&
+          tester.widget<FilledButton>(google).onPressed != null,
+    );
+
+    final emailField = find.widgetWithText(TextFormField, t.auth.email);
+    final passwordField = find.widgetWithText(TextFormField, t.auth.password);
+    final login = find.widgetWithText(OutlinedButton, t.auth.login);
+    await tester.ensureVisible(login);
+    await tester.pumpAndSettle();
+    // Keep both credentials out of the recording. IgnorePointer leaves the
+    // actual form fields and submit button interactive.
+    final fields = tester
+        .getRect(emailField)
+        .expandToInclude(tester.getRect(passwordField));
+    final mask = OverlayEntry(
+      builder: (_) => Positioned.fromRect(
+        rect: fields.inflate(2),
+        child: const IgnorePointer(
+          child: ColoredBox(
+            color: Color(0xffeceff4),
+            child: Center(child: Icon(Icons.lock_outline)),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(tester.element(emailField), rootOverlay: true).insert(mask);
+    await tester.pump();
+    try {
+      await tester.enterText(emailField, email);
+      await tester.pump();
+      await tester.enterText(passwordField, password);
+      await tester.pump();
+      await waitFor(
+        'submit enabled',
+        () => tester.widget<OutlinedButton>(login).onPressed != null,
+      );
+      await tester.tap(login);
+      await waitFor(
+        'dashboard',
+        () =>
+            find.byType(DashboardRoot).evaluate().isNotEmpty &&
+            find.byType(AuthPage, skipOffstage: false).evaluate().isEmpty,
+      );
+      expect(find.byType(DashboardRoot), findsOneWidget);
+      expect(find.byType(AuthPage), findsNothing);
+    } finally {
+      mask.remove();
+      mask.dispose();
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+  });
+}
