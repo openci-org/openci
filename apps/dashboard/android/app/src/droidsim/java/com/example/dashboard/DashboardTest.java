@@ -9,7 +9,10 @@ import android.view.PixelCopy;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
+import io.flutter.FlutterInjector;
+import io.flutter.embedding.engine.loader.FlutterLoader;
 import dev.flutter.plugins.integration_test.FlutterTestRunner;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -20,7 +23,21 @@ import org.junit.runner.RunWith;
 public class DashboardTest {
   @Rule public ActivityTestRule<MainActivity> rule =
       new ActivityTestRule<MainActivity>(MainActivity.class, true, false) {
+        @Override protected void beforeActivityLaunched() {
+          android.util.Log.w("DroidSimProbe", "Launching Flutter activity");
+          if (!"true".equals(InstrumentationRegistry.getArguments().getString("software"))) return;
+          android.app.Instrumentation test = InstrumentationRegistry.getInstrumentation();
+          test.runOnMainSync(() -> {
+            FlutterLoader loader = FlutterInjector.instance().flutterLoader();
+            android.content.Context app = test.getTargetContext().getApplicationContext();
+            loader.startInitialization(app);
+            loader.ensureInitializationComplete(app,
+                new String[] {"--enable-impeller=false"});
+          });
+        }
+
         @Override protected void afterActivityLaunched() {
+          android.util.Log.w("DroidSimProbe", "Activity launched");
           Activity a = getActivity();
           File dir = new File(a.getFilesDir(), "capture-" + System.currentTimeMillis());
           dir.mkdirs();

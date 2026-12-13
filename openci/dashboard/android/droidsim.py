@@ -108,12 +108,43 @@ def run(tmp):
     subprocess.run([*sim, "version"], check=True, env=env)
     build()
     base = Path("build/app/outputs/apk")
+    # Retry only native startup crashes, never a failed login or assertion.
+    env.update(XDG_RUNTIME_DIR=str(tmp), LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
+    for mode in ("software", "mesa"):
+        print(f"Testing renderer: {mode}")
+        if instrument(tmp, base, sim, env, mode):
+            return
+    # Distinguish a VM crash from one specific to AndroidJUnitRunner.
+    print("Checking APK startup without instrumentation")
+    direct = subprocess.run([
+        *sim, (base / "release/app-release.apk").resolve(), "--headless", "--instance", "direct",
+        "--renderer", "software", "--audio", "null", "--timeout", "10",
+    ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=40,
+        text=True, errors="replace")
+    print(f"Direct launch: exit {direct.returncode}")
+    crash_diagnostics(direct.stdout)
+    raise RuntimeError("DroidSim crashed before the test started")
+
+
+def crash_diagnostics(output):
+    for line in output.splitlines():
+        if re.search(r"backtrace:|#[0-9]+ |[.]so\b|[.]cc:[0-9]+|DROIDSIM-|^pid:|EGL_|Vulkan|libGL| F | E flutter|E AndroidRuntime|cannot open|signal [0-9]", line):
+            print(line[:230])
+    # Print log tags without application data, even when no backtrace is available.
+    tags = re.findall(r"\d+\s+\d+\s+[EWFI]\s+([a-zA-Z._0-9-]+)\s*:", output)
+    print("Last log tags:", " ".join(tags[-18:]))
+
+
+def instrument(tmp, base, sim, env, mode):
     for apk in ["release/app-release.apk", "androidTest/release/app-release-androidTest.apk"]:
-        subprocess.run([*sim, "install", "--instance", "ci", (base / apk).resolve()],
+        subprocess.run([*sim, "install", "--instance", mode, (base / apk).resolve()],
                        check=True, env=env)
+    flags = (["--renderer", "software", "-e", "software", "true"]
+             if mode == "software" else [])
     started = monotonic()
     result = subprocess.run([
-        *sim, "am", "--instance", "ci", "instrument", "-w", "-r", "--timeout", "220",
+        *sim, "am", "--instance", mode, "instrument", "-w", "-r", "--timeout", "220",
+        "--audio", "null", *flags,
         "-e", "class", "com.example.dashboard.DashboardTest",
         APP + ".test/androidx.test.runner.AndroidJUnitRunner",
     ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
@@ -123,14 +154,20 @@ def run(tmp):
     for line in result.stdout.splitlines():
         if re.match(r"^(INSTRUMENTATION_|OK \(|Tests run:|Time:|droidsim:)", line):
             print(line[:300])
-        elif re.search(r"DROID_STAGE|UnsatisfiedLinkError|FATAL EXCEPTION|error while loading shared libraries|^.*[.]so[.:].*not found|^.*[.]so: cannot open|SIG(SEGV|ABRT)|DartVM|^Error:", line):
+        elif re.search(r"DroidSimProbe|FlutterLoader|UnsatisfiedLinkError|FATAL EXCEPTION|error while loading shared libraries|^.*[.]so[.:].*not found|^.*[.]so: cannot open|SIG(SEGV|ABRT)|DartVM|^Error:", line):
             print(line[:220])
+    if "Fatal signal" in result.stdout:
+        crash_diagnostics(result.stdout)
+        if ("INSTRUMENTATION_STATUS: test=" not in result.stdout
+                and "Activity launched" not in result.stdout):
+            return False
     if (result.returncode or "OK (1 test)" not in result.stdout
             or "INSTRUMENTATION_STATUS_CODE: 0" not in result.stdout
             or "INSTRUMENTATION_STATUS: test=Dashboard signs in with email and password" not in result.stdout):
         raise RuntimeError("Dashboard login was not confirmed")
-    root = tmp / ".apksim/run/ci/data/data" / APP / "files"
+    root = tmp / ".apksim/run" / mode / "data/data" / APP / "files"
     encode(tmp, next(root.glob("capture-*")))
+    return True
 
 
 if __name__ == "__main__":
