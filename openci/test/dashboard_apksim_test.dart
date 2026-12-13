@@ -15,5 +15,6 @@ void main() {
     expect(startupPassed('$start\n$fail'), isFalse);
     expect(startupPassed('$start\n$pass\n$fail'), isFalse);
     expect(startupPassed('$start\n$pass\nFatal signal 11'), isFalse);
+    expect(startupPassed('$start\n$pass\nFATAL EXCEPTION'), isFalse);
   });
 }

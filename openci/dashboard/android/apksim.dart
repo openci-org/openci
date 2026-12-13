@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:openci_workflow/openci_workflow.dart';
@@ -49,11 +50,15 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
+  // Keep Sentry disabled and avoid its Platform.environment fallback, which
+  // can crash Dart during startup under apksim.
   await ci.run(
     'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs=-Xmx3500m '
     '-Dorg.gradle.daemon=false" '
     'flutter build apk --release --target-platform android-x64 -t $_target '
-    '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
+    '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false '
+    '--dart-define=SENTRY_DSN= --dart-define=SENTRY_ENVIRONMENT=apksim '
+    '--dart-define=SENTRY_RELEASE=dashboard-e2e --dart-define=SENTRY_DIST=1',
   );
 
   // Flutter needs EGL even with apksim's software renderer.
@@ -82,71 +87,77 @@ Future<void> main() async {
 }
 
 Future<void> _runTest(Directory home, String apk) async {
-  final sdk = Platform.environment['ANDROID_HOME'] ?? '/opt/android-sdk';
-  final result = await Process.run(
-    'timeout',
+  final cli = '${home.path}/android-cli';
+  const args = ['--no-metrics', 'apksim', '--'];
+  final env = {
+    'HOME': home.path,
+    'PATH': Platform.environment['PATH']!,
+    'LANG': 'C.UTF-8',
+    'ANDROID_CLI_APKSIM': '1',
+    'ANDROID_CLI_DISABLE_ANALYTICS': '1',
+    'CI': 'true',
+    'XDG_RUNTIME_DIR': home.path,
+    'EGL_PLATFORM': 'surfaceless',
+    'LIBGL_ALWAYS_SOFTWARE': '1',
+    'LP_NUM_THREADS': '2',
+  };
+  // The adbd subcommand does not accept --renderer.
+  final sim = await Process.start(
+    '/usr/bin/time',
     [
-      '--kill-after=10s',
-      '120s',
-      '/usr/bin/time',
       '-f',
       'apksim elapsed=%es user=%Us system=%Ss maxRSS=%M KiB',
-      'sh',
-      '-ec',
-      r'''
-adb start-server
-./android-cli --no-metrics apksim -- adbd --port 5575 --instance dashboard --headless &
-pid=$!
-trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
-adb wait-for-device
-test "$(adb shell getprop ro.hardware)" = droidsim
-adb install -t "$1"
-adb shell am start -n org.openci.dashboard.prod/com.example.dashboard.MainActivity
-while true; do
-  log=$(adb shell logcat -d)
-  case "$log" in
-    *"All tests passed!"*|*"Some tests failed."*|*"Fatal signal"*)
-      printf '%s\n' "$log"
-      break ;;
-  esac
-  sleep 0.5
-done
-''',
-      'dashboard-apksim',
+      cli,
+      ...args,
       apk,
+      '--instance',
+      'dashboard',
+      '--headless',
+      '--fresh',
+      '--renderer',
+      'software',
+      '--audio',
+      'null',
+      '--timeout',
+      '120',
     ],
-    workingDirectory: home.path,
     includeParentEnvironment: false,
-    environment: {
-      'HOME': home.path,
-      'PATH': '$sdk/platform-tools:${Platform.environment['PATH']}',
-      'LANG': 'C.UTF-8',
-      'ANDROID_SERIAL': 'emulator-5574',
-      'ANDROID_CLI_APKSIM': '1',
-      'ANDROID_CLI_DISABLE_ANALYTICS': '1',
-      'CI': 'true',
-      'XDG_RUNTIME_DIR': home.path,
-      'EGL_PLATFORM': 'surfaceless',
-      'LIBGL_ALWAYS_SOFTWARE': '1',
-      'LP_NUM_THREADS': '2',
-    },
+    environment: env,
   );
-  stderr.write(result.stderr);
-  if (result.exitCode != 0) {
-    throw StateError('apksim exited with ${result.exitCode}');
-  }
-  final log = result.stdout as String;
-  for (final line in log.split('\n')) {
-    if (line.contains(' I flutter : ') || line.contains('Fatal signal')) {
-      stdout.writeln(line);
+
+  final output = stdout.addStream(sim.stdout);
+  final log = StringBuffer();
+  final diagnostics = RegExp(
+    r' I flutter |^apksim |Fatal signal|FATAL EXCEPTION|E AndroidRuntime|no host EGL|^\s*#0',
+  );
+  final lines = sim.stderr
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .transform(const LineSplitter());
+  await for (final line in lines) {
+    if (diagnostics.hasMatch(line)) {
+      stderr.writeln(line);
+      log.writeln(line);
+    }
+    // Flutter keeps the activity open after reporting the test result.
+    if (line.endsWith(': All tests passed!') ||
+        line.endsWith(': Some tests failed.')) {
+      await Process.run(
+        cli,
+        [...args, 'ctl', 'dashboard', 'quit'],
+        includeParentEnvironment: false,
+        environment: env,
+      );
     }
   }
-  if (!startupPassed(log)) {
-    throw StateError('Dashboard sign-in screen was not confirmed.');
+  await output;
+  final status = await sim.exitCode;
+  if (status != 0 || !startupPassed(log.toString())) {
+    throw StateError(
+      'Dashboard sign-in screen was not confirmed (apksim exit $status).',
+    );
   }
 }
 
-// am start only reports whether Android accepted the launch request.
 bool startupPassed(String log) {
   final lines = log.split('\n');
   return lines.any(
@@ -154,5 +165,6 @@ bool startupPassed(String log) {
       ) &&
       lines.any((line) => line.endsWith(': All tests passed!')) &&
       !log.contains('Some tests failed.') &&
-      !log.contains('Fatal signal');
+      !log.contains('Fatal signal') &&
+      !log.contains('FATAL EXCEPTION');
 }
