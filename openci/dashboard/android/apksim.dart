@@ -10,7 +10,8 @@ const _cli =
     'https://dl.google.com/android/cli/1.1.17205650/linux_x86_64/android-cli';
 const _sha256 =
     'b212fd14721f4d8eb384da72901230546bc67277a211eb1f41ef32f964896981';
-const _target = 'integration_test/app_startup_test.dart';
+const _passed = ': All tests passed!';
+const _failed = ': Some tests failed.';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -27,7 +28,6 @@ Future<void> main() async {
           'apps/dashboard/android/app/build.gradle.kts',
           'openci/dashboard/android/apksim.dart',
           '**/pubspec.yaml',
-          'pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
         ],
@@ -69,7 +69,8 @@ Future<void> main() async {
     await ci.run(
       'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs=-Xmx3500m '
       '-Dorg.gradle.daemon=false" '
-      'flutter build apk --release --target-platform android-x64 -t $_target '
+      'flutter build apk --release --target-platform android-x64 -t '
+      'integration_test/app_startup_test.dart '
       '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false '
       '--dart-define=SENTRY_DSN= --dart-define=SENTRY_ENVIRONMENT=apksim '
       '--dart-define=SENTRY_RELEASE=dashboard-e2e --dart-define=SENTRY_DIST=1',
@@ -83,16 +84,13 @@ Future<void> main() async {
     'sudo -n apt-get -o Acquire::Retries=2 -qq update && '
     'sudo -n env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=2 '
     '-y -qq --no-install-recommends install libegl1 libgles2 libegl-mesa0 '
-    'libgl1-mesa-dri time',
+    'libgl1-mesa-dri',
   );
   final home = await Directory('/tmp').createTemp('dashboard-apksim-');
   try {
     await ci.run(
       'cd "${home.path}" && curl -fsSL --retry 3 $_cli -o android-cli && '
-      'echo "$_sha256  android-cli" | sha256sum -c - && chmod 700 android-cli && '
-      // Download the runtime before measuring the test.
-      r'env -i HOME="$PWD" PATH="$PATH" ANDROID_CLI_APKSIM=1 '
-      './android-cli --no-metrics apksim -- version',
+      'echo "$_sha256  android-cli" | sha256sum -c - && chmod 700 android-cli',
     );
     await _runTest(
       home,
@@ -111,26 +109,19 @@ Future<void> _runTest(Directory home, String apk) async {
     'PATH': Platform.environment['PATH']!,
     'LANG': 'C.UTF-8',
     'ANDROID_CLI_APKSIM': '1',
-    'ANDROID_CLI_DISABLE_ANALYTICS': '1',
-    'CI': 'true',
     'XDG_RUNTIME_DIR': home.path,
     'EGL_PLATFORM': 'surfaceless',
     'LIBGL_ALWAYS_SOFTWARE': '1',
     'LP_NUM_THREADS': '2',
   };
-  // The adbd subcommand does not accept --renderer.
   final sim = await Process.start(
-    '/usr/bin/time',
+    cli,
     [
-      '-f',
-      'apksim elapsed=%es user=%Us system=%Ss maxRSS=%M KiB',
-      cli,
       ...args,
       apk,
       '--instance',
       'dashboard',
       '--headless',
-      '--fresh',
       '--renderer',
       'software',
       '--audio',
@@ -145,19 +136,17 @@ Future<void> _runTest(Directory home, String apk) async {
   final output = stdout.addStream(sim.stdout);
   final log = StringBuffer();
   final diagnostics = RegExp(
-    r' I flutter |^apksim |Fatal signal|FATAL EXCEPTION|E AndroidRuntime|no host EGL|^\s*#0',
+    r' I flutter |Fatal signal|FATAL EXCEPTION|E AndroidRuntime|no host EGL|^\s*#0',
   );
   final lines = sim.stderr
       .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter());
   await for (final line in lines) {
-    if (diagnostics.hasMatch(line)) {
-      stderr.writeln(line);
-      log.writeln(line);
-    }
+    if (!diagnostics.hasMatch(line)) continue;
+    stderr.writeln(line);
+    log.writeln(line);
     // Flutter keeps the activity open after reporting the test result.
-    if (line.endsWith(': All tests passed!') ||
-        line.endsWith(': Some tests failed.')) {
+    if (line.endsWith(_passed) || line.endsWith(_failed)) {
       await Process.run(
         cli,
         [...args, 'ctl', 'dashboard', 'quit'],
@@ -176,12 +165,12 @@ Future<void> _runTest(Directory home, String apk) async {
 }
 
 bool startupPassed(String log) {
-  final lines = log.split('\n');
+  final lines = const LineSplitter().convert(log);
   return lines.any(
         (line) => line.endsWith(': Dashboard shows the sign-in screen'),
       ) &&
-      lines.any((line) => line.endsWith(': All tests passed!')) &&
-      !log.contains('Some tests failed.') &&
+      lines.any((line) => line.endsWith(_passed)) &&
+      !log.contains(_failed) &&
       !log.contains('Fatal signal') &&
       !log.contains('FATAL EXCEPTION');
 }
