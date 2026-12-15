@@ -172,6 +172,8 @@ class OpenCI {
   /// and call [android.AndroidEmulator.dispose] in a finally block.
   ///
   /// Defaults to a Pixel 2 with the API 35 Google APIs image for the host CPU.
+  /// Each emulator requests 6 GiB of RAM on [MachineType.linuxLarge] and
+  /// 1.5 GiB elsewhere. Android may raise the request to the image minimum.
   /// A missing [systemImage] is installed with sdkmanager. Set [sdkRoot] to
   /// override the Android SDK detected from the environment or host defaults.
   Future<android.AndroidEmulator> launchAndroidEmulator({
@@ -181,6 +183,7 @@ class OpenCI {
     Duration bootTimeout = const Duration(minutes: 5),
   }) => android.launchAndroidEmulator(
     device: device,
+    memoryMiB: machine == MachineType.linuxLarge ? 6144 : 1536,
     systemImage: systemImage,
     sdkRoot: sdkRoot,
     bootTimeout: bootTimeout,

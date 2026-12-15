@@ -98,6 +98,30 @@ void main() {
     },
   );
 
+  for (final (machine, memoryMiB) in [
+    (MachineType.linuxLarge, 6144),
+    (MachineType.linuxMedium, 1536),
+    (MachineType.macOsLatest, 1536),
+  ]) {
+    test('requests $memoryMiB MiB and two cores on ${machine.name}', () async {
+      final runner = await OpenCI.init(
+        workflowName: 'Android test',
+        ciTriggers: [],
+        machine: machine,
+      );
+      final emulator = await runner.launchAndroidEmulator(
+        sdkRoot: sdk.path,
+        systemImage: image,
+      );
+      addTearDown(emulator.dispose);
+      final launch = events().singleWhere((e) => e['event'] == 'emulator');
+      expect(
+        launch['args'],
+        containsAllInOrder(['-memory', '$memoryMiB', '-cores', '2']),
+      );
+    });
+  }
+
   test(
     'waits for each requested Bluetooth state on the selected emulator',
     () async {

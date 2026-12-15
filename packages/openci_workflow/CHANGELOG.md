@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.1
+
+- Request 6 GiB of RAM per Android emulator on `MachineType.linuxLarge` for both `ci.patrol.runTest()` and `ci.launchAndroidEmulator()`. Other machines keep their existing memory settings.
+
 ## 0.21.0
 
 - **Breaking** Remove `PatrolTestResult.previewUrl`. Use `previewUrls` for all recordings or `previewUrls.firstOrNull` for the previous behavior.

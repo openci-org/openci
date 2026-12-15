@@ -82,6 +82,7 @@ class AndroidEmulatorBle {
 
 Future<AndroidEmulator> launchAndroidEmulator({
   required String device,
+  required int memoryMiB,
   required Duration bootTimeout,
   String? systemImage,
   String? sdkRoot,
@@ -166,7 +167,7 @@ Future<AndroidEmulator> launchAndroidEmulator({
         '-gpu',
         'swiftshader_indirect',
         '-memory',
-        '1536',
+        memoryMiB.toString(),
         '-cores',
         '2',
         '-no-metrics',
