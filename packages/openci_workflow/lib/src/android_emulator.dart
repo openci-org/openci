@@ -83,6 +83,7 @@ class AndroidEmulatorBle {
 Future<AndroidEmulator> launchAndroidEmulator({
   required String device,
   required int memoryMiB,
+  required int cores,
   required Duration bootTimeout,
   String? systemImage,
   String? sdkRoot,
@@ -169,7 +170,7 @@ Future<AndroidEmulator> launchAndroidEmulator({
         '-memory',
         memoryMiB.toString(),
         '-cores',
-        '2',
+        cores.toString(),
         '-no-metrics',
       ],
       environment: environment,

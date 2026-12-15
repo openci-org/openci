@@ -98,12 +98,12 @@ void main() {
     },
   );
 
-  for (final (machine, memoryMiB) in [
-    (MachineType.linuxLarge, 6144),
-    (MachineType.linuxMedium, 1536),
-    (MachineType.macOsLatest, 1536),
+  for (final (machine, memoryMiB, cores) in [
+    (MachineType.linuxLarge, 6144, 3),
+    (MachineType.linuxMedium, 1536, 2),
+    (MachineType.macOsLatest, 1536, 2),
   ]) {
-    test('requests $memoryMiB MiB and two cores on ${machine.name}', () async {
+    test('${machine.name} requests $cores cores, $memoryMiB MiB', () async {
       final runner = await OpenCI.init(
         workflowName: 'Android test',
         ciTriggers: [],
@@ -117,7 +117,7 @@ void main() {
       final launch = events().singleWhere((e) => e['event'] == 'emulator');
       expect(
         launch['args'],
-        containsAllInOrder(['-memory', '$memoryMiB', '-cores', '2']),
+        containsAllInOrder(['-memory', '$memoryMiB', '-cores', '$cores']),
       );
     });
   }

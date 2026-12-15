@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.2
+
+- Request 3 CPU cores per Android emulator on `MachineType.linuxLarge` for both `ci.patrol.runTest()` and `ci.launchAndroidEmulator()`. The RAM request stays at 6 GiB. Other machines still request 2 cores.
+
 ## 0.21.1
 
 - Request 6 GiB of RAM per Android emulator on `MachineType.linuxLarge` for both `ci.patrol.runTest()` and `ci.launchAndroidEmulator()`. Other machines keep their existing memory settings.
