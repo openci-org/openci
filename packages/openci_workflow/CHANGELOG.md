@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- **Breaking** Remove `PatrolTestResult.previewUrl`. Use `previewUrls` for all recordings or `previewUrls.firstOrNull` for the previous behavior.
+- Include all recording links in one pull request comment when `commentRecording` is enabled.
+
 ## 0.20.0
 
 - Pass `verbose: true` to `ci.patrol.runTest()` or `ci.patrol.testWithoutBuilding()` to enable detailed Patrol CLI logs during test execution. APK build logging stays unchanged.

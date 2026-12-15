@@ -11,7 +11,7 @@ For a single recording with `openci_workflow` 0.16.0 or later, use the Dashboard
 
 ```dart
 final result = await ci.patrol.runTest(captureVideo: true);
-final url = result.previewUrl;
+final url = result.previewUrls.firstOrNull;
 if (url == null || url.isEmpty) {
   throw StateError('Android Patrol produced no recording URL.');
 }
@@ -20,7 +20,7 @@ await ci.github.comment(body: '[Android Patrol の録画を見る]($url)');
 
 Check that the project's pinned `patrol_cli` supports the recording flags by running `dart run patrol_cli:main test-without-building --record-video --video-size 540x960 --video-output-dir build/patrol-videos --help`. Support for recording in `patrol test` alone is insufficient.
 
-This posts the first recording link after a successful PR run. The URL check fails the workflow if a required recording is missing. If failure recordings are requested, catch `PatrolTestFailure`, read `error.result.previewUrl`, and rethrow after commenting.
+This posts the first recording link after a successful PR run. The URL check fails the workflow if a required recording is missing. If failure recordings are requested, catch `PatrolTestFailure`, read `error.result.previewUrls`, and rethrow after commenting.
 
 ## Manage the emulator explicitly
 

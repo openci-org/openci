@@ -3,10 +3,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:openci_workflow/openci_workflow.dart';
+import 'package:openci_workflow/src/patrol/recording_comment.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 void main() {
+  test('recording comment requires a URL and links every recording', () {
+    expect(() => recordingComment([]), throwsStateError);
+    expect(() => recordingComment(['']), throwsStateError);
+    const one = 'https://example.com/one';
+    const two = 'https://example.com/two';
+    expect(recordingComment([one]), '[Watch recording]($one)');
+    expect(
+      recordingComment([one, two]),
+      '1. [Watch recording]($one)\n2. [Watch recording]($two)',
+    );
+  });
+
   late Directory workspace;
   late OpenCI ci;
 
@@ -156,7 +169,7 @@ dependencies:
             events,
             testExitCode: exitCode,
             postRecording: (result) async {
-              events.add('comment ${result.previewUrl}');
+              events.add('comment ${result.previewUrls.single}');
               if (failComment) throw StateError('comment failed');
             },
           );
@@ -175,7 +188,7 @@ dependencies:
           } else if (failComment) {
             await expectLater(run, throwsStateError);
           } else {
-            expect((await run).previewUrl, 'https://example.com/video');
+            expect((await run).previewUrls, ['https://example.com/video']);
           }
           expect(
             events,
@@ -361,7 +374,6 @@ dependencies:
       );
       if (exitCode == 0) {
         final result = await run;
-        expect(result.previewUrl, urls.first);
         expect(result.previewUrls, urls);
       } else {
         await expectLater(

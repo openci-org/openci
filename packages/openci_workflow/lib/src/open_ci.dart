@@ -15,6 +15,7 @@ import 'github_ci.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
 import 'patrol/patrol_ci.dart';
+import 'patrol/recording_comment.dart';
 import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'shorebird/shorebird_ci.dart';
@@ -108,12 +109,8 @@ class OpenCI {
     launchEmulator: launchAndroidEmulator,
     postRecording: (result) async {
       if (context is! PullRequestContext) return;
-      final url = result.previewUrl;
-      if (url == null || url.isEmpty) {
-        throw StateError('Android Patrol produced no recording URL.');
-      }
       await github.comment(
-        body: '[Watch recording]($url)',
+        body: recordingComment(result.previewUrls),
         updateExisting: true,
       );
     },
