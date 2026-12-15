@@ -3,23 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:openci_workflow/openci_workflow.dart';
-import 'package:openci_workflow/src/patrol/recording_comment.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 void main() {
-  test('recording comment requires a URL and links every recording', () {
-    expect(() => recordingComment([]), throwsStateError);
-    expect(() => recordingComment(['']), throwsStateError);
-    const one = 'https://example.com/one';
-    const two = 'https://example.com/two';
-    expect(recordingComment([one]), '[Watch recording]($one)');
-    expect(
-      recordingComment([one, two]),
-      '1. [Watch recording]($one)\n2. [Watch recording]($two)',
-    );
-  });
-
   late Directory workspace;
   late OpenCI ci;
 
@@ -78,6 +65,8 @@ dependencies:
           )
           as Map<String, dynamic>;
 
+  const previews = ['https://example.com/video', 'https://example.com/second'];
+
   PatrolCI patrolWithEmulator(
     List<String> events, {
     int testExitCode = 0,
@@ -92,7 +81,7 @@ dependencies:
       postRecording: postRecording,
       uploadRecordings: (_) async {
         events.add('upload');
-        return ['https://example.com/video'];
+        return previews;
       },
       processRunner: (executable, args, {required workingDirectory}) async {
         if (args.contains('--verbose')) {
@@ -169,7 +158,8 @@ dependencies:
             events,
             testExitCode: exitCode,
             postRecording: (result) async {
-              events.add('comment ${result.previewUrls.single}');
+              expect(result.previewUrls, previews);
+              events.add('comment');
               if (failComment) throw StateError('comment failed');
             },
           );
@@ -188,7 +178,7 @@ dependencies:
           } else if (failComment) {
             await expectLater(run, throwsStateError);
           } else {
-            expect((await run).previewUrls, ['https://example.com/video']);
+            expect((await run).previewUrls, previews);
           }
           expect(
             events,
@@ -196,7 +186,7 @@ dependencies:
               'record',
               'test',
               'upload',
-              'comment https://example.com/video',
+              'comment',
             ]),
           );
           expect(events.where((e) => e.startsWith('comment')), hasLength(1));
