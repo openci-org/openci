@@ -43,7 +43,7 @@ Future<void> main() async {
     env: [Secrets.dashboardPatrolEmail, Secrets.dashboardPatrolPassword],
     captureVideo: true,
   );
-  final url = result.previewUrl;
+  final url = result.previewUrls.firstOrNull;
   if (url == null || url.isEmpty) {
     throw StateError('Dashboard Android Patrol produced no recording URL.');
   }

@@ -108,12 +108,12 @@ class OpenCI {
     launchEmulator: launchAndroidEmulator,
     postRecording: (result) async {
       if (context is! PullRequestContext) return;
-      final url = result.previewUrl;
-      if (url == null || url.isEmpty) {
+      final urls = result.previewUrls;
+      if (urls.isEmpty || urls.any((url) => url.isEmpty)) {
         throw StateError('Android Patrol produced no recording URL.');
       }
       await github.comment(
-        body: '[Watch recording]($url)',
+        body: urls.map((url) => '[Watch recording]($url)').join('\n\n'),
         updateExisting: true,
       );
     },

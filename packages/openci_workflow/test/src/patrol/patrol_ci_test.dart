@@ -65,6 +65,8 @@ dependencies:
           )
           as Map<String, dynamic>;
 
+  const previews = ['https://example.com/video', 'https://example.com/second'];
+
   PatrolCI patrolWithEmulator(
     List<String> events, {
     int testExitCode = 0,
@@ -79,7 +81,7 @@ dependencies:
       postRecording: postRecording,
       uploadRecordings: (_) async {
         events.add('upload');
-        return ['https://example.com/video'];
+        return previews;
       },
       processRunner: (executable, args, {required workingDirectory}) async {
         if (args.contains('--verbose')) {
@@ -156,7 +158,8 @@ dependencies:
             events,
             testExitCode: exitCode,
             postRecording: (result) async {
-              events.add('comment ${result.previewUrl}');
+              expect(result.previewUrls, previews);
+              events.add('comment');
               if (failComment) throw StateError('comment failed');
             },
           );
@@ -175,7 +178,7 @@ dependencies:
           } else if (failComment) {
             await expectLater(run, throwsStateError);
           } else {
-            expect((await run).previewUrl, 'https://example.com/video');
+            expect((await run).previewUrls, previews);
           }
           expect(
             events,
@@ -183,7 +186,7 @@ dependencies:
               'record',
               'test',
               'upload',
-              'comment https://example.com/video',
+              'comment',
             ]),
           );
           expect(events.where((e) => e.startsWith('comment')), hasLength(1));
@@ -361,7 +364,6 @@ dependencies:
       );
       if (exitCode == 0) {
         final result = await run;
-        expect(result.previewUrl, urls.first);
         expect(result.previewUrls, urls);
       } else {
         await expectLater(

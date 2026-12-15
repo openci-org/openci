@@ -4,7 +4,6 @@ class PatrolTestResult {
   PatrolTestResult(List<String> urls) : previewUrls = List.unmodifiable(urls);
 
   final List<String> previewUrls;
-  String? get previewUrl => previewUrls.firstOrNull;
 }
 
 class PatrolTestFailure extends ProcessException {
