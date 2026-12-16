@@ -1,6 +1,18 @@
 # Build the OpenCI macOS image
 
-## Current image: Patrol CLI
+## Published candidate: v0.1.10-rc.2
+
+`ghcr.io/openci-org/base-macos:v0.1.10-rc.2` is pinned at
+`sha256:822ec3e353ca392315fc06ba87180dd6f862081edddd9f948a75a53cf65e7eeb`.
+
+This candidate was built from a clone of the v0.1.10-rc.1 worker image
+with Xcode 27.2 and FVM Flutter 3.50.3 installed alongside the 3.47.8 default.
+It adds Shorebird CLI 1.6.157 and preloads Shorebird Flutter 3.50.3 using
+`shorebird flutter precache --flutter-version 3.50.3`. The SDK revision is
+`ef45a25bce04de0a4c9616aafb68b95121abc8bc`. The CLI may still refresh its
+version index when resolving a version.
+
+## Patrol CLI profile: v0.1.9
 
 The `current/` profile adds **Patrol CLI 4.9.0** to the published **v0.1.8**
 image to produce a **v0.1.9** candidate. The source is pinned by digest, preserving

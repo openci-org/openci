@@ -22,6 +22,11 @@ ruby --version
 node --version
 shorebird --version | grep -F -- "Shorebird $(value shorebird_version) "
 [[ $(git -C "$HOME/.shorebird" rev-parse HEAD) == "$(value shorebird_commit)" ]]
+fork=$(shorebird flutter path --flutter-version "$(value shorebird_flutter_version)")
+[[ $(git -C "$fork" rev-parse HEAD) == "$(value shorebird_flutter_revision)" ]]
+test -f "$fork/.shorebird_precache"
+test -d "$fork/bin/cache/artifacts/engine/ios-release/Flutter.xcframework"
+test -f "$fork/bin/cache/artifacts/engine/android-arm64-release/flutter.jar"
 [[ $(app-store-connect --version | tail -1) == "app-store-connect $(value codemagic_version)" ]]
 codemagic="/opt/codemagic-cli-tools/$(value codemagic_version)"
 [[ $("$codemagic/bin/python" -c 'import importlib.metadata; print(importlib.metadata.version("codemagic-cli-tools"))') == "$(value codemagic_version)" ]]

@@ -23,8 +23,10 @@
     "ndk;28.2.13676358",
     "cmake;3.22.1"
   ],
-  "shorebird_version": "1.6.128",
-  "shorebird_commit": "2498aaba65f69134fec12c2986e9e1f20b986867",
+  "shorebird_version": "1.6.157",
+  "shorebird_commit": "a68607c928fa2c7626ff6e29b42e447e53039d14",
+  "shorebird_flutter_version": "3.50.3",
+  "shorebird_flutter_revision": "ef45a25bce04de0a4c9616aafb68b95121abc8bc",
   "codemagic_version": "0.69.1",
   "python_version": "3.13.15"
 }
