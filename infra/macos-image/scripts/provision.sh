@@ -76,6 +76,7 @@ if [[ $(git -C "$shorebird" rev-parse HEAD 2>/dev/null || true) != "$commit" ]];
 fi
 sudo -n ln -sfn "$shorebird/bin/shorebird" /usr/local/bin/shorebird
 shorebird --version
+shorebird flutter precache --flutter-version "$(value shorebird_flutter_version)"
 
 codemagic="/opt/codemagic-cli-tools/$(value codemagic_version)"
 if [[ ! -x "$codemagic/bin/python" ]]; then
