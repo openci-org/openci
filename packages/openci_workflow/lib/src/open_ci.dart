@@ -157,6 +157,42 @@ class OpenCI {
     );
   }
 
+  /// Runs [run] once per value in order, stopping on the first failure.
+  ///
+  /// This SDK runs in the current checkout. Machine and Flutter version
+  /// settings describe the requested job and do not provision a new VM.
+  Future<void> matrix({
+    required List<String> values,
+    required Future<void> Function(OpenCI job, String value) run,
+    MachineType? machine,
+    FlutterVersion? flutterVersion,
+  }) async {
+    final entries = List<String>.unmodifiable(values);
+    if (entries.isEmpty ||
+        entries.any((value) => value.trim().isEmpty) ||
+        entries.toSet().length != entries.length) {
+      throw ArgumentError.value(
+        values,
+        'values',
+        'Expected unique, non-blank values',
+      );
+    }
+    for (final value in entries) {
+      final job = OpenCI(
+        workflowName: workflowName,
+        ciTriggers: ciTriggers,
+        machine: machine ?? this.machine,
+        flutterVersion: flutterVersion ?? this.flutterVersion,
+        cancelPreviousRuns: cancelPreviousRuns,
+        currentWorkingDirectory: currentWorkingDirectory,
+        workspacePath: workspacePath,
+        context: _contextOverride,
+        commandRunner: _runCommand,
+      );
+      await run(job, value);
+    }
+  }
+
   Future<void> run(
     String command, {
     String? workingDirectory,

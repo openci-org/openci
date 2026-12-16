@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `OpenCI.matrix`, `FlutterCI.buildApkForIntegrationTest` and `FlutterCI.runIntegrationTest` to reuse a debug APK across local Flutter Drive scenarios.
+
 ## 0.21.2
 
 - Request 3 CPU cores per Android emulator on `MachineType.linuxLarge` for both `ci.patrol.runTest()` and `ci.launchAndroidEmulator()`. The RAM request stays at 6 GiB. Other machines still request 2 cores.

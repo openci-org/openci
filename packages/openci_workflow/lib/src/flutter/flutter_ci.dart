@@ -20,6 +20,15 @@ import 'testflight/app_encryption_declaration.dart' as encryption;
 import 'testflight/deploy_ipa_to_testflight.dart' as testflight;
 import 'testflight/testflight_export_compliance.dart';
 
+/// A debug APK relative to the Flutter project that produced it.
+final class IntegrationTestApk {
+  const IntegrationTestApk._(this.path, this.target, this.dir);
+
+  final String path;
+  final String target;
+  final String? dir;
+}
+
 class FlutterCI {
   const FlutterCI(this._run);
 
@@ -94,6 +103,59 @@ class FlutterCI {
     ].join(' '),
     workingDirectory: dir,
   );
+
+  /// Builds a Flutter Drive bundle once for use by [runIntegrationTest].
+  Future<IntegrationTestApk> buildApkForIntegrationTest({
+    String target = 'integration_test/bundle.dart',
+    String? dir,
+    String? flavor,
+    String? targetPlatform,
+    String? dartDefineFromFile,
+  }) async {
+    await _run(
+      [
+        'flutter build apk --debug',
+        '--target ${quoteShellArgument(target)}',
+        if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
+        if (targetPlatform != null)
+          '--target-platform ${quoteShellArgument(targetPlatform)}',
+        if (dartDefineFromFile != null)
+          '--dart-define-from-file=${quoteShellArgument(dartDefineFromFile)}',
+        '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
+      ].join(' '),
+      workingDirectory: dir,
+    );
+    final prefix = flavor == null ? '' : '${flavor.toLowerCase()}-';
+    return IntegrationTestApk._(
+      'build/app/outputs/flutter-apk/app-${prefix}debug.apk',
+      target,
+      dir,
+    );
+  }
+
+  /// Runs a prebuilt APK on a connected Android device. The bundle must
+  /// dispatch the initial route `/e2e/<scenario>` to the requested test.
+  Future<void> runIntegrationTest({
+    required IntegrationTestApk apk,
+    required String scenario,
+    String driver = 'test_driver/integration_test.dart',
+    String? deviceId,
+  }) {
+    if (scenario.trim().isEmpty) {
+      throw ArgumentError.value(scenario, 'scenario');
+    }
+    return _run(
+      [
+        'flutter drive',
+        if (deviceId != null) '-d ${quoteShellArgument(deviceId)}',
+        '--driver ${quoteShellArgument(driver)}',
+        '--target ${quoteShellArgument(apk.target)}',
+        '--use-application-binary ${quoteShellArgument(apk.path)}',
+        '--route ${quoteShellArgument('/e2e/${Uri.encodeComponent(scenario)}')}',
+      ].join(' '),
+      workingDirectory: apk.dir,
+    );
+  }
 
   Future<void> buildAab({
     String? dir,
