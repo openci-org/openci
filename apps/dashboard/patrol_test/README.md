@@ -56,11 +56,11 @@ dart run patrol_cli:main test --target patrol_test/app_startup_test.dart --devic
 
 ## OpenCI workflows
 
-`Dashboard Android Patrol` runs `app_startup_test.dart` on Linux Medium for pull
-requests that change the Android project, Patrol tests, workflow, or dependencies.
-The job supplies the Firebase configuration and test account through OpenCI secrets,
-records the sign-in test on a fresh Android emulator, and posts the recording link
-on the pull request after the test passes.
+`Dashboard Android apksim` runs `integration_test/app_startup_test.dart` on
+Linux Medium with a fresh apksim instance. It reuses the Dashboard Firebase
+configuration and test account secrets, then checks the sign-in screen and
+authenticated dashboard. The CI log reports milestones without a video.
+The Patrol test remains available for local Android and iOS runs.
 
 The iOS Patrol check is paused on pull requests and pushes to `develop`
 because its simulator runs have been unreliable.
