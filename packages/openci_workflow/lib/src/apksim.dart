@@ -21,7 +21,7 @@ Future<void> runIntegrationTest(
   );
   final home = await Directory.systemTemp.createTemp('openci-apksim-');
   try {
-    await _runTest(home, apk);
+    await _runTest(home, apk, targets);
   } finally {
     await home.delete(recursive: true);
   }
@@ -147,7 +147,11 @@ Future<void> _withRunnerCa(
   }
 }
 
-Future<void> _runTest(Directory home, String apk) async {
+Future<void> _runTest(
+  Directory home,
+  String apk,
+  List<IntegrationTestTarget> targets,
+) async {
   const instanceName = 'openci';
   const cli = 'android';
   const args = ['--no-metrics', 'apksim', '--'];
@@ -178,7 +182,7 @@ Future<void> _runTest(Directory home, String apk) async {
 
   // Do not forward Firebase logs or widget dumps containing credentials.
   final output = sim.stdout.drain<void>();
-  final result = ApksimResult();
+  final result = ApksimResult(targets: targets.map((entry) => entry.$1));
   final lines = sim.stderr
       .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter());
@@ -198,11 +202,86 @@ Future<void> _runTest(Directory home, String apk) async {
   await output;
   final status = await sim.exitCode;
   if (!result.passed(status)) {
-    throw StateError('Flutter integration test failed (apksim exit $status).');
+    final detail = result.failure;
+    throw StateError(
+      'Flutter integration test failed (apksim exit $status)'
+      '${detail == null ? '.' : ': $detail'}',
+    );
   }
 }
 
 class ApksimResult {
+  ApksimResult({Iterable<String> targets = const []})
+    : _targets = targets.map(p.normalize).toList();
+
+  final List<String> _targets;
+  String? _current;
+  String? _failureTarget;
+  String? _location;
+  String? _reason;
+  bool _inException = false;
+
+  // The descriptions, exception messages and stack prefixes can include user
+  // data. Emit only configured paths, numeric locations and known diagnostics.
+  static final _progress = RegExp(r'\d+:\d+ +\+\d+(?: [~-]\d+)*: (.*)$');
+  static final _frame = RegExp(r'#\d+\s+.*\((.+):(\d+):(\d+)\)$');
+  static final _exception = RegExp(
+    r'The following (StateError|TestFailure|TimeoutException|FlutterError|'
+    r'AssertionError|TypeError|RangeError|ArgumentError|FormatException|'
+    r'FirebaseException|FirebaseAuthException|PlatformException|'
+    r'MissingPluginException|SocketException|HandshakeException) was thrown',
+  );
+
+  String? get failure {
+    final source = _location ?? _failureTarget;
+    if (source == null && _reason == null) return null;
+    return [?source, ?_reason].join(': ');
+  }
+
+  String? _diagnostic(String line) {
+    final progress = _progress.firstMatch(line);
+    if (progress != null) {
+      _inException = false;
+      final description = progress[1]!;
+      for (final path in _targets) {
+        if (description.startsWith('$path ') && path != _current) {
+          _current = path;
+          return 'Running $path';
+        }
+      }
+    }
+    if (line.contains('EXCEPTION CAUGHT BY FLUTTER TEST')) {
+      _inException = true;
+      _location = null;
+      _reason = null;
+      _failureTarget = _targets.length == 1 ? _targets.single : _current;
+      return _failureTarget == null
+          ? 'Flutter test exception'
+          : 'Flutter test exception in $_failureTarget';
+    }
+    if (!_inException) return null;
+    final type = _exception.firstMatch(line);
+    if (type != null) return _reason = type[1]!;
+    for (final reason in const [
+      'Bad state: No element',
+      'Bad state: Too many elements',
+    ]) {
+      if (line.endsWith(reason)) return _reason = reason;
+    }
+    final frame = _frame.firstMatch(line);
+    if (frame == null || _location != null) return null;
+    for (final path in _targets) {
+      final file = frame[1]!;
+      if (file == path ||
+          file.endsWith('/$path') ||
+          file.endsWith('/${p.toUri(path)}')) {
+        _location = '$path:${frame[2]}:${frame[3]}';
+        return '  at $_location';
+      }
+    }
+    return null;
+  }
+
   bool _completed = false;
   bool _failed = false;
 
@@ -212,9 +291,9 @@ class ApksimResult {
       return 'Android crashed';
     }
     if (line.contains('mmap failed')) return 'Dart memory mapping failed';
-    if (line.contains('Timed out waiting for')) return 'Widget wait timed out';
-    if (line.contains('EXCEPTION CAUGHT BY FLUTTER TEST')) {
-      return 'Flutter test exception';
+    if (line.contains('Timed out waiting for')) {
+      if (_inException) _reason = 'Widget wait timed out';
+      return 'Widget wait timed out';
     }
     if (line.endsWith(': Some tests failed.')) {
       _failed = true;
@@ -224,7 +303,7 @@ class ApksimResult {
       _completed = true;
       return 'All tests passed!';
     }
-    return null;
+    return _diagnostic(line);
   }
 
   bool passed(int exitCode) => exitCode == 0 && _completed && !_failed;

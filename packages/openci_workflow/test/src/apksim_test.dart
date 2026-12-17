@@ -232,6 +232,72 @@ exit 42
     }
   });
 
+  group('apksim failure diagnostics', () {
+    const admin = 'integration_test/admin_test.dart';
+    const player = 'integration_test/player_diary_test.dart';
+    const header =
+        'I flutter : ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞══';
+    test('reports the test frame without printing private exception data', () {
+      final result = ApksimResult(targets: [admin, player]);
+      final events = [
+        'I flutter : 00:02 +1: $player private test name',
+        header,
+        'I flutter : The following StateError was thrown running a test:',
+        'I flutter : Bad state: No element',
+        'I flutter : #0 Iterable.single (dart:core/iterable.dart:694:25)',
+        'I flutter : #1 waitFor (file:///private/integration_test/helpers/login.dart:67:28)',
+        'I flutter : #2 main.<anonymous closure> (file:///private/$player:66:5)',
+        'I flutter : #3 private (file:///private/$player:15:1)',
+        'I flutter : 00:08 +1 -1: $admin private test name',
+        fail,
+      ].map(result.consume).nonNulls.toList();
+      expect(events, [
+        'Running $player',
+        'Flutter test exception in $player',
+        'StateError',
+        'Bad state: No element',
+        '  at $player:66:5',
+        'Running $admin',
+        'Some tests failed.',
+      ]);
+      expect(result.failure, '$player:66:5: Bad state: No element');
+      expect(result.passed(0), isFalse);
+    });
+
+    test('never copies test descriptions, messages or arbitrary paths', () {
+      final result = ApksimResult(targets: [player]);
+      expect(result.consume(header), 'Flutter test exception in $player');
+      for (final line in [
+        'The following PrivateTokenError was thrown running a test:',
+        'Bad state: private@example.com',
+        'Expected: private password',
+        'Actual: Text("private diary")',
+        '#1 callback (file:///private/secret.dart:11:2)',
+        'The test description was: private',
+        'Firebase token: private',
+      ]) {
+        expect(result.consume(line), isNull);
+      }
+      expect(result.failure, player);
+      expect(
+        result.consume('Timed out waiting for private'),
+        'Widget wait timed out',
+      );
+      expect(result.failure, '$player: Widget wait timed out');
+    });
+
+    test('does not attribute later exceptions to an earlier stack frame', () {
+      final result = ApksimResult(targets: [admin, player]);
+      result.consume(header);
+      result.consume('#0 main (file:///app/$admin:41:9)');
+      expect(result.failure, '$admin:41:9');
+      result.consume('I flutter : 00:03 +0 -1: $player another test');
+      result.consume(header);
+      result.consume('The following TestFailure was thrown running a test:');
+      expect(result.failure, '$player: TestFailure');
+    });
+  });
+
   test('does not echo raw logs', () {
     final result = ApksimResult();
     expect(result.consume('Firebase: private data'), isNull);

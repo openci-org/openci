@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1
+
+- Report the failing apksim test entrypoint, line and column when available, plus recognized exception types and common finder errors. Keep raw Flutter logs private.
+
 ## 0.25.0
 
 - Pass `targets` as (path, secrets) records to `ci.runIntegrationTest()` to run multiple Flutter test files in one APK and one apksim instance. The existing `target` and `secrets` arguments still work for a single file.
