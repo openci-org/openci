@@ -21,6 +21,8 @@ for signature verification, JSON parsing, and event dispatch.
 `webhooks.on()` selects `push`, `pull_request.opened`,
 `pull_request.synchronize`, `pull_request.reopened`, `pull_request.closed`,
 base-branch edits, and `release.published` for non-draft releases.
+It also accepts `check_run.rerequested` and `check_suite.rerequested` for
+[GitHub re-runs](JOB_RETRY.md#github-re-runs).
 Other signed JSON events, including `ping`, are
 acknowledged without creating a task. Firebase's parsed body is checked for an
 object and a string action; signature verification and storage use the strictly
