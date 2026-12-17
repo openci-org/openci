@@ -17,6 +17,7 @@ Future<void> main() async {
         triggerPaths: [
           'apps/dashboard/android/**',
           'apps/dashboard/integration_test/**',
+          'packages/openci_integration_test/**',
           'packages/openci_workflow/**',
           'openci/dashboard/android/apksim.dart',
           'openci/generated/**',

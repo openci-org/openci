@@ -1,0 +1,15 @@
+name: openci_integration_test
+description: Use the Linux runner's trusted CA certificates for Dart HTTP clients in Flutter integration tests on apksim.
+version: 0.1.0
+repository: https://github.com/openci-org/openci/tree/develop/packages/openci_integration_test
+issue_tracker: https://github.com/openci-org/openci/issues
+resolution: workspace
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
