@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0
+
+- Add `ci.runIntegrationTest()` for one Flutter test entrypoint on Linux apksim, with optional secrets and runner CA bundling.
+
 ## 0.22.0
 
 - Add `ci.createEnvFile(secrets)` to write selected secrets to a temporary JSON file for Flutter's `--dart-define-from-file`. It returns a `File` with owner-only permissions. Delete it in a `finally` block after use.
