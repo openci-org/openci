@@ -36,13 +36,42 @@ From the repository root, with Node.js 22:
 ```sh
 env -u DEBUG npx --yes firebase-tools@15.34.1 dataconnect:sdk:generate \
   --config firebase/dataconnect/firebase.json --project demo-openci
-dart format apps/dashboard/lib/generated
-vp fmt firebase/generated
 ```
 
 Generation compiles the local schema without deploying it. Connector singletons
-use the selected Firebase app's project. The emulator regenerates SDKs on startup;
-run the formatters again afterward.
+use the selected Firebase app's project. The emulator regenerates SDKs on startup.
+Commit both SDKs as generated. Formatting them separately creates a diff
+the next time the emulator or the VS Code extension starts.
+
+### FindBuildJobs
+
+Search the selected team's jobs by GitHub pull request number or full commit SHA. Supply both to select a particular revision of a PR. The response includes job IDs, status, and stored run IDs for up to three recent attempts.
+
+```dart
+final search = BuildsConnector.instance.findBuildJobs(
+  teamId: teamId,
+  githubBaseUrl: 'https://github.com',
+  owner: owner,
+  repo: repo,
+);
+final result = await search.pullRequestNumber(BigInt.from(42)).limit(20).execute();
+final jobs = result.data.jobs;
+```
+
+Use `commitSha(sha)` for a commit search. Supply `offset(offset)` to request the next page. The query accepts up to 21 jobs per page.
+
+### CancelBuildJob
+
+Pass the selected team ID, job ID and observed retry count to cancel the current attempt. The result includes the job’s status and retry count.
+
+```dart
+final result = await BuildsConnector.instance.cancelBuildJob(
+  teamId: teamId,
+  id: jobId,
+  expectedRetryCount: retryCount,
+).execute();
+final job = result.data.result?.job;
+```
 
 ## Team and GitHub access
 

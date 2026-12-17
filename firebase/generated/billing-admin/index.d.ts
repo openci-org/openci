@@ -1,9 +1,4 @@
-import {
-  ConnectorConfig,
-  DataConnect,
-  OperationOptions,
-  ExecuteOperationResponse,
-} from "firebase-admin/data-connect";
+import { ConnectorConfig, DataConnect, OperationOptions, ExecuteOperationResponse } from 'firebase-admin/data-connect';
 
 export const connectorConfig: ConnectorConfig;
 
@@ -11,6 +6,7 @@ export type TimestampString = string;
 export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
+
 
 export interface AcknowledgeBillingCredentialCleanupData {
   locked?: BillingTeamDeletion_Key | null;
@@ -25,72 +21,72 @@ export interface AcknowledgeBillingCredentialCleanupVariables {
 
 export interface BillingAccount_Key {
   teamId: string;
-  __typename?: "BillingAccount_Key";
+  __typename?: 'BillingAccount_Key';
 }
 
 export interface BillingAdmission_Key {
   id: string;
-  __typename?: "BillingAdmission_Key";
+  __typename?: 'BillingAdmission_Key';
 }
 
 export interface BillingCardSetup_Key {
   teamId: string;
-  __typename?: "BillingCardSetup_Key";
+  __typename?: 'BillingCardSetup_Key';
 }
 
 export interface BillingCheckoutCreation_Key {
   idempotencyKey: string;
-  __typename?: "BillingCheckoutCreation_Key";
+  __typename?: 'BillingCheckoutCreation_Key';
 }
 
 export interface BillingCustomerCreation_Key {
   teamId: string;
-  __typename?: "BillingCustomerCreation_Key";
+  __typename?: 'BillingCustomerCreation_Key';
 }
 
 export interface BillingExecution_Key {
   runId: string;
-  __typename?: "BillingExecution_Key";
+  __typename?: 'BillingExecution_Key';
 }
 
 export interface BillingMonthlyCredit_Key {
   teamId: string;
   month: DateString;
   reference: string;
-  __typename?: "BillingMonthlyCredit_Key";
+  __typename?: 'BillingMonthlyCredit_Key';
 }
 
 export interface BillingMonthlyStatementRun_Key {
   teamId: string;
   month: DateString;
   runId: string;
-  __typename?: "BillingMonthlyStatementRun_Key";
+  __typename?: 'BillingMonthlyStatementRun_Key';
 }
 
 export interface BillingMonthlyStatement_Key {
   teamId: string;
   month: DateString;
-  __typename?: "BillingMonthlyStatement_Key";
+  __typename?: 'BillingMonthlyStatement_Key';
 }
 
 export interface BillingPeriod_Key {
   id: string;
-  __typename?: "BillingPeriod_Key";
+  __typename?: 'BillingPeriod_Key';
 }
 
 export interface BillingStripeEvent_Key {
   eventId: string;
-  __typename?: "BillingStripeEvent_Key";
+  __typename?: 'BillingStripeEvent_Key';
 }
 
 export interface BillingStripeState_Key {
   teamId: string;
-  __typename?: "BillingStripeState_Key";
+  __typename?: 'BillingStripeState_Key';
 }
 
 export interface BillingTeamDeletion_Key {
   teamId: string;
-  __typename?: "BillingTeamDeletion_Key";
+  __typename?: 'BillingTeamDeletion_Key';
 }
 
 export interface BindBillingAdmissionRunData {
@@ -112,34 +108,34 @@ export interface BindBillingAdmissionRunVariables {
 
 export interface BuildDispatchScheduler_Key {
   id: string;
-  __typename?: "BuildDispatchScheduler_Key";
+  __typename?: 'BuildDispatchScheduler_Key';
 }
 
 export interface BuildJobDispatch_Key {
   id: string;
-  __typename?: "BuildJobDispatch_Key";
+  __typename?: 'BuildJobDispatch_Key';
 }
 
 export interface BuildJob_Key {
   id: string;
-  __typename?: "BuildJob_Key";
+  __typename?: 'BuildJob_Key';
 }
 
 export interface BuildLog_Key {
   runId: string;
   sequence: Int64String;
-  __typename?: "BuildLog_Key";
+  __typename?: 'BuildLog_Key';
 }
 
 export interface BuildRun_Key {
   id: string;
-  __typename?: "BuildRun_Key";
+  __typename?: 'BuildRun_Key';
 }
 
 export interface BuildStep_Key {
   runId: string;
   stepId: string;
-  __typename?: "BuildStep_Key";
+  __typename?: 'BuildStep_Key';
 }
 
 export interface CloseBillingCheckoutCreationData {
@@ -260,15 +256,15 @@ export interface DeferBillingTeamCleanupVariables {
 export interface DeleteBillingTeamData {
   billingAccount_upsert: BillingAccount_Key;
   cleanup?: {
-    secrets: {
+    secrets: ({
       secretVersionPath: string;
-    }[];
-    requests: {
+    })[];
+    requests: ({
       codeVerifierSecretVersionPath: string;
-    }[];
-    sessions: {
+    })[];
+    sessions: ({
       accessTokenSecretVersionPath?: string | null;
-    }[];
+    })[];
   };
   receipt: BillingTeamDeletion_Key;
   team_delete?: Team_Key | null;
@@ -556,17 +552,17 @@ export interface GetTeamMonthlyUsageVariables {
 
 export interface GitHubConnectionRequest_Key {
   id: string;
-  __typename?: "GitHubConnectionRequest_Key";
+  __typename?: 'GitHubConnectionRequest_Key';
 }
 
 export interface GitHubConnectionSession_Key {
   id: string;
-  __typename?: "GitHubConnectionSession_Key";
+  __typename?: 'GitHubConnectionSession_Key';
 }
 
 export interface GitHubConnection_Key {
   id: string;
-  __typename?: "GitHubConnection_Key";
+  __typename?: 'GitHubConnection_Key';
 }
 
 export interface HeartbeatBillingExecutionData {
@@ -596,12 +592,12 @@ export interface LinkMonthlyStatementInvoiceVariables {
 
 export interface PullRequestPlanning_Key {
   id: string;
-  __typename?: "PullRequestPlanning_Key";
+  __typename?: 'PullRequestPlanning_Key';
 }
 
 export interface PullRequestQrCommentLease_Key {
   id: string;
-  __typename?: "PullRequestQrCommentLease_Key";
+  __typename?: 'PullRequestQrCommentLease_Key';
 }
 
 export interface RecordBillingCardConsentData {
@@ -663,17 +659,17 @@ export interface ResolveBillingCardSetupVariables {
 export interface SecretReference_Key {
   teamId: string;
   name: string;
-  __typename?: "SecretReference_Key";
+  __typename?: 'SecretReference_Key';
 }
 
 export interface SecretVersionCleanup_Key {
   path: string;
-  __typename?: "SecretVersionCleanup_Key";
+  __typename?: 'SecretVersionCleanup_Key';
 }
 
 export interface SkippedWorkflowCheck_Key {
   id: string;
-  __typename?: "SkippedWorkflowCheck_Key";
+  __typename?: 'SkippedWorkflowCheck_Key';
 }
 
 export interface StartBillingExecutionData {
@@ -694,409 +690,181 @@ export interface StartBillingExecutionVariables {
 
 export interface TeamMember_Key {
   id: Int64String;
-  __typename?: "TeamMember_Key";
+  __typename?: 'TeamMember_Key';
 }
 
 export interface Team_Key {
   id: string;
-  __typename?: "Team_Key";
+  __typename?: 'Team_Key';
 }
 
 export interface WebhookTask_Key {
   id: string;
-  __typename?: "WebhookTask_Key";
+  __typename?: 'WebhookTask_Key';
 }
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingAdmission' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingAdmission(
-  dc: DataConnect,
-  vars: GetBillingAdmissionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingAdmissionData>>;
+export function getBillingAdmission(dc: DataConnect, vars: GetBillingAdmissionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingAdmissionData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingAdmission' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingAdmission(
-  vars: GetBillingAdmissionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingAdmissionData>>;
+export function getBillingAdmission(vars: GetBillingAdmissionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingAdmissionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CreateBillingAdmission' Mutation. Allow users to execute without passing in DataConnect. */
-export function createBillingAdmission(
-  dc: DataConnect,
-  vars: CreateBillingAdmissionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingAdmissionData>>;
+export function createBillingAdmission(dc: DataConnect, vars: CreateBillingAdmissionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateBillingAdmissionData>>;
 /** Generated Node Admin SDK operation action function for the 'CreateBillingAdmission' Mutation. Allow users to pass in custom DataConnect instances. */
-export function createBillingAdmission(
-  vars: CreateBillingAdmissionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingAdmissionData>>;
+export function createBillingAdmission(vars: CreateBillingAdmissionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateBillingAdmissionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'BindBillingAdmissionRun' Mutation. Allow users to execute without passing in DataConnect. */
-export function bindBillingAdmissionRun(
-  dc: DataConnect,
-  vars: BindBillingAdmissionRunVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<BindBillingAdmissionRunData>>;
+export function bindBillingAdmissionRun(dc: DataConnect, vars: BindBillingAdmissionRunVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<BindBillingAdmissionRunData>>;
 /** Generated Node Admin SDK operation action function for the 'BindBillingAdmissionRun' Mutation. Allow users to pass in custom DataConnect instances. */
-export function bindBillingAdmissionRun(
-  vars: BindBillingAdmissionRunVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<BindBillingAdmissionRunData>>;
+export function bindBillingAdmissionRun(vars: BindBillingAdmissionRunVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<BindBillingAdmissionRunData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ExpireBillingAdmission' Mutation. Allow users to execute without passing in DataConnect. */
-export function expireBillingAdmission(
-  dc: DataConnect,
-  vars: ExpireBillingAdmissionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ExpireBillingAdmissionData>>;
+export function expireBillingAdmission(dc: DataConnect, vars: ExpireBillingAdmissionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ExpireBillingAdmissionData>>;
 /** Generated Node Admin SDK operation action function for the 'ExpireBillingAdmission' Mutation. Allow users to pass in custom DataConnect instances. */
-export function expireBillingAdmission(
-  vars: ExpireBillingAdmissionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ExpireBillingAdmissionData>>;
+export function expireBillingAdmission(vars: ExpireBillingAdmissionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ExpireBillingAdmissionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingCardSetup' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingCardSetup(
-  dc: DataConnect,
-  vars: GetBillingCardSetupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingCardSetupData>>;
+export function getBillingCardSetup(dc: DataConnect, vars: GetBillingCardSetupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingCardSetupData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingCardSetup' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingCardSetup(
-  vars: GetBillingCardSetupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingCardSetupData>>;
+export function getBillingCardSetup(vars: GetBillingCardSetupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingCardSetupData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordBillingCardConsent' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBillingCardConsent(
-  dc: DataConnect,
-  vars: RecordBillingCardConsentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingCardConsentData>>;
+export function recordBillingCardConsent(dc: DataConnect, vars: RecordBillingCardConsentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBillingCardConsentData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordBillingCardConsent' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBillingCardConsent(
-  vars: RecordBillingCardConsentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingCardConsentData>>;
+export function recordBillingCardConsent(vars: RecordBillingCardConsentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBillingCardConsentData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ResolveBillingCardSetup' Mutation. Allow users to execute without passing in DataConnect. */
-export function resolveBillingCardSetup(
-  dc: DataConnect,
-  vars: ResolveBillingCardSetupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ResolveBillingCardSetupData>>;
+export function resolveBillingCardSetup(dc: DataConnect, vars: ResolveBillingCardSetupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ResolveBillingCardSetupData>>;
 /** Generated Node Admin SDK operation action function for the 'ResolveBillingCardSetup' Mutation. Allow users to pass in custom DataConnect instances. */
-export function resolveBillingCardSetup(
-  vars: ResolveBillingCardSetupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ResolveBillingCardSetupData>>;
+export function resolveBillingCardSetup(vars: ResolveBillingCardSetupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ResolveBillingCardSetupData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ConfirmBillingCardReady' Mutation. Allow users to execute without passing in DataConnect. */
-export function confirmBillingCardReady(
-  dc: DataConnect,
-  vars: ConfirmBillingCardReadyVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConfirmBillingCardReadyData>>;
+export function confirmBillingCardReady(dc: DataConnect, vars: ConfirmBillingCardReadyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConfirmBillingCardReadyData>>;
 /** Generated Node Admin SDK operation action function for the 'ConfirmBillingCardReady' Mutation. Allow users to pass in custom DataConnect instances. */
-export function confirmBillingCardReady(
-  vars: ConfirmBillingCardReadyVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConfirmBillingCardReadyData>>;
+export function confirmBillingCardReady(vars: ConfirmBillingCardReadyVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConfirmBillingCardReadyData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CloseBillingCheckoutCreation' Mutation. Allow users to execute without passing in DataConnect. */
-export function closeBillingCheckoutCreation(
-  dc: DataConnect,
-  vars: CloseBillingCheckoutCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CloseBillingCheckoutCreationData>>;
+export function closeBillingCheckoutCreation(dc: DataConnect, vars: CloseBillingCheckoutCreationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CloseBillingCheckoutCreationData>>;
 /** Generated Node Admin SDK operation action function for the 'CloseBillingCheckoutCreation' Mutation. Allow users to pass in custom DataConnect instances. */
-export function closeBillingCheckoutCreation(
-  vars: CloseBillingCheckoutCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CloseBillingCheckoutCreationData>>;
+export function closeBillingCheckoutCreation(vars: CloseBillingCheckoutCreationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CloseBillingCheckoutCreationData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingContext' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingContext(
-  dc: DataConnect,
-  vars: GetBillingContextVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingContextData>>;
+export function getBillingContext(dc: DataConnect, vars: GetBillingContextVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingContextData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingContext' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingContext(
-  vars: GetBillingContextVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingContextData>>;
+export function getBillingContext(vars: GetBillingContextVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingContextData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingMembership' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingMembership(
-  dc: DataConnect,
-  vars: GetBillingMembershipVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingMembershipData>>;
+export function getBillingMembership(dc: DataConnect, vars: GetBillingMembershipVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingMembershipData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingMembership' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingMembership(
-  vars: GetBillingMembershipVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingMembershipData>>;
+export function getBillingMembership(vars: GetBillingMembershipVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingMembershipData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingCustomerByStripeId' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingCustomerByStripeId(
-  dc: DataConnect,
-  vars: GetBillingCustomerByStripeIdVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingCustomerByStripeIdData>>;
+export function getBillingCustomerByStripeId(dc: DataConnect, vars: GetBillingCustomerByStripeIdVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingCustomerByStripeIdData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingCustomerByStripeId' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingCustomerByStripeId(
-  vars: GetBillingCustomerByStripeIdVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingCustomerByStripeIdData>>;
+export function getBillingCustomerByStripeId(vars: GetBillingCustomerByStripeIdVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingCustomerByStripeIdData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingPeriod' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingPeriod(
-  dc: DataConnect,
-  vars: GetBillingPeriodVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingPeriodData>>;
+export function getBillingPeriod(dc: DataConnect, vars: GetBillingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingPeriodData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingPeriod' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingPeriod(
-  vars: GetBillingPeriodVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingPeriodData>>;
+export function getBillingPeriod(vars: GetBillingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingPeriodData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CreateBillingCustomerCreation' Mutation. Allow users to execute without passing in DataConnect. */
-export function createBillingCustomerCreation(
-  dc: DataConnect,
-  vars: CreateBillingCustomerCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingCustomerCreationData>>;
+export function createBillingCustomerCreation(dc: DataConnect, vars: CreateBillingCustomerCreationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateBillingCustomerCreationData>>;
 /** Generated Node Admin SDK operation action function for the 'CreateBillingCustomerCreation' Mutation. Allow users to pass in custom DataConnect instances. */
-export function createBillingCustomerCreation(
-  vars: CreateBillingCustomerCreationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingCustomerCreationData>>;
+export function createBillingCustomerCreation(vars: CreateBillingCustomerCreationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateBillingCustomerCreationData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordBillingCustomer' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBillingCustomer(
-  dc: DataConnect,
-  vars: RecordBillingCustomerVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingCustomerData>>;
+export function recordBillingCustomer(dc: DataConnect, vars: RecordBillingCustomerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBillingCustomerData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordBillingCustomer' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBillingCustomer(
-  vars: RecordBillingCustomerVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBillingCustomerData>>;
+export function recordBillingCustomer(vars: RecordBillingCustomerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBillingCustomerData>>;
 
 /** Generated Node Admin SDK operation action function for the 'DeleteBillingTeam' Mutation. Allow users to execute without passing in DataConnect. */
-export function deleteBillingTeam(
-  dc: DataConnect,
-  vars: DeleteBillingTeamVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<DeleteBillingTeamData>>;
+export function deleteBillingTeam(dc: DataConnect, vars: DeleteBillingTeamVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteBillingTeamData>>;
 /** Generated Node Admin SDK operation action function for the 'DeleteBillingTeam' Mutation. Allow users to pass in custom DataConnect instances. */
-export function deleteBillingTeam(
-  vars: DeleteBillingTeamVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<DeleteBillingTeamData>>;
+export function deleteBillingTeam(vars: DeleteBillingTeamVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeleteBillingTeamData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingTeamDeletion' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingTeamDeletion(
-  dc: DataConnect,
-  vars: GetBillingTeamDeletionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingTeamDeletionData>>;
+export function getBillingTeamDeletion(dc: DataConnect, vars: GetBillingTeamDeletionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingTeamDeletionData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingTeamDeletion' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingTeamDeletion(
-  vars: GetBillingTeamDeletionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingTeamDeletionData>>;
+export function getBillingTeamDeletion(vars: GetBillingTeamDeletionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingTeamDeletionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetDueBillingTeamDeletions' Query. Allow users to execute without passing in DataConnect. */
-export function getDueBillingTeamDeletions(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetDueBillingTeamDeletionsData>>;
+export function getDueBillingTeamDeletions(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<GetDueBillingTeamDeletionsData>>;
 /** Generated Node Admin SDK operation action function for the 'GetDueBillingTeamDeletions' Query. Allow users to pass in custom DataConnect instances. */
-export function getDueBillingTeamDeletions(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetDueBillingTeamDeletionsData>>;
+export function getDueBillingTeamDeletions(options?: OperationOptions): Promise<ExecuteOperationResponse<GetDueBillingTeamDeletionsData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CompleteBillingTeamCleanup' Mutation. Allow users to execute without passing in DataConnect. */
-export function completeBillingTeamCleanup(
-  dc: DataConnect,
-  vars: CompleteBillingTeamCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteBillingTeamCleanupData>>;
+export function completeBillingTeamCleanup(dc: DataConnect, vars: CompleteBillingTeamCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteBillingTeamCleanupData>>;
 /** Generated Node Admin SDK operation action function for the 'CompleteBillingTeamCleanup' Mutation. Allow users to pass in custom DataConnect instances. */
-export function completeBillingTeamCleanup(
-  vars: CompleteBillingTeamCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteBillingTeamCleanupData>>;
+export function completeBillingTeamCleanup(vars: CompleteBillingTeamCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteBillingTeamCleanupData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcknowledgeBillingCredentialCleanup' Mutation. Allow users to execute without passing in DataConnect. */
-export function acknowledgeBillingCredentialCleanup(
-  dc: DataConnect,
-  vars: AcknowledgeBillingCredentialCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcknowledgeBillingCredentialCleanupData>>;
+export function acknowledgeBillingCredentialCleanup(dc: DataConnect, vars: AcknowledgeBillingCredentialCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcknowledgeBillingCredentialCleanupData>>;
 /** Generated Node Admin SDK operation action function for the 'AcknowledgeBillingCredentialCleanup' Mutation. Allow users to pass in custom DataConnect instances. */
-export function acknowledgeBillingCredentialCleanup(
-  vars: AcknowledgeBillingCredentialCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcknowledgeBillingCredentialCleanupData>>;
+export function acknowledgeBillingCredentialCleanup(vars: AcknowledgeBillingCredentialCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcknowledgeBillingCredentialCleanupData>>;
 
 /** Generated Node Admin SDK operation action function for the 'DeferBillingTeamCleanup' Mutation. Allow users to execute without passing in DataConnect. */
-export function deferBillingTeamCleanup(
-  dc: DataConnect,
-  vars: DeferBillingTeamCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<DeferBillingTeamCleanupData>>;
+export function deferBillingTeamCleanup(dc: DataConnect, vars: DeferBillingTeamCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeferBillingTeamCleanupData>>;
 /** Generated Node Admin SDK operation action function for the 'DeferBillingTeamCleanup' Mutation. Allow users to pass in custom DataConnect instances. */
-export function deferBillingTeamCleanup(
-  vars: DeferBillingTeamCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<DeferBillingTeamCleanupData>>;
+export function deferBillingTeamCleanup(vars: DeferBillingTeamCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<DeferBillingTeamCleanupData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingExecution' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingExecution(
-  dc: DataConnect,
-  vars: GetBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingExecutionData>>;
+export function getBillingExecution(dc: DataConnect, vars: GetBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingExecution' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingExecution(
-  vars: GetBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingExecutionData>>;
+export function getBillingExecution(vars: GetBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'StartBillingExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function startBillingExecution(
-  dc: DataConnect,
-  vars: StartBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<StartBillingExecutionData>>;
+export function startBillingExecution(dc: DataConnect, vars: StartBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<StartBillingExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'StartBillingExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function startBillingExecution(
-  vars: StartBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<StartBillingExecutionData>>;
+export function startBillingExecution(vars: StartBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<StartBillingExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'HeartbeatBillingExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function heartbeatBillingExecution(
-  dc: DataConnect,
-  vars: HeartbeatBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<HeartbeatBillingExecutionData>>;
+export function heartbeatBillingExecution(dc: DataConnect, vars: HeartbeatBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<HeartbeatBillingExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'HeartbeatBillingExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function heartbeatBillingExecution(
-  vars: HeartbeatBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<HeartbeatBillingExecutionData>>;
+export function heartbeatBillingExecution(vars: HeartbeatBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<HeartbeatBillingExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'FinishBillingExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function finishBillingExecution(
-  dc: DataConnect,
-  vars: FinishBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<FinishBillingExecutionData>>;
+export function finishBillingExecution(dc: DataConnect, vars: FinishBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<FinishBillingExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'FinishBillingExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function finishBillingExecution(
-  vars: FinishBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<FinishBillingExecutionData>>;
+export function finishBillingExecution(vars: FinishBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<FinishBillingExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ExpireBillingExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function expireBillingExecution(
-  dc: DataConnect,
-  vars: ExpireBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ExpireBillingExecutionData>>;
+export function expireBillingExecution(dc: DataConnect, vars: ExpireBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ExpireBillingExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'ExpireBillingExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function expireBillingExecution(
-  vars: ExpireBillingExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ExpireBillingExecutionData>>;
+export function expireBillingExecution(vars: ExpireBillingExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ExpireBillingExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBillingJob' Query. Allow users to execute without passing in DataConnect. */
-export function getBillingJob(
-  dc: DataConnect,
-  vars: GetBillingJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingJobData>>;
+export function getBillingJob(dc: DataConnect, vars: GetBillingJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingJobData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBillingJob' Query. Allow users to pass in custom DataConnect instances. */
-export function getBillingJob(
-  vars: GetBillingJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBillingJobData>>;
+export function getBillingJob(vars: GetBillingJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBillingJobData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordMonthlyUsageCredit' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordMonthlyUsageCredit(
-  dc: DataConnect,
-  vars: RecordMonthlyUsageCreditVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordMonthlyUsageCreditData>>;
+export function recordMonthlyUsageCredit(dc: DataConnect, vars: RecordMonthlyUsageCreditVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordMonthlyUsageCreditData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordMonthlyUsageCredit' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordMonthlyUsageCredit(
-  vars: RecordMonthlyUsageCreditVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordMonthlyUsageCreditData>>;
+export function recordMonthlyUsageCredit(vars: RecordMonthlyUsageCreditVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordMonthlyUsageCreditData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetClosedMonthlyStatement' Query. Allow users to execute without passing in DataConnect. */
-export function getClosedMonthlyStatement(
-  dc: DataConnect,
-  vars: GetClosedMonthlyStatementVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetClosedMonthlyStatementData>>;
+export function getClosedMonthlyStatement(dc: DataConnect, vars: GetClosedMonthlyStatementVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetClosedMonthlyStatementData>>;
 /** Generated Node Admin SDK operation action function for the 'GetClosedMonthlyStatement' Query. Allow users to pass in custom DataConnect instances. */
-export function getClosedMonthlyStatement(
-  vars: GetClosedMonthlyStatementVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetClosedMonthlyStatementData>>;
+export function getClosedMonthlyStatement(vars: GetClosedMonthlyStatementVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetClosedMonthlyStatementData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CloseTeamMonthlyStatement' Mutation. Allow users to execute without passing in DataConnect. */
-export function closeTeamMonthlyStatement(
-  dc: DataConnect,
-  vars: CloseTeamMonthlyStatementVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CloseTeamMonthlyStatementData>>;
+export function closeTeamMonthlyStatement(dc: DataConnect, vars: CloseTeamMonthlyStatementVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CloseTeamMonthlyStatementData>>;
 /** Generated Node Admin SDK operation action function for the 'CloseTeamMonthlyStatement' Mutation. Allow users to pass in custom DataConnect instances. */
-export function closeTeamMonthlyStatement(
-  vars: CloseTeamMonthlyStatementVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CloseTeamMonthlyStatementData>>;
+export function closeTeamMonthlyStatement(vars: CloseTeamMonthlyStatementVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CloseTeamMonthlyStatementData>>;
 
 /** Generated Node Admin SDK operation action function for the 'LinkMonthlyStatementInvoice' Mutation. Allow users to execute without passing in DataConnect. */
-export function linkMonthlyStatementInvoice(
-  dc: DataConnect,
-  vars: LinkMonthlyStatementInvoiceVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<LinkMonthlyStatementInvoiceData>>;
+export function linkMonthlyStatementInvoice(dc: DataConnect, vars: LinkMonthlyStatementInvoiceVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<LinkMonthlyStatementInvoiceData>>;
 /** Generated Node Admin SDK operation action function for the 'LinkMonthlyStatementInvoice' Mutation. Allow users to pass in custom DataConnect instances. */
-export function linkMonthlyStatementInvoice(
-  vars: LinkMonthlyStatementInvoiceVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<LinkMonthlyStatementInvoiceData>>;
+export function linkMonthlyStatementInvoice(vars: LinkMonthlyStatementInvoiceVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<LinkMonthlyStatementInvoiceData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetTeamMonthlyUsage' Query. Allow users to execute without passing in DataConnect. */
-export function getTeamMonthlyUsage(
-  dc: DataConnect,
-  vars: GetTeamMonthlyUsageVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetTeamMonthlyUsageData>>;
+export function getTeamMonthlyUsage(dc: DataConnect, vars: GetTeamMonthlyUsageVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetTeamMonthlyUsageData>>;
 /** Generated Node Admin SDK operation action function for the 'GetTeamMonthlyUsage' Query. Allow users to pass in custom DataConnect instances. */
-export function getTeamMonthlyUsage(
-  vars: GetTeamMonthlyUsageVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetTeamMonthlyUsageData>>;
+export function getTeamMonthlyUsage(vars: GetTeamMonthlyUsageVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetTeamMonthlyUsageData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CreateBillingPeriod' Mutation. Allow users to execute without passing in DataConnect. */
-export function createBillingPeriod(
-  dc: DataConnect,
-  vars: CreateBillingPeriodVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingPeriodData>>;
+export function createBillingPeriod(dc: DataConnect, vars: CreateBillingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateBillingPeriodData>>;
 /** Generated Node Admin SDK operation action function for the 'CreateBillingPeriod' Mutation. Allow users to pass in custom DataConnect instances. */
-export function createBillingPeriod(
-  vars: CreateBillingPeriodVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateBillingPeriodData>>;
+export function createBillingPeriod(vars: CreateBillingPeriodVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateBillingPeriodData>>;
+

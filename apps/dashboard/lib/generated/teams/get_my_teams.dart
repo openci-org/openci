@@ -1,24 +1,18 @@
 part of 'teams.dart';
 
 class GetMyTeamsVariablesBuilder {
+  
   final FirebaseDataConnect _dataConnect;
-  GetMyTeamsVariablesBuilder(
-    this._dataConnect,
-  );
-  Deserializer<GetMyTeamsData> dataDeserializer = (dynamic json) =>
-      GetMyTeamsData.fromJson(jsonDecode(json));
-
+  GetMyTeamsVariablesBuilder(this._dataConnect, );
+  Deserializer<GetMyTeamsData> dataDeserializer = (dynamic json)  => GetMyTeamsData.fromJson(jsonDecode(json));
+  
   Future<QueryResult<GetMyTeamsData, void>> execute() {
     return ref().execute();
   }
 
   QueryRef<GetMyTeamsData, void> ref() {
-    return _dataConnect.query(
-      "GetMyTeams",
-      dataDeserializer,
-      emptySerializer,
-      null,
-    );
+    
+    return _dataConnect.query("GetMyTeams", dataDeserializer, emptySerializer, null);
   }
 }
 
@@ -30,42 +24,37 @@ class GetMyTeamsTeams {
   final BigInt createdAt;
   final BigInt updatedAt;
   final List<GetMyTeamsTeamsMembers> members;
-  GetMyTeamsTeams.fromJson(dynamic json)
-    : id = nativeFromJson<String>(json['id']),
-      name = nativeFromJson<String>(json['name']),
-      runNumber = bigIntFromJson(json['runNumber']),
-      createdAt = bigIntFromJson(json['createdAt']),
-      updatedAt = bigIntFromJson(json['updatedAt']),
-      members = (json['members'] as List<dynamic>)
-          .map((e) => GetMyTeamsTeamsMembers.fromJson(e))
-          .toList();
+  GetMyTeamsTeams.fromJson(dynamic json):
+  
+  id = nativeFromJson<String>(json['id']),
+  name = nativeFromJson<String>(json['name']),
+  runNumber = bigIntFromJson(json['runNumber']),
+  createdAt = bigIntFromJson(json['createdAt']),
+  updatedAt = bigIntFromJson(json['updatedAt']),
+  members = (json['members'] as List<dynamic>)
+        .map((e) => GetMyTeamsTeamsMembers.fromJson(e))
+        .toList();
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetMyTeamsTeams otherTyped = other as GetMyTeamsTeams;
-    return id == otherTyped.id &&
-        name == otherTyped.name &&
-        runNumber == otherTyped.runNumber &&
-        createdAt == otherTyped.createdAt &&
-        updatedAt == otherTyped.updatedAt &&
-        members == otherTyped.members;
+    return id == otherTyped.id && 
+    name == otherTyped.name && 
+    runNumber == otherTyped.runNumber && 
+    createdAt == otherTyped.createdAt && 
+    updatedAt == otherTyped.updatedAt && 
+    members == otherTyped.members;
+    
   }
-
   @override
-  int get hashCode => Object.hashAll([
-    id.hashCode,
-    name.hashCode,
-    runNumber.hashCode,
-    createdAt.hashCode,
-    updatedAt.hashCode,
-    members.hashCode,
-  ]);
+  int get hashCode => Object.hashAll([id.hashCode, name.hashCode, runNumber.hashCode, createdAt.hashCode, updatedAt.hashCode, members.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -91,23 +80,25 @@ class GetMyTeamsTeams {
 @immutable
 class GetMyTeamsTeamsMembers {
   final String userId;
-  GetMyTeamsTeamsMembers.fromJson(dynamic json)
-    : userId = nativeFromJson<String>(json['userId']);
+  GetMyTeamsTeamsMembers.fromJson(dynamic json):
+  
+  userId = nativeFromJson<String>(json['userId']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetMyTeamsTeamsMembers otherTyped = other as GetMyTeamsTeamsMembers;
     return userId == otherTyped.userId;
+    
   }
-
   @override
   int get hashCode => userId.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -123,25 +114,27 @@ class GetMyTeamsTeamsMembers {
 @immutable
 class GetMyTeamsData {
   final List<GetMyTeamsTeams> teams;
-  GetMyTeamsData.fromJson(dynamic json)
-    : teams = (json['teams'] as List<dynamic>)
-          .map((e) => GetMyTeamsTeams.fromJson(e))
-          .toList();
+  GetMyTeamsData.fromJson(dynamic json):
+  
+  teams = (json['teams'] as List<dynamic>)
+        .map((e) => GetMyTeamsTeams.fromJson(e))
+        .toList();
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetMyTeamsData otherTyped = other as GetMyTeamsData;
     return teams == otherTyped.teams;
+    
   }
-
   @override
   int get hashCode => teams.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -153,3 +146,4 @@ class GetMyTeamsData {
     required this.teams,
   });
 }
+

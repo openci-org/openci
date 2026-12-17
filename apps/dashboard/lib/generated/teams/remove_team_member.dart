@@ -5,55 +5,41 @@ class RemoveTeamMemberVariablesBuilder {
   String userId;
 
   final FirebaseDataConnect _dataConnect;
-  RemoveTeamMemberVariablesBuilder(
-    this._dataConnect, {
-    required this.teamId,
-    required this.userId,
-  });
-  Deserializer<RemoveTeamMemberData> dataDeserializer = (dynamic json) =>
-      RemoveTeamMemberData.fromJson(jsonDecode(json));
-  Serializer<RemoveTeamMemberVariables> varsSerializer =
-      (RemoveTeamMemberVariables vars) => jsonEncode(vars.toJson());
-  Future<OperationResult<RemoveTeamMemberData, RemoveTeamMemberVariables>>
-  execute() {
+  RemoveTeamMemberVariablesBuilder(this._dataConnect, {required  this.teamId,required  this.userId,});
+  Deserializer<RemoveTeamMemberData> dataDeserializer = (dynamic json)  => RemoveTeamMemberData.fromJson(jsonDecode(json));
+  Serializer<RemoveTeamMemberVariables> varsSerializer = (RemoveTeamMemberVariables vars) => jsonEncode(vars.toJson());
+  Future<OperationResult<RemoveTeamMemberData, RemoveTeamMemberVariables>> execute() {
     return ref().execute();
   }
 
   MutationRef<RemoveTeamMemberData, RemoveTeamMemberVariables> ref() {
-    RemoveTeamMemberVariables vars = RemoveTeamMemberVariables(
-      teamId: teamId,
-      userId: userId,
-    );
-    return _dataConnect.mutation(
-      "RemoveTeamMember",
-      dataDeserializer,
-      varsSerializer,
-      vars,
-    );
+    RemoveTeamMemberVariables vars= RemoveTeamMemberVariables(teamId: teamId,userId: userId,);
+    return _dataConnect.mutation("RemoveTeamMember", dataDeserializer, varsSerializer, vars);
   }
 }
 
 @immutable
 class RemoveTeamMemberTeamUpdate {
   final String id;
-  RemoveTeamMemberTeamUpdate.fromJson(dynamic json)
-    : id = nativeFromJson<String>(json['id']);
+  RemoveTeamMemberTeamUpdate.fromJson(dynamic json):
+  
+  id = nativeFromJson<String>(json['id']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final RemoveTeamMemberTeamUpdate otherTyped =
-        other as RemoveTeamMemberTeamUpdate;
+    final RemoveTeamMemberTeamUpdate otherTyped = other as RemoveTeamMemberTeamUpdate;
     return id == otherTyped.id;
+    
   }
-
   @override
   int get hashCode => id.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -69,24 +55,25 @@ class RemoveTeamMemberTeamUpdate {
 @immutable
 class RemoveTeamMemberTeamMemberDelete {
   final BigInt id;
-  RemoveTeamMemberTeamMemberDelete.fromJson(dynamic json)
-    : id = bigIntFromJson(json['id']);
+  RemoveTeamMemberTeamMemberDelete.fromJson(dynamic json):
+  
+  id = bigIntFromJson(json['id']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final RemoveTeamMemberTeamMemberDelete otherTyped =
-        other as RemoveTeamMemberTeamMemberDelete;
+    final RemoveTeamMemberTeamMemberDelete otherTyped = other as RemoveTeamMemberTeamMemberDelete;
     return id == otherTyped.id;
+    
   }
-
   @override
   int get hashCode => id.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -103,32 +90,27 @@ class RemoveTeamMemberTeamMemberDelete {
 class RemoveTeamMemberData {
   final RemoveTeamMemberTeamUpdate? team_update;
   final RemoveTeamMemberTeamMemberDelete? teamMember_delete;
-  RemoveTeamMemberData.fromJson(dynamic json)
-    : team_update = json['team_update'] == null
-          ? null
-          : RemoveTeamMemberTeamUpdate.fromJson(json['team_update']),
-      teamMember_delete = json['teamMember_delete'] == null
-          ? null
-          : RemoveTeamMemberTeamMemberDelete.fromJson(
-              json['teamMember_delete'],
-            );
+  RemoveTeamMemberData.fromJson(dynamic json):
+  
+  team_update = json['team_update'] == null ? null : RemoveTeamMemberTeamUpdate.fromJson(json['team_update']),
+  teamMember_delete = json['teamMember_delete'] == null ? null : RemoveTeamMemberTeamMemberDelete.fromJson(json['teamMember_delete']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final RemoveTeamMemberData otherTyped = other as RemoveTeamMemberData;
-    return team_update == otherTyped.team_update &&
-        teamMember_delete == otherTyped.teamMember_delete;
+    return team_update == otherTyped.team_update && 
+    teamMember_delete == otherTyped.teamMember_delete;
+    
   }
-
   @override
-  int get hashCode =>
-      Object.hashAll([team_update.hashCode, teamMember_delete.hashCode]);
+  int get hashCode => Object.hashAll([team_update.hashCode, teamMember_delete.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -151,28 +133,28 @@ class RemoveTeamMemberData {
 class RemoveTeamMemberVariables {
   final String teamId;
   final String userId;
-  @Deprecated(
-    'fromJson is deprecated for Variable classes as they are no longer required for deserialization.',
-  )
-  RemoveTeamMemberVariables.fromJson(Map<String, dynamic> json)
-    : teamId = nativeFromJson<String>(json['teamId']),
-      userId = nativeFromJson<String>(json['userId']);
+  @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
+  RemoveTeamMemberVariables.fromJson(Map<String, dynamic> json):
+  
+  teamId = nativeFromJson<String>(json['teamId']),
+  userId = nativeFromJson<String>(json['userId']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final RemoveTeamMemberVariables otherTyped =
-        other as RemoveTeamMemberVariables;
-    return teamId == otherTyped.teamId && userId == otherTyped.userId;
+    final RemoveTeamMemberVariables otherTyped = other as RemoveTeamMemberVariables;
+    return teamId == otherTyped.teamId && 
+    userId == otherTyped.userId;
+    
   }
-
   @override
   int get hashCode => Object.hashAll([teamId.hashCode, userId.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -186,3 +168,4 @@ class RemoveTeamMemberVariables {
     required this.userId,
   });
 }
+

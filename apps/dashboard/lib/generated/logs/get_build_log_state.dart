@@ -6,34 +6,16 @@ class GetBuildLogStateVariablesBuilder {
   String runId;
 
   final FirebaseDataConnect _dataConnect;
-  GetBuildLogStateVariablesBuilder(
-    this._dataConnect, {
-    required this.teamId,
-    required this.jobId,
-    required this.runId,
-  });
-  Deserializer<GetBuildLogStateData> dataDeserializer = (dynamic json) =>
-      GetBuildLogStateData.fromJson(jsonDecode(json));
-  Serializer<GetBuildLogStateVariables> varsSerializer =
-      (GetBuildLogStateVariables vars) => jsonEncode(vars.toJson());
-  Future<QueryResult<GetBuildLogStateData, GetBuildLogStateVariables>> execute({
-    QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache,
-  }) {
+  GetBuildLogStateVariablesBuilder(this._dataConnect, {required  this.teamId,required  this.jobId,required  this.runId,});
+  Deserializer<GetBuildLogStateData> dataDeserializer = (dynamic json)  => GetBuildLogStateData.fromJson(jsonDecode(json));
+  Serializer<GetBuildLogStateVariables> varsSerializer = (GetBuildLogStateVariables vars) => jsonEncode(vars.toJson());
+  Future<QueryResult<GetBuildLogStateData, GetBuildLogStateVariables>> execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) {
     return ref().execute(fetchPolicy: fetchPolicy);
   }
 
   QueryRef<GetBuildLogStateData, GetBuildLogStateVariables> ref() {
-    GetBuildLogStateVariables vars = GetBuildLogStateVariables(
-      teamId: teamId,
-      jobId: jobId,
-      runId: runId,
-    );
-    return _dataConnect.query(
-      "GetBuildLogState",
-      dataDeserializer,
-      varsSerializer,
-      vars,
-    );
+    GetBuildLogStateVariables vars= GetBuildLogStateVariables(teamId: teamId,jobId: jobId,runId: runId,);
+    return _dataConnect.query("GetBuildLogState", dataDeserializer, varsSerializer, vars);
   }
 }
 
@@ -44,41 +26,35 @@ class GetBuildLogStateRun {
   final BigInt lastLogSequence;
   final Timestamp? logsExpireAt;
   final List<GetBuildLogStateRunAllSteps> allSteps;
-  GetBuildLogStateRun.fromJson(dynamic json)
-    : id = nativeFromJson<String>(json['id']),
-      status = nativeFromJson<String>(json['status']),
-      lastLogSequence = bigIntFromJson(json['lastLogSequence']),
-      logsExpireAt = json['logsExpireAt'] == null
-          ? null
-          : Timestamp.fromJson(json['logsExpireAt']),
-      allSteps = (json['allSteps'] as List<dynamic>)
-          .map((e) => GetBuildLogStateRunAllSteps.fromJson(e))
-          .toList();
+  GetBuildLogStateRun.fromJson(dynamic json):
+  
+  id = nativeFromJson<String>(json['id']),
+  status = nativeFromJson<String>(json['status']),
+  lastLogSequence = bigIntFromJson(json['lastLogSequence']),
+  logsExpireAt = json['logsExpireAt'] == null ? null : Timestamp.fromJson(json['logsExpireAt']),
+  allSteps = (json['allSteps'] as List<dynamic>)
+        .map((e) => GetBuildLogStateRunAllSteps.fromJson(e))
+        .toList();
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetBuildLogStateRun otherTyped = other as GetBuildLogStateRun;
-    return id == otherTyped.id &&
-        status == otherTyped.status &&
-        lastLogSequence == otherTyped.lastLogSequence &&
-        logsExpireAt == otherTyped.logsExpireAt &&
-        allSteps == otherTyped.allSteps;
+    return id == otherTyped.id && 
+    status == otherTyped.status && 
+    lastLogSequence == otherTyped.lastLogSequence && 
+    logsExpireAt == otherTyped.logsExpireAt && 
+    allSteps == otherTyped.allSteps;
+    
   }
-
   @override
-  int get hashCode => Object.hashAll([
-    id.hashCode,
-    status.hashCode,
-    lastLogSequence.hashCode,
-    logsExpireAt.hashCode,
-    allSteps.hashCode,
-  ]);
+  int get hashCode => Object.hashAll([id.hashCode, status.hashCode, lastLogSequence.hashCode, logsExpireAt.hashCode, allSteps.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -110,44 +86,37 @@ class GetBuildLogStateRunAllSteps {
   final BigInt durationMs;
   final Timestamp createdAt;
   final Timestamp updatedAt;
-  GetBuildLogStateRunAllSteps.fromJson(dynamic json)
-    : stepId = nativeFromJson<String>(json['stepId']),
-      name = nativeFromJson<String>(json['name']),
-      status = nativeFromJson<String>(json['status']),
-      stepOrder = nativeFromJson<int>(json['stepOrder']),
-      durationMs = bigIntFromJson(json['durationMs']),
-      createdAt = Timestamp.fromJson(json['createdAt']),
-      updatedAt = Timestamp.fromJson(json['updatedAt']);
+  GetBuildLogStateRunAllSteps.fromJson(dynamic json):
+  
+  stepId = nativeFromJson<String>(json['stepId']),
+  name = nativeFromJson<String>(json['name']),
+  status = nativeFromJson<String>(json['status']),
+  stepOrder = nativeFromJson<int>(json['stepOrder']),
+  durationMs = bigIntFromJson(json['durationMs']),
+  createdAt = Timestamp.fromJson(json['createdAt']),
+  updatedAt = Timestamp.fromJson(json['updatedAt']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final GetBuildLogStateRunAllSteps otherTyped =
-        other as GetBuildLogStateRunAllSteps;
-    return stepId == otherTyped.stepId &&
-        name == otherTyped.name &&
-        status == otherTyped.status &&
-        stepOrder == otherTyped.stepOrder &&
-        durationMs == otherTyped.durationMs &&
-        createdAt == otherTyped.createdAt &&
-        updatedAt == otherTyped.updatedAt;
+    final GetBuildLogStateRunAllSteps otherTyped = other as GetBuildLogStateRunAllSteps;
+    return stepId == otherTyped.stepId && 
+    name == otherTyped.name && 
+    status == otherTyped.status && 
+    stepOrder == otherTyped.stepOrder && 
+    durationMs == otherTyped.durationMs && 
+    createdAt == otherTyped.createdAt && 
+    updatedAt == otherTyped.updatedAt;
+    
   }
-
   @override
-  int get hashCode => Object.hashAll([
-    stepId.hashCode,
-    name.hashCode,
-    status.hashCode,
-    stepOrder.hashCode,
-    durationMs.hashCode,
-    createdAt.hashCode,
-    updatedAt.hashCode,
-  ]);
+  int get hashCode => Object.hashAll([stepId.hashCode, name.hashCode, status.hashCode, stepOrder.hashCode, durationMs.hashCode, createdAt.hashCode, updatedAt.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -175,25 +144,25 @@ class GetBuildLogStateRunAllSteps {
 @immutable
 class GetBuildLogStateData {
   final GetBuildLogStateRun? run;
-  GetBuildLogStateData.fromJson(dynamic json)
-    : run = json['run'] == null
-          ? null
-          : GetBuildLogStateRun.fromJson(json['run']);
+  GetBuildLogStateData.fromJson(dynamic json):
+  
+  run = json['run'] == null ? null : GetBuildLogStateRun.fromJson(json['run']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetBuildLogStateData otherTyped = other as GetBuildLogStateData;
     return run == otherTyped.run;
+    
   }
-
   @override
   int get hashCode => run.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -213,32 +182,30 @@ class GetBuildLogStateVariables {
   final String teamId;
   final String jobId;
   final String runId;
-  @Deprecated(
-    'fromJson is deprecated for Variable classes as they are no longer required for deserialization.',
-  )
-  GetBuildLogStateVariables.fromJson(Map<String, dynamic> json)
-    : teamId = nativeFromJson<String>(json['teamId']),
-      jobId = nativeFromJson<String>(json['jobId']),
-      runId = nativeFromJson<String>(json['runId']);
+  @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
+  GetBuildLogStateVariables.fromJson(Map<String, dynamic> json):
+  
+  teamId = nativeFromJson<String>(json['teamId']),
+  jobId = nativeFromJson<String>(json['jobId']),
+  runId = nativeFromJson<String>(json['runId']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final GetBuildLogStateVariables otherTyped =
-        other as GetBuildLogStateVariables;
-    return teamId == otherTyped.teamId &&
-        jobId == otherTyped.jobId &&
-        runId == otherTyped.runId;
+    final GetBuildLogStateVariables otherTyped = other as GetBuildLogStateVariables;
+    return teamId == otherTyped.teamId && 
+    jobId == otherTyped.jobId && 
+    runId == otherTyped.runId;
+    
   }
-
   @override
-  int get hashCode =>
-      Object.hashAll([teamId.hashCode, jobId.hashCode, runId.hashCode]);
+  int get hashCode => Object.hashAll([teamId.hashCode, jobId.hashCode, runId.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -254,3 +221,4 @@ class GetBuildLogStateVariables {
     required this.runId,
   });
 }
+

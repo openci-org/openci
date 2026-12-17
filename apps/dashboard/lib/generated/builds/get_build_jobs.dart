@@ -5,43 +5,25 @@ class GetBuildJobsVariablesBuilder {
   Optional<int> _offset = Optional.optional(nativeFromJson, nativeToJson);
   Optional<int> _limit = Optional.optional(nativeFromJson, nativeToJson);
 
-  final FirebaseDataConnect _dataConnect;
-  GetBuildJobsVariablesBuilder offset(int t) {
-    _offset.value = t;
-    return this;
+  final FirebaseDataConnect _dataConnect;  GetBuildJobsVariablesBuilder offset(int t) {
+   _offset.value = t;
+   return this;
   }
-
   GetBuildJobsVariablesBuilder limit(int t) {
-    _limit.value = t;
-    return this;
+   _limit.value = t;
+   return this;
   }
 
-  GetBuildJobsVariablesBuilder(
-    this._dataConnect, {
-    required this.teamId,
-  });
-  Deserializer<GetBuildJobsData> dataDeserializer = (dynamic json) =>
-      GetBuildJobsData.fromJson(jsonDecode(json));
-  Serializer<GetBuildJobsVariables> varsSerializer =
-      (GetBuildJobsVariables vars) => jsonEncode(vars.toJson());
-  Future<QueryResult<GetBuildJobsData, GetBuildJobsVariables>> execute({
-    QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache,
-  }) {
+  GetBuildJobsVariablesBuilder(this._dataConnect, {required  this.teamId,});
+  Deserializer<GetBuildJobsData> dataDeserializer = (dynamic json)  => GetBuildJobsData.fromJson(jsonDecode(json));
+  Serializer<GetBuildJobsVariables> varsSerializer = (GetBuildJobsVariables vars) => jsonEncode(vars.toJson());
+  Future<QueryResult<GetBuildJobsData, GetBuildJobsVariables>> execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) {
     return ref().execute(fetchPolicy: fetchPolicy);
   }
 
   QueryRef<GetBuildJobsData, GetBuildJobsVariables> ref() {
-    GetBuildJobsVariables vars = GetBuildJobsVariables(
-      teamId: teamId,
-      offset: _offset,
-      limit: _limit,
-    );
-    return _dataConnect.query(
-      "GetBuildJobs",
-      dataDeserializer,
-      varsSerializer,
-      vars,
-    );
+    GetBuildJobsVariables vars= GetBuildJobsVariables(teamId: teamId,offset: _offset,limit: _limit,);
+    return _dataConnect.query("GetBuildJobs", dataDeserializer, varsSerializer, vars);
   }
 }
 
@@ -73,134 +55,75 @@ class GetBuildJobsBuildJobs {
   final BigInt? completedAt;
   final String? githubBaseUrl;
   final String? failureSummary;
-  GetBuildJobsBuildJobs.fromJson(dynamic json)
-    : teamId = json['teamId'] == null
-          ? null
-          : nativeFromJson<String>(json['teamId']),
-      id = nativeFromJson<String>(json['id']),
-      status = nativeFromJson<String>(json['status']),
-      owner = nativeFromJson<String>(json['owner']),
-      repo = nativeFromJson<String>(json['repo']),
-      workflowName = nativeFromJson<String>(json['workflowName']),
-      workflowFileName = nativeFromJson<String>(json['workflowFileName']),
-      commitSha = json['commitSha'] == null
-          ? null
-          : nativeFromJson<String>(json['commitSha']),
-      commitMessage = json['commitMessage'] == null
-          ? null
-          : nativeFromJson<String>(json['commitMessage']),
-      pullRequestNumber = json['pullRequestNumber'] == null
-          ? null
-          : bigIntFromJson(json['pullRequestNumber']),
-      branch = json['branch'] == null
-          ? null
-          : nativeFromJson<String>(json['branch']),
-      tagName = json['tagName'] == null
-          ? null
-          : nativeFromJson<String>(json['tagName']),
-      jobKey = json['jobKey'] == null
-          ? null
-          : nativeFromJson<String>(json['jobKey']),
-      workflowJobKey = json['workflowJobKey'] == null
-          ? null
-          : nativeFromJson<String>(json['workflowJobKey']),
-      matrix = json['matrix'] == null
-          ? null
-          : nativeFromJson<String>(json['matrix']),
-      matrixLabel = json['matrixLabel'] == null
-          ? null
-          : nativeFromJson<String>(json['matrixLabel']),
-      needs = json['needs'] == null
-          ? null
-          : nativeFromJson<String>(json['needs']),
-      runsOn = json['runsOn'] == null
-          ? null
-          : nativeFromJson<String>(json['runsOn']),
-      runCount = json['runCount'] == null
-          ? null
-          : bigIntFromJson(json['runCount']),
-      retryCount = nativeFromJson<int>(json['retryCount']),
-      latestRunId = json['latestRunId'] == null
-          ? null
-          : nativeFromJson<String>(json['latestRunId']),
-      createdAt = bigIntFromJson(json['createdAt']),
-      updatedAt = bigIntFromJson(json['updatedAt']),
-      completedAt = json['completedAt'] == null
-          ? null
-          : bigIntFromJson(json['completedAt']),
-      githubBaseUrl = json['githubBaseUrl'] == null
-          ? null
-          : nativeFromJson<String>(json['githubBaseUrl']),
-      failureSummary = json['failureSummary'] == null
-          ? null
-          : nativeFromJson<String>(json['failureSummary']);
+  GetBuildJobsBuildJobs.fromJson(dynamic json):
+  
+  teamId = json['teamId'] == null ? null : nativeFromJson<String>(json['teamId']),
+  id = nativeFromJson<String>(json['id']),
+  status = nativeFromJson<String>(json['status']),
+  owner = nativeFromJson<String>(json['owner']),
+  repo = nativeFromJson<String>(json['repo']),
+  workflowName = nativeFromJson<String>(json['workflowName']),
+  workflowFileName = nativeFromJson<String>(json['workflowFileName']),
+  commitSha = json['commitSha'] == null ? null : nativeFromJson<String>(json['commitSha']),
+  commitMessage = json['commitMessage'] == null ? null : nativeFromJson<String>(json['commitMessage']),
+  pullRequestNumber = json['pullRequestNumber'] == null ? null : bigIntFromJson(json['pullRequestNumber']),
+  branch = json['branch'] == null ? null : nativeFromJson<String>(json['branch']),
+  tagName = json['tagName'] == null ? null : nativeFromJson<String>(json['tagName']),
+  jobKey = json['jobKey'] == null ? null : nativeFromJson<String>(json['jobKey']),
+  workflowJobKey = json['workflowJobKey'] == null ? null : nativeFromJson<String>(json['workflowJobKey']),
+  matrix = json['matrix'] == null ? null : nativeFromJson<String>(json['matrix']),
+  matrixLabel = json['matrixLabel'] == null ? null : nativeFromJson<String>(json['matrixLabel']),
+  needs = json['needs'] == null ? null : nativeFromJson<String>(json['needs']),
+  runsOn = json['runsOn'] == null ? null : nativeFromJson<String>(json['runsOn']),
+  runCount = json['runCount'] == null ? null : bigIntFromJson(json['runCount']),
+  retryCount = nativeFromJson<int>(json['retryCount']),
+  latestRunId = json['latestRunId'] == null ? null : nativeFromJson<String>(json['latestRunId']),
+  createdAt = bigIntFromJson(json['createdAt']),
+  updatedAt = bigIntFromJson(json['updatedAt']),
+  completedAt = json['completedAt'] == null ? null : bigIntFromJson(json['completedAt']),
+  githubBaseUrl = json['githubBaseUrl'] == null ? null : nativeFromJson<String>(json['githubBaseUrl']),
+  failureSummary = json['failureSummary'] == null ? null : nativeFromJson<String>(json['failureSummary']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetBuildJobsBuildJobs otherTyped = other as GetBuildJobsBuildJobs;
-    return teamId == otherTyped.teamId &&
-        id == otherTyped.id &&
-        status == otherTyped.status &&
-        owner == otherTyped.owner &&
-        repo == otherTyped.repo &&
-        workflowName == otherTyped.workflowName &&
-        workflowFileName == otherTyped.workflowFileName &&
-        commitSha == otherTyped.commitSha &&
-        commitMessage == otherTyped.commitMessage &&
-        pullRequestNumber == otherTyped.pullRequestNumber &&
-        branch == otherTyped.branch &&
-        tagName == otherTyped.tagName &&
-        jobKey == otherTyped.jobKey &&
-        workflowJobKey == otherTyped.workflowJobKey &&
-        matrix == otherTyped.matrix &&
-        matrixLabel == otherTyped.matrixLabel &&
-        needs == otherTyped.needs &&
-        runsOn == otherTyped.runsOn &&
-        runCount == otherTyped.runCount &&
-        retryCount == otherTyped.retryCount &&
-        latestRunId == otherTyped.latestRunId &&
-        createdAt == otherTyped.createdAt &&
-        updatedAt == otherTyped.updatedAt &&
-        completedAt == otherTyped.completedAt &&
-        githubBaseUrl == otherTyped.githubBaseUrl &&
-        failureSummary == otherTyped.failureSummary;
+    return teamId == otherTyped.teamId && 
+    id == otherTyped.id && 
+    status == otherTyped.status && 
+    owner == otherTyped.owner && 
+    repo == otherTyped.repo && 
+    workflowName == otherTyped.workflowName && 
+    workflowFileName == otherTyped.workflowFileName && 
+    commitSha == otherTyped.commitSha && 
+    commitMessage == otherTyped.commitMessage && 
+    pullRequestNumber == otherTyped.pullRequestNumber && 
+    branch == otherTyped.branch && 
+    tagName == otherTyped.tagName && 
+    jobKey == otherTyped.jobKey && 
+    workflowJobKey == otherTyped.workflowJobKey && 
+    matrix == otherTyped.matrix && 
+    matrixLabel == otherTyped.matrixLabel && 
+    needs == otherTyped.needs && 
+    runsOn == otherTyped.runsOn && 
+    runCount == otherTyped.runCount && 
+    retryCount == otherTyped.retryCount && 
+    latestRunId == otherTyped.latestRunId && 
+    createdAt == otherTyped.createdAt && 
+    updatedAt == otherTyped.updatedAt && 
+    completedAt == otherTyped.completedAt && 
+    githubBaseUrl == otherTyped.githubBaseUrl && 
+    failureSummary == otherTyped.failureSummary;
+    
   }
-
   @override
-  int get hashCode => Object.hashAll([
-    teamId.hashCode,
-    id.hashCode,
-    status.hashCode,
-    owner.hashCode,
-    repo.hashCode,
-    workflowName.hashCode,
-    workflowFileName.hashCode,
-    commitSha.hashCode,
-    commitMessage.hashCode,
-    pullRequestNumber.hashCode,
-    branch.hashCode,
-    tagName.hashCode,
-    jobKey.hashCode,
-    workflowJobKey.hashCode,
-    matrix.hashCode,
-    matrixLabel.hashCode,
-    needs.hashCode,
-    runsOn.hashCode,
-    runCount.hashCode,
-    retryCount.hashCode,
-    latestRunId.hashCode,
-    createdAt.hashCode,
-    updatedAt.hashCode,
-    completedAt.hashCode,
-    githubBaseUrl.hashCode,
-    failureSummary.hashCode,
-  ]);
+  int get hashCode => Object.hashAll([teamId.hashCode, id.hashCode, status.hashCode, owner.hashCode, repo.hashCode, workflowName.hashCode, workflowFileName.hashCode, commitSha.hashCode, commitMessage.hashCode, pullRequestNumber.hashCode, branch.hashCode, tagName.hashCode, jobKey.hashCode, workflowJobKey.hashCode, matrix.hashCode, matrixLabel.hashCode, needs.hashCode, runsOn.hashCode, runCount.hashCode, retryCount.hashCode, latestRunId.hashCode, createdAt.hashCode, updatedAt.hashCode, completedAt.hashCode, githubBaseUrl.hashCode, failureSummary.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -300,25 +223,27 @@ class GetBuildJobsBuildJobs {
 @immutable
 class GetBuildJobsData {
   final List<GetBuildJobsBuildJobs> buildJobs;
-  GetBuildJobsData.fromJson(dynamic json)
-    : buildJobs = (json['buildJobs'] as List<dynamic>)
-          .map((e) => GetBuildJobsBuildJobs.fromJson(e))
-          .toList();
+  GetBuildJobsData.fromJson(dynamic json):
+  
+  buildJobs = (json['buildJobs'] as List<dynamic>)
+        .map((e) => GetBuildJobsBuildJobs.fromJson(e))
+        .toList();
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetBuildJobsData otherTyped = other as GetBuildJobsData;
     return buildJobs == otherTyped.buildJobs;
+    
   }
-
   @override
   int get hashCode => buildJobs.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -334,49 +259,49 @@ class GetBuildJobsData {
 @immutable
 class GetBuildJobsVariables {
   final String teamId;
-  late final Optional<int> offset;
-  late final Optional<int> limit;
-  @Deprecated(
-    'fromJson is deprecated for Variable classes as they are no longer required for deserialization.',
-  )
-  GetBuildJobsVariables.fromJson(Map<String, dynamic> json)
-    : teamId = nativeFromJson<String>(json['teamId']) {
+  late final Optional<int>offset;
+  late final Optional<int>limit;
+  @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
+  GetBuildJobsVariables.fromJson(Map<String, dynamic> json):
+  
+  teamId = nativeFromJson<String>(json['teamId']) {
+  
+  
+  
     offset = Optional.optional(nativeFromJson, nativeToJson);
-    offset.value = json['offset'] == null
-        ? null
-        : nativeFromJson<int>(json['offset']);
-
+    offset.value = json['offset'] == null ? null : nativeFromJson<int>(json['offset']);
+  
+  
     limit = Optional.optional(nativeFromJson, nativeToJson);
-    limit.value = json['limit'] == null
-        ? null
-        : nativeFromJson<int>(json['limit']);
+    limit.value = json['limit'] == null ? null : nativeFromJson<int>(json['limit']);
+  
   }
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
     final GetBuildJobsVariables otherTyped = other as GetBuildJobsVariables;
-    return teamId == otherTyped.teamId &&
-        offset == otherTyped.offset &&
-        limit == otherTyped.limit;
+    return teamId == otherTyped.teamId && 
+    offset == otherTyped.offset && 
+    limit == otherTyped.limit;
+    
   }
-
   @override
-  int get hashCode =>
-      Object.hashAll([teamId.hashCode, offset.hashCode, limit.hashCode]);
+  int get hashCode => Object.hashAll([teamId.hashCode, offset.hashCode, limit.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
     json['teamId'] = nativeToJson<String>(teamId);
-    if (offset.state == OptionalState.set) {
+    if(offset.state == OptionalState.set) {
       json['offset'] = offset.toJson();
     }
-    if (limit.state == OptionalState.set) {
+    if(limit.state == OptionalState.set) {
       json['limit'] = limit.toJson();
     }
     return json;
@@ -388,3 +313,4 @@ class GetBuildJobsVariables {
     required this.limit,
   });
 }
+

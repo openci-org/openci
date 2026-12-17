@@ -5,58 +5,41 @@ class GetManagedSecretContextVariablesBuilder {
   String actorUid;
 
   final FirebaseDataConnect _dataConnect;
-  GetManagedSecretContextVariablesBuilder(
-    this._dataConnect, {
-    required this.teamId,
-    required this.actorUid,
-  });
-  Deserializer<GetManagedSecretContextData> dataDeserializer = (dynamic json) =>
-      GetManagedSecretContextData.fromJson(jsonDecode(json));
-  Serializer<GetManagedSecretContextVariables> varsSerializer =
-      (GetManagedSecretContextVariables vars) => jsonEncode(vars.toJson());
-  Future<
-    QueryResult<GetManagedSecretContextData, GetManagedSecretContextVariables>
-  >
-  execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) {
+  GetManagedSecretContextVariablesBuilder(this._dataConnect, {required  this.teamId,required  this.actorUid,});
+  Deserializer<GetManagedSecretContextData> dataDeserializer = (dynamic json)  => GetManagedSecretContextData.fromJson(jsonDecode(json));
+  Serializer<GetManagedSecretContextVariables> varsSerializer = (GetManagedSecretContextVariables vars) => jsonEncode(vars.toJson());
+  Future<QueryResult<GetManagedSecretContextData, GetManagedSecretContextVariables>> execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) {
     return ref().execute(fetchPolicy: fetchPolicy);
   }
 
-  QueryRef<GetManagedSecretContextData, GetManagedSecretContextVariables>
-  ref() {
-    GetManagedSecretContextVariables vars = GetManagedSecretContextVariables(
-      teamId: teamId,
-      actorUid: actorUid,
-    );
-    return _dataConnect.query(
-      "GetManagedSecretContext",
-      dataDeserializer,
-      varsSerializer,
-      vars,
-    );
+  QueryRef<GetManagedSecretContextData, GetManagedSecretContextVariables> ref() {
+    GetManagedSecretContextVariables vars= GetManagedSecretContextVariables(teamId: teamId,actorUid: actorUid,);
+    return _dataConnect.query("GetManagedSecretContext", dataDeserializer, varsSerializer, vars);
   }
 }
 
 @immutable
 class GetManagedSecretContextTeamMember {
   final BigInt id;
-  GetManagedSecretContextTeamMember.fromJson(dynamic json)
-    : id = bigIntFromJson(json['id']);
+  GetManagedSecretContextTeamMember.fromJson(dynamic json):
+  
+  id = bigIntFromJson(json['id']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final GetManagedSecretContextTeamMember otherTyped =
-        other as GetManagedSecretContextTeamMember;
+    final GetManagedSecretContextTeamMember otherTyped = other as GetManagedSecretContextTeamMember;
     return id == otherTyped.id;
+    
   }
-
   @override
   int get hashCode => id.hashCode;
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -75,35 +58,31 @@ class GetManagedSecretContextSecrets {
   final String secretVersionPath;
   final BigInt createdAt;
   final BigInt updatedAt;
-  GetManagedSecretContextSecrets.fromJson(dynamic json)
-    : name = nativeFromJson<String>(json['name']),
-      secretVersionPath = nativeFromJson<String>(json['secretVersionPath']),
-      createdAt = bigIntFromJson(json['createdAt']),
-      updatedAt = bigIntFromJson(json['updatedAt']);
+  GetManagedSecretContextSecrets.fromJson(dynamic json):
+  
+  name = nativeFromJson<String>(json['name']),
+  secretVersionPath = nativeFromJson<String>(json['secretVersionPath']),
+  createdAt = bigIntFromJson(json['createdAt']),
+  updatedAt = bigIntFromJson(json['updatedAt']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final GetManagedSecretContextSecrets otherTyped =
-        other as GetManagedSecretContextSecrets;
-    return name == otherTyped.name &&
-        secretVersionPath == otherTyped.secretVersionPath &&
-        createdAt == otherTyped.createdAt &&
-        updatedAt == otherTyped.updatedAt;
+    final GetManagedSecretContextSecrets otherTyped = other as GetManagedSecretContextSecrets;
+    return name == otherTyped.name && 
+    secretVersionPath == otherTyped.secretVersionPath && 
+    createdAt == otherTyped.createdAt && 
+    updatedAt == otherTyped.updatedAt;
+    
   }
-
   @override
-  int get hashCode => Object.hashAll([
-    name.hashCode,
-    secretVersionPath.hashCode,
-    createdAt.hashCode,
-    updatedAt.hashCode,
-  ]);
+  int get hashCode => Object.hashAll([name.hashCode, secretVersionPath.hashCode, createdAt.hashCode, updatedAt.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -126,29 +105,29 @@ class GetManagedSecretContextSecrets {
 class GetManagedSecretContextData {
   final GetManagedSecretContextTeamMember? teamMember;
   final List<GetManagedSecretContextSecrets> secrets;
-  GetManagedSecretContextData.fromJson(dynamic json)
-    : teamMember = json['teamMember'] == null
-          ? null
-          : GetManagedSecretContextTeamMember.fromJson(json['teamMember']),
-      secrets = (json['secrets'] as List<dynamic>)
-          .map((e) => GetManagedSecretContextSecrets.fromJson(e))
-          .toList();
+  GetManagedSecretContextData.fromJson(dynamic json):
+  
+  teamMember = json['teamMember'] == null ? null : GetManagedSecretContextTeamMember.fromJson(json['teamMember']),
+  secrets = (json['secrets'] as List<dynamic>)
+        .map((e) => GetManagedSecretContextSecrets.fromJson(e))
+        .toList();
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final GetManagedSecretContextData otherTyped =
-        other as GetManagedSecretContextData;
-    return teamMember == otherTyped.teamMember && secrets == otherTyped.secrets;
+    final GetManagedSecretContextData otherTyped = other as GetManagedSecretContextData;
+    return teamMember == otherTyped.teamMember && 
+    secrets == otherTyped.secrets;
+    
   }
-
   @override
   int get hashCode => Object.hashAll([teamMember.hashCode, secrets.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -169,28 +148,28 @@ class GetManagedSecretContextData {
 class GetManagedSecretContextVariables {
   final String teamId;
   final String actorUid;
-  @Deprecated(
-    'fromJson is deprecated for Variable classes as they are no longer required for deserialization.',
-  )
-  GetManagedSecretContextVariables.fromJson(Map<String, dynamic> json)
-    : teamId = nativeFromJson<String>(json['teamId']),
-      actorUid = nativeFromJson<String>(json['actorUid']);
+  @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
+  GetManagedSecretContextVariables.fromJson(Map<String, dynamic> json):
+  
+  teamId = nativeFromJson<String>(json['teamId']),
+  actorUid = nativeFromJson<String>(json['actorUid']);
   @override
   bool operator ==(Object other) {
-    if (identical(this, other)) {
+    if(identical(this, other)) {
       return true;
     }
-    if (other.runtimeType != runtimeType) {
+    if(other.runtimeType != runtimeType) {
       return false;
     }
 
-    final GetManagedSecretContextVariables otherTyped =
-        other as GetManagedSecretContextVariables;
-    return teamId == otherTyped.teamId && actorUid == otherTyped.actorUid;
+    final GetManagedSecretContextVariables otherTyped = other as GetManagedSecretContextVariables;
+    return teamId == otherTyped.teamId && 
+    actorUid == otherTyped.actorUid;
+    
   }
-
   @override
   int get hashCode => Object.hashAll([teamId.hashCode, actorUid.hashCode]);
+  
 
   Map<String, dynamic> toJson() {
     Map<String, dynamic> json = {};
@@ -204,3 +183,4 @@ class GetManagedSecretContextVariables {
     required this.actorUid,
   });
 }
+

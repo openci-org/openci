@@ -1,9 +1,4 @@
-import {
-  ConnectorConfig,
-  DataConnect,
-  OperationOptions,
-  ExecuteOperationResponse,
-} from "firebase-admin/data-connect";
+import { ConnectorConfig, DataConnect, OperationOptions, ExecuteOperationResponse } from 'firebase-admin/data-connect';
 
 export const connectorConfig: ConnectorConfig;
 
@@ -11,6 +6,7 @@ export type TimestampString = string;
 export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
+
 
 export interface BeginPullRequestPlanningData {
   webhookTask_updateMany: number;
@@ -28,104 +24,104 @@ export interface BeginPullRequestPlanningVariables {
 
 export interface BillingAccount_Key {
   teamId: string;
-  __typename?: "BillingAccount_Key";
+  __typename?: 'BillingAccount_Key';
 }
 
 export interface BillingAdmission_Key {
   id: string;
-  __typename?: "BillingAdmission_Key";
+  __typename?: 'BillingAdmission_Key';
 }
 
 export interface BillingCardSetup_Key {
   teamId: string;
-  __typename?: "BillingCardSetup_Key";
+  __typename?: 'BillingCardSetup_Key';
 }
 
 export interface BillingCheckoutCreation_Key {
   idempotencyKey: string;
-  __typename?: "BillingCheckoutCreation_Key";
+  __typename?: 'BillingCheckoutCreation_Key';
 }
 
 export interface BillingCustomerCreation_Key {
   teamId: string;
-  __typename?: "BillingCustomerCreation_Key";
+  __typename?: 'BillingCustomerCreation_Key';
 }
 
 export interface BillingExecution_Key {
   runId: string;
-  __typename?: "BillingExecution_Key";
+  __typename?: 'BillingExecution_Key';
 }
 
 export interface BillingMonthlyCredit_Key {
   teamId: string;
   month: DateString;
   reference: string;
-  __typename?: "BillingMonthlyCredit_Key";
+  __typename?: 'BillingMonthlyCredit_Key';
 }
 
 export interface BillingMonthlyStatementRun_Key {
   teamId: string;
   month: DateString;
   runId: string;
-  __typename?: "BillingMonthlyStatementRun_Key";
+  __typename?: 'BillingMonthlyStatementRun_Key';
 }
 
 export interface BillingMonthlyStatement_Key {
   teamId: string;
   month: DateString;
-  __typename?: "BillingMonthlyStatement_Key";
+  __typename?: 'BillingMonthlyStatement_Key';
 }
 
 export interface BillingPeriod_Key {
   id: string;
-  __typename?: "BillingPeriod_Key";
+  __typename?: 'BillingPeriod_Key';
 }
 
 export interface BillingStripeEvent_Key {
   eventId: string;
-  __typename?: "BillingStripeEvent_Key";
+  __typename?: 'BillingStripeEvent_Key';
 }
 
 export interface BillingStripeState_Key {
   teamId: string;
-  __typename?: "BillingStripeState_Key";
+  __typename?: 'BillingStripeState_Key';
 }
 
 export interface BillingTeamDeletion_Key {
   teamId: string;
-  __typename?: "BillingTeamDeletion_Key";
+  __typename?: 'BillingTeamDeletion_Key';
 }
 
 export interface BuildDispatchScheduler_Key {
   id: string;
-  __typename?: "BuildDispatchScheduler_Key";
+  __typename?: 'BuildDispatchScheduler_Key';
 }
 
 export interface BuildJobDispatch_Key {
   id: string;
-  __typename?: "BuildJobDispatch_Key";
+  __typename?: 'BuildJobDispatch_Key';
 }
 
 export interface BuildJob_Key {
   id: string;
-  __typename?: "BuildJob_Key";
+  __typename?: 'BuildJob_Key';
 }
 
 export interface BuildLog_Key {
   runId: string;
   sequence: Int64String;
-  __typename?: "BuildLog_Key";
+  __typename?: 'BuildLog_Key';
 }
 
 export interface BuildRun_Key {
   id: string;
-  __typename?: "BuildRun_Key";
+  __typename?: 'BuildRun_Key';
 }
 
 export interface BuildStep_Key {
   runId: string;
   stepId: string;
-  __typename?: "BuildStep_Key";
+  __typename?: 'BuildStep_Key';
 }
 
 export interface ClaimSkippedWorkflowCheckData {
@@ -257,27 +253,27 @@ export interface GetWebhookTaskVariables {
 
 export interface GitHubConnectionRequest_Key {
   id: string;
-  __typename?: "GitHubConnectionRequest_Key";
+  __typename?: 'GitHubConnectionRequest_Key';
 }
 
 export interface GitHubConnectionSession_Key {
   id: string;
-  __typename?: "GitHubConnectionSession_Key";
+  __typename?: 'GitHubConnectionSession_Key';
 }
 
 export interface GitHubConnection_Key {
   id: string;
-  __typename?: "GitHubConnection_Key";
+  __typename?: 'GitHubConnection_Key';
 }
 
 export interface PullRequestPlanning_Key {
   id: string;
-  __typename?: "PullRequestPlanning_Key";
+  __typename?: 'PullRequestPlanning_Key';
 }
 
 export interface PullRequestQrCommentLease_Key {
   id: string;
-  __typename?: "PullRequestQrCommentLease_Key";
+  __typename?: 'PullRequestQrCommentLease_Key';
 }
 
 export interface RejectWebhookTaskData {
@@ -309,162 +305,86 @@ export interface RetrySkippedWorkflowCheckVariables {
 export interface SecretReference_Key {
   teamId: string;
   name: string;
-  __typename?: "SecretReference_Key";
+  __typename?: 'SecretReference_Key';
 }
 
 export interface SecretVersionCleanup_Key {
   path: string;
-  __typename?: "SecretVersionCleanup_Key";
+  __typename?: 'SecretVersionCleanup_Key';
 }
 
 export interface SkippedWorkflowCheck_Key {
   id: string;
-  __typename?: "SkippedWorkflowCheck_Key";
+  __typename?: 'SkippedWorkflowCheck_Key';
 }
 
 export interface TeamMember_Key {
   id: Int64String;
-  __typename?: "TeamMember_Key";
+  __typename?: 'TeamMember_Key';
 }
 
 export interface Team_Key {
   id: string;
-  __typename?: "Team_Key";
+  __typename?: 'Team_Key';
 }
 
 export interface WebhookTask_Key {
   id: string;
-  __typename?: "WebhookTask_Key";
+  __typename?: 'WebhookTask_Key';
 }
 
 /** Generated Node Admin SDK operation action function for the 'CompleteWebhookTask' Mutation. Allow users to execute without passing in DataConnect. */
-export function completeWebhookTask(
-  dc: DataConnect,
-  vars: CompleteWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteWebhookTaskData>>;
+export function completeWebhookTask(dc: DataConnect, vars: CompleteWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteWebhookTaskData>>;
 /** Generated Node Admin SDK operation action function for the 'CompleteWebhookTask' Mutation. Allow users to pass in custom DataConnect instances. */
-export function completeWebhookTask(
-  vars: CompleteWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteWebhookTaskData>>;
+export function completeWebhookTask(vars: CompleteWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteWebhookTaskData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RejectWebhookTask' Mutation. Allow users to execute without passing in DataConnect. */
-export function rejectWebhookTask(
-  dc: DataConnect,
-  vars: RejectWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RejectWebhookTaskData>>;
+export function rejectWebhookTask(dc: DataConnect, vars: RejectWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RejectWebhookTaskData>>;
 /** Generated Node Admin SDK operation action function for the 'RejectWebhookTask' Mutation. Allow users to pass in custom DataConnect instances. */
-export function rejectWebhookTask(
-  vars: RejectWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RejectWebhookTaskData>>;
+export function rejectWebhookTask(vars: RejectWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RejectWebhookTaskData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CreateWebhookTask' Mutation. Allow users to execute without passing in DataConnect. */
-export function createWebhookTask(
-  dc: DataConnect,
-  vars: CreateWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateWebhookTaskData>>;
+export function createWebhookTask(dc: DataConnect, vars: CreateWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateWebhookTaskData>>;
 /** Generated Node Admin SDK operation action function for the 'CreateWebhookTask' Mutation. Allow users to pass in custom DataConnect instances. */
-export function createWebhookTask(
-  vars: CreateWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateWebhookTaskData>>;
+export function createWebhookTask(vars: CreateWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateWebhookTaskData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RequestWebhookTaskPlanning' Mutation. Allow users to execute without passing in DataConnect. */
-export function requestWebhookTaskPlanning(
-  dc: DataConnect,
-  vars: RequestWebhookTaskPlanningVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RequestWebhookTaskPlanningData>>;
+export function requestWebhookTaskPlanning(dc: DataConnect, vars: RequestWebhookTaskPlanningVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RequestWebhookTaskPlanningData>>;
 /** Generated Node Admin SDK operation action function for the 'RequestWebhookTaskPlanning' Mutation. Allow users to pass in custom DataConnect instances. */
-export function requestWebhookTaskPlanning(
-  vars: RequestWebhookTaskPlanningVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RequestWebhookTaskPlanningData>>;
+export function requestWebhookTaskPlanning(vars: RequestWebhookTaskPlanningVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RequestWebhookTaskPlanningData>>;
 
 /** Generated Node Admin SDK operation action function for the 'BeginPullRequestPlanning' Mutation. Allow users to execute without passing in DataConnect. */
-export function beginPullRequestPlanning(
-  dc: DataConnect,
-  vars: BeginPullRequestPlanningVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<BeginPullRequestPlanningData>>;
+export function beginPullRequestPlanning(dc: DataConnect, vars: BeginPullRequestPlanningVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<BeginPullRequestPlanningData>>;
 /** Generated Node Admin SDK operation action function for the 'BeginPullRequestPlanning' Mutation. Allow users to pass in custom DataConnect instances. */
-export function beginPullRequestPlanning(
-  vars: BeginPullRequestPlanningVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<BeginPullRequestPlanningData>>;
+export function beginPullRequestPlanning(vars: BeginPullRequestPlanningVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<BeginPullRequestPlanningData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetWebhookTaskByDeliveryId' Query. Allow users to execute without passing in DataConnect. */
-export function getWebhookTaskByDeliveryId(
-  dc: DataConnect,
-  vars: GetWebhookTaskByDeliveryIdVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetWebhookTaskByDeliveryIdData>>;
+export function getWebhookTaskByDeliveryId(dc: DataConnect, vars: GetWebhookTaskByDeliveryIdVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetWebhookTaskByDeliveryIdData>>;
 /** Generated Node Admin SDK operation action function for the 'GetWebhookTaskByDeliveryId' Query. Allow users to pass in custom DataConnect instances. */
-export function getWebhookTaskByDeliveryId(
-  vars: GetWebhookTaskByDeliveryIdVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetWebhookTaskByDeliveryIdData>>;
+export function getWebhookTaskByDeliveryId(vars: GetWebhookTaskByDeliveryIdVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetWebhookTaskByDeliveryIdData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetWebhookTask' Query. Allow users to execute without passing in DataConnect. */
-export function getWebhookTask(
-  dc: DataConnect,
-  vars: GetWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetWebhookTaskData>>;
+export function getWebhookTask(dc: DataConnect, vars: GetWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetWebhookTaskData>>;
 /** Generated Node Admin SDK operation action function for the 'GetWebhookTask' Query. Allow users to pass in custom DataConnect instances. */
-export function getWebhookTask(
-  vars: GetWebhookTaskVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetWebhookTaskData>>;
+export function getWebhookTask(vars: GetWebhookTaskVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetWebhookTaskData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetSkippedWorkflowCheck' Query. Allow users to execute without passing in DataConnect. */
-export function getSkippedWorkflowCheck(
-  dc: DataConnect,
-  vars: GetSkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetSkippedWorkflowCheckData>>;
+export function getSkippedWorkflowCheck(dc: DataConnect, vars: GetSkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetSkippedWorkflowCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'GetSkippedWorkflowCheck' Query. Allow users to pass in custom DataConnect instances. */
-export function getSkippedWorkflowCheck(
-  vars: GetSkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetSkippedWorkflowCheckData>>;
+export function getSkippedWorkflowCheck(vars: GetSkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetSkippedWorkflowCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ClaimSkippedWorkflowCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function claimSkippedWorkflowCheck(
-  dc: DataConnect,
-  vars: ClaimSkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ClaimSkippedWorkflowCheckData>>;
+export function claimSkippedWorkflowCheck(dc: DataConnect, vars: ClaimSkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClaimSkippedWorkflowCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'ClaimSkippedWorkflowCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function claimSkippedWorkflowCheck(
-  vars: ClaimSkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ClaimSkippedWorkflowCheckData>>;
+export function claimSkippedWorkflowCheck(vars: ClaimSkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClaimSkippedWorkflowCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CompleteSkippedWorkflowCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function completeSkippedWorkflowCheck(
-  dc: DataConnect,
-  vars: CompleteSkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteSkippedWorkflowCheckData>>;
+export function completeSkippedWorkflowCheck(dc: DataConnect, vars: CompleteSkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteSkippedWorkflowCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'CompleteSkippedWorkflowCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function completeSkippedWorkflowCheck(
-  vars: CompleteSkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteSkippedWorkflowCheckData>>;
+export function completeSkippedWorkflowCheck(vars: CompleteSkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteSkippedWorkflowCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RetrySkippedWorkflowCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function retrySkippedWorkflowCheck(
-  dc: DataConnect,
-  vars: RetrySkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RetrySkippedWorkflowCheckData>>;
+export function retrySkippedWorkflowCheck(dc: DataConnect, vars: RetrySkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RetrySkippedWorkflowCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'RetrySkippedWorkflowCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function retrySkippedWorkflowCheck(
-  vars: RetrySkippedWorkflowCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RetrySkippedWorkflowCheckData>>;
+export function retrySkippedWorkflowCheck(vars: RetrySkippedWorkflowCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RetrySkippedWorkflowCheckData>>;
+

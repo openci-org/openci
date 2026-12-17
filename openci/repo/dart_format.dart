@@ -33,5 +33,11 @@ Future<void> main() async {
     ],
   );
 
-  await openCI.dart.checkFormat();
+  // SQL Connect rewrites the SDK on startup, undoing any formatting.
+  await openCI.run(
+    "bash -o pipefail -c '"
+    'git ls-files --cached --others --exclude-standard -z -- "*.dart" '
+    '":(exclude)apps/dashboard/lib/generated/**" | '
+    "xargs -0 -r dart format --output=none --set-exit-if-changed --'",
+  );
 }

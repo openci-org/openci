@@ -1,57 +1,38 @@
-import { validateAdminArgs } from "firebase-admin/data-connect";
+import { validateAdminArgs } from 'firebase-admin/data-connect';
 
 export const connectorConfig = {
-  connector: "builds",
-  serviceId: "openci-b1b91-service",
-  location: "asia-northeast1",
+  connector: 'builds',
+  serviceId: 'openci-b1b91-service',
+  location: 'asia-northeast1'
 };
 
 export function retryBuildJob(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("RetryBuildJob", inputVars, inputOpts);
+  return dcInstance.executeMutation('RetryBuildJob', inputVars, inputOpts);
 }
 
 export function cancelBuildJob(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CancelBuildJob", inputVars, inputOpts);
+  return dcInstance.executeMutation('CancelBuildJob', inputVars, inputOpts);
 }
 
 export function getBuildJobs(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBuildJobs", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBuildJobs', inputVars, inputOpts);
 }
 
 export function getBuildJob(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBuildJob", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBuildJob', inputVars, inputOpts);
 }
 
 export function findBuildJobs(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("FindBuildJobs", inputVars, inputOpts);
+  return dcInstance.executeQuery('FindBuildJobs', inputVars, inputOpts);
 }
+

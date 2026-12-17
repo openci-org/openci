@@ -1,372 +1,240 @@
-const { validateAdminArgs } = require("firebase-admin/data-connect");
+const { validateAdminArgs } = require('firebase-admin/data-connect');
 
 const connectorConfig = {
-  connector: "billing",
-  serviceId: "openci-b1b91-service",
-  location: "asia-northeast1",
+  connector: 'billing',
+  serviceId: 'openci-b1b91-service',
+  location: 'asia-northeast1'
 };
 exports.connectorConfig = connectorConfig;
 
 function getBillingAdmission(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingAdmission", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingAdmission', inputVars, inputOpts);
 }
 exports.getBillingAdmission = getBillingAdmission;
 
 function createBillingAdmission(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CreateBillingAdmission", inputVars, inputOpts);
+  return dcInstance.executeMutation('CreateBillingAdmission', inputVars, inputOpts);
 }
 exports.createBillingAdmission = createBillingAdmission;
 
 function bindBillingAdmissionRun(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("BindBillingAdmissionRun", inputVars, inputOpts);
+  return dcInstance.executeMutation('BindBillingAdmissionRun', inputVars, inputOpts);
 }
 exports.bindBillingAdmissionRun = bindBillingAdmissionRun;
 
 function expireBillingAdmission(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("ExpireBillingAdmission", inputVars, inputOpts);
+  return dcInstance.executeMutation('ExpireBillingAdmission', inputVars, inputOpts);
 }
 exports.expireBillingAdmission = expireBillingAdmission;
 
 function getBillingCardSetup(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingCardSetup", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingCardSetup', inputVars, inputOpts);
 }
 exports.getBillingCardSetup = getBillingCardSetup;
 
 function recordBillingCardConsent(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("RecordBillingCardConsent", inputVars, inputOpts);
+  return dcInstance.executeMutation('RecordBillingCardConsent', inputVars, inputOpts);
 }
 exports.recordBillingCardConsent = recordBillingCardConsent;
 
 function resolveBillingCardSetup(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("ResolveBillingCardSetup", inputVars, inputOpts);
+  return dcInstance.executeMutation('ResolveBillingCardSetup', inputVars, inputOpts);
 }
 exports.resolveBillingCardSetup = resolveBillingCardSetup;
 
 function confirmBillingCardReady(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("ConfirmBillingCardReady", inputVars, inputOpts);
+  return dcInstance.executeMutation('ConfirmBillingCardReady', inputVars, inputOpts);
 }
 exports.confirmBillingCardReady = confirmBillingCardReady;
 
 function closeBillingCheckoutCreation(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CloseBillingCheckoutCreation", inputVars, inputOpts);
+  return dcInstance.executeMutation('CloseBillingCheckoutCreation', inputVars, inputOpts);
 }
 exports.closeBillingCheckoutCreation = closeBillingCheckoutCreation;
 
 function getBillingContext(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingContext", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingContext', inputVars, inputOpts);
 }
 exports.getBillingContext = getBillingContext;
 
 function getBillingMembership(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingMembership", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingMembership', inputVars, inputOpts);
 }
 exports.getBillingMembership = getBillingMembership;
 
 function getBillingCustomerByStripeId(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingCustomerByStripeId", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingCustomerByStripeId', inputVars, inputOpts);
 }
 exports.getBillingCustomerByStripeId = getBillingCustomerByStripeId;
 
 function getBillingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingPeriod", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingPeriod', inputVars, inputOpts);
 }
 exports.getBillingPeriod = getBillingPeriod;
 
 function createBillingCustomerCreation(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CreateBillingCustomerCreation", inputVars, inputOpts);
+  return dcInstance.executeMutation('CreateBillingCustomerCreation', inputVars, inputOpts);
 }
 exports.createBillingCustomerCreation = createBillingCustomerCreation;
 
 function recordBillingCustomer(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("RecordBillingCustomer", inputVars, inputOpts);
+  return dcInstance.executeMutation('RecordBillingCustomer', inputVars, inputOpts);
 }
 exports.recordBillingCustomer = recordBillingCustomer;
 
 function deleteBillingTeam(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("DeleteBillingTeam", inputVars, inputOpts);
+  return dcInstance.executeMutation('DeleteBillingTeam', inputVars, inputOpts);
 }
 exports.deleteBillingTeam = deleteBillingTeam;
 
 function getBillingTeamDeletion(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingTeamDeletion", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingTeamDeletion', inputVars, inputOpts);
 }
 exports.getBillingTeamDeletion = getBillingTeamDeletion;
 
 function getDueBillingTeamDeletions(dcOrOptions, options) {
-  const { dc: dcInstance, options: inputOpts } = validateAdminArgs(
-    connectorConfig,
-    dcOrOptions,
-    options,
-    undefined,
-  );
+  const { dc: dcInstance, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrOptions, options, undefined);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetDueBillingTeamDeletions", undefined, inputOpts);
+  return dcInstance.executeQuery('GetDueBillingTeamDeletions', undefined, inputOpts);
 }
 exports.getDueBillingTeamDeletions = getDueBillingTeamDeletions;
 
 function completeBillingTeamCleanup(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CompleteBillingTeamCleanup", inputVars, inputOpts);
+  return dcInstance.executeMutation('CompleteBillingTeamCleanup', inputVars, inputOpts);
 }
 exports.completeBillingTeamCleanup = completeBillingTeamCleanup;
 
 function acknowledgeBillingCredentialCleanup(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("AcknowledgeBillingCredentialCleanup", inputVars, inputOpts);
+  return dcInstance.executeMutation('AcknowledgeBillingCredentialCleanup', inputVars, inputOpts);
 }
 exports.acknowledgeBillingCredentialCleanup = acknowledgeBillingCredentialCleanup;
 
 function deferBillingTeamCleanup(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("DeferBillingTeamCleanup", inputVars, inputOpts);
+  return dcInstance.executeMutation('DeferBillingTeamCleanup', inputVars, inputOpts);
 }
 exports.deferBillingTeamCleanup = deferBillingTeamCleanup;
 
 function getBillingExecution(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingExecution", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingExecution', inputVars, inputOpts);
 }
 exports.getBillingExecution = getBillingExecution;
 
 function startBillingExecution(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("StartBillingExecution", inputVars, inputOpts);
+  return dcInstance.executeMutation('StartBillingExecution', inputVars, inputOpts);
 }
 exports.startBillingExecution = startBillingExecution;
 
 function heartbeatBillingExecution(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("HeartbeatBillingExecution", inputVars, inputOpts);
+  return dcInstance.executeMutation('HeartbeatBillingExecution', inputVars, inputOpts);
 }
 exports.heartbeatBillingExecution = heartbeatBillingExecution;
 
 function finishBillingExecution(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("FinishBillingExecution", inputVars, inputOpts);
+  return dcInstance.executeMutation('FinishBillingExecution', inputVars, inputOpts);
 }
 exports.finishBillingExecution = finishBillingExecution;
 
 function expireBillingExecution(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("ExpireBillingExecution", inputVars, inputOpts);
+  return dcInstance.executeMutation('ExpireBillingExecution', inputVars, inputOpts);
 }
 exports.expireBillingExecution = expireBillingExecution;
 
 function getBillingJob(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetBillingJob", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetBillingJob', inputVars, inputOpts);
 }
 exports.getBillingJob = getBillingJob;
 
 function recordMonthlyUsageCredit(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("RecordMonthlyUsageCredit", inputVars, inputOpts);
+  return dcInstance.executeMutation('RecordMonthlyUsageCredit', inputVars, inputOpts);
 }
 exports.recordMonthlyUsageCredit = recordMonthlyUsageCredit;
 
 function getClosedMonthlyStatement(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetClosedMonthlyStatement", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetClosedMonthlyStatement', inputVars, inputOpts);
 }
 exports.getClosedMonthlyStatement = getClosedMonthlyStatement;
 
 function closeTeamMonthlyStatement(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CloseTeamMonthlyStatement", inputVars, inputOpts);
+  return dcInstance.executeMutation('CloseTeamMonthlyStatement', inputVars, inputOpts);
 }
 exports.closeTeamMonthlyStatement = closeTeamMonthlyStatement;
 
 function linkMonthlyStatementInvoice(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("LinkMonthlyStatementInvoice", inputVars, inputOpts);
+  return dcInstance.executeMutation('LinkMonthlyStatementInvoice', inputVars, inputOpts);
 }
 exports.linkMonthlyStatementInvoice = linkMonthlyStatementInvoice;
 
 function getTeamMonthlyUsage(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeQuery("GetTeamMonthlyUsage", inputVars, inputOpts);
+  return dcInstance.executeQuery('GetTeamMonthlyUsage', inputVars, inputOpts);
 }
 exports.getTeamMonthlyUsage = getTeamMonthlyUsage;
 
 function createBillingPeriod(dcOrVarsOrOptions, varsOrOptions, options) {
-  const {
-    dc: dcInstance,
-    vars: inputVars,
-    options: inputOpts,
-  } = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
+  const { dc: dcInstance, vars: inputVars, options: inputOpts} = validateAdminArgs(connectorConfig, dcOrVarsOrOptions, varsOrOptions, options, true, true);
   dcInstance.useGen(true);
-  return dcInstance.executeMutation("CreateBillingPeriod", inputVars, inputOpts);
+  return dcInstance.executeMutation('CreateBillingPeriod', inputVars, inputOpts);
 }
 exports.createBillingPeriod = createBillingPeriod;
+

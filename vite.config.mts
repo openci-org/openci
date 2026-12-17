@@ -8,7 +8,7 @@ const generatedPaths = [
 
 export default {
   fmt: {
-    ignorePatterns: generatedPaths,
+    ignorePatterns: [...generatedPaths, "**/firebase/generated/**"],
   },
   lint: {
     ignorePatterns: generatedPaths,

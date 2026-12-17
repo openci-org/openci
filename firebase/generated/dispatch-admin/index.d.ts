@@ -1,9 +1,4 @@
-import {
-  ConnectorConfig,
-  DataConnect,
-  OperationOptions,
-  ExecuteOperationResponse,
-} from "firebase-admin/data-connect";
+import { ConnectorConfig, DataConnect, OperationOptions, ExecuteOperationResponse } from 'firebase-admin/data-connect';
 
 export const connectorConfig: ConnectorConfig;
 
@@ -11,6 +6,7 @@ export type TimestampString = string;
 export type UUIDString = string;
 export type Int64String = string;
 export type DateString = string;
+
 
 export interface AcknowledgeBuildJobCancellationData {
   buildJob_updateMany: number;
@@ -73,104 +69,104 @@ export interface BeginGuestWorkflowVariables {
 
 export interface BillingAccount_Key {
   teamId: string;
-  __typename?: "BillingAccount_Key";
+  __typename?: 'BillingAccount_Key';
 }
 
 export interface BillingAdmission_Key {
   id: string;
-  __typename?: "BillingAdmission_Key";
+  __typename?: 'BillingAdmission_Key';
 }
 
 export interface BillingCardSetup_Key {
   teamId: string;
-  __typename?: "BillingCardSetup_Key";
+  __typename?: 'BillingCardSetup_Key';
 }
 
 export interface BillingCheckoutCreation_Key {
   idempotencyKey: string;
-  __typename?: "BillingCheckoutCreation_Key";
+  __typename?: 'BillingCheckoutCreation_Key';
 }
 
 export interface BillingCustomerCreation_Key {
   teamId: string;
-  __typename?: "BillingCustomerCreation_Key";
+  __typename?: 'BillingCustomerCreation_Key';
 }
 
 export interface BillingExecution_Key {
   runId: string;
-  __typename?: "BillingExecution_Key";
+  __typename?: 'BillingExecution_Key';
 }
 
 export interface BillingMonthlyCredit_Key {
   teamId: string;
   month: DateString;
   reference: string;
-  __typename?: "BillingMonthlyCredit_Key";
+  __typename?: 'BillingMonthlyCredit_Key';
 }
 
 export interface BillingMonthlyStatementRun_Key {
   teamId: string;
   month: DateString;
   runId: string;
-  __typename?: "BillingMonthlyStatementRun_Key";
+  __typename?: 'BillingMonthlyStatementRun_Key';
 }
 
 export interface BillingMonthlyStatement_Key {
   teamId: string;
   month: DateString;
-  __typename?: "BillingMonthlyStatement_Key";
+  __typename?: 'BillingMonthlyStatement_Key';
 }
 
 export interface BillingPeriod_Key {
   id: string;
-  __typename?: "BillingPeriod_Key";
+  __typename?: 'BillingPeriod_Key';
 }
 
 export interface BillingStripeEvent_Key {
   eventId: string;
-  __typename?: "BillingStripeEvent_Key";
+  __typename?: 'BillingStripeEvent_Key';
 }
 
 export interface BillingStripeState_Key {
   teamId: string;
-  __typename?: "BillingStripeState_Key";
+  __typename?: 'BillingStripeState_Key';
 }
 
 export interface BillingTeamDeletion_Key {
   teamId: string;
-  __typename?: "BillingTeamDeletion_Key";
+  __typename?: 'BillingTeamDeletion_Key';
 }
 
 export interface BuildDispatchScheduler_Key {
   id: string;
-  __typename?: "BuildDispatchScheduler_Key";
+  __typename?: 'BuildDispatchScheduler_Key';
 }
 
 export interface BuildJobDispatch_Key {
   id: string;
-  __typename?: "BuildJobDispatch_Key";
+  __typename?: 'BuildJobDispatch_Key';
 }
 
 export interface BuildJob_Key {
   id: string;
-  __typename?: "BuildJob_Key";
+  __typename?: 'BuildJob_Key';
 }
 
 export interface BuildLog_Key {
   runId: string;
   sequence: Int64String;
-  __typename?: "BuildLog_Key";
+  __typename?: 'BuildLog_Key';
 }
 
 export interface BuildRun_Key {
   id: string;
-  __typename?: "BuildRun_Key";
+  __typename?: 'BuildRun_Key';
 }
 
 export interface BuildStep_Key {
   runId: string;
   stepId: string;
-  __typename?: "BuildStep_Key";
+  __typename?: 'BuildStep_Key';
 }
 
 export interface CancelUnstartedBuildDispatchData {
@@ -336,9 +332,9 @@ export interface GetActiveBuildDispatchesData {
 
 export interface GetBuildDispatchExclusionsData {
   waitingForCard?: unknown[] | null;
-  dispatches: {
+  dispatches: ({
     jobId: string;
-  }[];
+  })[];
 }
 
 export interface GetBuildDispatchStateData {
@@ -473,10 +469,10 @@ export interface GetBuildExecutionData {
 }
 
 export interface GetBuildExecutionSecretsData {
-  secrets: {
+  secrets: ({
     name: string;
     secretVersionPath: string;
-  }[];
+  })[];
 }
 
 export interface GetBuildExecutionSecretsVariables {
@@ -684,14 +680,14 @@ export interface GetPullRequestCommentExecutionVariables {
 
 export interface GetPullRequestFailureLogData {
   run?: {
-    failed: {
+    failed: ({
       stepId: string;
-    }[];
-    tail: {
+    })[];
+    tail: ({
       stepId?: string | null;
       stream: string;
       message: string;
-    }[];
+    })[];
   };
 }
 
@@ -791,17 +787,17 @@ export interface GetSupersededBuildJobsVariables {
 
 export interface GitHubConnectionRequest_Key {
   id: string;
-  __typename?: "GitHubConnectionRequest_Key";
+  __typename?: 'GitHubConnectionRequest_Key';
 }
 
 export interface GitHubConnectionSession_Key {
   id: string;
-  __typename?: "GitHubConnectionSession_Key";
+  __typename?: 'GitHubConnectionSession_Key';
 }
 
 export interface GitHubConnection_Key {
   id: string;
-  __typename?: "GitHubConnection_Key";
+  __typename?: 'GitHubConnection_Key';
 }
 
 export interface HeartbeatBuildExecutionData {
@@ -843,12 +839,12 @@ export interface PrepareBuildGuestVariables {
 
 export interface PullRequestPlanning_Key {
   id: string;
-  __typename?: "PullRequestPlanning_Key";
+  __typename?: 'PullRequestPlanning_Key';
 }
 
 export interface PullRequestQrCommentLease_Key {
   id: string;
-  __typename?: "PullRequestQrCommentLease_Key";
+  __typename?: 'PullRequestQrCommentLease_Key';
 }
 
 export interface RecordBuildDispatchLaunchData {
@@ -993,17 +989,17 @@ export interface ResolveGoldenRepositoryVariables {
 export interface SecretReference_Key {
   teamId: string;
   name: string;
-  __typename?: "SecretReference_Key";
+  __typename?: 'SecretReference_Key';
 }
 
 export interface SecretVersionCleanup_Key {
   path: string;
-  __typename?: "SecretVersionCleanup_Key";
+  __typename?: 'SecretVersionCleanup_Key';
 }
 
 export interface SkippedWorkflowCheck_Key {
   id: string;
-  __typename?: "SkippedWorkflowCheck_Key";
+  __typename?: 'SkippedWorkflowCheck_Key';
 }
 
 export interface StartSelfHostedBuildExecutionData {
@@ -1021,605 +1017,266 @@ export interface StartSelfHostedBuildExecutionVariables {
 
 export interface TeamMember_Key {
   id: Int64String;
-  __typename?: "TeamMember_Key";
+  __typename?: 'TeamMember_Key';
 }
 
 export interface Team_Key {
   id: string;
-  __typename?: "Team_Key";
+  __typename?: 'Team_Key';
 }
 
 export interface WebhookTask_Key {
   id: string;
-  __typename?: "WebhookTask_Key";
+  __typename?: 'WebhookTask_Key';
 }
 
 /** Generated Node Admin SDK operation action function for the 'GetQueuedBuildCheck' Query. Allow users to execute without passing in DataConnect. */
-export function getQueuedBuildCheck(
-  dc: DataConnect,
-  vars: GetQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetQueuedBuildCheckData>>;
+export function getQueuedBuildCheck(dc: DataConnect, vars: GetQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetQueuedBuildCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'GetQueuedBuildCheck' Query. Allow users to pass in custom DataConnect instances. */
-export function getQueuedBuildCheck(
-  vars: GetQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetQueuedBuildCheckData>>;
+export function getQueuedBuildCheck(vars: GetQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetQueuedBuildCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcquireQueuedBuildCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function acquireQueuedBuildCheck(
-  dc: DataConnect,
-  vars: AcquireQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireQueuedBuildCheckData>>;
+export function acquireQueuedBuildCheck(dc: DataConnect, vars: AcquireQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireQueuedBuildCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'AcquireQueuedBuildCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function acquireQueuedBuildCheck(
-  vars: AcquireQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireQueuedBuildCheckData>>;
+export function acquireQueuedBuildCheck(vars: AcquireQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireQueuedBuildCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordQueuedBuildCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordQueuedBuildCheck(
-  dc: DataConnect,
-  vars: RecordQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordQueuedBuildCheckData>>;
+export function recordQueuedBuildCheck(dc: DataConnect, vars: RecordQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordQueuedBuildCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordQueuedBuildCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordQueuedBuildCheck(
-  vars: RecordQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordQueuedBuildCheckData>>;
+export function recordQueuedBuildCheck(vars: RecordQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordQueuedBuildCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ReleaseQueuedBuildCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function releaseQueuedBuildCheck(
-  dc: DataConnect,
-  vars: ReleaseQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReleaseQueuedBuildCheckData>>;
+export function releaseQueuedBuildCheck(dc: DataConnect, vars: ReleaseQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReleaseQueuedBuildCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'ReleaseQueuedBuildCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function releaseQueuedBuildCheck(
-  vars: ReleaseQueuedBuildCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReleaseQueuedBuildCheckData>>;
+export function releaseQueuedBuildCheck(vars: ReleaseQueuedBuildCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReleaseQueuedBuildCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBuildDispatchState' Query. Allow users to execute without passing in DataConnect. */
-export function getBuildDispatchState(
-  dc: DataConnect,
-  vars: GetBuildDispatchStateVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildDispatchStateData>>;
+export function getBuildDispatchState(dc: DataConnect, vars: GetBuildDispatchStateVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildDispatchStateData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBuildDispatchState' Query. Allow users to pass in custom DataConnect instances. */
-export function getBuildDispatchState(
-  vars: GetBuildDispatchStateVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildDispatchStateData>>;
+export function getBuildDispatchState(vars: GetBuildDispatchStateVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildDispatchStateData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetActiveBuildDispatches' Query. Allow users to execute without passing in DataConnect. */
-export function getActiveBuildDispatches(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetActiveBuildDispatchesData>>;
+export function getActiveBuildDispatches(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<GetActiveBuildDispatchesData>>;
 /** Generated Node Admin SDK operation action function for the 'GetActiveBuildDispatches' Query. Allow users to pass in custom DataConnect instances. */
-export function getActiveBuildDispatches(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetActiveBuildDispatchesData>>;
+export function getActiveBuildDispatches(options?: OperationOptions): Promise<ExecuteOperationResponse<GetActiveBuildDispatchesData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBuildDispatchExclusions' Query. Allow users to execute without passing in DataConnect. */
-export function getBuildDispatchExclusions(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildDispatchExclusionsData>>;
+export function getBuildDispatchExclusions(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildDispatchExclusionsData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBuildDispatchExclusions' Query. Allow users to pass in custom DataConnect instances. */
-export function getBuildDispatchExclusions(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildDispatchExclusionsData>>;
+export function getBuildDispatchExclusions(options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildDispatchExclusionsData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetOldestQueuedBuildJob' Query. Allow users to execute without passing in DataConnect. */
-export function getOldestQueuedBuildJob(
-  dc: DataConnect,
-  vars: GetOldestQueuedBuildJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetOldestQueuedBuildJobData>>;
+export function getOldestQueuedBuildJob(dc: DataConnect, vars: GetOldestQueuedBuildJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetOldestQueuedBuildJobData>>;
 /** Generated Node Admin SDK operation action function for the 'GetOldestQueuedBuildJob' Query. Allow users to pass in custom DataConnect instances. */
-export function getOldestQueuedBuildJob(
-  vars: GetOldestQueuedBuildJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetOldestQueuedBuildJobData>>;
+export function getOldestQueuedBuildJob(vars: GetOldestQueuedBuildJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetOldestQueuedBuildJobData>>;
 
 /** Generated Node Admin SDK operation action function for the 'InitializeBuildDispatchScheduler' Mutation. Allow users to execute without passing in DataConnect. */
-export function initializeBuildDispatchScheduler(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<InitializeBuildDispatchSchedulerData>>;
+export function initializeBuildDispatchScheduler(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<InitializeBuildDispatchSchedulerData>>;
 /** Generated Node Admin SDK operation action function for the 'InitializeBuildDispatchScheduler' Mutation. Allow users to pass in custom DataConnect instances. */
-export function initializeBuildDispatchScheduler(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<InitializeBuildDispatchSchedulerData>>;
+export function initializeBuildDispatchScheduler(options?: OperationOptions): Promise<ExecuteOperationResponse<InitializeBuildDispatchSchedulerData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildDispatchScheduler' Mutation. Allow users to execute without passing in DataConnect. */
-export function acquireBuildDispatchScheduler(
-  dc: DataConnect,
-  vars: AcquireBuildDispatchSchedulerVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireBuildDispatchSchedulerData>>;
+export function acquireBuildDispatchScheduler(dc: DataConnect, vars: AcquireBuildDispatchSchedulerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireBuildDispatchSchedulerData>>;
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildDispatchScheduler' Mutation. Allow users to pass in custom DataConnect instances. */
-export function acquireBuildDispatchScheduler(
-  vars: AcquireBuildDispatchSchedulerVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireBuildDispatchSchedulerData>>;
+export function acquireBuildDispatchScheduler(vars: AcquireBuildDispatchSchedulerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireBuildDispatchSchedulerData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ReleaseBuildDispatchScheduler' Mutation. Allow users to execute without passing in DataConnect. */
-export function releaseBuildDispatchScheduler(
-  dc: DataConnect,
-  vars: ReleaseBuildDispatchSchedulerVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReleaseBuildDispatchSchedulerData>>;
+export function releaseBuildDispatchScheduler(dc: DataConnect, vars: ReleaseBuildDispatchSchedulerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReleaseBuildDispatchSchedulerData>>;
 /** Generated Node Admin SDK operation action function for the 'ReleaseBuildDispatchScheduler' Mutation. Allow users to pass in custom DataConnect instances. */
-export function releaseBuildDispatchScheduler(
-  vars: ReleaseBuildDispatchSchedulerVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReleaseBuildDispatchSchedulerData>>;
+export function releaseBuildDispatchScheduler(vars: ReleaseBuildDispatchSchedulerVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReleaseBuildDispatchSchedulerData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ReserveBuildJobDispatch' Mutation. Allow users to execute without passing in DataConnect. */
-export function reserveBuildJobDispatch(
-  dc: DataConnect,
-  vars: ReserveBuildJobDispatchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReserveBuildJobDispatchData>>;
+export function reserveBuildJobDispatch(dc: DataConnect, vars: ReserveBuildJobDispatchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReserveBuildJobDispatchData>>;
 /** Generated Node Admin SDK operation action function for the 'ReserveBuildJobDispatch' Mutation. Allow users to pass in custom DataConnect instances. */
-export function reserveBuildJobDispatch(
-  vars: ReserveBuildJobDispatchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReserveBuildJobDispatchData>>;
+export function reserveBuildJobDispatch(vars: ReserveBuildJobDispatchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReserveBuildJobDispatchData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ExpireUnstartedBuildDispatches' Mutation. Allow users to execute without passing in DataConnect. */
-export function expireUnstartedBuildDispatches(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ExpireUnstartedBuildDispatchesData>>;
+export function expireUnstartedBuildDispatches(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<ExpireUnstartedBuildDispatchesData>>;
 /** Generated Node Admin SDK operation action function for the 'ExpireUnstartedBuildDispatches' Mutation. Allow users to pass in custom DataConnect instances. */
-export function expireUnstartedBuildDispatches(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ExpireUnstartedBuildDispatchesData>>;
+export function expireUnstartedBuildDispatches(options?: OperationOptions): Promise<ExecuteOperationResponse<ExpireUnstartedBuildDispatchesData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetSupersededBuildJobs' Query. Allow users to execute without passing in DataConnect. */
-export function getSupersededBuildJobs(
-  dc: DataConnect,
-  vars: GetSupersededBuildJobsVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetSupersededBuildJobsData>>;
+export function getSupersededBuildJobs(dc: DataConnect, vars: GetSupersededBuildJobsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetSupersededBuildJobsData>>;
 /** Generated Node Admin SDK operation action function for the 'GetSupersededBuildJobs' Query. Allow users to pass in custom DataConnect instances. */
-export function getSupersededBuildJobs(
-  vars: GetSupersededBuildJobsVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetSupersededBuildJobsData>>;
+export function getSupersededBuildJobs(vars: GetSupersededBuildJobsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetSupersededBuildJobsData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CancelUnstartedBuildDispatch' Mutation. Allow users to execute without passing in DataConnect. */
-export function cancelUnstartedBuildDispatch(
-  dc: DataConnect,
-  vars: CancelUnstartedBuildDispatchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CancelUnstartedBuildDispatchData>>;
+export function cancelUnstartedBuildDispatch(dc: DataConnect, vars: CancelUnstartedBuildDispatchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CancelUnstartedBuildDispatchData>>;
 /** Generated Node Admin SDK operation action function for the 'CancelUnstartedBuildDispatch' Mutation. Allow users to pass in custom DataConnect instances. */
-export function cancelUnstartedBuildDispatch(
-  vars: CancelUnstartedBuildDispatchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CancelUnstartedBuildDispatchData>>;
+export function cancelUnstartedBuildDispatch(vars: CancelUnstartedBuildDispatchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CancelUnstartedBuildDispatchData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcknowledgeBuildJobCancellation' Mutation. Allow users to execute without passing in DataConnect. */
-export function acknowledgeBuildJobCancellation(
-  dc: DataConnect,
-  vars: AcknowledgeBuildJobCancellationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcknowledgeBuildJobCancellationData>>;
+export function acknowledgeBuildJobCancellation(dc: DataConnect, vars: AcknowledgeBuildJobCancellationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcknowledgeBuildJobCancellationData>>;
 /** Generated Node Admin SDK operation action function for the 'AcknowledgeBuildJobCancellation' Mutation. Allow users to pass in custom DataConnect instances. */
-export function acknowledgeBuildJobCancellation(
-  vars: AcknowledgeBuildJobCancellationVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcknowledgeBuildJobCancellationData>>;
+export function acknowledgeBuildJobCancellation(vars: AcknowledgeBuildJobCancellationVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcknowledgeBuildJobCancellationData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildDispatchLaunch' Mutation. Allow users to execute without passing in DataConnect. */
-export function acquireBuildDispatchLaunch(
-  dc: DataConnect,
-  vars: AcquireBuildDispatchLaunchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireBuildDispatchLaunchData>>;
+export function acquireBuildDispatchLaunch(dc: DataConnect, vars: AcquireBuildDispatchLaunchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireBuildDispatchLaunchData>>;
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildDispatchLaunch' Mutation. Allow users to pass in custom DataConnect instances. */
-export function acquireBuildDispatchLaunch(
-  vars: AcquireBuildDispatchLaunchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireBuildDispatchLaunchData>>;
+export function acquireBuildDispatchLaunch(vars: AcquireBuildDispatchLaunchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireBuildDispatchLaunchData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordBuildDispatchLaunch' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBuildDispatchLaunch(
-  dc: DataConnect,
-  vars: RecordBuildDispatchLaunchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBuildDispatchLaunchData>>;
+export function recordBuildDispatchLaunch(dc: DataConnect, vars: RecordBuildDispatchLaunchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBuildDispatchLaunchData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordBuildDispatchLaunch' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBuildDispatchLaunch(
-  vars: RecordBuildDispatchLaunchVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBuildDispatchLaunchData>>;
+export function recordBuildDispatchLaunch(vars: RecordBuildDispatchLaunchVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBuildDispatchLaunchData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ClaimBuildJobExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function claimBuildJobExecution(
-  dc: DataConnect,
-  vars: ClaimBuildJobExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ClaimBuildJobExecutionData>>;
+export function claimBuildJobExecution(dc: DataConnect, vars: ClaimBuildJobExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClaimBuildJobExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'ClaimBuildJobExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function claimBuildJobExecution(
-  vars: ClaimBuildJobExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ClaimBuildJobExecutionData>>;
+export function claimBuildJobExecution(vars: ClaimBuildJobExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClaimBuildJobExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBuildExecution' Query. Allow users to execute without passing in DataConnect. */
-export function getBuildExecution(
-  dc: DataConnect,
-  vars: GetBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildExecutionData>>;
+export function getBuildExecution(dc: DataConnect, vars: GetBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBuildExecution' Query. Allow users to pass in custom DataConnect instances. */
-export function getBuildExecution(
-  vars: GetBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildExecutionData>>;
+export function getBuildExecution(vars: GetBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBuildExecutorContext' Query. Allow users to execute without passing in DataConnect. */
-export function getBuildExecutorContext(
-  dc: DataConnect,
-  vars: GetBuildExecutorContextVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildExecutorContextData>>;
+export function getBuildExecutorContext(dc: DataConnect, vars: GetBuildExecutorContextVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildExecutorContextData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBuildExecutorContext' Query. Allow users to pass in custom DataConnect instances. */
-export function getBuildExecutorContext(
-  vars: GetBuildExecutorContextVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildExecutorContextData>>;
+export function getBuildExecutorContext(vars: GetBuildExecutorContextVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildExecutorContextData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetBuildExecutionSecrets' Query. Allow users to execute without passing in DataConnect. */
-export function getBuildExecutionSecrets(
-  dc: DataConnect,
-  vars: GetBuildExecutionSecretsVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildExecutionSecretsData>>;
+export function getBuildExecutionSecrets(dc: DataConnect, vars: GetBuildExecutionSecretsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildExecutionSecretsData>>;
 /** Generated Node Admin SDK operation action function for the 'GetBuildExecutionSecrets' Query. Allow users to pass in custom DataConnect instances. */
-export function getBuildExecutionSecrets(
-  vars: GetBuildExecutionSecretsVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetBuildExecutionSecretsData>>;
+export function getBuildExecutionSecrets(vars: GetBuildExecutionSecretsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetBuildExecutionSecretsData>>;
 
 /** Generated Node Admin SDK operation action function for the 'StartSelfHostedBuildExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function startSelfHostedBuildExecution(
-  dc: DataConnect,
-  vars: StartSelfHostedBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<StartSelfHostedBuildExecutionData>>;
+export function startSelfHostedBuildExecution(dc: DataConnect, vars: StartSelfHostedBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<StartSelfHostedBuildExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'StartSelfHostedBuildExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function startSelfHostedBuildExecution(
-  vars: StartSelfHostedBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<StartSelfHostedBuildExecutionData>>;
+export function startSelfHostedBuildExecution(vars: StartSelfHostedBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<StartSelfHostedBuildExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ConfigureBuildExecutionRun' Mutation. Allow users to execute without passing in DataConnect. */
-export function configureBuildExecutionRun(
-  dc: DataConnect,
-  vars: ConfigureBuildExecutionRunVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConfigureBuildExecutionRunData>>;
+export function configureBuildExecutionRun(dc: DataConnect, vars: ConfigureBuildExecutionRunVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConfigureBuildExecutionRunData>>;
 /** Generated Node Admin SDK operation action function for the 'ConfigureBuildExecutionRun' Mutation. Allow users to pass in custom DataConnect instances. */
-export function configureBuildExecutionRun(
-  vars: ConfigureBuildExecutionRunVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConfigureBuildExecutionRunData>>;
+export function configureBuildExecutionRun(vars: ConfigureBuildExecutionRunVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConfigureBuildExecutionRunData>>;
 
 /** Generated Node Admin SDK operation action function for the 'HeartbeatBuildExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function heartbeatBuildExecution(
-  dc: DataConnect,
-  vars: HeartbeatBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<HeartbeatBuildExecutionData>>;
+export function heartbeatBuildExecution(dc: DataConnect, vars: HeartbeatBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<HeartbeatBuildExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'HeartbeatBuildExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function heartbeatBuildExecution(
-  vars: HeartbeatBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<HeartbeatBuildExecutionData>>;
+export function heartbeatBuildExecution(vars: HeartbeatBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<HeartbeatBuildExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'MarkBuildVmRequested' Mutation. Allow users to execute without passing in DataConnect. */
-export function markBuildVmRequested(
-  dc: DataConnect,
-  vars: MarkBuildVmRequestedVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<MarkBuildVmRequestedData>>;
+export function markBuildVmRequested(dc: DataConnect, vars: MarkBuildVmRequestedVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkBuildVmRequestedData>>;
 /** Generated Node Admin SDK operation action function for the 'MarkBuildVmRequested' Mutation. Allow users to pass in custom DataConnect instances. */
-export function markBuildVmRequested(
-  vars: MarkBuildVmRequestedVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<MarkBuildVmRequestedData>>;
+export function markBuildVmRequested(vars: MarkBuildVmRequestedVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<MarkBuildVmRequestedData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordBuildExecutionCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBuildExecutionCheck(
-  dc: DataConnect,
-  vars: RecordBuildExecutionCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBuildExecutionCheckData>>;
+export function recordBuildExecutionCheck(dc: DataConnect, vars: RecordBuildExecutionCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBuildExecutionCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordBuildExecutionCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBuildExecutionCheck(
-  vars: RecordBuildExecutionCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBuildExecutionCheckData>>;
+export function recordBuildExecutionCheck(vars: RecordBuildExecutionCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBuildExecutionCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordBuildExecutionResult' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordBuildExecutionResult(
-  dc: DataConnect,
-  vars: RecordBuildExecutionResultVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBuildExecutionResultData>>;
+export function recordBuildExecutionResult(dc: DataConnect, vars: RecordBuildExecutionResultVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBuildExecutionResultData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordBuildExecutionResult' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordBuildExecutionResult(
-  vars: RecordBuildExecutionResultVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordBuildExecutionResultData>>;
+export function recordBuildExecutionResult(vars: RecordBuildExecutionResultVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordBuildExecutionResultData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetRecoverableBuildExecutions' Query. Allow users to execute without passing in DataConnect. */
-export function getRecoverableBuildExecutions(
-  dc: DataConnect,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetRecoverableBuildExecutionsData>>;
+export function getRecoverableBuildExecutions(dc: DataConnect, options?: OperationOptions): Promise<ExecuteOperationResponse<GetRecoverableBuildExecutionsData>>;
 /** Generated Node Admin SDK operation action function for the 'GetRecoverableBuildExecutions' Query. Allow users to pass in custom DataConnect instances. */
-export function getRecoverableBuildExecutions(
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetRecoverableBuildExecutionsData>>;
+export function getRecoverableBuildExecutions(options?: OperationOptions): Promise<ExecuteOperationResponse<GetRecoverableBuildExecutionsData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetFinishedBuildExecutionsForVms' Query. Allow users to execute without passing in DataConnect. */
-export function getFinishedBuildExecutionsForVms(
-  dc: DataConnect,
-  vars: GetFinishedBuildExecutionsForVmsVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetFinishedBuildExecutionsForVmsData>>;
+export function getFinishedBuildExecutionsForVms(dc: DataConnect, vars: GetFinishedBuildExecutionsForVmsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetFinishedBuildExecutionsForVmsData>>;
 /** Generated Node Admin SDK operation action function for the 'GetFinishedBuildExecutionsForVms' Query. Allow users to pass in custom DataConnect instances. */
-export function getFinishedBuildExecutionsForVms(
-  vars: GetFinishedBuildExecutionsForVmsVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetFinishedBuildExecutionsForVmsData>>;
+export function getFinishedBuildExecutionsForVms(vars: GetFinishedBuildExecutionsForVmsVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetFinishedBuildExecutionsForVmsData>>;
 
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildExecutionCleanup' Mutation. Allow users to execute without passing in DataConnect. */
-export function acquireBuildExecutionCleanup(
-  dc: DataConnect,
-  vars: AcquireBuildExecutionCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireBuildExecutionCleanupData>>;
+export function acquireBuildExecutionCleanup(dc: DataConnect, vars: AcquireBuildExecutionCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireBuildExecutionCleanupData>>;
 /** Generated Node Admin SDK operation action function for the 'AcquireBuildExecutionCleanup' Mutation. Allow users to pass in custom DataConnect instances. */
-export function acquireBuildExecutionCleanup(
-  vars: AcquireBuildExecutionCleanupVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<AcquireBuildExecutionCleanupData>>;
+export function acquireBuildExecutionCleanup(vars: AcquireBuildExecutionCleanupVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<AcquireBuildExecutionCleanupData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ConfirmBuildVmDeleted' Mutation. Allow users to execute without passing in DataConnect. */
-export function confirmBuildVmDeleted(
-  dc: DataConnect,
-  vars: ConfirmBuildVmDeletedVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConfirmBuildVmDeletedData>>;
+export function confirmBuildVmDeleted(dc: DataConnect, vars: ConfirmBuildVmDeletedVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConfirmBuildVmDeletedData>>;
 /** Generated Node Admin SDK operation action function for the 'ConfirmBuildVmDeleted' Mutation. Allow users to pass in custom DataConnect instances. */
-export function confirmBuildVmDeleted(
-  vars: ConfirmBuildVmDeletedVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConfirmBuildVmDeletedData>>;
+export function confirmBuildVmDeleted(vars: ConfirmBuildVmDeletedVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConfirmBuildVmDeletedData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CompleteBuildExecution' Mutation. Allow users to execute without passing in DataConnect. */
-export function completeBuildExecution(
-  dc: DataConnect,
-  vars: CompleteBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteBuildExecutionData>>;
+export function completeBuildExecution(dc: DataConnect, vars: CompleteBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteBuildExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'CompleteBuildExecution' Mutation. Allow users to pass in custom DataConnect instances. */
-export function completeBuildExecution(
-  vars: CompleteBuildExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteBuildExecutionData>>;
+export function completeBuildExecution(vars: CompleteBuildExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteBuildExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ResolveGoldenRepository' Query. Allow users to execute without passing in DataConnect. */
-export function resolveGoldenRepository(
-  dc: DataConnect,
-  vars: ResolveGoldenRepositoryVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ResolveGoldenRepositoryData>>;
+export function resolveGoldenRepository(dc: DataConnect, vars: ResolveGoldenRepositoryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ResolveGoldenRepositoryData>>;
 /** Generated Node Admin SDK operation action function for the 'ResolveGoldenRepository' Query. Allow users to pass in custom DataConnect instances. */
-export function resolveGoldenRepository(
-  vars: ResolveGoldenRepositoryVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ResolveGoldenRepositoryData>>;
+export function resolveGoldenRepository(vars: ResolveGoldenRepositoryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ResolveGoldenRepositoryData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetGoldenAccess' Query. Allow users to execute without passing in DataConnect. */
-export function getGoldenAccess(
-  dc: DataConnect,
-  vars: GetGoldenAccessVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetGoldenAccessData>>;
+export function getGoldenAccess(dc: DataConnect, vars: GetGoldenAccessVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetGoldenAccessData>>;
 /** Generated Node Admin SDK operation action function for the 'GetGoldenAccess' Query. Allow users to pass in custom DataConnect instances. */
-export function getGoldenAccess(
-  vars: GetGoldenAccessVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetGoldenAccessData>>;
+export function getGoldenAccess(vars: GetGoldenAccessVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetGoldenAccessData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetGoldenJob' Query. Allow users to execute without passing in DataConnect. */
-export function getGoldenJob(
-  dc: DataConnect,
-  vars: GetGoldenJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetGoldenJobData>>;
+export function getGoldenJob(dc: DataConnect, vars: GetGoldenJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetGoldenJobData>>;
 /** Generated Node Admin SDK operation action function for the 'GetGoldenJob' Query. Allow users to pass in custom DataConnect instances. */
-export function getGoldenJob(
-  vars: GetGoldenJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetGoldenJobData>>;
+export function getGoldenJob(vars: GetGoldenJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetGoldenJobData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CreateGoldenJob' Mutation. Allow users to execute without passing in DataConnect. */
-export function createGoldenJob(
-  dc: DataConnect,
-  vars: CreateGoldenJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
+export function createGoldenJob(dc: DataConnect, vars: CreateGoldenJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
 /** Generated Node Admin SDK operation action function for the 'CreateGoldenJob' Mutation. Allow users to pass in custom DataConnect instances. */
-export function createGoldenJob(
-  vars: CreateGoldenJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
+export function createGoldenJob(vars: CreateGoldenJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CreateGoldenJobData>>;
 
 /** Generated Node Admin SDK operation action function for the 'PrepareBuildGuest' Mutation. Allow users to execute without passing in DataConnect. */
-export function prepareBuildGuest(
-  dc: DataConnect,
-  vars: PrepareBuildGuestVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<PrepareBuildGuestData>>;
+export function prepareBuildGuest(dc: DataConnect, vars: PrepareBuildGuestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<PrepareBuildGuestData>>;
 /** Generated Node Admin SDK operation action function for the 'PrepareBuildGuest' Mutation. Allow users to pass in custom DataConnect instances. */
-export function prepareBuildGuest(
-  vars: PrepareBuildGuestVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<PrepareBuildGuestData>>;
+export function prepareBuildGuest(vars: PrepareBuildGuestVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<PrepareBuildGuestData>>;
 
 /** Generated Node Admin SDK operation action function for the 'BeginGuestWorkflow' Mutation. Allow users to execute without passing in DataConnect. */
-export function beginGuestWorkflow(
-  dc: DataConnect,
-  vars: BeginGuestWorkflowVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<BeginGuestWorkflowData>>;
+export function beginGuestWorkflow(dc: DataConnect, vars: BeginGuestWorkflowVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<BeginGuestWorkflowData>>;
 /** Generated Node Admin SDK operation action function for the 'BeginGuestWorkflow' Mutation. Allow users to pass in custom DataConnect instances. */
-export function beginGuestWorkflow(
-  vars: BeginGuestWorkflowVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<BeginGuestWorkflowData>>;
+export function beginGuestWorkflow(vars: BeginGuestWorkflowVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<BeginGuestWorkflowData>>;
 
 /** Generated Node Admin SDK operation action function for the 'FinishGuestBuild' Mutation. Allow users to execute without passing in DataConnect. */
-export function finishGuestBuild(
-  dc: DataConnect,
-  vars: FinishGuestBuildVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<FinishGuestBuildData>>;
+export function finishGuestBuild(dc: DataConnect, vars: FinishGuestBuildVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<FinishGuestBuildData>>;
 /** Generated Node Admin SDK operation action function for the 'FinishGuestBuild' Mutation. Allow users to pass in custom DataConnect instances. */
-export function finishGuestBuild(
-  vars: FinishGuestBuildVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<FinishGuestBuildData>>;
+export function finishGuestBuild(vars: FinishGuestBuildVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<FinishGuestBuildData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetPullRequestCommentExecution' Query. Allow users to execute without passing in DataConnect. */
-export function getPullRequestCommentExecution(
-  dc: DataConnect,
-  vars: GetPullRequestCommentExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPullRequestCommentExecutionData>>;
+export function getPullRequestCommentExecution(dc: DataConnect, vars: GetPullRequestCommentExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPullRequestCommentExecutionData>>;
 /** Generated Node Admin SDK operation action function for the 'GetPullRequestCommentExecution' Query. Allow users to pass in custom DataConnect instances. */
-export function getPullRequestCommentExecution(
-  vars: GetPullRequestCommentExecutionVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPullRequestCommentExecutionData>>;
+export function getPullRequestCommentExecution(vars: GetPullRequestCommentExecutionVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPullRequestCommentExecutionData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RecordCompletedPullRequestCheck' Mutation. Allow users to execute without passing in DataConnect. */
-export function recordCompletedPullRequestCheck(
-  dc: DataConnect,
-  vars: RecordCompletedPullRequestCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordCompletedPullRequestCheckData>>;
+export function recordCompletedPullRequestCheck(dc: DataConnect, vars: RecordCompletedPullRequestCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordCompletedPullRequestCheckData>>;
 /** Generated Node Admin SDK operation action function for the 'RecordCompletedPullRequestCheck' Mutation. Allow users to pass in custom DataConnect instances. */
-export function recordCompletedPullRequestCheck(
-  vars: RecordCompletedPullRequestCheckVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RecordCompletedPullRequestCheckData>>;
+export function recordCompletedPullRequestCheck(vars: RecordCompletedPullRequestCheckVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RecordCompletedPullRequestCheckData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetPullRequestFailureLog' Query. Allow users to execute without passing in DataConnect. */
-export function getPullRequestFailureLog(
-  dc: DataConnect,
-  vars: GetPullRequestFailureLogVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPullRequestFailureLogData>>;
+export function getPullRequestFailureLog(dc: DataConnect, vars: GetPullRequestFailureLogVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPullRequestFailureLogData>>;
 /** Generated Node Admin SDK operation action function for the 'GetPullRequestFailureLog' Query. Allow users to pass in custom DataConnect instances. */
-export function getPullRequestFailureLog(
-  vars: GetPullRequestFailureLogVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPullRequestFailureLogData>>;
+export function getPullRequestFailureLog(vars: GetPullRequestFailureLogVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPullRequestFailureLogData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ClaimPullRequestQrComment' Mutation. Allow users to execute without passing in DataConnect. */
-export function claimPullRequestQrComment(
-  dc: DataConnect,
-  vars: ClaimPullRequestQrCommentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ClaimPullRequestQrCommentData>>;
+export function claimPullRequestQrComment(dc: DataConnect, vars: ClaimPullRequestQrCommentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClaimPullRequestQrCommentData>>;
 /** Generated Node Admin SDK operation action function for the 'ClaimPullRequestQrComment' Mutation. Allow users to pass in custom DataConnect instances. */
-export function claimPullRequestQrComment(
-  vars: ClaimPullRequestQrCommentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ClaimPullRequestQrCommentData>>;
+export function claimPullRequestQrComment(vars: ClaimPullRequestQrCommentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ClaimPullRequestQrCommentData>>;
 
 /** Generated Node Admin SDK operation action function for the 'RenewPullRequestQrComment' Mutation. Allow users to execute without passing in DataConnect. */
-export function renewPullRequestQrComment(
-  dc: DataConnect,
-  vars: RenewPullRequestQrCommentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RenewPullRequestQrCommentData>>;
+export function renewPullRequestQrComment(dc: DataConnect, vars: RenewPullRequestQrCommentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RenewPullRequestQrCommentData>>;
 /** Generated Node Admin SDK operation action function for the 'RenewPullRequestQrComment' Mutation. Allow users to pass in custom DataConnect instances. */
-export function renewPullRequestQrComment(
-  vars: RenewPullRequestQrCommentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<RenewPullRequestQrCommentData>>;
+export function renewPullRequestQrComment(vars: RenewPullRequestQrCommentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<RenewPullRequestQrCommentData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ReleasePullRequestQrComment' Mutation. Allow users to execute without passing in DataConnect. */
-export function releasePullRequestQrComment(
-  dc: DataConnect,
-  vars: ReleasePullRequestQrCommentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReleasePullRequestQrCommentData>>;
+export function releasePullRequestQrComment(dc: DataConnect, vars: ReleasePullRequestQrCommentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReleasePullRequestQrCommentData>>;
 /** Generated Node Admin SDK operation action function for the 'ReleasePullRequestQrComment' Mutation. Allow users to pass in custom DataConnect instances. */
-export function releasePullRequestQrComment(
-  vars: ReleasePullRequestQrCommentVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReleasePullRequestQrCommentData>>;
+export function releasePullRequestQrComment(vars: ReleasePullRequestQrCommentVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReleasePullRequestQrCommentData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ReserveBuildDispatchRetry' Mutation. Allow users to execute without passing in DataConnect. */
-export function reserveBuildDispatchRetry(
-  dc: DataConnect,
-  vars: ReserveBuildDispatchRetryVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReserveBuildDispatchRetryData>>;
+export function reserveBuildDispatchRetry(dc: DataConnect, vars: ReserveBuildDispatchRetryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReserveBuildDispatchRetryData>>;
 /** Generated Node Admin SDK operation action function for the 'ReserveBuildDispatchRetry' Mutation. Allow users to pass in custom DataConnect instances. */
-export function reserveBuildDispatchRetry(
-  vars: ReserveBuildDispatchRetryVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ReserveBuildDispatchRetryData>>;
+export function reserveBuildDispatchRetry(vars: ReserveBuildDispatchRetryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ReserveBuildDispatchRetryData>>;
 
 /** Generated Node Admin SDK operation action function for the 'ConsumeBuildDispatchRetry' Mutation. Allow users to execute without passing in DataConnect. */
-export function consumeBuildDispatchRetry(
-  dc: DataConnect,
-  vars: ConsumeBuildDispatchRetryVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConsumeBuildDispatchRetryData>>;
+export function consumeBuildDispatchRetry(dc: DataConnect, vars: ConsumeBuildDispatchRetryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConsumeBuildDispatchRetryData>>;
 /** Generated Node Admin SDK operation action function for the 'ConsumeBuildDispatchRetry' Mutation. Allow users to pass in custom DataConnect instances. */
-export function consumeBuildDispatchRetry(
-  vars: ConsumeBuildDispatchRetryVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<ConsumeBuildDispatchRetryData>>;
+export function consumeBuildDispatchRetry(vars: ConsumeBuildDispatchRetryVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<ConsumeBuildDispatchRetryData>>;
 
 /** Generated Node Admin SDK operation action function for the 'GetPendingBuildDispatchWork' Query. Allow users to execute without passing in DataConnect. */
-export function getPendingBuildDispatchWork(
-  dc: DataConnect,
-  vars?: GetPendingBuildDispatchWorkVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPendingBuildDispatchWorkData>>;
+export function getPendingBuildDispatchWork(dc: DataConnect, vars?: GetPendingBuildDispatchWorkVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPendingBuildDispatchWorkData>>;
 /** Generated Node Admin SDK operation action function for the 'GetPendingBuildDispatchWork' Query. Allow users to pass in custom DataConnect instances. */
-export function getPendingBuildDispatchWork(
-  vars?: GetPendingBuildDispatchWorkVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<GetPendingBuildDispatchWorkData>>;
+export function getPendingBuildDispatchWork(vars?: GetPendingBuildDispatchWorkVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<GetPendingBuildDispatchWorkData>>;
 
 /** Generated Node Admin SDK operation action function for the 'CompleteBuildDispatchRetryJob' Mutation. Allow users to execute without passing in DataConnect. */
-export function completeBuildDispatchRetryJob(
-  dc: DataConnect,
-  vars: CompleteBuildDispatchRetryJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteBuildDispatchRetryJobData>>;
+export function completeBuildDispatchRetryJob(dc: DataConnect, vars: CompleteBuildDispatchRetryJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteBuildDispatchRetryJobData>>;
 /** Generated Node Admin SDK operation action function for the 'CompleteBuildDispatchRetryJob' Mutation. Allow users to pass in custom DataConnect instances. */
-export function completeBuildDispatchRetryJob(
-  vars: CompleteBuildDispatchRetryJobVariables,
-  options?: OperationOptions,
-): Promise<ExecuteOperationResponse<CompleteBuildDispatchRetryJobData>>;
+export function completeBuildDispatchRetryJob(vars: CompleteBuildDispatchRetryJobVariables, options?: OperationOptions): Promise<ExecuteOperationResponse<CompleteBuildDispatchRetryJobData>>;
+
