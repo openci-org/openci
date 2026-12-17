@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0
+
+- Pass `targets` as (path, secrets) records to `ci.runIntegrationTest()` to run multiple Flutter test files in one APK and one apksim instance. The existing `target` and `secrets` arguments still work for a single file.
+
 ## 0.24.0
 
 - Add an optional `flavor` to `ci.runIntegrationTest()` to build and run a flavored Android APK on apksim.

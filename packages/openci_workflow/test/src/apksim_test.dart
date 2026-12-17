@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:openci_workflow/openci_workflow.dart';
@@ -30,12 +31,108 @@ void main() {
       );
     });
 
+    test(
+      'rejects ambiguous or empty entrypoints before launching CI',
+      () async {
+        await expectLater(ci.runIntegrationTest(), throwsArgumentError);
+        await expectLater(
+          ci.runIntegrationTest(targets: []),
+          throwsArgumentError,
+        );
+        await expectLater(
+          ci.runIntegrationTest(target: 'a.dart', targets: [('b.dart', [])]),
+          throwsArgumentError,
+        );
+        await expectLater(
+          ci.runIntegrationTest(targets: [('a.dart', []), (' ', [])]),
+          throwsArgumentError,
+        );
+        await expectLater(
+          ci.runIntegrationTest(
+            targets: [('a.dart', [])],
+            secrets: const [Secret('PATH')],
+          ),
+          throwsArgumentError,
+        );
+      },
+    );
+
+    test('builds one ordered suite and combines secrets by key', () async {
+      final app = '${root.path}/app';
+      final flutter = await File('$app/flutter').writeAsString(r'''#!/bin/sh
+set -eu
+test ! -e suite
+cp "$7" suite
+test "$8" = "--flavor"
+test "$9" = "prod"
+defines="${10#--dart-define-from-file=}"
+cp "$defines" defines
+printf '%s' "$defines" > defines-path
+''');
+      await Process.run('chmod', ['700', flutter.path]);
+      final apk = await buildApk(
+        ci,
+        project: app,
+        targets: const [
+          ('integration_test/admin.dart', [Secret('PATH')]),
+          ('integration_test/nested/a b.dart', []),
+          (r'integration_test/$player.dart', [Secret('HOME'), Secret('PATH')]),
+        ],
+        flavor: 'prod',
+        bundleRunnerCa: false,
+        flutter: flutter.path,
+      );
+      expect(apk, '$app/build/app/outputs/flutter-apk/app-prod-debug.apk');
+      final suite = await File('$app/suite').readAsString();
+      expect(suite, contains('"../admin.dart" as suite0'));
+      expect(suite, contains('"../nested/a%20b.dart" as suite1'));
+      expect(suite, contains(r'integration_test/\$player.dart'));
+      expect(
+        suite,
+        stringContainsInOrder([
+          'ensureInitialized();',
+          'suite0.main',
+          'suite1.main',
+          'suite2.main',
+        ]),
+      );
+      final defines =
+          jsonDecode(await File('$app/defines').readAsString()) as Map;
+      expect(defines.keys, unorderedEquals(['PATH', 'HOME']));
+      expect(
+        File(await File('$app/defines-path').readAsString()).existsSync(),
+        isFalse,
+      );
+      expect(Directory('$app/integration_test').listSync(), isEmpty);
+    });
+
+    test('removes a failed suite without deleting user files', () async {
+      final app = '${root.path}/app';
+      final original = await File(
+        '$app/integration_test/main.dart',
+      ).writeAsString('original');
+      await expectLater(
+        buildApk(
+          ci,
+          project: app,
+          targets: const [
+            ('integration_test/main.dart', []),
+            ('integration_test/b.dart', []),
+          ],
+          bundleRunnerCa: false,
+          flutter: '/usr/bin/false',
+        ),
+        throwsStateError,
+      );
+      expect(await original.readAsString(), 'original');
+      expect(original.parent.listSync(), hasLength(1));
+    });
+
     test('opting out of runner CA bundling needs no assets', () async {
       final apk = await buildApk(
         ci,
         project: ci.resolveWorkingDirectory(ci.currentWorkingDirectory),
-        target: 'test.dart',
-        secrets: const [],
+        targets: const [('test.dart', [])],
         bundleRunnerCa: false,
         flutter: '/usr/bin/true',
       );
@@ -58,9 +155,8 @@ test "$9" = "demoProd"
         final apk = await buildApk(
           ci,
           project: app,
-          target: 'test.dart',
+          targets: const [('test.dart', [])],
           flavor: 'demoProd',
-          secrets: const [],
           bundleRunnerCa: false,
           flutter: flutter.path,
         );
@@ -93,8 +189,9 @@ exit 42
         buildApk(
           ci,
           project: ci.resolveWorkingDirectory(ci.currentWorkingDirectory),
-          target: 'integration_test/a b.dart',
-          secrets: const [Secret('PATH')],
+          targets: const [
+            ('integration_test/a b.dart', [Secret('PATH')]),
+          ],
           bundleRunnerCa: true,
           flutter: flutter.path,
           caPath: ca.path,
