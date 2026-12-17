@@ -16,7 +16,6 @@ import 'flutter/flutter_version.dart';
 import 'github_ci.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
-import 'patrol/patrol_ci.dart';
 import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'secret.dart';
@@ -106,22 +105,6 @@ class OpenCI {
 
   late final FlutterCI flutter = FlutterCI(run);
 
-  late final PatrolCI patrol = PatrolCI(
-    (dir) => resolveWorkingDirectory(dir ?? currentWorkingDirectory),
-    launchEmulator: launchAndroidEmulator,
-    postRecording: (result) async {
-      if (context is! PullRequestContext) return;
-      final urls = result.previewUrls;
-      if (urls.isEmpty || urls.any((url) => url.isEmpty)) {
-        throw StateError('Android Patrol produced no recording URL.');
-      }
-      await github.comment(
-        body: urls.map((url) => '[Watch recording]($url)').join('\n\n'),
-        updateExisting: true,
-      );
-    },
-  );
-
   /// Deploys static sites to Firebase Hosting, including expiring PR previews.
   late final FirebaseHostingCI firebaseHosting = FirebaseHostingCI(
     (dir) => resolveWorkingDirectory(dir ?? currentWorkingDirectory),
@@ -195,7 +178,7 @@ class OpenCI {
   }
 
   /// Starts a fresh headless Android emulator on Linux or macOS and waits for
-  /// Android to finish booting. Pass its [android.AndroidEmulator.id] to Patrol
+  /// Android to finish booting. Pass [android.AndroidEmulator.id] to Flutter
   /// and call [android.AndroidEmulator.dispose] in a finally block.
   ///
   /// Defaults to a Pixel 2 with the API 35 Google APIs image for the host CPU.

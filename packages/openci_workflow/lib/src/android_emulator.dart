@@ -11,7 +11,7 @@ import 'ios_simulator.dart' show runSimulatorProcess;
 class AndroidEmulator {
   AndroidEmulator._(this.id, this._process, this._avdHome, this._adbPath);
 
-  /// The adb serial, suitable for Flutter's or Patrol's `--device` argument.
+  /// The adb serial, suitable for Flutter's `--device-id` argument.
   final String id;
 
   late final AndroidEmulatorBle ble = AndroidEmulatorBle._(this);

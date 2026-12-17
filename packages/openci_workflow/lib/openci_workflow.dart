@@ -16,8 +16,6 @@ export 'src/github_ci.dart';
 export 'src/ios_simulator.dart' show IosSimulator;
 export 'src/machine_type.dart';
 export 'src/open_ci.dart';
-export 'src/patrol/patrol_ci.dart'
-    show PatrolCI, PatrolTestResult, PatrolTestFailure;
 export 'src/pub_dev/pub_dev_ci.dart';
 export 'src/pull_request_ci.dart';
 export 'src/secret.dart';

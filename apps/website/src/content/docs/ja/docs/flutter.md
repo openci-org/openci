@@ -1,6 +1,6 @@
 ---
 title: Flutterのビルドとテスト
-description: Flutter SDK のバージョンを指定し、単体テストと Patrol テストを実行して Android・iOS アプリをビルドします。
+description: Flutter SDK のバージョンを指定し、単体テストと統合テストを実行して Android・iOS アプリをビルドします。
 ---
 
 ## Flutter のバージョンを指定する
@@ -38,25 +38,24 @@ await ci.flutter.unitTests();
 await ci.run('flutter analyze --fatal-infos');
 ```
 
-## iOS シミュレータで Patrol テストを実行する
+## iOS シミュレータで Flutter の統合テストを実行する
 
-`openci_workflow` 0.4.4 以降では、シミュレータを起動してその端末 ID を Patrol に渡せます。ワークフローを実行する Mac に Xcode と対応する iOS シミュレータランタイムをインストールしてください。既定の端末は iPhone 17 Pro で、iOS 26 以降が必要です。
+ワークフローを実行する Mac に Xcode と対応する iOS シミュレータランタイムをインストールしてください。既定の端末は iPhone 17 Pro で、iOS 26 以降が必要です。
 
-アプリに Patrol 用の iOS テストターゲットを設定します。この例ではプロジェクトの `patrol_cli` を実行するので、依存関係に含まれていなければ、アプリのディレクトリで `flutter pub add --dev patrol_cli` を実行してください。例のテストファイルはアプリ内のパスに置き換えます。[Patrol のセットアップ手順](https://patrol.leancode.co/documentation)
+シミュレータの端末 ID を `flutter test` に渡します。テストファイルのパスはアプリの `integration_test` 内のファイルに合わせて変更してください。
 
 ```dart
 final simulator = await ci.launchIosSimulator();
 try {
   await ci.run(
-    'dart run patrol_cli:main test --device ${simulator.id} '
-    '--target patrol_test/app_startup_test.dart',
+    'flutter test integration_test/app_startup_test.dart -d ${simulator.id}',
   );
 } finally {
   await simulator.dispose();
 }
 ```
 
-`launchIosSimulator()` は新しく作成した端末の起動完了まで待ちます。テストに失敗した場合も `finally` でシミュレータを終了・削除し、ワークフローはテストの失敗を報告します。[v2.8.1 のダッシュボードでの実装例](https://github.com/openci-org/openci/blob/v2.8.1/openci/dashboard/ios/patrol.dart)
+`launchIosSimulator()` は新しく作成した端末の起動完了まで待ちます。テストに失敗した場合も `finally` でシミュレータを終了・削除し、ワークフローはテストの失敗を報告します。
 
 ## Androidをビルドする
 
