@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:meta/meta.dart';
 
@@ -17,6 +18,7 @@ import 'machine_type.dart';
 import 'patrol/patrol_ci.dart';
 import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
+import 'secret.dart';
 import 'shorebird/shorebird_ci.dart';
 import 'workflow_context.dart';
 import 'workspace_directory.dart';
@@ -211,6 +213,31 @@ class OpenCI {
     runtime: runtime,
     bootTimeout: bootTimeout,
   );
+
+  Future<File> createEnvFile(List<Secret> env) async {
+    final contents = jsonEncode({
+      for (final secret in env) secret.key: secret.value,
+    });
+    final random = Random.secure();
+    final id = base64Url.encode(List.generate(18, (_) => random.nextInt(256)));
+    final file = File.fromUri(
+      Directory.systemTemp.uri.resolve('openci-env-$id.json'),
+    );
+    await file.create(exclusive: true);
+    try {
+      final result = await Process.run('chmod', ['600', file.path]);
+      if (result.exitCode != 0) {
+        throw FileSystemException(
+          'Could not restrict secret file permissions',
+          file.path,
+        );
+      }
+      return await file.writeAsString(contents);
+    } catch (_) {
+      await file.delete();
+      rethrow;
+    }
+  }
 
   Future<void> placeFileFromBase64({
     required WorkspaceDirectory dir,

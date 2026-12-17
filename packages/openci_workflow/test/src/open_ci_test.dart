@@ -51,6 +51,70 @@ void main() {
     });
   });
 
+  group('OpenCI.createEnvFile', () {
+    final ci = OpenCI(
+      workflowName: 'test',
+      ciTriggers: const [],
+      workspacePath: '/tmp',
+    );
+
+    Future<File> createFile([List<Secret> env = const []]) async {
+      final file = await ci.createEnvFile(env);
+      addTearDown(() async {
+        if (await file.exists()) await file.delete();
+      });
+      return file;
+    }
+
+    test('writes only the selected environment variables', () async {
+      final file = await createFile(const [Secret('PATH')]);
+
+      expect(jsonDecode(await file.readAsString()), {
+        'PATH': Platform.environment['PATH'],
+      });
+    });
+
+    test('writes an empty JSON object when no secrets are selected', () async {
+      final file = await createFile();
+
+      expect(jsonDecode(await file.readAsString()), <String, String>{});
+    });
+
+    test('creates a distinct file on each call', () async {
+      final first = await createFile();
+      final second = await createFile();
+
+      expect(second.path, isNot(first.path));
+    });
+
+    test('uses the .json extension', () async {
+      final file = await createFile();
+
+      expect(file.path, endsWith('.json'));
+    });
+
+    test('restricts read and write access to the owner', () async {
+      final file = await createFile();
+
+      expect((await file.stat()).modeString(), 'rw-------');
+    });
+
+    test('allows the caller to delete the file', () async {
+      final file = await createFile();
+
+      await file.delete();
+
+      expect(await file.exists(), isFalse);
+    });
+
+    test('rejects unset secrets', () async {
+      await expectLater(
+        ci.createEnvFile(const [Secret('OPENCI_UNSET_TEST_73B59C')]),
+        throwsStateError,
+      );
+    });
+  });
+
   group('OpenCI.placeFileFromBase64', () {
     late Directory workspace;
     late OpenCI ci;
