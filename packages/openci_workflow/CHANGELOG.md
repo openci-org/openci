@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0
+
+- Add an optional `flavor` to `ci.runIntegrationTest()` to build and run a flavored Android APK on apksim.
+
 ## 0.23.1
 
 - `ci.runIntegrationTest()` now bundles the Linux runner's CA certificates by default. This requires an existing `flutter.assets` list in `pubspec.yaml`. Pass `bundleRunnerCa: false` to opt out.
