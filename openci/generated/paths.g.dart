@@ -27,7 +27,6 @@ extension type const WorkspaceRoot$Apps$Dashboard._(String _path) implements Wor
   WorkspaceRoot$Apps$Dashboard$Ios get ios => const WorkspaceRoot$Apps$Dashboard$Ios._("apps/dashboard/ios");
   WorkspaceRoot$Apps$Dashboard$Lib get lib => const WorkspaceRoot$Apps$Dashboard$Lib._("apps/dashboard/lib");
   WorkspaceRoot$Apps$Dashboard$Macos get macos => const WorkspaceRoot$Apps$Dashboard$Macos._("apps/dashboard/macos");
-  WorkspaceDirectory get patrolTest => const WorkspaceDirectory("apps/dashboard/patrol_test");
   WorkspaceDirectory get scripts => const WorkspaceDirectory("apps/dashboard/scripts");
   WorkspaceRoot$Apps$Dashboard$Test get test => const WorkspaceRoot$Apps$Dashboard$Test._("apps/dashboard/test");
   WorkspaceRoot$Apps$Dashboard$Web get web => const WorkspaceRoot$Apps$Dashboard$Web._("apps/dashboard/web");
@@ -371,7 +370,6 @@ extension type const WorkspaceRoot$Openci._(String _path) implements WorkspaceDi
 }
 
 extension type const WorkspaceRoot$Openci$Dashboard._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get android => const WorkspaceDirectory("openci/dashboard/android");
   WorkspaceDirectory get ios => const WorkspaceDirectory("openci/dashboard/ios");
   WorkspaceDirectory get macos => const WorkspaceDirectory("openci/dashboard/macos");
   WorkspaceDirectory get web => const WorkspaceDirectory("openci/dashboard/web");
