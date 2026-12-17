@@ -1,8 +1,8 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
 Future<void> main() async {
-  final openCI = await OpenCI.init(
-    workflowName: 'Dart Format Check',
+  final ci = await OpenCI.init(
+    workflowName: 'Dart Format Check & Static Analysis',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [
@@ -33,5 +33,6 @@ Future<void> main() async {
     ],
   );
 
-  await openCI.dart.checkFormat();
+  await ci.dart.checkFormat();
+  await ci.dart.analyze(fatalInfos: true);
 }

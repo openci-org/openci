@@ -363,7 +363,7 @@ extension type const WorkspaceRoot$Openci._(String _path) implements WorkspaceDi
   WorkspaceRoot$Openci$Dashboard get dashboard => const WorkspaceRoot$Openci$Dashboard._("openci/dashboard");
   WorkspaceDirectory get firebase => const WorkspaceDirectory("openci/firebase");
   WorkspaceDirectory get lib => const WorkspaceDirectory("openci/lib");
-  WorkspaceDirectory get repo => const WorkspaceDirectory("openci/repo");
+  WorkspaceDirectory get root => const WorkspaceDirectory("openci/root");
   WorkspaceDirectory get sdk => const WorkspaceDirectory("openci/sdk");
   WorkspaceDirectory get test => const WorkspaceDirectory("openci/test");
   WorkspaceDirectory get tool => const WorkspaceDirectory("openci/tool");

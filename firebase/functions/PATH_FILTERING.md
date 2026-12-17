@@ -67,7 +67,7 @@ If GitHub never received the Check, a PR requiring it can remain blocked.
 | OpenCI Workflow CI    | `packages/openci_workflow/**`                                           | root `analysis_options.yaml`                                                          |
 | OpenCI Shared CI      | `packages/openci_shared/**`                                             | root `analysis_options.yaml`                                                          |
 | Dart Functions CI     | `firebase/dart_functions/**`, `packages/openci_shared/**`               | root `analysis_options.yaml`                                                          |
-| Dart Format Check     | `**/*.dart`                                                             | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
+| Dart Format Check & Static Analysis     | `**/*.dart`                                                             | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
 
 The five package workflows also include their own workflow definition under `openci/`,
 the workflow runtime SDK, version hook and generated workflow imports. All six
@@ -77,7 +77,7 @@ The static parser reads these patterns from inline literal lists.
 Changing only `apps/website/src/components/Pricing.astro` creates one Website CI
 job and five skipped records. Root README changes create zero jobs and six skipped
 records. A Dart change in the shared models runs Shared CI, Dart Functions CI and
-Dart Format Check. Changing the root lockfile runs all six workflows.
+Dart Format Check & Static Analysis. Changing the root lockfile runs all six workflows.
 
 ## Validation and rollout
 
