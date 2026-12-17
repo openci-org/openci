@@ -45,6 +45,5 @@ Future<void> main() async {
       Secrets.dashboardPatrolEmail,
       Secrets.dashboardPatrolPassword,
     ],
-    bundleRunnerCa: true,
   );
 }
