@@ -8,10 +8,10 @@ import 'package:dashboard/root.dart';
 import 'package:dashboard/router/router.dart';
 import 'package:dashboard/utilities/sentry_provider_observer.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late StreamController<User?> changes;

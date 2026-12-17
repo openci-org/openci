@@ -13,6 +13,7 @@ dependencies:
   cloud_functions: ^7.0.1
   crypto: ^3.0.7
   cupertino_icons: ^1.0.9
+  cupertino_ui: ^1.1.8
   file_picker: ^12.0.0-beta.1
   firebase_auth: ^7.0.1
   firebase_core: ^5.1.0
@@ -20,8 +21,6 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_hooks: ^0.21.3+1
-  flutter_localizations:
-    sdk: flutter
   flutter_markdown_plus: ^1.0.7
   flutter_riverpod: ^3.3.1
   flutter_web_plugins:
@@ -35,6 +34,7 @@ dependencies:
   intl: ^0.20.2
   json_annotation: ^4.12.0
   material_symbols_icons: ^4.2928.1
+  material_ui: ^1.13.0
   openci_shared:
     path: ../../packages/openci_shared
   package_info_plus: ^10.1.0
@@ -48,7 +48,7 @@ dependencies:
   url_launcher: ^6.3.2
   uuid: ^4.5.3
   web: ^1.1.1
-  wolt_modal_sheet: ^0.11.0
+  wolt_modal_sheet: ^0.12.0
   xml: ^6.6.1
 
 dev_dependencies:

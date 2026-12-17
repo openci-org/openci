@@ -1,6 +1,6 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/billing/billing_status.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BillingView extends StatelessWidget {
   const BillingView({

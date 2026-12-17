@@ -1,9 +1,9 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/billing/billing_provider.dart';
 import 'package:dashboard/responsive/desktop_max_width.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MonthlyUsageTile extends ConsumerWidget {
   const MonthlyUsageTile({required this.teamId, super.key});

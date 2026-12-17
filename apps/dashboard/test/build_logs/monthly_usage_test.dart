@@ -5,10 +5,10 @@ import 'package:dashboard/billing/billing_provider.dart';
 import 'package:dashboard/billing/billing_status.dart';
 import 'package:dashboard/cicd_log/cicd_log_providers.dart';
 import 'package:dashboard/cicd_log/cicd_logs_page.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 BillingStatus _status({String? amount, bool unavailable = false}) {
   return BillingStatus(
