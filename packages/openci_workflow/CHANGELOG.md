@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- Add `ci.createEnvFile(secrets)` to write selected secrets to a temporary JSON file for Flutter's `--dart-define-from-file`. It returns a `File` with owner-only permissions. Delete it in a `finally` block after use.
+
 ## 0.21.2
 
 - Request 3 CPU cores per Android emulator on `MachineType.linuxLarge` for both `ci.patrol.runTest()` and `ci.launchAndroidEmulator()`. The RAM request stays at 6 GiB. Other machines still request 2 cores.
