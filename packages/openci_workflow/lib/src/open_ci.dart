@@ -170,10 +170,15 @@ class OpenCI {
     await _runCommand(command, workingDirectory: cwd);
   }
 
+  /// Runs a Flutter integration test on Linux apksim.
+  ///
+  /// By default, the APK includes the runner's CA bundle. The test must load
+  /// it from the asset path in `APKSIM_CA_ASSET`. Set [bundleRunnerCa] to
+  /// false to skip bundling.
   Future<void> runIntegrationTest({
     required String target,
     List<Secret> secrets = const [],
-    bool bundleRunnerCa = false,
+    bool bundleRunnerCa = true,
   }) async {
     if (!Platform.isLinux || context is LocalContext) {
       throw StateError('Run in an isolated Linux CI checkout.');

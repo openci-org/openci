@@ -30,7 +30,7 @@ void main() {
       );
     });
 
-    test('default build needs no assets or secrets', () async {
+    test('opting out of runner CA bundling needs no assets', () async {
       final apk = await buildApk(
         ci,
         project: ci.resolveWorkingDirectory(ci.currentWorkingDirectory),

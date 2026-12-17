@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.1
+
+- `ci.runIntegrationTest()` now bundles the Linux runner's CA certificates by default. This requires an existing `flutter.assets` list in `pubspec.yaml`. Pass `bundleRunnerCa: false` to opt out.
+
 ## 0.23.0
 
 - Add `ci.runIntegrationTest()` for one Flutter test entrypoint on Linux apksim, with optional secrets and runner CA bundling.
