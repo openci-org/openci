@@ -5,7 +5,6 @@ import 'package:dashboard/auth/auth_page.dart';
 import 'package:dashboard/main.dart' as app;
 import 'package:dashboard/root.dart';
 import 'package:dashboard/root/dashboard_root.dart';
-import 'package:flutter/foundation.dart' show debugPrintSynchronously;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -59,7 +58,6 @@ void main() {
     await tester.pump();
     expect(google.hitTestable(), findsOneWidget);
     expect(tester.widget<FilledButton>(google).onPressed, isNotNull);
-    debugPrintSynchronously('E2E: sign-in screen ready');
 
     const email = String.fromEnvironment('DASHBOARD_PATROL_EMAIL');
     const password = String.fromEnvironment('DASHBOARD_PATROL_PASSWORD');
@@ -82,7 +80,6 @@ void main() {
     await _waitFor(tester, find.byType(DashboardRoot), seconds: 60);
     expect(find.byType(AuthPage), findsNothing);
     expect(tester.takeException(), isNull);
-    debugPrintSynchronously('E2E: dashboard visible');
   });
 }
 
