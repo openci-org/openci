@@ -8,6 +8,7 @@ Future<void> runIntegrationTest(
   OpenCI ci, {
   required String project,
   required String target,
+  String? flavor,
   required List<Secret> secrets,
   required bool bundleRunnerCa,
 }) async {
@@ -15,6 +16,7 @@ Future<void> runIntegrationTest(
     ci,
     project: project,
     target: target,
+    flavor: flavor,
     secrets: secrets,
     bundleRunnerCa: bundleRunnerCa,
   );
@@ -30,6 +32,7 @@ Future<String> buildApk(
   OpenCI ci, {
   required String project,
   required String target,
+  String? flavor,
   required List<Secret> secrets,
   required bool bundleRunnerCa,
   String flutter = 'flutter',
@@ -49,6 +52,7 @@ Future<String> buildApk(
           'android-x64',
           '-t',
           target,
+          if (flavor != null) ...['--flavor', flavor],
           if (defines != null) '--dart-define-from-file=${defines.path}',
           if (asset != null) '--dart-define=APKSIM_CA_ASSET=$asset',
           '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
@@ -70,7 +74,8 @@ Future<String> buildApk(
   } finally {
     await defines?.delete();
   }
-  return '$project/build/app/outputs/flutter-apk/app-debug.apk';
+  final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
+  return '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
 }
 
 // Dart may not find Android's trusted roots in apksim.

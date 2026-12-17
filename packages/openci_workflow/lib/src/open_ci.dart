@@ -177,6 +177,7 @@ class OpenCI {
   /// false to skip bundling.
   Future<void> runIntegrationTest({
     required String target,
+    String? flavor,
     List<Secret> secrets = const [],
     bool bundleRunnerCa = true,
   }) async {
@@ -187,6 +188,7 @@ class OpenCI {
       this,
       project: resolveWorkingDirectory(currentWorkingDirectory),
       target: target,
+      flavor: flavor,
       secrets: secrets,
       bundleRunnerCa: bundleRunnerCa,
     );

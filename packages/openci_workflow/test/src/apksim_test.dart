@@ -45,6 +45,32 @@ void main() {
       );
     });
 
+    test(
+      'preserves flavor casing for Flutter and lowercases the APK name',
+      () async {
+        final app = '${root.path}/app';
+        final flutter = await File('$app/flutter').writeAsString(r'''#!/bin/sh
+set -eu
+test "$8" = "--flavor"
+test "$9" = "demoProd"
+''');
+        await Process.run('chmod', ['700', flutter.path]);
+        final apk = await buildApk(
+          ci,
+          project: app,
+          target: 'test.dart',
+          flavor: 'demoProd',
+          secrets: const [],
+          bundleRunnerCa: false,
+          flutter: flutter.path,
+        );
+        expect(
+          apk,
+          '$app/build/app/outputs/flutter-apk/app-demoprod-debug.apk',
+        );
+      },
+    );
+
     test('restores assets and deletes defines on build failure', () async {
       final app = '${root.path}/app';
       final pubspec = File('$app/pubspec.yaml');

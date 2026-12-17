@@ -36,6 +36,7 @@ await ci.runIntegrationTest(
 
 The Linux CI image needs Android CLI with apksim and Mesa EGL/GLES.
 Each call builds a debug x64 APK and starts a fresh headless instance.
+Pass `flavor: 'prod'` to build with `--flavor prod` and run `app-prod-debug.apk`.
 Optional `secrets` are compiled into the APK as Dart defines. Keep that APK private.
 
 By default, the SDK bundles the Linux runner's trusted CA certificates because
