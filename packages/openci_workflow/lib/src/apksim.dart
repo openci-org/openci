@@ -1,23 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 import 'open_ci.dart';
-import 'secret.dart';
 
 Future<void> runIntegrationTest(
   OpenCI ci, {
   required String project,
-  required String target,
+  required List<IntegrationTestTarget> targets,
   String? flavor,
-  required List<Secret> secrets,
   required bool bundleRunnerCa,
 }) async {
   final apk = await buildApk(
     ci,
     project: project,
-    target: target,
+    targets: targets,
     flavor: flavor,
-    secrets: secrets,
     bundleRunnerCa: bundleRunnerCa,
   );
   final home = await Directory.systemTemp.createTemp('openci-apksim-');
@@ -31,15 +30,27 @@ Future<void> runIntegrationTest(
 Future<String> buildApk(
   OpenCI ci, {
   required String project,
-  required String target,
+  required List<IntegrationTestTarget> targets,
   String? flavor,
-  required List<Secret> secrets,
   required bool bundleRunnerCa,
   String flutter = 'flutter',
   String caPath = '/etc/ssl/certs/ca-certificates.crt',
 }) async {
+  final secrets = targets.expand((entry) => entry.$2).toList();
   final defines = secrets.isEmpty ? null : await ci.createEnvFile(secrets);
+  Directory? suite;
   try {
+    var target = targets.first.$1;
+    if (targets.length > 1) {
+      suite = await Directory(
+        '$project/integration_test',
+      ).createTemp('openci_');
+      target = p.relative('${suite.path}/main.dart', from: project);
+      await File('$project/$target').writeAsString(
+        _suiteSource(targets, project, suite.path),
+      );
+    }
+
     // ci.run exits on failure, which would skip the cleanup below.
     Future<void> build({String? asset}) async {
       final process = await Process.start(
@@ -72,10 +83,38 @@ Future<String> buildApk(
       await build();
     }
   } finally {
-    await defines?.delete();
+    try {
+      await defines?.delete();
+    } finally {
+      await suite?.delete(recursive: true);
+    }
   }
   final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
   return '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
+}
+
+String _suiteSource(
+  List<IntegrationTestTarget> targets,
+  String project,
+  String directory,
+) {
+  String literal(String value) => jsonEncode(value).replaceAll(r'$', r'\$');
+
+  final source = StringBuffer()
+    ..writeln("import 'package:flutter_test/flutter_test.dart' show group;")
+    ..writeln("import 'package:integration_test/integration_test.dart';");
+  for (final (i, (path, _)) in targets.indexed) {
+    final uri = p.toUri(p.relative(p.join(project, path), from: directory));
+    source.writeln('import ${literal(uri.toString())} as suite$i;');
+  }
+  // Register the binding's tearDownAll outside the individual file groups.
+  source
+    ..writeln('void main() {')
+    ..writeln('  IntegrationTestWidgetsFlutterBinding.ensureInitialized();');
+  for (final (i, (path, _)) in targets.indexed) {
+    source.writeln('  group(${literal(path)}, suite$i.main);');
+  }
+  return (source..writeln('}')).toString();
 }
 
 // Dart may not find Android's trusted roots in apksim.

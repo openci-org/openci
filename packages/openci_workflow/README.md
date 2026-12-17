@@ -26,13 +26,38 @@ tests to validate the package before release.
 
 ## Flutter integration tests on Linux
 
-Set `currentWorkingDirectory` to the Flutter project and run one entrypoint per call.
+Set `currentWorkingDirectory` to the Flutter project. For one entrypoint, use
+`target` and optional `secrets` as before.
 
 ```dart
 await ci.runIntegrationTest(
   target: 'integration_test/app_startup_test.dart',
 );
 ```
+
+To build one APK for multiple files, pass `targets` instead. Each
+`IntegrationTestTarget` is a positional record `(String, List<Secret>)`.
+Use an empty list for a test that needs no secrets.
+
+```dart
+await ci.runIntegrationTest(
+  flavor: 'prod',
+  targets: const [
+    ('integration_test/admin_login_test.dart', [Secret('ADMIN_ACCOUNT')]),
+    ('integration_test/player_login_test.dart', [Secret('PLAYER_ACCOUNT')]),
+    ('integration_test/startup_test.dart', []),
+  ],
+);
+```
+
+The SDK generates a temporary entrypoint that registers each file's `main`
+in its own Flutter test group in list order. Register tests synchronously.
+All groups share the same process and the 180-second apksim timeout.
+Reset shared state such as authentication between tests.
+
+**All secrets are available to every test in the APK.** The list on each
+record documents which secrets the file needs. Use separate calls when
+tests require isolated credentials or a fresh app process.
 
 The Linux CI image needs Android CLI with apksim and Mesa EGL/GLES.
 Each call builds a debug x64 APK and starts a fresh headless instance.

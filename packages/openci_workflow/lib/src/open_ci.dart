@@ -23,6 +23,9 @@ import 'shorebird/shorebird_ci.dart';
 import 'workflow_context.dart';
 import 'workspace_directory.dart';
 
+/// A Flutter test entrypoint and the secrets it needs in the shared APK.
+typedef IntegrationTestTarget = (String, List<Secret>);
+
 class OpenCI {
   /// Whether newer PR revisions supersede older runs by default.
   static const defaultCancelPreviousRuns = true;
@@ -153,26 +156,39 @@ class OpenCI {
     await _runCommand(command, workingDirectory: cwd);
   }
 
-  /// Runs a Flutter integration test on Linux apksim.
+  /// Runs one APK on Linux apksim. Supply either [target] with optional
+  /// [secrets], or non-empty [targets] in registration order.
+  ///
+  /// All tests in the APK share one process and all compiled secrets.
   ///
   /// By default, the APK includes the runner's CA bundle. The test must load
   /// it from the asset path in `APKSIM_CA_ASSET`. Set [bundleRunnerCa] to
   /// false to skip bundling.
   Future<void> runIntegrationTest({
-    required String target,
+    String? target,
+    List<IntegrationTestTarget>? targets,
     String? flavor,
     List<Secret> secrets = const [],
     bool bundleRunnerCa = true,
   }) async {
+    if ((target == null) == (targets == null)) {
+      throw ArgumentError('Pass exactly one of target or targets.');
+    }
+    if (targets != null && secrets.isNotEmpty) {
+      throw ArgumentError('Declare secrets in each targets record.');
+    }
+    final entries = targets ?? [(target!, secrets)];
+    if (entries.isEmpty || entries.any((entry) => entry.$1.trim().isEmpty)) {
+      throw ArgumentError('Provide at least one non-empty test path.');
+    }
     if (!Platform.isLinux || context is LocalContext) {
       throw StateError('Run in an isolated Linux CI checkout.');
     }
     await apksim.runIntegrationTest(
       this,
       project: resolveWorkingDirectory(currentWorkingDirectory),
-      target: target,
+      targets: entries,
       flavor: flavor,
-      secrets: secrets,
       bundleRunnerCa: bundleRunnerCa,
     );
   }
