@@ -41,10 +41,15 @@ Future<void> main() async {
   );
 
   await ci.runIntegrationTest(
-    target: 'integration_test/app_startup_test.dart',
-    secrets: const [
-      Secrets.dashboardPatrolEmail,
-      Secrets.dashboardPatrolPassword,
+    targets: const [
+      ('integration_test/app_startup_test.dart', []),
+      (
+        'integration_test/email_login_test.dart',
+        [
+          Secrets.dashboardPatrolEmail,
+          Secrets.dashboardPatrolPassword,
+        ],
+      ),
     ],
   );
 }

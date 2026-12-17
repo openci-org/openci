@@ -1,28 +1,21 @@
 import 'package:dashboard/app_strings.dart';
-import 'package:dashboard/auth/auth_page.dart';
-import 'package:dashboard/main.dart' as app;
 import 'package:dashboard/root.dart';
-import 'package:dashboard/root/dashboard_root.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:openci_integration_test/openci_integration_test.dart';
+
+import 'test_helpers.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Dashboard signs in with email and password', (tester) async {
-    // Register before any field opens an input connection.
-    tester.testTextInput.register();
-    addTearDown(tester.testTextInput.unregister);
-    await openciIntegrationTest.initialized();
-    await app.main();
-    await _waitFor(tester, find.byType(AuthPage));
+  testWidgets('Dashboard shows sign-in options on startup', (tester) async {
+    await startDashboard(tester);
     expect(find.byType(Root), findsOneWidget);
     expect(find.text('OpenCI'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(2));
     final google = find.widgetWithText(FilledButton, t.auth.continueWithGoogle);
-    await _waitFor(
+    await waitFor(
       tester,
       google,
       ready: () => tester.widget<FilledButton>(google).onPressed != null,
@@ -31,43 +24,5 @@ void main() {
     await tester.pump();
     expect(google.hitTestable(), findsOneWidget);
     expect(tester.widget<FilledButton>(google).onPressed, isNotNull);
-
-    const email = String.fromEnvironment('DASHBOARD_PATROL_EMAIL');
-    const password = String.fromEnvironment('DASHBOARD_PATROL_PASSWORD');
-    if (email.isEmpty || password.isEmpty) {
-      fail('Set DASHBOARD_PATROL_EMAIL and DASHBOARD_PATROL_PASSWORD.');
-    }
-
-    final emailField = find.widgetWithText(TextFormField, t.auth.email);
-    await tester.ensureVisible(emailField);
-    await tester.enterText(emailField, email);
-    final passwordField = find.widgetWithText(TextFormField, t.auth.password);
-    await tester.ensureVisible(passwordField);
-    await tester.enterText(passwordField, password);
-    final login = find.widgetWithText(OutlinedButton, t.auth.login);
-    await tester.ensureVisible(login);
-    await tester.pump();
-    expect(tester.widget<OutlinedButton>(login).onPressed, isNotNull);
-    await tester.tap(login);
-
-    await _waitFor(tester, find.byType(DashboardRoot), seconds: 60);
-    expect(find.byType(AuthPage), findsNothing);
-    expect(tester.takeException(), isNull);
   });
-}
-
-Future<void> _waitFor(
-  WidgetTester tester,
-  Finder finder, {
-  int seconds = 30,
-  bool Function()? ready,
-}) async {
-  final timer = Stopwatch()..start();
-  while (finder.evaluate().isEmpty || !(ready?.call() ?? true)) {
-    if (timer.elapsed > Duration(seconds: seconds)) {
-      fail('Timed out waiting for $finder');
-    }
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.takeException(), isNull);
-  }
 }
