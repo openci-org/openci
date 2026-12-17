@@ -6,12 +6,10 @@ import 'package:dashboard/main.dart' as app;
 import 'package:dashboard/root.dart';
 import 'package:dashboard/root/dashboard_root.dart';
 import 'package:flutter/foundation.dart' show debugPrintSynchronously;
-// Match the Flutter Material widget types used in AuthPage.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Dart's Android root store can be unavailable in Apksim. Use the trusted
 // Linux roots for this test's HTTP clients, keeping normal TLS verification.
