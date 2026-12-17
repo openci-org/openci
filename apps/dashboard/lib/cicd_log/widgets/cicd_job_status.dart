@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openci_shared/openci_shared.dart';
 
 Widget cicdJobStatus(BuildJobStatus status) => switch (status) {

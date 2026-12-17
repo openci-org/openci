@@ -8,9 +8,9 @@ import 'package:dashboard/billing/billing_provider.dart';
 import 'package:dashboard/billing/billing_status.dart';
 import 'package:dashboard/connections/connection_profile.dart';
 import 'package:dashboard/team/team_provider.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
 void main() {

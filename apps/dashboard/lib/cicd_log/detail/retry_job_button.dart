@@ -3,8 +3,8 @@ import 'package:dashboard/build_logs/build_jobs_provider.dart';
 import 'package:dashboard/build_logs/build_repository.dart';
 import 'package:dashboard/cicd_log/cicd_log_providers.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RetryJobButton extends ConsumerWidget {
   const RetryJobButton({super.key, required this.job});

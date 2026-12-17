@@ -7,9 +7,8 @@ import 'package:dashboard/deep_link/deep_link_listener.dart';
 import 'package:dashboard/router/router.dart';
 import 'package:dashboard/utilities/async_error_widget.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Root extends ConsumerWidget {
   const Root({super.key});

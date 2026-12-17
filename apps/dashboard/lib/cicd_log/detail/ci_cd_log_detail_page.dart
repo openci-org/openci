@@ -6,11 +6,11 @@ import 'package:dashboard/cicd_log/detail/retry_job_button.dart';
 import 'package:dashboard/extensions/circular_progress_indicator_extensions.dart';
 import 'package:dashboard/responsive/desktop_max_width.dart';
 import 'package:dashboard/utilities/async_error_widget.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 void _closeLogDetail(BuildContext context) {
   if (context.canPop()) {

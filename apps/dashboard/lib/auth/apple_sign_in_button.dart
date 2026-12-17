@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Apple's native control supplies the localized title, logo and VoiceOver.
 class AppleSignInButton extends StatefulWidget {
