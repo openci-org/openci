@@ -1,5 +1,8 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
+import '../generated/paths.g.dart';
+import '../generated/secrets.g.dart';
+
 Future<void> main() async {
   final ci = await OpenCI.init(
     workflowName: 'Dart Format Check & Static Analysis',
@@ -31,6 +34,12 @@ Future<void> main() async {
         ],
       ),
     ],
+  );
+
+  await ci.placeFileFromBase64(
+    dir: WorkspacePaths.root.apps.dashboard.lib,
+    fileName: 'firebase_options.dart',
+    base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
   await ci.dart.checkFormat();
