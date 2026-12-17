@@ -60,14 +60,14 @@ If GitHub never received the Check, a PR requiring it can remain blocked.
 
 ## This repository's dependency matrix
 
-| Workflow              | Main paths                                                              | Additional inputs                                                                     |
-| --------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Website CI            | `apps/website/**`                                                       | root `package.json`, `package-lock.json`, `vite.config.mts`, `.node-version`          |
-| Firebase Functions CI | `firebase/functions/**`, `firebase/generated/**`, `firebase/scripts/**` | Firebase healthcheck, package and TypeScript config, root npm inputs and Node version |
-| OpenCI Workflow CI    | `packages/openci_workflow/**`                                           | root `analysis_options.yaml`                                                          |
-| OpenCI Shared CI      | `packages/openci_shared/**`                                             | root `analysis_options.yaml`                                                          |
-| Dart Functions CI     | `firebase/dart_functions/**`, `packages/openci_shared/**`               | root `analysis_options.yaml`                                                          |
-| Dart Format Check & Static Analysis     | `**/*.dart`                                                             | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
+| Workflow                            | Main paths                                                              | Additional inputs                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Website CI                          | `apps/website/**`                                                       | root `package.json`, `package-lock.json`, `vite.config.mts`, `.node-version`          |
+| Firebase Functions CI               | `firebase/functions/**`, `firebase/generated/**`, `firebase/scripts/**` | Firebase healthcheck, package and TypeScript config, root npm inputs and Node version |
+| OpenCI Workflow CI                  | `packages/openci_workflow/**`                                           | root `analysis_options.yaml`                                                          |
+| OpenCI Shared CI                    | `packages/openci_shared/**`                                             | root `analysis_options.yaml`                                                          |
+| Dart Functions CI                   | `firebase/dart_functions/**`, `packages/openci_shared/**`               | root `analysis_options.yaml`                                                          |
+| Dart Format Check & Static Analysis | `**/*.dart`                                                             | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
 
 The five package workflows also include their own workflow definition under `openci/`,
 the workflow runtime SDK, version hook and generated workflow imports. All six
