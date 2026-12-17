@@ -1,12 +1,12 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
-import '../../generated/paths.g.dart';
-import '../../generated/secrets.g.dart';
+import '../generated/paths.g.dart';
+import '../generated/secrets.g.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
-    workflowName: 'Dashboard Android apksim',
+    workflowName: 'e2e: dashboard',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     currentWorkingDirectory: dashboard,
@@ -19,7 +19,7 @@ Future<void> main() async {
           'apps/dashboard/integration_test/**',
           'packages/openci_integration_test/**',
           'packages/openci_workflow/**',
-          'openci/dashboard/android/apksim.dart',
+          'openci/dashboard/dashboard_e2e.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.yaml',
@@ -41,10 +41,15 @@ Future<void> main() async {
   );
 
   await ci.runIntegrationTest(
-    target: 'integration_test/app_startup_test.dart',
-    secrets: const [
-      Secrets.dashboardPatrolEmail,
-      Secrets.dashboardPatrolPassword,
+    targets: const [
+      ('integration_test/app_startup_test.dart', []),
+      (
+        'integration_test/email_login_test.dart',
+        [
+          Secrets.dashboardPatrolEmail,
+          Secrets.dashboardPatrolPassword,
+        ],
+      ),
     ],
   );
 }
