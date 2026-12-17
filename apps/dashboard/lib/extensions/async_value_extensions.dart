@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension AsyncValueCombine3<T1, T2, T3>
     on (AsyncValue<T1>, AsyncValue<T2>, AsyncValue<T3>) {

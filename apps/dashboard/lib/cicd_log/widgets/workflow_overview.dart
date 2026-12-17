@@ -1,8 +1,8 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/build_logs/chips/job_chip.dart';
 import 'package:dashboard/cicd_log/widgets/build_job_status_to_chip_status.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openci_shared/openci_shared.dart';
 
 class WorkflowOverview extends StatelessWidget {

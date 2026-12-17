@@ -11,9 +11,9 @@ import 'package:dashboard/utilities/adaptive_modal.dart';
 import 'package:dashboard/utilities/async_error_widget.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 class SwitchTeamBottomSheet extends HookConsumerWidget {
@@ -158,6 +158,11 @@ Future<void> showTeamFlowModal(BuildContext context) {
 
   return WoltModalSheet.show<void>(
     context: context,
+    // Wolt 0.11 resolves the route and barrier labels through Flutter's legacy MaterialLocalizations.
+    // ignore: deprecated_member_use
+    modalDecorator: (child) => MaterialUiCompatibilityBridge(
+      child: Material(type: MaterialType.transparency, child: child),
+    ),
     pageIndexNotifier: pageIndexNotifier,
     pageListBuilder: (modalSheetContext) {
       final scaffoldBg = Theme.of(modalSheetContext).scaffoldBackgroundColor;

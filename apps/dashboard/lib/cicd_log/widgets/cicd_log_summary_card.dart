@@ -1,7 +1,7 @@
 import 'package:dashboard/cicd_log/widgets/cicd_job_status.dart';
 import 'package:dashboard/cicd_log/widgets/workflow_overview.dart';
 import 'package:dashboard/responsive/desktop_max_width.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openci_shared/openci_shared.dart';
 
 class CicdLogSummaryCard extends StatelessWidget {

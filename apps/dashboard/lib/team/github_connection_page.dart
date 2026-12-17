@@ -13,10 +13,10 @@ import 'package:dashboard/team/pending_github_connection_return_provider.dart';
 import 'package:dashboard/team/read_github_connection_reference.dart';
 import 'package:dashboard/team/team_provider.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:openci_shared/openci_shared.dart';
 
 class GitHubConnectionPage extends HookConsumerWidget {

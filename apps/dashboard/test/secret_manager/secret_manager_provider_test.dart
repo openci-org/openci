@@ -9,10 +9,9 @@ import 'package:dashboard/secret_manager/secrets_backend.dart';
 import 'package:dashboard/team/team_provider.dart';
 import 'package:dashboard/utilities/error_message.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _User extends Fake implements User {
   _User(this.uid);
