@@ -51,18 +51,12 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
-  final home = await Directory.systemTemp.createTemp('dashboard-apksim-');
+  final defines = await ci.createEnvFile(const [
+    Secrets.dashboardPatrolEmail,
+    Secrets.dashboardPatrolPassword,
+  ]);
+
   try {
-    final defines = File('${home.path}/defines.json');
-    await defines.writeAsString(
-      jsonEncode({
-        for (final secret in [
-          Secrets.dashboardPatrolEmail,
-          Secrets.dashboardPatrolPassword,
-        ])
-          secret.key: secret.value,
-      }),
-    );
     // Bundle the runner's trusted roots only in this test APK. Android's
     // certificate store may be unavailable to Dart in apksim.
     const asset = 'integration_test/runner-ca.crt';
@@ -91,8 +85,12 @@ Future<void> main() async {
       await pubspec.writeAsString(original);
       await ca.delete();
     }
+  } finally {
     await defines.delete();
+  }
 
+  final home = await Directory.systemTemp.createTemp('dashboard-apksim-');
+  try {
     // Flutter needs EGL even with apksim's software renderer.
     await ci.run(
       'sudo -n apt-get -o Acquire::Retries=2 -qq update && '
