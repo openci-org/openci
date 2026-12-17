@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:meta/meta.dart';
 
 import 'android_emulator.dart' as android;
+import 'apksim.dart' as apksim;
 import 'ci_trigger.dart';
 import 'command_runner.dart';
 import 'dart/dart_ci.dart';
@@ -167,6 +168,23 @@ class OpenCI {
       workingDirectory ?? currentWorkingDirectory,
     );
     await _runCommand(command, workingDirectory: cwd);
+  }
+
+  Future<void> runIntegrationTest({
+    required String target,
+    List<Secret> secrets = const [],
+    bool bundleRunnerCa = false,
+  }) async {
+    if (!Platform.isLinux || context is LocalContext) {
+      throw StateError('Run in an isolated Linux CI checkout.');
+    }
+    await apksim.runIntegrationTest(
+      this,
+      project: resolveWorkingDirectory(currentWorkingDirectory),
+      target: target,
+      secrets: secrets,
+      bundleRunnerCa: bundleRunnerCa,
+    );
   }
 
   /// Starts a fresh headless Android emulator on Linux or macOS and waits for
