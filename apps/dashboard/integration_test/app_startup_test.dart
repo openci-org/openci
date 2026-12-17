@@ -1,39 +1,12 @@
-import 'dart:io';
-
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/auth_page.dart';
 import 'package:dashboard/main.dart' as app;
 import 'package:dashboard/root.dart';
 import 'package:dashboard/root/dashboard_root.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-// Dart's Android root store can be unavailable in Apksim. Use the trusted
-// Linux roots for this test's HTTP clients, keeping normal TLS verification.
-class _ApksimHttpOverrides extends HttpOverrides {
-  _ApksimHttpOverrides(this.roots);
-
-  final SecurityContext roots;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) =>
-      super.createHttpClient(context ?? roots);
-}
-
-Future<void> _useRunnerRoots() async {
-  const asset = String.fromEnvironment('APKSIM_CA_ASSET');
-  if (asset.isEmpty) return;
-  final bundle = await rootBundle.load(asset);
-  final roots = SecurityContext()
-    ..setTrustedCertificatesBytes(
-      bundle.buffer.asUint8List(bundle.offsetInBytes, bundle.lengthInBytes),
-    );
-  final previous = HttpOverrides.current;
-  HttpOverrides.global = _ApksimHttpOverrides(roots);
-  addTearDown(() => HttpOverrides.global = previous);
-}
+import 'package:openci_integration_test/openci_integration_test.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +15,7 @@ void main() {
     // Register before any field opens an input connection.
     tester.testTextInput.register();
     addTearDown(tester.testTextInput.unregister);
-    await _useRunnerRoots();
+    await openciIntegrationTest.initialized();
     await app.main();
     await _waitFor(tester, find.byType(AuthPage));
     expect(find.byType(Root), findsOneWidget);

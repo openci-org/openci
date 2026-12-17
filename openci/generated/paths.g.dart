@@ -378,8 +378,14 @@ extension type const WorkspaceRoot$Openci$Dashboard._(String _path) implements W
 }
 
 extension type const WorkspaceRoot$Packages._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Packages$OpenciIntegrationTest get openciIntegrationTest => const WorkspaceRoot$Packages$OpenciIntegrationTest._("packages/openci_integration_test");
   WorkspaceRoot$Packages$OpenciShared get openciShared => const WorkspaceRoot$Packages$OpenciShared._("packages/openci_shared");
   WorkspaceRoot$Packages$OpenciWorkflow get openciWorkflow => const WorkspaceRoot$Packages$OpenciWorkflow._("packages/openci_workflow");
+}
+
+extension type const WorkspaceRoot$Packages$OpenciIntegrationTest._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get lib => const WorkspaceDirectory("packages/openci_integration_test/lib");
+  WorkspaceDirectory get test => const WorkspaceDirectory("packages/openci_integration_test/test");
 }
 
 extension type const WorkspaceRoot$Packages$OpenciShared._(String _path) implements WorkspaceDirectory {
