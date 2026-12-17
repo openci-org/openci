@@ -43,30 +43,9 @@ extension type const WorkspaceRoot$Apps$Dashboard$Android$App._(String _path) im
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest get androidTest => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest._("apps/dashboard/android/app/src/androidTest");
   WorkspaceDirectory get debug => const WorkspaceDirectory("apps/dashboard/android/app/src/debug");
   WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main get main => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main._("apps/dashboard/android/app/src/main");
   WorkspaceDirectory get profile => const WorkspaceDirectory("apps/dashboard/android/app/src/profile");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java get java => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java._("apps/dashboard/android/app/src/androidTest/java");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org get org => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org._("apps/dashboard/android/app/src/androidTest/java/org");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org$Openci get openci => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org$Openci._("apps/dashboard/android/app/src/androidTest/java/org/openci");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org$Openci._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org$Openci$Dashboard get dashboard => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org$Openci$Dashboard._("apps/dashboard/android/app/src/androidTest/java/org/openci/dashboard");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$AndroidTest$Java$Org$Openci$Dashboard._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get prod => const WorkspaceDirectory("apps/dashboard/android/app/src/androidTest/java/org/openci/dashboard/prod");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main._(String _path) implements WorkspaceDirectory {

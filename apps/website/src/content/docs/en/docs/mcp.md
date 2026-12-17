@@ -20,7 +20,6 @@ Check that `openci status` shows the team connected to the repository you want t
 Run the commands for your client in a terminal. The plugin includes the MCP server configuration and these skills.
 
 - `investigate-ci` helps diagnose failed builds using job status and logs.
-- `configure-android-patrol` helps write or review Flutter Patrol workflows for Android emulators.
 - `configure-flutter-goldens` shows how to capture Flutter golden images on Linux and compare them in a Linux pull request workflow for visual regression testing (VRT).
 
 ### Claude Code

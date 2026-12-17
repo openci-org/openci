@@ -25,14 +25,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.3.79"
-  adb:
-    dependency: transitive
-    description:
-      name: adb
-      sha256: ff7324138e3df9dcd8fab54050f9f74a224928321ae50161256109414a87f1d4
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.6.1"
   alchemist:
     dependency: transitive
     description:
@@ -57,14 +49,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.4"
-  ansi_styles:
-    dependency: transitive
-    description:
-      name: ansi_styles
-      sha256: "9c656cc12b3c27b17dd982b2cc5c0cfdfbdabd7bc8f3ae5e8542d9867b47ce8a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.3.2+1"
   ansicolor:
     dependency: transitive
     description:
@@ -105,14 +89,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.4"
-  archive:
-    dependency: transitive
-    description:
-      name: archive
-      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.7.1"
   args:
     dependency: transitive
     description:
@@ -225,14 +201,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
-  ci:
-    dependency: transitive
-    description:
-      name: ci
-      sha256: "145d095ce05cddac4d797a158bc4cf3b6016d1fe63d8c3d2fbd7212590adca13"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.0"
   cli_completion:
     dependency: transitive
     description:
@@ -401,14 +369,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.12"
-  dispose_scope:
-    dependency: transitive
-    description:
-      name: dispose_scope
-      sha256: "48ec38ca2631c53c4f8fa96b294c801e55c335db5e3fb9f82cede150cfe5a2af"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.1.0"
   equatable:
     dependency: transitive
     description:
@@ -919,14 +879,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
-  image:
-    dependency: transitive
-    description:
-      name: image
-      sha256: bc13f61f0f5cb77936e78ae5dae3800f442718dac5d2bc4654f03c239230ed0c
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.13.1"
   injector:
     dependency: transitive
     description:
@@ -1092,14 +1044,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.13.0"
-  mcp_dart:
-    dependency: transitive
-    description:
-      name: mcp_dart
-      sha256: "0fdd953006edb8bce24d31f2d36d5c4acc89009e1331417955d3e77560cdb77b"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.4.4"
   meta:
     dependency: transitive
     description:
@@ -1220,48 +1164,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.0"
-  patrol:
-    dependency: transitive
-    description:
-      path: "packages/patrol"
-      ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      url: "https://github.com/openci-org/patrol.git"
-    source: git
-    version: "4.12.0"
-  patrol_cli:
-    dependency: "direct overridden"
-    description:
-      path: "packages/patrol_cli"
-      ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      resolved-ref: "29041913718ec1833a9ce30c8b1351928be56137"
-      url: "https://github.com/openci-org/patrol.git"
-    source: git
-    version: "4.10.0"
-  patrol_finders:
-    dependency: transitive
-    description:
-      name: patrol_finders
-      sha256: "3d451a1cede00d1b4223f88bf616fd4fab9d21af09c21bef859541788307a88a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.7.0"
-  patrol_log:
-    dependency: transitive
-    description:
-      name: patrol_log
-      sha256: eb7dbb4c7e679410bd9f4b349bbf0da4a56e5a2efe718613e268fa26f4b7bf41
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.10.2"
-  patrol_mcp:
-    dependency: transitive
-    description:
-      name: patrol_mcp
-      sha256: "278c755bd4acc8788fed73e099b99a5877bb3bd8a43f77f344d4c371a610252a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.2.2"
   pem:
     dependency: transitive
     description:
@@ -1310,14 +1212,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.5.2"
-  posix:
-    dependency: transitive
-    description:
-      name: posix
-      sha256: "613646d076944f3acc125830af935b48d4b8a57a388691547bbfd25b434f4d63"
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.5.4"
   process:
     dependency: transitive
     description:
@@ -1803,14 +1697,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.4"
-  version:
-    dependency: transitive
-    description:
-      name: version
-      sha256: "3d4140128e6ea10d83da32fef2fa4003fccbf6852217bb854845802f04191f94"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.0.2"
   vm_service:
     dependency: transitive
     description:
