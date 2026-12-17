@@ -158,11 +158,6 @@ Future<void> showTeamFlowModal(BuildContext context) {
 
   return WoltModalSheet.show<void>(
     context: context,
-    // Wolt 0.11 resolves the route and barrier labels through Flutter's legacy MaterialLocalizations.
-    // ignore: deprecated_member_use
-    modalDecorator: (child) => MaterialUiCompatibilityBridge(
-      child: Material(type: MaterialType.transparency, child: child),
-    ),
     pageIndexNotifier: pageIndexNotifier,
     pageListBuilder: (modalSheetContext) {
       final scaffoldBg = Theme.of(modalSheetContext).scaffoldBackgroundColor;
