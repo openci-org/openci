@@ -56,13 +56,6 @@ Future<void> main() async {
   );
   final home = await Directory.systemTemp.createTemp('openci-apksim-');
   try {
-    // Flutter needs EGL even with apksim's software renderer.
-    await ci.run(
-      'sudo -n apt-get -o Acquire::Retries=2 -qq update && '
-      'sudo -n env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=2 '
-      '-y -qq --no-install-recommends install libegl1 libgles2 libegl-mesa0 '
-      'libgl1-mesa-dri',
-    );
     await _runTest(home, apk);
   } finally {
     await home.delete(recursive: true);
