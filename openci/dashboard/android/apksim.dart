@@ -63,34 +63,12 @@ Future<void> main() async {
           secret.key: secret.value,
       }),
     );
-    // Bundle the runner's trusted roots only in this test APK. Android's
-    // certificate store may be unavailable to Dart in apksim.
-    const asset = 'integration_test/runner-ca.crt';
-    final project = '${ci.workspacePath}/$dashboard';
-    final ca = File('$project/$asset');
-    final pubspec = File('$project/pubspec.yaml');
-    final original = await pubspec.readAsString();
-    const section = 'flutter:\n  assets:\n';
-    if (!original.contains(section)) {
-      throw StateError('Dashboard Flutter assets section missing.');
-    }
-    await ca.create(exclusive: true);
-    try {
-      await File('/etc/ssl/certs/ca-certificates.crt').copy(ca.path);
-      await pubspec.writeAsString(
-        original.replaceFirst(section, '$section    - $asset\n'),
-      );
-      await ci.run(
-        'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false" '
-        'flutter build apk --debug --target-platform android-x64 -t $_target '
-        '--dart-define-from-file="${defines.path}" '
-        '--dart-define=APKSIM_CA_ASSET=$asset '
-        '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
-      );
-    } finally {
-      await pubspec.writeAsString(original);
-      await ca.delete();
-    }
+    await ci.run(
+      'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false" '
+      'flutter build apk --debug --target-platform android-x64 -t $_target '
+      '--dart-define-from-file="${defines.path}" '
+      '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
+    );
     await defines.delete();
 
     // Flutter needs EGL even with apksim's software renderer.
