@@ -236,7 +236,6 @@ void main() {
     );
     expect(result.jobs.map((j) => j.workflowName).toSet(), {
       'ci: openci_cli',
-      'SQL Connect CI',
       'OpenCI Shared CI',
       'Dart Functions CI',
       'Dart Format Check',
@@ -252,7 +251,6 @@ void main() {
     );
     expect(result.jobs.map((job) => job.workflowName).toSet(), {
       'ci: openci_cli',
-      'SQL Connect CI',
       'Firebase Functions CI',
       'Dart Functions CI',
       'OpenCI Shared CI',
@@ -262,24 +260,6 @@ void main() {
       'Dashboard Android apksim',
       'Dashboard iOS Patch',
     });
-  });
-  test('SQL Connect CI validates workflow and emulator changes on PRs', () {
-    final trigger = definitions
-        .singleWhere((workflow) => workflow.workflowName == 'SQL Connect CI')
-        .ciTriggers
-        .single;
-    expect(
-      trigger.matches(eventType: 'pull_request', branch: 'feature'),
-      isTrue,
-    );
-    expect(trigger.matches(eventType: 'push', branch: 'develop'), isFalse);
-    for (final path in [
-      'openci/cli/test.dart',
-      'firebase/dataconnect/schema/schema.gql',
-      'firebase/scripts/test-dataconnect.mjs',
-    ]) {
-      expect(trigger.matchesChangedFiles([path]), isTrue, reason: path);
-    }
   });
   test('no automatic triggers for macOS release checks', () {
     final workflow = definitions.singleWhere(
@@ -370,7 +350,6 @@ void main() {
       'Website CI',
       'Firebase Functions CI',
       'Dashboard Web Hosting',
-      'SQL Connect CI',
     });
   });
   test('Functions source and inputs select Firebase Functions CI', () {
@@ -388,10 +367,7 @@ void main() {
           definitions,
           diff([path]),
         ).jobs.map((job) => job.workflowName).toSet(),
-        {
-          'Firebase Functions CI',
-          if (path != 'firebase/scripts/ci.sh') 'SQL Connect CI',
-        },
+        {'Firebase Functions CI'},
         reason: path,
       );
     }
@@ -407,11 +383,7 @@ void main() {
           definitions,
           diff([path]),
         ).jobs.map((job) => job.workflowName).toSet(),
-        {
-          'Website CI',
-          'Firebase Functions CI',
-          if (path != 'vite.config.mts') 'SQL Connect CI',
-        },
+        {'Website CI', 'Firebase Functions CI'},
         reason: path,
       );
     }
