@@ -1,5 +1,4 @@
-import { signPatrolRecordingUpload } from "./patrol_recording_upload.js";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { validJobId } from "../build_dispatch.js";
 import { PullRequestCheckoutError } from "./checkout_error.js";
 import { cleanupExecution, type ExecutorDependencies } from "./execute.js";
@@ -90,25 +89,7 @@ async function publishQr(
   return true;
 }
 
-export function recordingUploadRequest(
-  input: Fields,
-  authorization: string | undefined,
-  deps: ExecutorDependencies,
-) {
-  return handleGuestRequest({ ...input, event: "recording-upload" }, authorization, deps);
-}
-
-export function guestEvent(
-  input: unknown,
-  authorization: string | undefined,
-  deps: ExecutorDependencies,
-) {
-  if (record(input) && input.event === "recording-upload")
-    return Promise.resolve({ status: 400, body: undefined });
-  return handleGuestRequest(input, authorization, deps);
-}
-
-async function handleGuestRequest(
+export async function guestEvent(
   input: unknown,
   authorization: string | undefined,
   deps: ExecutorDependencies,
@@ -119,7 +100,6 @@ async function handleGuestRequest(
     return { status: 400 };
   const { event, dispatchId: id, jobId } = input;
   if (
-    event !== "recording-upload" &&
     event !== "logs" &&
     event !== "heartbeat" &&
     event !== "workflow" &&
@@ -132,8 +112,6 @@ async function handleGuestRequest(
     return { status: 400 };
   const { dispatch, job, run } = await deps.store.read(id, jobId);
   let expected = dispatch?.guestControlHash;
-  if (event === "recording-upload")
-    expected = dispatch?.guestCommentHash?.replace(/^recording:/, "");
   if (event === "logs") expected = dispatch?.guestLogHash;
   if (event === "comment") expected = dispatch?.guestCommentHash;
   if (
@@ -163,8 +141,7 @@ async function handleGuestRequest(
   const remaining = Date.parse(dispatch.deadlineAt) - Date.now();
   if (!Number.isFinite(remaining)) return { status: 410 };
   if (remaining <= 0 || job.status === "CANCELLED") {
-    if (event === "logs" || event === "comment" || event === "recording-upload")
-      return { status: 410 };
+    if (event === "logs" || event === "comment") return { status: 410 };
     if (
       await deps.store.result(
         id,
@@ -178,17 +155,6 @@ async function handleGuestRequest(
   if (job.status !== "IN_PROGRESS") return { status: 410 };
   const signal = AbortSignal.timeout(Math.min(remaining, 90000));
   const runNumber = Number(run.runNumber);
-
-  if (event === "recording-upload") {
-    if (!dispatch.runId) return { status: 409 };
-    const { size } = input;
-    if (typeof size !== "number" || !Number.isSafeInteger(size) || size <= 0)
-      return { status: 400 };
-    const jobPath = Buffer.from(jobId).toString("base64url");
-    const runPath = Buffer.from(dispatch.runId).toString("base64url");
-    const object = `patrol-recordings/${jobPath}/${runPath}/${randomUUID()}.mp4`;
-    return { status: 200, body: await signPatrolRecordingUpload(object, size) };
-  }
 
   if (event === "comment") {
     if (dispatch.guestPhase !== "run_workflow" || !job.pullRequestNumber) return { status: 409 };

@@ -1,6 +1,6 @@
 ---
 title: Build and test Flutter
-description: Pin a Flutter SDK, run unit and Patrol tests, and build Android and iOS apps.
+description: Pin a Flutter SDK, run unit and integration tests, and build Android and iOS apps.
 ---
 
 ## Choose the Flutter version
@@ -38,25 +38,24 @@ Use `ci.run` to run a command directly when you need custom flags.
 await ci.run('flutter analyze --fatal-infos');
 ```
 
-## Run a Patrol test on an iOS simulator
+## Run a Flutter integration test on an iOS simulator
 
-With `openci_workflow` 0.4.4 or later, you can start a simulator and pass its device ID to Patrol. On the Mac running the workflow, install Xcode and a compatible iOS simulator runtime. The default device is an iPhone 17 Pro and requires iOS 26 or later.
+Install Xcode and a compatible iOS simulator runtime on the Mac that runs the workflow. The default device is an iPhone 17 Pro and requires iOS 26 or later.
 
-Configure Patrol's iOS test target in your app. The example runs the project's copy of `patrol_cli`. If the package is missing, add it from the app directory with `flutter pub add --dev patrol_cli`. Replace the test path below with one from your app. [Patrol setup guide](https://patrol.leancode.co/documentation)
+Pass the simulator's device ID to `flutter test`. Replace the path with an `integration_test` file from your app.
 
 ```dart
 final simulator = await ci.launchIosSimulator();
 try {
   await ci.run(
-    'dart run patrol_cli:main test --device ${simulator.id} '
-    '--target patrol_test/app_startup_test.dart',
+    'flutter test integration_test/app_startup_test.dart -d ${simulator.id}',
   );
 } finally {
   await simulator.dispose();
 }
 ```
 
-`launchIosSimulator()` waits until the new simulator has booted. If the test fails, the `finally` block still shuts down and deletes the simulator, and the workflow reports the test failure. [Dashboard workflow example from v2.8.1](https://github.com/openci-org/openci/blob/v2.8.1/openci/dashboard/ios/patrol.dart)
+`launchIosSimulator()` waits until the new simulator has booted. If the test fails, the `finally` block still shuts down and deletes the simulator, and the workflow reports the test failure.
 
 ## Build for Android
 

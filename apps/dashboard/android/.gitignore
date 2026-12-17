@@ -6,7 +6,6 @@ gradle-wrapper.jar
 /gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
-PatrolGeneratedTests*.java
 .cxx/
 
 # Remember to never publicly share your keystore.

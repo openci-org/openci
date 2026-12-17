@@ -47,7 +47,7 @@ void main() {
     test(
       'passes explicit device, runtime and name as literal arguments',
       () async {
-        const name = r"Patrol's device; $(touch /tmp/should-not-exist)";
+        const name = r"Developer's device; $(touch /tmp/should-not-exist)";
         final simulator = await launchIosSimulator(
           name: name,
           device: 'com.apple.CoreSimulator.SimDeviceType.iPhone-16',

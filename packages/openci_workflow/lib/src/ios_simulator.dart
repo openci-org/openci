@@ -8,7 +8,7 @@ import 'package:meta/meta.dart';
 class IosSimulator {
   IosSimulator._(this.id, this.name, this._processRunner);
 
-  /// The device UDID, suitable for Flutter's or Patrol's `--device` argument.
+  /// The device UDID, suitable for Flutter's `--device-id` argument.
   final String id;
   final String name;
   final SimulatorProcessRunner _processRunner;

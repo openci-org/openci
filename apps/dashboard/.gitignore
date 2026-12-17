@@ -43,6 +43,4 @@ app.*.map.json
 .firebase/
 sentry.properties
 
-**/test_bundle.dart
-**/patrol_test_bundle.dart
-.patrol.env
+.*.env
