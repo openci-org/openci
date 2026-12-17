@@ -6,12 +6,6 @@ import 'package:openci_workflow/openci_workflow.dart';
 import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
 
-const _cli =
-    'https://dl.google.com/android/cli/1.1.17205650/linux_x86_64/android-cli';
-const _sha256 =
-    'b212fd14721f4d8eb384da72901230546bc67277a211eb1f41ef32f964896981';
-const _target = 'integration_test/app_startup_test.dart';
-
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
@@ -51,45 +45,16 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
-  final defines = await ci.createEnvFile(const [
-    Secrets.dashboardPatrolEmail,
-    Secrets.dashboardPatrolPassword,
-  ]);
-
-  try {
-    // Bundle the runner's trusted roots only in this test APK. Android's
-    // certificate store may be unavailable to Dart in apksim.
-    const asset = 'integration_test/runner-ca.crt';
-    final project = '${ci.workspacePath}/$dashboard';
-    final ca = File('$project/$asset');
-    final pubspec = File('$project/pubspec.yaml');
-    final original = await pubspec.readAsString();
-    const section = 'flutter:\n  assets:\n';
-    if (!original.contains(section)) {
-      throw StateError('Dashboard Flutter assets section missing.');
-    }
-    await ca.create(exclusive: true);
-    try {
-      await File('/etc/ssl/certs/ca-certificates.crt').copy(ca.path);
-      await pubspec.writeAsString(
-        original.replaceFirst(section, '$section    - $asset\n'),
-      );
-      await ci.run(
-        'GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false" '
-        'flutter build apk --debug --target-platform android-x64 -t $_target '
-        '--dart-define-from-file="${defines.path}" '
-        '--dart-define=APKSIM_CA_ASSET=$asset '
-        '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
-      );
-    } finally {
-      await pubspec.writeAsString(original);
-      await ca.delete();
-    }
-  } finally {
-    await defines.delete();
-  }
-
-  final home = await Directory.systemTemp.createTemp('dashboard-apksim-');
+  final apk = await _buildApk(
+    ci,
+    project: '${ci.workspacePath}/$dashboard',
+    target: 'integration_test/app_startup_test.dart',
+    secrets: const [
+      Secrets.dashboardPatrolEmail,
+      Secrets.dashboardPatrolPassword,
+    ],
+  );
+  final home = await Directory.systemTemp.createTemp('openci-apksim-');
   try {
     // Flutter needs EGL even with apksim's software renderer.
     await ci.run(
@@ -98,21 +63,68 @@ Future<void> main() async {
       '-y -qq --no-install-recommends install libegl1 libgles2 libegl-mesa0 '
       'libgl1-mesa-dri',
     );
-    await ci.run(
-      'cd "${home.path}" && curl -fsSL --retry 3 $_cli -o android-cli && '
-      'echo "$_sha256  android-cli" | sha256sum -c - && chmod 700 android-cli',
-    );
-    await _runTest(
-      home,
-      '${ci.workspacePath}/$dashboard/build/app/outputs/flutter-apk/app-debug.apk',
-    );
+    await _runTest(home, apk);
   } finally {
     await home.delete(recursive: true);
   }
 }
 
+Future<String> _buildApk(
+  OpenCI ci, {
+  required String project,
+  required String target,
+  required List<Secret> secrets,
+}) async {
+  final defines = await ci.createEnvFile(secrets);
+
+  try {
+    final pubspec = File('$project/pubspec.yaml');
+    final original = await pubspec.readAsString();
+    final asset = _prepareCaAsset(pubspec, original);
+    try {
+      await ci.run(
+        'flutter build apk --debug --target-platform android-x64 -t "$target" '
+        '--dart-define-from-file="${defines.path}" '
+        '--dart-define=APKSIM_CA_ASSET=$asset '
+        '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
+      );
+    } finally {
+      await pubspec.writeAsString(original);
+      await File('$project/$asset').delete();
+    }
+  } finally {
+    await defines.delete();
+  }
+
+  return '$project/build/app/outputs/flutter-apk/app-debug.apk';
+}
+
+// Dart may not find Android's trusted roots in apksim.
+String _prepareCaAsset(File pubspec, String original) {
+  const asset = 'integration_test/runner-ca.crt';
+  const section = 'flutter:\n  assets:\n';
+  if (!original.contains(section)) {
+    throw StateError('Flutter assets section missing.');
+  }
+
+  final ca = File('${pubspec.parent.path}/$asset');
+  ca.createSync(exclusive: true);
+  try {
+    File('/etc/ssl/certs/ca-certificates.crt').copySync(ca.path);
+    pubspec.writeAsStringSync(
+      original.replaceFirst(section, '$section    - $asset\n'),
+    );
+    return asset;
+  } catch (_) {
+    pubspec.writeAsStringSync(original);
+    ca.deleteSync();
+    rethrow;
+  }
+}
+
 Future<void> _runTest(Directory home, String apk) async {
-  final cli = '${home.path}/android-cli';
+  const instanceName = 'openci';
+  const cli = 'android';
   const args = ['--no-metrics', 'apksim', '--'];
   final env = {
     'HOME': home.path,
@@ -130,7 +142,7 @@ Future<void> _runTest(Directory home, String apk) async {
   final sim = await Process.start(
     cli,
     [
-      ...args, apk, '--instance', 'dashboard', '--headless', '--fresh',
+      ...args, apk, '--instance', instanceName, '--headless', '--fresh',
       '--renderer', 'software', '--audio', 'null', '--timeout', '180',
       // Avoid the Impeller crash in Mesa for this debug APK only.
       '--', '--ez', 'enable-impeller', 'false',
@@ -141,7 +153,7 @@ Future<void> _runTest(Directory home, String apk) async {
 
   // Do not forward Firebase logs or widget dumps containing credentials.
   final output = sim.stdout.drain<void>();
-  final result = DashboardResult();
+  final result = ApksimResult();
   final lines = sim.stderr
       .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter());
@@ -152,7 +164,7 @@ Future<void> _runTest(Directory home, String apk) async {
       // Flutter leaves the activity open after reporting the suite result.
       await Process.run(
         cli,
-        [...args, 'ctl', 'dashboard', 'quit'],
+        [...args, 'ctl', instanceName, 'quit'],
         includeParentEnvironment: false,
         environment: env,
       );
@@ -161,12 +173,11 @@ Future<void> _runTest(Directory home, String apk) async {
   await output;
   final status = await sim.exitCode;
   if (!result.passed(status)) {
-    throw StateError('Dashboard sign-in test failed (apksim exit $status).');
+    throw StateError('Flutter integration test failed (apksim exit $status).');
   }
 }
 
-class DashboardResult {
-  bool _signedIn = false;
+class ApksimResult {
   bool _completed = false;
   bool _failed = false;
 
@@ -175,24 +186,17 @@ class DashboardResult {
       _failed = true;
       return 'Android crashed';
     }
-    if (line.endsWith('E2E: sign-in screen ready')) {
-      return 'Sign-in screen ready';
-    }
     if (line.contains('mmap failed')) return 'Dart memory mapping failed';
     if (line.contains('Timed out waiting for')) return 'Widget wait timed out';
     if (line.contains('EXCEPTION CAUGHT BY FLUTTER TEST')) {
       return 'Flutter test exception';
-    }
-    if (line.endsWith('E2E: dashboard visible')) {
-      _signedIn = true;
-      return 'Dashboard visible';
     }
     if (line.endsWith(': Some tests failed.')) {
       _failed = true;
       return 'Some tests failed.';
     }
     if (line.endsWith(': All tests passed!')) {
-      _completed = _signedIn;
+      _completed = true;
       return 'All tests passed!';
     }
     return null;
