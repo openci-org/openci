@@ -15,6 +15,8 @@ final class CacheClient {
   static final _key = RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,255}$');
   static final _digest = RegExp(r'^[a-f0-9]{64}$');
 
+  static bool isValidKey(String key) => _key.hasMatch(key);
+
   static CacheClient? fromEnvironment({
     Map<String, String>? environment,
     Duration requestTimeout = const Duration(seconds: 10),
@@ -40,7 +42,7 @@ final class CacheClient {
     String key, {
     ({int size, String sha256})? upload,
   }) async {
-    if (!_key.hasMatch(key)) return null;
+    if (!isValidKey(key)) return null;
     if (upload != null &&
         (upload.size < 1 ||
             upload.size > maxSize ||
