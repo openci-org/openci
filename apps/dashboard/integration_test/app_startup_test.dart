@@ -14,6 +14,7 @@ void main() {
     expect(find.byType(Root), findsOneWidget);
     expect(find.text('OpenCI'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(find.widgetWithText(OutlinedButton, t.auth.login), findsOneWidget);
     final google = find.widgetWithText(FilledButton, t.auth.continueWithGoogle);
     await waitFor(
       tester,
