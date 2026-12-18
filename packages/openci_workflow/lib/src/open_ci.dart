@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 
 import 'android_emulator.dart' as android;
 import 'apksim.dart' as apksim;
+import 'cache/cache_ci.dart';
 import 'ci_trigger.dart';
 import 'command_runner.dart';
 import 'dart/dart_ci.dart';
@@ -99,6 +100,11 @@ class OpenCI {
   _runCommand;
 
   late final DartCI dart = DartCI(run);
+
+  /// Reuses individual files across runs of the same pull request.
+  late final CacheCI cache = CacheCI(
+    resolveWorkingDirectory(currentWorkingDirectory),
+  );
 
   late final PubDevCI pubDev = PubDevCI(
     commandRunner: _runCommand,

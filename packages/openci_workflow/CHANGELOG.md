@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0
+
+- Add `ci.cache.restore()` and `ci.cache.save()` to reuse individual files across runs of the same pull request. Both return `false` when caching is unavailable.
+
 ## 0.25.1
 
 - Report the failing apksim test entrypoint, line and column when available, plus recognized exception types and common finder errors. Keep raw Flutter logs private.
