@@ -10,6 +10,25 @@ const config = {
   tokenKey: "4".repeat(64),
 };
 const raw = JSON.stringify(config);
+const cache = workflowCache("demo-openci", raw);
+const job = {
+  id: "job",
+  teamId: "team",
+  installationId: "42",
+  repositoryId: "101",
+  githubBaseUrl: "https://github.com",
+  pullRequestNumber: "7",
+  commitSha: "a".repeat(40),
+};
+const dispatch = { id: "attempt", executorId: "executor", runId: "run-attempt" };
+function issue({ source = job, attempt = dispatch, server = cache, event = "pull_request" } = {}) {
+  return server.session("https://guest.example/guest", attempt, source, {
+    event,
+    number: Number(source.pullRequestNumber),
+    headSha: source.commitSha,
+  });
+}
+const scope = (session) => new URL(session.url).searchParams.get("scope");
 
 test("cache configuration is optional and rejects invalid endpoints and credentials", () => {
   for (const value of [
@@ -26,5 +45,30 @@ test("cache configuration is optional and rejects invalid endpoints and credenti
   ]) {
     assert.equal(workflowCache("demo", value), undefined);
   }
-  assert.ok(workflowCache("demo", raw));
+  assert.equal(issue({ event: "push" }), undefined);
+  assert.equal(issue({ source: { ...job, repositoryId: null } }), undefined);
+  assert.equal(issue({ source: { ...job, goldenSourceHash: "hash" } }), undefined);
+});
+
+test("a new attempt or commit on the same PR reuses the namespace with a new bearer", () => {
+  const first = issue();
+  const next = issue({
+    attempt: { ...dispatch, id: "second" },
+    source: { ...job, id: "new", commitSha: "b".repeat(40) },
+  });
+  assert.equal(scope(first), scope(next));
+  assert.notEqual(first.token, next.token);
+  assert.equal(first.token, cache.token(dispatch, job, scope(first)));
+  for (const change of [
+    { teamId: "other" },
+    { installationId: "21" },
+    { repositoryId: "99" },
+    { pullRequestNumber: "8" },
+    { githubBaseUrl: "https://github.example" },
+  ]) {
+    const source = { ...job, ...change };
+    assert.notEqual(scope(first), scope(issue({ source })));
+    assert.notEqual(first.token, cache.token(dispatch, source, scope(first)));
+  }
+  assert.notEqual(scope(first), scope(issue({ server: workflowCache("other", raw) })));
 });
