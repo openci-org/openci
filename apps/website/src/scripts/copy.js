@@ -1,20 +1,27 @@
+const ja = document.documentElement.lang === "ja";
 for (const button of document.querySelectorAll("[data-blog-copy]")) {
+  const block = button.closest(".code-block");
+  const code = block.querySelector("code");
+  const status = block.querySelector('[role="status"]');
+  let resetTimer;
+  let copying = false;
   button.addEventListener("click", async () => {
-    const code = button.closest(".code-block").querySelector("code");
-    const label = button.getAttribute("aria-label");
+    if (copying) return;
+    copying = true;
     try {
       await navigator.clipboard.writeText(code.textContent);
-      button.setAttribute(
-        "aria-label",
-        document.documentElement.lang === "ja" ? "コピーしました" : "Copied",
-      );
-      setTimeout(() => button.setAttribute("aria-label", label), 2000);
+      button.setAttribute("data-copied", "");
+      status.textContent = ja ? "コピーしました" : "Copied";
     } catch {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
+      button.removeAttribute("data-copied");
+      status.textContent = ja ? "コピーできませんでした" : "Copy failed";
+      window.getSelection()?.selectAllChildren(code);
     }
+    copying = false;
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      button.removeAttribute("data-copied");
+      status.textContent = "";
+    }, 2000);
   });
 }

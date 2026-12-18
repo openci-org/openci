@@ -139,6 +139,7 @@ SOFTWARE.
   border-radius: 4px;
 }
 .content .code-block {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   background: var(--code-bg);
@@ -164,4 +165,26 @@ SOFTWARE.
 }
 .content .code-block button:is(:hover, :focus-visible) {
   color: var(--link);
+}
+.content .code-block button[data-copied] {
+  color: var(--link);
+  background: var(--wash);
+  border-color: var(--link);
+}
+[data-blog-copy]:not([data-copied]) .icon-check,
+[data-blog-copy][data-copied] .icon-copy {
+  display: none;
+}
+.content .code-block [role="status"] {
+  position: absolute;
+  right: 8px;
+  bottom: 100%;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 5px;
+  font: 500 13px/1.5 var(--sans);
+}
+.content .code-block [role="status"]:not(:empty) {
+  padding: 4px 9px;
 }

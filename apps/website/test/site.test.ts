@@ -404,8 +404,17 @@ for (const [route, $] of pages) {
             wrapper.find("button[title]").attr("title"),
             route.startsWith("/ja/") ? "コードをコピー" : "Copy to clipboard",
           );
+        } else {
+          assert.ok($(e).closest("pre").hasClass("astro-code"));
+          const copy = wrapper.find("button[data-blog-copy]");
+          assert.equal(
+            copy.attr("aria-label"),
+            route.startsWith("/ja/") ? "コードをコピー" : "Copy code",
+          );
+          assert.equal(copy.find(".icon-copy").length, 1);
+          assert.equal(copy.find(".icon-check").length, 1);
+          assert.equal(wrapper.find('[role="status"]:empty').length, 1);
         }
-        if (!isDocs) assert.ok($(e).closest("pre").hasClass("astro-code"));
         assert.equal(
           $(e).closest("pre").attr("data-language"),
           expected[i].language || "plaintext",
