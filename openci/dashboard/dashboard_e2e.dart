@@ -41,6 +41,7 @@ Future<void> main() async {
   );
 
   await ci.runIntegrationTest(
+    cacheBaseApk: true,
     targets: const [
       ('integration_test/app_startup_test.dart', []),
       (
