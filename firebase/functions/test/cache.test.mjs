@@ -41,6 +41,9 @@ function issue({
   );
 }
 const scope = (session) => new URL(session.url).searchParams.get("scope");
+const restore = { operation: "restore", key: "apk-test_v1:123" };
+const transfer = (request, deadline = Date.now() + 600000) =>
+  cache.transfer(scope(issue()), request, deadline);
 
 test("cache configuration is optional and rejects invalid endpoints and credentials", () => {
   for (const value of [
@@ -97,4 +100,35 @@ test("a new attempt or commit on the same PR reuses the namespace with a new bea
       }),
     ),
   );
+});
+
+test("a restore signs one object for at most the remaining job time", () => {
+  const { body } = transfer(restore);
+  assert.equal(body.method, "GET");
+  assert.deepEqual(body.headers, {});
+  const url = new URL(body.url);
+  assert.ok(body.url.startsWith(issue().redactPrefix));
+  assert.equal(url.host, config.accountId + ".r2.cloudflarestorage.com");
+  assert.match(url.pathname, /^\/private-cache\/v1\/[a-f0-9]{64}\/[a-f0-9]{64}$/);
+  assert.equal(url.searchParams.get("X-Amz-Expires"), "120");
+  assert.match(url.searchParams.get("X-Amz-Signature"), /^[a-f0-9]{64}$/);
+  for (const value of [config.secretAccessKey, config.tokenKey, restore.key, issue().token])
+    assert.ok(!body.url.includes(value));
+  const get = new URL(transfer(restore, Date.now() + 15000).body.url);
+  assert.ok(Number(get.searchParams.get("X-Amz-Expires")) <= 15);
+  assert.notEqual(
+    new URL(transfer({ ...restore, key: "another" }).body.url).pathname,
+    url.pathname,
+  );
+});
+
+test("rejects invalid keys, operations and expired deadlines", () => {
+  for (const change of [
+    { operation: "delete" },
+    { key: "../another" },
+    { key: "" },
+    { key: "a".repeat(257) },
+  ])
+    assert.equal(transfer({ ...restore, ...change }).status, 400);
+  assert.equal(transfer(restore, Date.now() - 1).status, 410);
 });
