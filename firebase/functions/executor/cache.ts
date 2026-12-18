@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import type { Dispatch, Job } from "./model.js";
+import type { Dispatch, Job, ResolvedCheckout } from "./model.js";
 
 type Config = {
   accountId: string;
@@ -37,6 +37,8 @@ export function workflowCache(project: string, raw?: string) {
   )
     return;
 
+  const host = `${config.accountId}.r2.cloudflarestorage.com`;
+  const prefix = (scope: string) => `/${config.bucket}/v1/${scope}/`;
   const sign = (fields: unknown[]) =>
     createHmac("sha256", Buffer.from(config.tokenKey, "hex"))
       .update(JSON.stringify(fields))
@@ -62,5 +64,42 @@ export function workflowCache(project: string, raw?: string) {
     ]);
   }
 
-  return { token };
+  function session(url: string, dispatch: Dispatch, job: Job, checkout: ResolvedCheckout) {
+    // resolveCheckout verified the head and base repository IDs before checkout.
+    if (
+      checkout.event !== "pull_request" ||
+      String(checkout.number) !== job.pullRequestNumber ||
+      checkout.headSha !== job.commitSha?.toLowerCase() ||
+      !job.teamId ||
+      !job.installationId ||
+      !job.repositoryId ||
+      !/^[1-9][0-9]*$/.test(job.repositoryId) ||
+      job.goldenSourceHash
+    )
+      return;
+    const scope = sign([
+      "scope-v1",
+      project,
+      job.teamId,
+      job.githubBaseUrl ?? "https://github.com",
+      job.installationId,
+      job.repositoryId,
+      "pull_request",
+      checkout.number,
+    ]);
+    const target = new URL(url);
+    target.search = new URLSearchParams({
+      event: "cache",
+      dispatchId: dispatch.id,
+      jobId: job.id,
+      scope,
+    }).toString();
+    return {
+      url: target.href,
+      token: token(dispatch, job, scope),
+      redactPrefix: `https://${host}${prefix(scope)}`,
+    };
+  }
+
+  return { session, token };
 }
