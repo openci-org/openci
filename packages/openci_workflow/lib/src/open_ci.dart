@@ -170,12 +170,17 @@ class OpenCI {
   /// By default, the APK includes the runner's CA bundle. The test must load
   /// it from the asset path in `APKSIM_CA_ASSET`. Set [bundleRunnerCa] to
   /// false to skip bundling.
+  ///
+  /// [cacheBaseApk] opts into PR-scoped reuse of the unsigned Android base
+  /// on Flutter 3.50.3 without a flavor. The base contains native resources
+  /// and assets. Only enable it if these may be shared within the PR.
   Future<void> runIntegrationTest({
     String? target,
     List<IntegrationTestTarget>? targets,
     String? flavor,
     List<Secret> secrets = const [],
     bool bundleRunnerCa = true,
+    bool cacheBaseApk = false,
   }) async {
     if ((target == null) == (targets == null)) {
       throw ArgumentError('Pass exactly one of target or targets.');
@@ -196,6 +201,7 @@ class OpenCI {
       targets: entries,
       flavor: flavor,
       bundleRunnerCa: bundleRunnerCa,
+      cacheBaseApk: cacheBaseApk,
     );
   }
 

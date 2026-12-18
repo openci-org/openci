@@ -3,7 +3,12 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'apksim_cache.dart';
+import 'apksim_cache_key.dart';
+import 'cache/cache_client.dart';
+import 'flutter/flutter_version.dart';
 import 'open_ci.dart';
+import 'workflow_context.dart';
 
 Future<void> runIntegrationTest(
   OpenCI ci, {
@@ -11,17 +16,27 @@ Future<void> runIntegrationTest(
   required List<IntegrationTestTarget> targets,
   String? flavor,
   required bool bundleRunnerCa,
+  required bool cacheBaseApk,
 }) async {
+  final timer = Stopwatch()..start();
   final apk = await buildApk(
     ci,
     project: project,
     targets: targets,
     flavor: flavor,
     bundleRunnerCa: bundleRunnerCa,
+    cacheBaseApk: cacheBaseApk,
   );
+  if (cacheBaseApk) {
+    stdout.writeln('APK cache | APK ready ${timer.elapsedMilliseconds} ms');
+  }
   final home = await Directory.systemTemp.createTemp('openci-apksim-');
   try {
+    timer.reset();
     await _runTest(home, apk, targets);
+    if (cacheBaseApk) {
+      stdout.writeln('APK cache | tests ${timer.elapsedMilliseconds} ms');
+    }
   } finally {
     await home.delete(recursive: true);
   }
@@ -33,9 +48,12 @@ Future<String> buildApk(
   required List<IntegrationTestTarget> targets,
   String? flavor,
   required bool bundleRunnerCa,
+  bool cacheBaseApk = false,
   String flutter = 'flutter',
   String caPath = '/etc/ssl/certs/ca-certificates.crt',
 }) async {
+  final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
+  final apk = '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
   final secrets = targets.expand((entry) => entry.$2).toList();
   final defines = secrets.isEmpty ? null : await ci.createEnvFile(secrets);
   Directory? suite;
@@ -51,30 +69,59 @@ Future<String> buildApk(
       );
     }
 
-    // ci.run exits on failure, which would skip the cleanup below.
     Future<void> build({String? asset}) async {
-      final process = await Process.start(
-        flutter,
-        [
-          'build',
-          'apk',
-          '--debug',
-          '--target-platform',
-          'android-x64',
-          '-t',
-          target,
-          if (flavor != null) ...['--flavor', flavor],
-          if (defines != null) '--dart-define-from-file=${defines.path}',
-          if (asset != null) '--dart-define=APKSIM_CA_ASSET=$asset',
-          '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
-        ],
-        workingDirectory: project,
-        mode: ProcessStartMode.inheritStdio,
-      );
-      final status = await process.exitCode;
-      if (status != 0) {
-        throw StateError('Flutter APK build failed (exit $status).');
+      final options = [
+        '--debug',
+        '--target-platform',
+        'android-x64',
+        '-t',
+        target,
+        if (flavor != null) ...['--flavor', flavor],
+        if (defines != null) '--dart-define-from-file=${defines.path}',
+        if (asset != null) '--dart-define=APKSIM_CA_ASSET=$asset',
+        '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
+      ];
+
+      // ci.run exits on failure, which would skip the cleanup below.
+      Future<void> fullBuild() async {
+        final process = await Process.start(
+          flutter,
+          ['build', 'apk', ...options],
+          workingDirectory: project,
+          mode: ProcessStartMode.inheritStdio,
+        );
+        final status = await process.exitCode;
+        if (status != 0) {
+          throw StateError('Flutter APK build failed (exit $status).');
+        }
       }
+
+      final sdk = Platform.environment['ANDROID_HOME'];
+      if (!cacheBaseApk ||
+          flavor != null ||
+          ci.flutterVersion != FlutterVersion.v3_50_3 ||
+          sdk == null ||
+          ci.context is! PullRequestContext ||
+          CacheClient.fromEnvironment() == null) {
+        return fullBuild();
+      }
+      await buildWithApksimCache(
+        key: () => apksimCacheKey(
+          workspace: ci.workspacePath,
+          project: project,
+          flutterVersion: ci.flutterVersion!.value,
+          targets: targets.map((entry) => entry.$1).toList(),
+          bundleRunnerCa: bundleRunnerCa,
+        ),
+        restore: ci.cache.restore,
+        save: ci.cache.save,
+        fullBuild: fullBuild,
+        project: project,
+        apk: File(apk),
+        tools: Directory('$sdk/build-tools/36.0.0'),
+        flutter: flutter,
+        options: options,
+      );
     }
 
     if (bundleRunnerCa) {
@@ -89,8 +136,7 @@ Future<String> buildApk(
       await suite?.delete(recursive: true);
     }
   }
-  final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
-  return '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
+  return apk;
 }
 
 String _suiteSource(
