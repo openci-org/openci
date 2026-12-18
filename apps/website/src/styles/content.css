@@ -71,6 +71,15 @@ SOFTWARE.
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+.content mark {
+  background: var(--wash);
+  color: inherit;
+  font-weight: 600;
+  padding: 0.08em 0.2em;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .content [data-heading-anchor] {
   margin-inline-start: 0.3em;
   opacity: 0;
@@ -131,18 +140,25 @@ SOFTWARE.
 }
 .content .code-block {
   position: relative;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* Reserve space for copy feedback without shifting the code on click. */
+  margin-block-start: 36px;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 .content pre {
   overflow: auto;
-  padding: 18px 42px 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 18px 8px 18px 16px;
+  border-radius: inherit;
   line-height: 1.65;
 }
 .content .code-block button {
-  top: 6px;
-  right: 6px;
+  grid-area: 1 / 2;
+  align-self: start;
+  display: grid;
+  margin: 8px;
   padding: 7px;
   background: var(--card);
   color: var(--quiet);
@@ -151,4 +167,26 @@ SOFTWARE.
 }
 .content .code-block button:is(:hover, :focus-visible) {
   color: var(--link);
+}
+.content .code-block button[data-copied] {
+  color: var(--link);
+  background: var(--wash);
+  border-color: var(--link);
+}
+[data-blog-copy]:not([data-copied]) .icon-check,
+[data-blog-copy][data-copied] .icon-copy {
+  display: none;
+}
+.content .code-block [role="status"] {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 7px);
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 5px;
+  font: 500 13px/1.5 var(--sans);
+}
+.content .code-block [role="status"]:not(:empty) {
+  padding: 4px 9px;
 }

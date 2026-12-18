@@ -42,7 +42,7 @@ const svg = (name: string): Element =>
   el(
     "svg",
     {
-      className: ["d-icon"],
+      className: ["d-icon", `icon-${name}`],
       viewBox: "0 0 24 24",
       fill: "none",
       stroke: "currentColor",
@@ -87,10 +87,11 @@ function genuineMarkdown() {
             ariaLabel: copyLabel,
             dataBlogCopy: "",
           },
-          [svg("copy")],
+          [svg("copy"), svg("check")],
         );
         parent.children[index] = el("div", { className: ["code-block"] }, [
           copy,
+          el("span", { role: "status" }, []),
           node,
         ]);
         return "skip";
