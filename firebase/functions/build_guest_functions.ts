@@ -1,4 +1,5 @@
 import { error } from "firebase-functions/logger";
+import { defineSecret } from "firebase-functions/params";
 import { onRequest } from "firebase-functions/v2/https";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { validJobId } from "./build_dispatch.js";
@@ -34,6 +35,12 @@ export const startBuildGuest = onTaskDispatched(
 export const buildGuestEvent = onRequest(
   {
     ...guestOptions,
+    secrets: [
+      ...guestOptions.secrets,
+      ...(process.env.OPENCI_CACHE_ENABLED === "true"
+        ? [defineSecret("OPENCI_CACHE_R2_CREDENTIALS")]
+        : []),
+    ],
     invoker: "public",
     timeoutSeconds: 120,
     concurrency: 8,
@@ -49,16 +56,19 @@ export const buildGuestEvent = onRequest(
       return;
     }
     try {
-      const input =
-        request.query.event === "comment"
-          ? {
-              event: "comment",
-              dispatchId: request.query.dispatchId,
-              jobId: request.query.jobId,
-              body: request.body?.body,
-              updateExisting: request.body?.updateExisting,
-            }
-          : request.body;
+      const { event, dispatchId, jobId, scope } = request.query;
+      let input: unknown = request.body;
+      if (event === "cache") {
+        input = { event, dispatchId, jobId, scope, request: request.body };
+      } else if (event === "comment") {
+        input = {
+          event,
+          dispatchId,
+          jobId,
+          body: request.body?.body,
+          updateExisting: request.body?.updateExisting,
+        };
+      }
       const reply = await guestEvent(input, request.get("authorization"), guestDependencies());
       if (reply.body !== undefined) response.status(reply.status).json(reply.body);
       else response.status(reply.status).end();
