@@ -172,7 +172,8 @@ class OpenCI {
   /// false to skip bundling.
   ///
   /// [cacheBaseApk] opts into PR-scoped reuse of the unsigned Android base
-  /// on Flutter 3.50.3 without a flavor. The base contains native resources
+  /// on supported Flutter 3.50.3 runners without a flavor. Other runners
+  /// build with Gradle. The base contains native resources
   /// and assets. Only enable it if these may be shared within the PR.
   Future<void> runIntegrationTest({
     String? target,
