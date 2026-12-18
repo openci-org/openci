@@ -9,6 +9,8 @@ type Config = {
   tokenKey: string;
 };
 
+export type SecretReference = { name: string; secretVersionPath: string };
+
 const digest = /^[a-f0-9]{64}$/;
 
 // Only buildGuestEvent binds this secret. Missing or malformed optional
@@ -64,7 +66,13 @@ export function workflowCache(project: string, raw?: string) {
     ]);
   }
 
-  function session(url: string, dispatch: Dispatch, job: Job, checkout: ResolvedCheckout) {
+  function session(
+    url: string,
+    dispatch: Dispatch,
+    job: Job,
+    checkout: ResolvedCheckout,
+    references: SecretReference[],
+  ) {
     // resolveCheckout verified the head and base repository IDs before checkout.
     if (
       checkout.event !== "pull_request" ||
@@ -77,6 +85,11 @@ export function workflowCache(project: string, raw?: string) {
       job.goldenSourceHash
     )
       return;
+    // Use the exact versions loaded for this workflow. A concurrent rotation
+    // must not move the running job to a new generation.
+    const versions = references
+      .map(({ name, secretVersionPath }) => [name, secretVersionPath])
+      .sort();
     const scope = sign([
       "scope-v1",
       project,
@@ -86,6 +99,7 @@ export function workflowCache(project: string, raw?: string) {
       job.repositoryId,
       "pull_request",
       checkout.number,
+      versions,
     ]);
     const target = new URL(url);
     target.search = new URLSearchParams({

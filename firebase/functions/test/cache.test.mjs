@@ -21,12 +21,24 @@ const job = {
   commitSha: "a".repeat(40),
 };
 const dispatch = { id: "attempt", executorId: "executor", runId: "run-attempt" };
-function issue({ source = job, attempt = dispatch, server = cache, event = "pull_request" } = {}) {
-  return server.session("https://guest.example/guest", attempt, source, {
-    event,
-    number: Number(source.pullRequestNumber),
-    headSha: source.commitSha,
-  });
+const references = [
+  { name: "TEST", secretVersionPath: "projects/demo/secrets/login/versions/1" },
+  { name: "API", secretVersionPath: "projects/demo/secrets/api/versions/5" },
+];
+function issue({
+  source = job,
+  attempt = dispatch,
+  server = cache,
+  secrets = references,
+  event = "pull_request",
+} = {}) {
+  return server.session(
+    "https://guest.example/guest",
+    attempt,
+    source,
+    { event, number: Number(source.pullRequestNumber), headSha: source.commitSha },
+    secrets,
+  );
 }
 const scope = (session) => new URL(session.url).searchParams.get("scope");
 
@@ -55,10 +67,12 @@ test("a new attempt or commit on the same PR reuses the namespace with a new bea
   const next = issue({
     attempt: { ...dispatch, id: "second" },
     source: { ...job, id: "new", commitSha: "b".repeat(40) },
+    secrets: [...references].reverse(),
   });
   assert.equal(scope(first), scope(next));
   assert.notEqual(first.token, next.token);
   assert.equal(first.token, cache.token(dispatch, job, scope(first)));
+  assert.doesNotMatch(JSON.stringify(first), /login|versions|TEST/);
   for (const change of [
     { teamId: "other" },
     { installationId: "21" },
@@ -71,4 +85,16 @@ test("a new attempt or commit on the same PR reuses the namespace with a new bea
     assert.notEqual(first.token, cache.token(dispatch, source, scope(first)));
   }
   assert.notEqual(scope(first), scope(issue({ server: workflowCache("other", raw) })));
+  assert.notEqual(scope(first), scope(issue({ secrets: [] })));
+  assert.notEqual(
+    scope(first),
+    scope(
+      issue({
+        secrets: [
+          references[0],
+          { ...references[1], secretVersionPath: "projects/demo/secrets/api/versions/6" },
+        ],
+      }),
+    ),
+  );
 });
