@@ -24,6 +24,33 @@ Future<void> main() async {
 For packages published to pub.dev, add `await ci.pubDev.dryRun();` after the
 tests to validate the package before release.
 
+## Reuse a file on a pull request
+
+When caching is enabled, a same-repository pull request can reuse a file
+across runs. Choose a key that changes when the inputs to the file change.
+The first successful save wins until the entry expires.
+
+```dart
+const key = 'icons-linux-v2';
+const path = 'build/icons.bin';
+if (!await ci.cache.restore(key: key, path: path)) {
+  await ci.run('dart run tool/generate_icons.dart');
+  await ci.cache.save(key: key, path: path);
+}
+```
+
+Paths can be absolute or relative to the workflow's current working directory.
+Keys must match `[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}`. Save one regular file
+between 1 byte and 256 MiB. Keep credentials and secret-bearing files out of
+the cache. Workflows on the same PR can share an entry when their loaded
+secret versions match.
+
+`restore` returns `true` only after checking the size and SHA-256 digest and
+replacing the destination. On a miss, rebuild as usual. `save` returns
+`true` only when it creates an entry. Both return `false` on a transfer
+failure or when the runner supplies no cache session, including local runs,
+pushes and forks.
+
 ## Flutter integration tests on Linux
 
 Set `currentWorkingDirectory` to the Flutter project. For one entrypoint, use
