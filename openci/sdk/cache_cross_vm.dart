@@ -18,8 +18,13 @@ Future<void> main() async {
     ],
   );
 
-  // Pin the first run's file digest and boot fingerprint on the next commit.
-  await _probe(ci, firstSha: '', firstBoot: '');
+  // Run 20959 on the first commit wrote this random file. Never rebuild on a miss.
+  await _probe(
+    ci,
+    firstSha:
+        '089aeda036d1e5301ef1cc551bc604ad65f7c814365f4f95c305c464b6da743b',
+    firstBoot: '9627377c124e0608',
+  );
 }
 
 Future<void> _probe(
