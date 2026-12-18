@@ -3,9 +3,43 @@ import 'dart:io';
 
 import 'package:openci_workflow/openci_workflow.dart';
 import 'package:openci_workflow/src/apksim.dart';
+import 'package:openci_workflow/src/apksim_benchmark.dart';
 import 'package:test/test.dart';
 
 void main() {
+  const assembly =
+      "Starting process 'command flutter'. Command: /sdk/bin/flutter "
+      '--verbose assemble --output /build/debug '
+      '-dTargetFile=integration_test/suite/main.dart '
+      '-dTargetPlatform=android -dBuildMode=debug -dTrackWidgetCreation=true '
+      '--DartDefines=ZGVtbz0x -dFlavor= -dAndroidArchs=android-x64 '
+      '-dMinSdkVersion=24 debug_android_application';
+  test('replays only Flutter assembly flags for the APK experiment', () {
+    expect(assemblyFlags(assembly), [
+      '-dTargetFile=integration_test/suite/main.dart',
+      '-dTargetPlatform=android',
+      '-dBuildMode=debug',
+      '-dTrackWidgetCreation=true',
+      '--DartDefines=ZGVtbz0x',
+      '-dFlavor=',
+      '-dAndroidArchs=android-x64',
+      '-dMinSdkVersion=24',
+    ]);
+  });
+
+  test('rejects unsupported builds without exposing the invocation', () {
+    expect(
+      () => assemblyFlags(assembly.replaceFirst('android-x64', 'android-arm')),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          isNot(contains('ZGVtbz0x')),
+        ),
+      ),
+    );
+  });
+
   group('Android integration test APK', () {
     late Directory root;
     late OpenCI ci;
@@ -28,6 +62,21 @@ void main() {
       await expectLater(
         ci.runIntegrationTest(target: 'test.dart'),
         throwsStateError,
+      );
+    });
+
+    test('limits benchmarking to generated, unflavored suites', () async {
+      await expectLater(
+        ci.runIntegrationTest(target: 'test.dart', benchmarkApk: true),
+        throwsArgumentError,
+      );
+      await expectLater(
+        ci.runIntegrationTest(
+          targets: [('a.dart', []), ('b.dart', [])],
+          flavor: 'prod',
+          benchmarkApk: true,
+        ),
+        throwsArgumentError,
       );
     });
 

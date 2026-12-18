@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'apksim_benchmark.dart';
 import 'open_ci.dart';
 
 Future<void> runIntegrationTest(
@@ -11,17 +12,27 @@ Future<void> runIntegrationTest(
   required List<IntegrationTestTarget> targets,
   String? flavor,
   required bool bundleRunnerCa,
+  bool benchmarkApk = false,
 }) async {
-  final apk = await buildApk(
-    ci,
-    project: project,
-    targets: targets,
-    flavor: flavor,
-    bundleRunnerCa: bundleRunnerCa,
-  );
-  final home = await Directory.systemTemp.createTemp('openci-apksim-');
+  // Keep benchmark intermediates on the same filesystem as .dart_tool.
+  final parent = benchmarkApk ? Directory(project) : Directory.systemTemp;
+  final home = await parent.createTemp('openci-apksim-');
   try {
-    await _runTest(home, apk, targets);
+    final apk = await buildApk(
+      ci,
+      project: project,
+      targets: targets,
+      flavor: flavor,
+      bundleRunnerCa: bundleRunnerCa,
+      benchmark: benchmarkApk ? home : null,
+    );
+    final watch = Stopwatch()..start();
+    await _runTest(home, apk, targets, requireMarker: benchmarkApk);
+    if (benchmarkApk) {
+      stdout.writeln(
+        'APK benchmark | apksim suite ${watch.elapsedMilliseconds} ms',
+      );
+    }
   } finally {
     await home.delete(recursive: true);
   }
@@ -35,7 +46,10 @@ Future<String> buildApk(
   required bool bundleRunnerCa,
   String flutter = 'flutter',
   String caPath = '/etc/ssl/certs/ca-certificates.crt',
+  Directory? benchmark,
 }) async {
+  final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
+  final apk = '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
   final secrets = targets.expand((entry) => entry.$2).toList();
   final defines = secrets.isEmpty ? null : await ci.createEnvFile(secrets);
   Directory? suite;
@@ -53,21 +67,35 @@ Future<String> buildApk(
 
     // ci.run exits on failure, which would skip the cleanup below.
     Future<void> build({String? asset}) async {
+      final arguments = [
+        'build',
+        'apk',
+        '--debug',
+        '--target-platform',
+        'android-x64',
+        '-t',
+        target,
+        if (flavor != null) ...['--flavor', flavor],
+        if (defines != null) '--dart-define-from-file=${defines.path}',
+        if (asset != null) '--dart-define=APKSIM_CA_ASSET=$asset',
+        '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
+      ];
+      if (benchmark != null) {
+        if (suite == null || flavor != null) {
+          throw StateError('Expected an unflavored test suite.');
+        }
+        return benchmarkApksimBuild(
+          project: project,
+          suite: File('$project/$target'),
+          flutter: flutter,
+          arguments: arguments,
+          original: File(apk),
+          scratch: benchmark,
+        );
+      }
       final process = await Process.start(
         flutter,
-        [
-          'build',
-          'apk',
-          '--debug',
-          '--target-platform',
-          'android-x64',
-          '-t',
-          target,
-          if (flavor != null) ...['--flavor', flavor],
-          if (defines != null) '--dart-define-from-file=${defines.path}',
-          if (asset != null) '--dart-define=APKSIM_CA_ASSET=$asset',
-          '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
-        ],
+        arguments,
         workingDirectory: project,
         mode: ProcessStartMode.inheritStdio,
       );
@@ -89,8 +117,7 @@ Future<String> buildApk(
       await suite?.delete(recursive: true);
     }
   }
-  final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
-  return '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
+  return benchmark == null ? apk : '${benchmark.path}/incremental.apk';
 }
 
 String _suiteSource(
@@ -150,8 +177,9 @@ Future<void> _withRunnerCa(
 Future<void> _runTest(
   Directory home,
   String apk,
-  List<IntegrationTestTarget> targets,
-) async {
+  List<IntegrationTestTarget> targets, {
+  required bool requireMarker,
+}) async {
   const instanceName = 'openci';
   const cli = 'android';
   const args = ['--no-metrics', 'apksim', '--'];
@@ -186,7 +214,12 @@ Future<void> _runTest(
   final lines = sim.stderr
       .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter());
+  var sawMarker = false;
   await for (final line in lines) {
+    if (requireMarker && line.endsWith(apkBenchmarkMarker)) {
+      sawMarker = true;
+      stdout.writeln('APK benchmark | rebuilt Dart suite started');
+    }
     final event = result.consume(line);
     if (event != null) stdout.writeln(event);
     if (event == 'All tests passed!' || event == 'Some tests failed.') {
@@ -201,6 +234,9 @@ Future<void> _runTest(
   }
   await output;
   final status = await sim.exitCode;
+  if (requireMarker && !sawMarker) {
+    throw StateError('apksim did not run the rebuilt Dart program.');
+  }
   if (!result.passed(status)) {
     final detail = result.failure;
     throw StateError(

@@ -41,6 +41,11 @@ Future<void> main() async {
   );
 
   await ci.runIntegrationTest(
+    // Restrict the extra builds to this experiment.
+    benchmarkApk: switch (ci.context) {
+      PullRequestContext(headBranch: 'feat/apksim-base-apk') => true,
+      _ => false,
+    },
     targets: const [
       ('integration_test/app_startup_test.dart', []),
       (

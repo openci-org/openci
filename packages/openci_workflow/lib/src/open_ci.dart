@@ -164,12 +164,16 @@ class OpenCI {
   /// By default, the APK includes the runner's CA bundle. The test must load
   /// it from the asset path in `APKSIM_CA_ASSET`. Set [bundleRunnerCa] to
   /// false to skip bundling.
+  ///
+  /// [benchmarkApk] measures a full build and two same-job rebuilds of a
+  /// multi-test suite. It runs the tests once on the final, re-signed APK.
   Future<void> runIntegrationTest({
     String? target,
     List<IntegrationTestTarget>? targets,
     String? flavor,
     List<Secret> secrets = const [],
     bool bundleRunnerCa = true,
+    bool benchmarkApk = false,
   }) async {
     if ((target == null) == (targets == null)) {
       throw ArgumentError('Pass exactly one of target or targets.');
@@ -181,6 +185,11 @@ class OpenCI {
     if (entries.isEmpty || entries.any((entry) => entry.$1.trim().isEmpty)) {
       throw ArgumentError('Provide at least one non-empty test path.');
     }
+    if (benchmarkApk && (entries.length < 2 || flavor != null)) {
+      throw ArgumentError(
+        'APK benchmark requires multiple targets and no flavor.',
+      );
+    }
     if (!Platform.isLinux || context is LocalContext) {
       throw StateError('Run in an isolated Linux CI checkout.');
     }
@@ -190,6 +199,7 @@ class OpenCI {
       targets: entries,
       flavor: flavor,
       bundleRunnerCa: bundleRunnerCa,
+      benchmarkApk: benchmarkApk,
     );
   }
 
