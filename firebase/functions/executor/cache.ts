@@ -13,6 +13,7 @@ type Config = {
 export type SecretReference = { name: string; secretVersionPath: string };
 
 const digest = /^[a-f0-9]{64}$/;
+const maxSize = 256 * 1024 * 1024;
 const hash = (fields: unknown[]) =>
   createHash("sha256").update(JSON.stringify(fields)).digest("hex");
 
@@ -119,18 +120,33 @@ export function workflowCache(project: string, raw?: string) {
   }
 
   function transfer(scope: string, request: Record<string, unknown>, deadline: number) {
-    const { operation, key } = request;
+    const { operation, key, size, sha256 } = request;
     if (
       typeof key !== "string" ||
       !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,255}$/.test(key) ||
-      operation !== "restore"
+      (operation !== "restore" && operation !== "save")
     )
       return { status: 400 };
     const headers: Record<string, string> = {};
+    if (operation === "save") {
+      if (
+        typeof size !== "number" ||
+        !Number.isSafeInteger(size) ||
+        size < 1 ||
+        size > maxSize ||
+        typeof sha256 !== "string" ||
+        !digest.test(sha256)
+      )
+        return { status: 400 };
+      headers["content-length"] = String(size);
+      headers["if-none-match"] = "*";
+      headers["x-amz-meta-sha256"] = sha256;
+    }
     const expires = Math.min(120, Math.floor((deadline - Date.now()) / 1000));
     if (expires < 1) return { status: 410 };
+    // A single conditional PUT publishes the file and metadata atomically.
     // GET returns 404 on a miss, avoiding an extra HEAD round trip.
-    const method = "GET";
+    const method = operation === "save" ? "PUT" : "GET";
     const path = `${prefix(scope)}${hash(["file", key])}?X-Amz-Expires=${expires}`;
     const signed = signRequest(
       {
