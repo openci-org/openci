@@ -103,6 +103,7 @@ export async function guestEvent(
     event !== "logs" &&
     event !== "heartbeat" &&
     event !== "workflow" &&
+    event !== "cache" &&
     event !== "golden-input" &&
     event !== "golden-upload" &&
     event !== "finish" &&
@@ -114,6 +115,17 @@ export async function guestEvent(
   let expected = dispatch?.guestControlHash;
   if (event === "logs") expected = dispatch?.guestLogHash;
   if (event === "comment") expected = dispatch?.guestCommentHash;
+  if (event === "cache") {
+    if (
+      !dispatch ||
+      !job ||
+      !deps.cache ||
+      typeof input.scope !== "string" ||
+      !digest.test(input.scope)
+    )
+      return { status: 403 };
+    expected = tokenHash(deps.cache.token(dispatch, job, input.scope));
+  }
   if (
     !expected ||
     !digest.test(expected) ||
@@ -141,7 +153,7 @@ export async function guestEvent(
   const remaining = Date.parse(dispatch.deadlineAt) - Date.now();
   if (!Number.isFinite(remaining)) return { status: 410 };
   if (remaining <= 0 || job.status === "CANCELLED") {
-    if (event === "logs" || event === "comment") return { status: 410 };
+    if (event === "logs" || event === "comment" || event === "cache") return { status: 410 };
     if (
       await deps.store.result(
         id,
@@ -156,21 +168,40 @@ export async function guestEvent(
   const signal = AbortSignal.timeout(Math.min(remaining, 90000));
   const runNumber = Number(run.runNumber);
 
-  if (event === "comment") {
+  if (event === "cache" || event === "comment") {
     if (dispatch.guestPhase !== "run_workflow" || !job.pullRequestNumber) return { status: 409 };
     if (dispatch.activeJobId !== jobId) return { status: 410 };
+    const { teamId, installationId } = job;
+    if (!teamId || !installationId) return { status: 403 };
+    const context = () =>
+      deps.store.context(
+        teamId,
+        installationId,
+        deps.github.options.appId,
+        deps.github.options.apiBaseUrl,
+        job.repositoryId,
+      );
+    if (event === "cache") {
+      if (!deps.cache || typeof input.scope !== "string" || !record(input.request))
+        return { status: 400 };
+      if (
+        dispatch.resultAt ||
+        run.id !== dispatch.runId ||
+        run.status !== "in_progress" ||
+        run.conclusion
+      )
+        return { status: 410 };
+      if (!job.repositoryId || job.goldenSourceHash) return { status: 403 };
+      const { team, connection } = await context();
+      if (!team || !connection) return { status: 403 };
+      signal.throwIfAborted();
+      return deps.cache.transfer(input.scope, input.request, Date.parse(dispatch.deadlineAt));
+    }
     if (typeof input.body !== "string" || !input.body.trim() || input.body.includes("\0"))
       return { status: 400 };
     if (input.updateExisting !== undefined && typeof input.updateExisting !== "boolean")
       return { status: 400 };
-    if (!job.teamId || !job.installationId) return { status: 403 };
-    const { connection } = await deps.store.context(
-      job.teamId,
-      job.installationId,
-      deps.github.options.appId,
-      deps.github.options.apiBaseUrl,
-      job.repositoryId,
-    );
+    const { connection } = await context();
     if (!connection) return { status: 403 };
     signal.throwIfAborted();
     await deps.github.postPullRequestComment(
