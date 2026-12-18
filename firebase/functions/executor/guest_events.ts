@@ -260,7 +260,7 @@ export async function guestEvent(
           checkoutSha: checkout.checkoutSha,
         });
     } else if (dispatch.guestPhase !== "run_workflow") return { status: 409 };
-    const secrets = await deps.secrets(job, checkout, signal);
+    const { values: secrets } = await deps.secrets(job, checkout, signal);
     const current = await deps.store.read(id, jobId);
     signal.throwIfAborted();
     if (
