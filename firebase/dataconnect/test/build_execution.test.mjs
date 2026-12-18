@@ -8,6 +8,7 @@ import * as buildsSdk from "@openci/builds-admin";
 import * as logsSdk from "@openci/logs-admin";
 import * as webhookSdk from "@openci/webhooks-admin";
 import { guestEvent } from "../../lib/functions/executor/guest_events.js";
+import { workflowCache } from "../../lib/functions/executor/cache.js";
 import { ExecutionStore, isolatedConnector } from "../../lib/functions/executor/store.js";
 import { ExecutionBilling } from "../../lib/functions/executor/billing.js";
 import { ExecutionLogs } from "../../lib/functions/executor/logs.js";
@@ -1660,6 +1661,29 @@ test("deadline recovery removes a silent guest and never calls Cloud Run", async
   assert.equal((await f.state()).dispatch.activeJobId, null);
   assert.equal((await send("heartbeat")).status, 410);
   assert.ok(!f.calls.includes("stop-cloud-run"));
+});
+
+test("a verified PR workflow receives its cache session", async (t) => {
+  const { send } = await runningGuest(t, "linux-medium", async (fixture) => {
+    await alterJob(fixture.jobId, { repositoryId: "101", pullRequestNumber: "7" });
+    fixture.dependencies.cache = workflowCache(
+      "demo-openci",
+      JSON.stringify({
+        accountId: "a".repeat(32),
+        bucket: "test-cache",
+        accessKeyId: "a".repeat(32),
+        secretAccessKey: "b".repeat(64),
+        tokenKey: "c".repeat(64),
+      }),
+    );
+  });
+  const { body } = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
+  assert.match(body.cache.token, /^[a-f0-9]{64}$/);
+  assert.equal(new URL(body.cache.url).searchParams.get("event"), "cache");
+  assert.equal(
+    (await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 })).status,
+    200,
+  );
 });
 
 test("a lost workflow-script response can be abandoned without a second checkout or a stuck slot", async (t) => {

@@ -23,7 +23,7 @@ import {
 } from "./model.js";
 import type { ExecutionStore } from "./store.js";
 import type { ExecutionBilling } from "./billing.js";
-import type { SecretReference } from "./cache.js";
+import type { SecretReference, workflowCache } from "./cache.js";
 import type { ExecutionGitHub } from "./github.js";
 import type { ExecutionLogs } from "./logs.js";
 import type { OrchardExecutor } from "./orchard.js";
@@ -46,6 +46,7 @@ export interface ExecutorDependencies {
     dispatch: Dispatch,
     lastSequence?: string,
   ) => Pick<ExecutionLogs, "start" | "finish" | "output" | "append" | "step">;
+  cache?: ReturnType<typeof workflowCache>;
   secrets: (
     job: Job,
     checkout: ResolvedCheckout,

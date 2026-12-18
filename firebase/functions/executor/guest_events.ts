@@ -260,7 +260,7 @@ export async function guestEvent(
           checkoutSha: checkout.checkoutSha,
         });
     } else if (dispatch.guestPhase !== "run_workflow") return { status: 409 };
-    const { values: secrets } = await deps.secrets(job, checkout, signal);
+    const { values: secrets, references } = await deps.secrets(job, checkout, signal);
     const current = await deps.store.read(id, jobId);
     signal.throwIfAborted();
     if (
@@ -271,9 +271,19 @@ export async function guestEvent(
       current.job.latestRunId !== dispatch.runId
     )
       return { status: 410 };
+    const cache =
+      deps.configuration.guestApiUrl &&
+      deps.cache?.session(
+        deps.configuration.guestApiUrl,
+        current.dispatch,
+        job,
+        checkout,
+        references,
+      );
     return {
       status: 200,
       body: {
+        ...(cache && { cache }),
         script: workflowScript(job, dispatch, runNumber, secrets, checkout),
         masks: Object.values(secrets),
       },
