@@ -1,4 +1,5 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
+import { sign as signRequest } from "aws4";
 import type { Dispatch, Job, ResolvedCheckout } from "./model.js";
 
 type Config = {
@@ -12,6 +13,8 @@ type Config = {
 export type SecretReference = { name: string; secretVersionPath: string };
 
 const digest = /^[a-f0-9]{64}$/;
+const hash = (fields: unknown[]) =>
+  createHash("sha256").update(JSON.stringify(fields)).digest("hex");
 
 // Only buildGuestEvent binds this secret. Missing or malformed optional
 // configuration must not prevent a workflow from running without a cache.
@@ -115,5 +118,34 @@ export function workflowCache(project: string, raw?: string) {
     };
   }
 
-  return { session, token };
+  function transfer(scope: string, request: Record<string, unknown>, deadline: number) {
+    const { operation, key } = request;
+    if (
+      typeof key !== "string" ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,255}$/.test(key) ||
+      operation !== "restore"
+    )
+      return { status: 400 };
+    const headers: Record<string, string> = {};
+    const expires = Math.min(120, Math.floor((deadline - Date.now()) / 1000));
+    if (expires < 1) return { status: 410 };
+    // GET returns 404 on a miss, avoiding an extra HEAD round trip.
+    const method = "GET";
+    const path = `${prefix(scope)}${hash(["file", key])}?X-Amz-Expires=${expires}`;
+    const signed = signRequest(
+      {
+        service: "s3",
+        region: "auto",
+        host,
+        method,
+        path,
+        headers: { ...headers },
+        signQuery: true,
+      },
+      { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+    );
+    return { status: 200, body: { method, url: `https://${host}${signed.path}`, headers } };
+  }
+
+  return { session, token, transfer };
 }
