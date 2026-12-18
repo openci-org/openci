@@ -5,6 +5,7 @@ import { connectorConfig as billingConfig } from "@openci/billing-admin";
 import { connectorConfig as logsConfig } from "@openci/logs-admin";
 import { ExecutionStore, isolatedConnector } from "./store.js";
 import { ExecutionBilling } from "./billing.js";
+import { workflowCache } from "./cache.js";
 import { ExecutionGitHub } from "./github.js";
 import { ExecutionLogs } from "./logs.js";
 import { goldenInput, goldenUpload, updateGoldenImages } from "./goldens.js";
@@ -114,21 +115,28 @@ export function runtime(
       const attempt = identity(dispatch);
       return new ExecutionLogs(logs, attempt.teamId, attempt.runId, lastSequence);
     },
-    secrets: async (job, checkout, signal) =>
-      loadSecrets(
-        await functionsCdSecretReferences(
-          await store.secrets(job.teamId!),
-          job,
-          checkout,
-          environment,
-          project,
-          selfHosted,
-          (sha) => github.isCommitOnDevelop(job, sha, signal),
-        ),
+    cache:
+      environment.OPENCI_CACHE_ENABLED === "true"
+        ? workflowCache(project, environment.OPENCI_CACHE_R2_CREDENTIALS)
+        : undefined,
+    secrets: async (job, checkout, signal) => {
+      const references = await functionsCdSecretReferences(
+        await store.secrets(job.teamId!),
+        job,
+        checkout,
+        environment,
+        project,
+        selfHosted,
+        (sha) => github.isCommitOnDevelop(job, sha, signal),
+      );
+      const values = await loadSecrets(
+        references,
         environment.SECRET_MANAGER_PROJECT ?? project,
         undefined,
         signal,
-      ),
+      );
+      return { values, references };
+    },
     stopExecution: (dispatch) => stopCloudRunExecution(dispatch, cloudRunJob),
   };
 }

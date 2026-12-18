@@ -8,6 +8,7 @@ import * as buildsSdk from "@openci/builds-admin";
 import * as logsSdk from "@openci/logs-admin";
 import * as webhookSdk from "@openci/webhooks-admin";
 import { guestEvent } from "../../lib/functions/executor/guest_events.js";
+import { workflowCache } from "../../lib/functions/executor/cache.js";
 import { ExecutionStore, isolatedConnector } from "../../lib/functions/executor/store.js";
 import { ExecutionBilling } from "../../lib/functions/executor/billing.js";
 import { ExecutionLogs } from "../../lib/functions/executor/logs.js";
@@ -285,7 +286,7 @@ async function fixture(t, queuedCheck = false, team, backend) {
       },
     },
     logs: (dispatch, sequence) => new ExecutionLogs(logsDc, teamId, dispatch.runId, sequence),
-    secrets: async () => ({ TOKEN: "workflow-secret" }),
+    secrets: async () => ({ values: { TOKEN: "workflow-secret" }, references: [] }),
     stopExecution: async () => {
       calls.push("stop-cloud-run");
     },
@@ -1505,7 +1506,7 @@ for (const machine of ["macos-latest", "linux-medium"]) {
       let reads = 0;
       f.dependencies.secrets = async () => {
         reads++;
-        return { TOKEN: "secret" };
+        return { values: { TOKEN: "secret" }, references: [] };
       };
       const workflow = { durationMs: 500, checkoutSha: (await f.state()).job.commitSha };
       const ok = { step: "run_workflow", durationMs: 4000, exitCode: 0 };
@@ -1660,6 +1661,51 @@ test("deadline recovery removes a silent guest and never calls Cloud Run", async
   assert.equal((await f.state()).dispatch.activeJobId, null);
   assert.equal((await send("heartbeat")).status, 410);
   assert.ok(!f.calls.includes("stop-cloud-run"));
+});
+
+test("only an active PR workflow can request cache transfers for its scope", async (t) => {
+  const { f, config, send } = await runningGuest(t, "linux-medium", async (fixture) => {
+    await alterJob(fixture.jobId, { repositoryId: "101", pullRequestNumber: "7" });
+    fixture.dependencies.cache = workflowCache(
+      "demo-openci",
+      JSON.stringify({
+        accountId: "a".repeat(32),
+        bucket: "test-cache",
+        accessKeyId: "a".repeat(32),
+        secretAccessKey: "b".repeat(64),
+        tokenKey: "c".repeat(64),
+      }),
+    );
+  });
+  const { body } = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
+  const { token, url } = body.cache;
+  const { scope } = Object.fromEntries(new URL(url).searchParams);
+  const request = { operation: "restore", key: "apk-v1" };
+  const transfer = (bearer = token) => send("cache", { scope, request }, bearer);
+  assert.equal((await transfer()).status, 200);
+  for (const other of [config.controlToken, config.logToken, config.commentToken])
+    assert.equal((await transfer(other)).status, 403);
+  for (const event of ["finish", "workflow", "comment", "logs", "heartbeat"])
+    assert.equal((await send(event, {}, token)).status, 403);
+  assert.equal((await send("cache", { scope: "0".repeat(64), request }, token)).status, 403);
+  await alterJob(f.jobId, { repositoryId: "102" });
+  assert.equal((await transfer()).status, 403);
+  await alterJob(f.jobId, { repositoryId: "101" });
+  await graphql(
+    'mutation Suspend($id:String!) { gitHubConnection_update(id:$id,data:{status:"suspended"}) }',
+    { id: f.teamId },
+  );
+  assert.equal((await transfer()).status, 403);
+  await graphql(
+    'mutation Resume($id:String!) { gitHubConnection_update(id:$id,data:{status:"active"}) }',
+    { id: f.teamId },
+  );
+  assert.equal((await transfer()).status, 200);
+  assert.equal(
+    (await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 })).status,
+    200,
+  );
+  assert.equal((await transfer()).status, 410);
 });
 
 test("a lost workflow-script response can be abandoned without a second checkout or a stuck slot", async (t) => {

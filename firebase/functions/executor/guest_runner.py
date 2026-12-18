@@ -73,7 +73,11 @@ class Client:
 
 class Redactor:
     """Keep incomplete secret prefixes and UTF-8 characters across pipe reads."""
-    def __init__(self, masks):
+    def __init__(self, masks, url_prefix=None):
+        self.url_prefix = url_prefix.encode() if url_prefix else None
+        self.in_url = False
+        if url_prefix:
+            masks = [*masks, url_prefix]
         self.values = sorted({v.encode() for v in masks if v}, key=len, reverse=True)
         starts = bytes({value[0] for value in self.values})
         self.first = re.compile(b"[" + re.escape(starts) + b"]") if starts else None
@@ -87,6 +91,15 @@ class Redactor:
         output = bytearray()
         pos = 0
         while self.first:
+            # Drop the entire signed URL even when its signature arrives in
+            # a later read. Never buffer an unbounded line waiting for its end.
+            if self.in_url:
+                end = re.search(rb"""[\s"'<>]""", data[pos:])
+                if not end:
+                    pos = len(data)
+                    break
+                pos += end.start()
+                self.in_url = False
             match = self.first.search(data, pos)
             if not match:
                 break
@@ -101,6 +114,7 @@ class Redactor:
             secret = next((v for v in self.values if data.startswith(v, i)), None)
             if secret:
                 output.extend(b"[REDACTED]")
+                self.in_url = secret == self.url_prefix
                 pos = i + len(secret)
             else:
                 output.append(data[i])
@@ -138,13 +152,19 @@ class Logs:
         self.last = time.monotonic()
 
 
-def run_step(client, step, script, masks):
+def run_step(client, step, script, masks, cache=None):
     client.check()
     logs = Logs(client, step)
     tail = b""
     env = os.environ.copy()
     env.pop("OPENCI_PR_COMMENT_TOKEN", None)
     env.pop("OPENCI_PR_COMMENT_URL", None)
+    env.pop("OPENCI_CACHE_TOKEN", None)
+    env.pop("OPENCI_CACHE_URL", None)
+    if step == "run_workflow" and cache:
+        env["OPENCI_CACHE_TOKEN"] = cache["token"]
+        env["OPENCI_CACHE_URL"] = cache["url"]
+        masks = [*masks, cache["token"], cache["url"]]
     comment_token = client.config.get("commentToken")
     if step == "run_workflow" and comment_token:
         env["OPENCI_PR_COMMENT_TOKEN"] = comment_token
@@ -160,7 +180,8 @@ def run_step(client, step, script, masks):
         )
         try:
             for stream in ("stdout", "stderr"):
-                selector.register(getattr(child, stream), selectors.EVENT_READ, (stream, Redactor(masks)))
+                redactor = Redactor(masks, cache.get("redactPrefix") if cache else None)
+                selector.register(getattr(child, stream), selectors.EVENT_READ, (stream, redactor))
             while selector.get_map() or child.poll() is None:
                 client.check()
                 for key, _ in selector.select(0.25):
@@ -222,7 +243,8 @@ def main(config):
                 payload = client.send("workflow", checkoutSha=sha, durationMs=int((time.monotonic() - started) * 1000))
                 step = "run_workflow"
                 started = time.monotonic()
-                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks)
+                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks,
+                                   cache=payload.get("cache"))
         except Exception:
             # The server may already have advanced the phase when a response was lost.
             client.send("abort")

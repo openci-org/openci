@@ -305,6 +305,44 @@ Run the commands in [README.md](README.md#local-checks). The executor suite uses
 real SQL Connect with fake Orchard/GitHub/Cloud Run boundaries; separate Node
 tests exercise the actual Orchard HTTP/WebSocket client over loopback.
 
+## Optional workflow file cache
+
+Use a dedicated private R2 Standard bucket with a seven-day object expiration
+rule. Grant an R2 key object read/write access to this bucket only. Store
+`accountId`, `bucket`, `accessKeyId`, `secretAccessKey` and `tokenKey` as one
+JSON object in the `OPENCI_CACHE_R2_CREDENTIALS` Secret Manager secret.
+Generate an independent random 32-byte `tokenKey` encoded as lowercase hex.
+Rotating it invalidates the workflow tokens and changes the cache namespace.
+
+Set `OPENCI_CACHE_ENABLED=true` at deployment and runtime to bind the secret
+to `buildGuestEvent`. Redeploy `startBuildGuest` to package the updated runner.
+Leave the flag unset for deployments without a cache. The default requires
+no secret, additional service or database migration.
+
+After a verified same-repository PR checkout, the runner injects
+`OPENCI_CACHE_URL` and `OPENCI_CACHE_TOKEN` into the workflow. The namespace
+includes the project, team, GitHub instance, installation, repository ID,
+PR number and the secret versions loaded for this run. Push, fork and golden
+update jobs receive no cache credentials. Only the current active workflow
+can obtain new URLs while its GitHub connection remains active.
+
+POST JSON to `OPENCI_CACHE_URL` with a Bearer `OPENCI_CACHE_TOKEN`. Supply
+`operation` (`save` or `restore`) and `key` (1–256 ASCII characters matching
+`[A-Za-z0-9][A-Za-z0-9_.:-]*`). A save also requires `size` in bytes (1 to
+256 MiB) and `sha256` as 64 lowercase hex digits.
+
+The response contains `method`, `url` and `headers` for one object. Use these
+directly with R2, without forwarding the Bearer token or following redirects.
+Treat the URL as a credential. An issued URL remains usable until its expiry,
+at most 120 seconds and bounded by the build deadline.
+
+- PUT signs the content length, digest metadata and `If-None-Match: *`. HTTP
+  412 means an entry already exists. Keep the first successful write.
+- GET returns 404 on a miss. Stream into a temporary file, enforce the size
+  limit and verify `Content-Length` and `x-amz-meta-sha256` before replacing
+  the destination. The digest is supplied by the writer. Treat malformed or
+  unavailable entries as misses and rebuild normally.
+
 ## CLI golden updates
 
 Apply the private golden transfer bucket and signing grants in

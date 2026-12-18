@@ -19,6 +19,7 @@ const checkoutToken = "guest-checkout-credential";
 const logToken = "1".repeat(64);
 const controlToken = "2".repeat(64);
 const commentToken = "3".repeat(64);
+const cacheToken = "4".repeat(64);
 
 for (const checkoutFails of [false, true]) {
   test(
@@ -64,7 +65,16 @@ for (const checkoutFails of [false, true]) {
             assert.ok(events.includes("revoke"));
             response.end(
               JSON.stringify({
+                cache: {
+                  token: cacheToken,
+                  url: origin + "/cache",
+                  redactPrefix: "https://r2.example/cache/",
+                },
                 script:
+                  `test "$OPENCI_CACHE_TOKEN" = "${cacheToken}" || exit 1\n` +
+                  `test "$OPENCI_CACHE_URL" = "${origin}/cache" || exit 1\n` +
+                  'echo "cache=$OPENCI_CACHE_TOKEN $OPENCI_CACHE_URL"\n' +
+                  "printf 'url=https://r2.ex'; sleep 0.1; printf 'ample/cache/key?X-Amz-'; sleep 0.1; echo 'Signature=private done'\n" +
                   `test "$OPENCI_PR_COMMENT_TOKEN" = "${commentToken}" || exit 1\n` +
                   `test "$OPENCI_PR_COMMENT_URL" = "${origin}/comment" || exit 1\n` +
                   'echo "comment=$OPENCI_PR_COMMENT_TOKEN"\n' +
@@ -84,7 +94,10 @@ for (const checkoutFails of [false, true]) {
       await once(server, "listening");
       t.after(() => server.close());
       const origin = "http://127.0.0.1:" + server.address().port;
-      const child = spawn("python3", ["-I", runner], { stdio: ["pipe", "pipe", "pipe"] });
+      const child = spawn("python3", ["-I", runner], {
+        stdio: ["pipe", "pipe", "pipe"],
+        env: { ...process.env, OPENCI_CACHE_TOKEN: "stale", OPENCI_CACHE_URL: "stale" },
+      });
       t.after(() => {
         if (child.exitCode === null) child.kill();
       });
@@ -105,6 +118,7 @@ for (const checkoutFails of [false, true]) {
           jobId: "only-this-job",
           deadline: Date.now() / 1000 + 30,
           checkout:
+            'test -z "${OPENCI_CACHE_TOKEN+x}${OPENCI_CACHE_URL+x}" || exit 1; ' +
             'test -z "${OPENCI_PR_COMMENT_TOKEN+x}${OPENCI_PR_COMMENT_URL+x}" || exit 1; ' +
             "printf guest-checkout-; sleep 0.1; printf 'credential\\n'; echo " +
             sha +
@@ -124,6 +138,10 @@ for (const checkoutFails of [false, true]) {
       assert.match(output, /\[REDACTED\]/);
       assert.ok(!output.includes(checkoutToken) && !output.includes("MASKME"));
       if (!checkoutFails) {
+        assert.match(output, /cache=\[REDACTED\] \[REDACTED\]/);
+        assert.match(output, /url=\[REDACTED\] done/);
+        assert.doesNotMatch(output, /r2\.example|Signature=|private/);
+        assert.ok(!output.includes(cacheToken) && !output.includes("/cache"));
         assert.match(output, /before \[REDACTED\] 日本語 after/);
         assert.match(output, /comment=\[REDACTED\]/);
         assert.ok(!output.includes(commentToken));
