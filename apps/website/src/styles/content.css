@@ -142,6 +142,8 @@ SOFTWARE.
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* Reserve space for copy feedback without shifting the code on click. */
+  margin-block-start: 36px;
   background: var(--code-bg);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -178,7 +180,7 @@ SOFTWARE.
 .content .code-block [role="status"] {
   position: absolute;
   right: 8px;
-  bottom: 100%;
+  bottom: calc(100% + 7px);
   pointer-events: none;
   background: var(--ink);
   color: var(--bg);
