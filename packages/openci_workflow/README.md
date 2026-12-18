@@ -97,3 +97,26 @@ Dart may not find Android's trusted roots in apksim. This requires an existing
 `integration_test/runner-ca.crt` and passes its path through `APKSIM_CA_ASSET`.
 The test must load the bundle into its Dart security context.
 Pass `bundleRunnerCa: false` to skip bundling.
+
+### Reuse an Android base across PR commits
+
+On a Linux runner with `FlutterVersion.v3_50_3` and no flavor, pass
+`cacheBaseApk: true` to `ci.runIntegrationTest`. This is off by default.
+The first build uses Gradle and saves an unsigned x64 debug base without
+the Dart kernel. The base still contains the Android resources, native code
+and Flutter assets. Only opt in when these can be shared with other jobs
+in the same PR cache scope. Use the standard build for custom Gradle logic
+that embeds credentials or depends on Dart sources or external inputs.
+
+On a hit the SDK runs `flutter build bundle` with the current suite and
+defines, checks the non-kernel assets and native libraries, then inserts the
+fresh kernel, aligns and signs the APK with a temporary debug key. Apps
+that require a specific signing certificate should leave caching off.
+The Dart kernel, define file and signing key stay on the runner.
+
+Dart edits under `lib/` and `integration_test/` can reuse the base.
+Other repository inputs, Android configuration, the target list and SDK
+version affect the cache key. Missing or incompatible entries, unsupported
+configurations and cache failures use the usual Gradle build.
+The optimized path requires Git, Info-ZIP, keytool and Android Build Tools
+36.0.0.

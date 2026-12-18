@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+
+- Opt into reusing a debug Android base across PR runs with `ci.runIntegrationTest(cacheBaseApk: true)`. The SDK recompiles Dart with the current test inputs and falls back to Gradle when the base cannot be reused.
+
 ## 0.26.0
 
 - Add `ci.cache.restore()` and `ci.cache.save()` to reuse individual files across runs of the same pull request. Both return `false` when caching is unavailable.
