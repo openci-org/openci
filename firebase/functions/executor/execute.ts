@@ -23,6 +23,7 @@ import {
 } from "./model.js";
 import type { ExecutionStore } from "./store.js";
 import type { ExecutionBilling } from "./billing.js";
+import type { SecretReference } from "./cache.js";
 import type { ExecutionGitHub } from "./github.js";
 import type { ExecutionLogs } from "./logs.js";
 import type { OrchardExecutor } from "./orchard.js";
@@ -49,7 +50,7 @@ export interface ExecutorDependencies {
     job: Job,
     checkout: ResolvedCheckout,
     signal: AbortSignal,
-  ) => Promise<Record<string, string>>;
+  ) => Promise<{ values: Record<string, string>; references: SecretReference[] }>;
   goldenInput: (job: Job) => Promise<{ script: string; masks: string[]; resultPath: string }>;
   goldenUpload: (
     job: Job,
@@ -348,7 +349,7 @@ export async function executeBuild(
       let qrCodes: PullRequestQrCode[] = [];
       await step("run_workflow", 2, async () => {
         if (resolvedCheckout.checkoutSha === null) throw new Error("Unresolved PR merge checkout");
-        const secrets = await dependencies.secrets(job, resolvedCheckout, signal);
+        const { values: secrets } = await dependencies.secrets(job, resolvedCheckout, signal);
         signal.throwIfAborted();
         const output = logs.output("run_workflow", Object.values(secrets));
         try {

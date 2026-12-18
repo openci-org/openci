@@ -285,7 +285,7 @@ async function fixture(t, queuedCheck = false, team, backend) {
       },
     },
     logs: (dispatch, sequence) => new ExecutionLogs(logsDc, teamId, dispatch.runId, sequence),
-    secrets: async () => ({ TOKEN: "workflow-secret" }),
+    secrets: async () => ({ values: { TOKEN: "workflow-secret" }, references: [] }),
     stopExecution: async () => {
       calls.push("stop-cloud-run");
     },
@@ -1505,7 +1505,7 @@ for (const machine of ["macos-latest", "linux-medium"]) {
       let reads = 0;
       f.dependencies.secrets = async () => {
         reads++;
-        return { TOKEN: "secret" };
+        return { values: { TOKEN: "secret" }, references: [] };
       };
       const workflow = { durationMs: 500, checkoutSha: (await f.state()).job.commitSha };
       const ok = { step: "run_workflow", durationMs: 4000, exitCode: 0 };

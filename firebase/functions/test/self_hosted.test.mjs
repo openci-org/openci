@@ -214,7 +214,7 @@ function executionFixture(selfHosted, contextChange = {}) {
       },
     }),
     async secrets() {
-      return {};
+      return { values: {}, references: [] };
     },
     async stopExecution() {},
     configuration: {
@@ -268,7 +268,7 @@ test("a Linux reservation uses one workspace and provides team secrets to the wo
   f.dependencies.secrets = async (job, checkout) => {
     assert.equal(job, f.job);
     assert.equal(checkout.checkoutSha, job.commitSha);
-    return { CI_TEST_SECRET: value };
+    return { values: { CI_TEST_SECRET: value }, references: [] };
   };
   await f.run();
   assert.equal(f.dispatch.outcome, "success");
@@ -297,7 +297,7 @@ function postpaidLinuxFixture(contextChange) {
   f.dependencies.billing.start = async () => f.calls.push("start");
   f.dependencies.secrets = async () => {
     f.calls.push("secrets");
-    return {};
+    return { values: {}, references: [] };
   };
   return f;
 }
