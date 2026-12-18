@@ -210,6 +210,31 @@ Deploy the nullable `build_jobs.flutter_version` column and the `webhooks` and
 Deploy the updated Dart planner before switching workflow files to the 0.12.0
 enum syntax, including the workflow that deploys Functions.
 
+## Build timings
+
+In Cloud Logging, filter by `jsonPayload.message="Build timing"` and
+`jsonPayload.jobId`. Group by `runId` and match the earlier `check_queued`
+event by `checkRunId`. The queued check predates the run ID. Each `at` is a
+UTC completion timestamp. Only completed phases emit markers.
+
+- `check_queued.durationMs` measures GitHub check publication. Compare its
+  `at` with `claim.reservedAt`, then compare `reservedAt` with `claimedAt`
+  for the wait until the executor claims the reservation. The latter interval
+  overlaps the executor's initial read and claim.
+- Within the executor invocation, `durationMs` measures elapsed time since
+  invocation start or the preceding marker. `verify_checkout` resolves the
+  GitHub revision. `request_vm`, `create_vm`, `wait_for_vm` and `boot_guest`
+  separate VM setup, Orchard creation, readiness and runner launch.
+- In guest callbacks, `workflow_handoff` and `record_result` measure server
+  processing separately from the preceding `guestStepMs`. The run log's
+  `OpenCI timing | workflow_request` includes the handoff, network and retries.
+  A retried callback can emit multiple handoff markers.
+- The run log also shows FVM selection (when pinned), `pub_get` and `pub_run`.
+  With workflow SDK 0.25.2 or newer, `dart_init` measures the portion of
+  `pub_run` up to the workflow's first `OpenCI.init()`. Count it only once.
+- `cleanup` measures finalization through reservation release. Its `resultAt`
+  is the result timestamp used for GitHub check completion.
+
 ## Recovery
 
 `recoverBuildExecutions` is a Gen2 scheduled Function (1 CPU, 256 MiB, one instance,

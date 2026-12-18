@@ -209,6 +209,18 @@ export function workflowScript(
       "set -euo pipefail",
       // Reserve one exit status for successful workflows that produced PR output.
       ...(job.pullRequestNumber ? ["trap 'exit 1' ERR"] : []),
+      // Scope Bash's time format to this measurement. Preserve any user-provided
+      // TIMEFORMAT for the command and return failures to the PR's ERR trap.
+      "openci_measure_phase() {",
+      '  local OPENCI_SAVED_FORMAT="${TIMEFORMAT-}" OPENCI_HAS_FORMAT="${TIMEFORMAT+x}"',
+      '  local TIMEFORMAT="OpenCI timing | $1 %3R s"',
+      "  shift",
+      '  if [[ -n "$OPENCI_HAS_FORMAT" ]]; then',
+      '    time TIMEFORMAT="$OPENCI_SAVED_FORMAT" "$@" || return $?',
+      "  else",
+      '    time "$@" || return $?',
+      "  fi",
+      "}",
       ...(isLinuxMachine(dispatch.runsOn)
         ? [
             "export HOME=/home/admin",
@@ -227,8 +239,8 @@ export function workflowScript(
       ...(job.flutterVersion
         ? [
             'cd "$HOME"',
-            `fvm install ${shellQuote(job.flutterVersion)} --skip-pub-get`,
-            `fvm global ${shellQuote(job.flutterVersion)}`,
+            `openci_measure_phase fvm_install fvm install ${shellQuote(job.flutterVersion)} --skip-pub-get`,
+            `openci_measure_phase fvm_global fvm global ${shellQuote(job.flutterVersion)}`,
           ]
         : []),
       'cd "${HOME:?}/openci-build"',
@@ -237,8 +249,13 @@ export function workflowScript(
         ? ['export GRADLE_OPTS="${GRADLE_OPTS:+$GRADLE_OPTS }-Dorg.gradle.jvmargs=-Xmx3g"']
         : []),
       ...(job.pullRequestNumber ? ['mkdir -p "$OPENCI_PR_QR_OUTPUT"'] : []),
-      "flutter pub get",
-      `flutter pub run ${shellQuote(`openci/${job.workflowFileName}`)}`,
+      "openci_measure_phase pub_get flutter pub get",
+      // Dart resolves the physical working directory, including /var on macOS.
+      `export OPENCI_WORKFLOW_ENTRYPOINT="$(pwd -P)"/${shellQuote(`openci/${job.workflowFileName}`)}`,
+      // The macOS image's Bash 3 lacks EPOCHREALTIME. A missing clock must never fail the build.
+      `OPENCI_WORKFLOW_STARTED_AT_MS=$(/usr/bin/python3 -I -S -c 'import time; print(time.time_ns() // 1000000)' 2>/dev/null || true)`,
+      "export OPENCI_WORKFLOW_STARTED_AT_MS",
+      `openci_measure_phase pub_run flutter pub run ${shellQuote(`openci/${job.workflowFileName}`)}`,
       ...(job.pullRequestNumber
         ? [
             'for file in "$OPENCI_PR_QR_OUTPUT"/qr-*/url "$OPENCI_FAD_PR_OUTPUT"; do',

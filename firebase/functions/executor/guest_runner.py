@@ -138,9 +138,11 @@ class Logs:
         self.last = time.monotonic()
 
 
-def run_step(client, step, script, masks):
+def run_step(client, step, script, masks, handoff_ms=None):
     client.check()
     logs = Logs(client, step)
+    if handoff_ms is not None:
+        logs.write("stderr", f"OpenCI timing | workflow_request {handoff_ms} ms\n")
     tail = b""
     env = os.environ.copy()
     env.pop("OPENCI_PR_COMMENT_TOKEN", None)
@@ -219,10 +221,12 @@ def main(config):
                     upload = client.send("golden-upload", size=result.st_size)
                     code, _ = run_step(client, step, upload["script"], masks + upload["masks"])
             elif code == 0:
-                payload = client.send("workflow", checkoutSha=sha, durationMs=int((time.monotonic() - started) * 1000))
+                requested = time.monotonic()
+                payload = client.send("workflow", checkoutSha=sha, durationMs=int((requested - started) * 1000))
                 step = "run_workflow"
                 started = time.monotonic()
-                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks)
+                code, _ = run_step(client, step, payload["script"], payload["masks"] + masks,
+                                   handoff_ms=int((started - requested) * 1000))
         except Exception:
             # The server may already have advanced the phase when a response was lost.
             client.send("abort")

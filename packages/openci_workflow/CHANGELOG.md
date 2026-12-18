@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.2
+
+- Report elapsed time from launching `flutter pub run` to `OpenCI.init()` on runners that provide a start timestamp.
+
 ## 0.25.1
 
 - Report the failing apksim test entrypoint, line and column when available, plus recognized exception types and common finder errors. Keep raw Flutter logs private.

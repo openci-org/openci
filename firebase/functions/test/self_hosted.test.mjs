@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import { selfHostedMode } from "../../lib/functions/deployment_mode.js";
 import { billingConfig } from "../../lib/functions/billing/config.js";
@@ -6,6 +7,12 @@ import { Billing } from "../../lib/functions/billing/service.js";
 import { BillingError } from "../../lib/functions/billing/model.js";
 import { ExecutionBilling } from "../../lib/functions/executor/billing.js";
 import { executeBuild } from "../../lib/functions/executor/execute.js";
+import {
+  guestBackend,
+  guestExecutionName,
+  tokenHash,
+} from "../../lib/functions/executor/guest_boot.js";
+import { guestEvent } from "../../lib/functions/executor/guest_events.js";
 import { ExecutionStopped, prQrOutputReady } from "../../lib/functions/executor/model.js";
 import { PullRequestCheckoutError } from "../../lib/functions/executor/checkout_error.js";
 import { execFileSync } from "node:child_process";
@@ -244,6 +251,99 @@ function executionFixture(selfHosted, contextChange = {}) {
       ),
   };
 }
+
+test("one guest attempt separates VM startup, checkout, handoff, workflow and cleanup timings", async (t) => {
+  const logger = createRequire(import.meta.url)("firebase-functions/logger");
+  const records = [];
+  t.mock.method(logger, "info", (message, fields) => {
+    if (message === "Build timing") records.push(fields);
+  });
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  const { job, dispatch, dependencies } = executionFixture(true);
+  const id = "34c17966-d7b2-4b83-b7c4-85d981783400";
+  const executionName = guestExecutionName(id);
+  const token = "a".repeat(64);
+  Object.assign(dispatch, {
+    id,
+    executionName,
+    runId: "run-" + id,
+    cloudRunJob: guestBackend,
+    state: "running",
+    checkRunId: "1234",
+    createdAt: "2026-01-01T00:00:00Z",
+    startedAt: "2026-01-01T00:00:02Z",
+  });
+  job.latestRunId = dispatch.runId;
+  dependencies.configuration.guestApiUrl = "https://example.com/guest";
+  dependencies.orchard.create = async () => {
+    now += 230;
+  };
+  dependencies.orchard.ready = async () => {
+    now += 9410;
+  };
+  dependencies.store.prepareGuest = async ({ checkout }) => {
+    job.status = "IN_PROGRESS";
+    dispatch.guestPhase = "checkout";
+    dispatch.guestCheckout = checkout;
+    dispatch.guestControlHash = tokenHash(token);
+  };
+  dependencies.store.beginGuestWorkflow = async () => {
+    dispatch.guestPhase = "run_workflow";
+  };
+  dependencies.secrets = async () => {
+    now += 400;
+    return { KEY: "never-log-this" };
+  };
+  dependencies.store.finishGuest = async () => {
+    dispatch.resultAt = "2026-01-01T00:01:00Z";
+    dispatch.outcome = "success";
+    dispatch.state = "finishing";
+  };
+  const attempt = { dispatchId: id, jobId: job.id };
+  await executeBuild({ ...attempt, executionName }, dependencies);
+  const send = (event) => guestEvent({ ...attempt, ...event }, "Bearer " + token, dependencies);
+  const handoff = await send({ event: "workflow", durationMs: 5100, checkoutSha: job.commitSha });
+  assert.equal(handoff.status, 200);
+  const finish = { event: "finish", durationMs: 7800, step: "run_workflow", exitCode: 0 };
+  assert.equal((await send(finish)).status, 200);
+  assert.equal((await send(finish)).status, 200);
+  assert.deepEqual(
+    records.map((r) => r.phase),
+    [
+      "claim",
+      "verify_checkout",
+      "admission",
+      "start_check",
+      "request_vm",
+      "create_vm",
+      "wait_for_vm",
+      "boot_guest",
+      "workflow_handoff",
+      "record_result",
+      "cleanup",
+    ],
+  );
+  const byPhase = Object.fromEntries(records.map((r) => [r.phase, r]));
+  assert.equal(byPhase.claim.reservedAt, dispatch.createdAt);
+  assert.equal(byPhase.claim.claimedAt, dispatch.startedAt);
+  assert.equal(byPhase.create_vm.durationMs, 230);
+  assert.equal(byPhase.wait_for_vm.durationMs, 9410);
+  assert.equal(byPhase.workflow_handoff.durationMs, 400);
+  assert.equal(byPhase.workflow_handoff.guestStepMs, 5100);
+  assert.equal(byPhase.record_result.guestStepMs, 7800);
+  assert.equal(byPhase.cleanup.resultAt, dispatch.resultAt);
+  for (const r of records) {
+    assert.equal(r.runId, dispatch.runId);
+    assert.equal(r.checkRunId, dispatch.checkRunId);
+    assert.equal(r.jobId, job.id);
+    assert.ok(Number.isFinite(Date.parse(r.at)));
+  }
+  assert.doesNotMatch(
+    JSON.stringify(records),
+    /never-log-this|guestControlHash|checkoutSha|flutter pub/,
+  );
+});
 
 test("self-hosted builds run without subscription or usage admission and still release the VM", async () => {
   const f = executionFixture(true);

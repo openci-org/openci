@@ -26,6 +26,7 @@ import type { ExecutionBilling } from "./billing.js";
 import type { ExecutionGitHub } from "./github.js";
 import type { ExecutionLogs } from "./logs.js";
 import type { OrchardExecutor } from "./orchard.js";
+import { buildTimer } from "./timing.js";
 
 export interface ExecutorDependencies {
   store: Pick<ExecutionStore, keyof ExecutionStore>;
@@ -81,6 +82,7 @@ export async function cleanupExecution(
   recovery = true,
 ): Promise<void> {
   const { store, orchard, billing, github } = dependencies;
+  const started = performance.now();
   const owner = randomUUID();
   if (!(await store.acquireCleanup(id, owner))) return;
   const state = await store.read(id, jobId);
@@ -134,6 +136,7 @@ export async function cleanupExecution(
     if (checkRunId || dispatch.checkRunId) await store.check(id, checkRunId, dispatch.checkRunId);
   }
   await store.complete(id, jobId, owner);
+  buildTimer(dispatch, started)("cleanup");
 }
 
 export async function executeBuild(
@@ -142,6 +145,7 @@ export async function executeBuild(
   shutdown?: AbortSignal,
 ): Promise<void> {
   const { store, billing, github, orchard, configuration } = dependencies;
+  const started = performance.now();
   const initial = await store.read(input.dispatchId, input.jobId);
   if (!initial.dispatch || initial.dispatch.finishedAt || initial.dispatch.executorId) return;
   // Older reservations expire unclaimed and are replaced with team identity.
@@ -171,6 +175,8 @@ export async function executeBuild(
   const dispatch = state.dispatch!;
   const job = state.job!;
   if (dispatch.executorId !== executorId) throw new Error("Execution claim lost");
+  const mark = buildTimer(dispatch, started);
+  mark("claim");
   const controller = new AbortController();
   const signal = controller.signal;
   const stopHeartbeat = new AbortController();
@@ -219,6 +225,7 @@ export async function executeBuild(
     const checkoutPlan = job.goldenSourceHash
       ? undefined
       : await github.resolveCheckout(job, context.connection.accountId, signal, context.retryMerge);
+    mark("verify_checkout");
     signal.throwIfAborted();
     if (checkoutPlan?.checkoutSha === null)
       dependencies.report(
@@ -250,6 +257,7 @@ export async function executeBuild(
       await billing.start(dispatch);
       billingStarted = true;
     }
+    mark("admission");
     if (checkoutPlan) {
       const checkRunId = await github.check(job, dispatch, undefined, {
         accountId: context.connection.accountId,
@@ -258,6 +266,7 @@ export async function executeBuild(
       });
       if (checkRunId || dispatch.checkRunId)
         await store.check(dispatch.id, checkRunId, dispatch.checkRunId);
+      mark("start_check");
     }
     const logs = dependencies.logs(dispatch);
     const step = async (id: string, order: number, work: () => Promise<void>) => {
@@ -279,9 +288,12 @@ export async function executeBuild(
     };
     await step("prepare_vm", 0, async () => {
       await store.vmRequested(dispatch.id, executorId);
+      mark("request_vm");
       signal.throwIfAborted();
       await orchard.create(dispatch, signal);
+      mark("create_vm");
       await orchard.ready(dispatch.vmName, signal);
+      mark("wait_for_vm");
     });
     if (guest) {
       await bootGuest(
@@ -292,6 +304,7 @@ export async function executeBuild(
         context.connection.accountId,
         signal,
       );
+      mark("boot_guest");
       return;
     }
     if (checkoutPlan) {

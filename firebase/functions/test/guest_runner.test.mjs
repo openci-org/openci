@@ -123,6 +123,10 @@ for (const checkoutFails of [false, true]) {
       const output = [...received.values()].map((e) => e.message).join("");
       assert.match(output, /\[REDACTED\]/);
       assert.ok(!output.includes(checkoutToken) && !output.includes("MASKME"));
+      assert.equal(
+        (output.match(/OpenCI timing \| workflow_request \d+ ms/g) ?? []).length,
+        checkoutFails ? 0 : 1,
+      );
       if (!checkoutFails) {
         assert.match(output, /before \[REDACTED\] 日本語 after/);
         assert.match(output, /comment=\[REDACTED\]/);

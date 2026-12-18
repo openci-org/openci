@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import { QueuedChecks } from "../../lib/functions/queued_checks.js";
 import { DispatchRetry } from "../../lib/functions/build_dispatch.js";
@@ -54,6 +55,26 @@ function fixture() {
   };
   return { state, store, github, checks, calls, competingLease };
 }
+
+test("records the queued check once before a run ID exists", async (t) => {
+  const logger = createRequire(import.meta.url)("firebase-functions/logger");
+  const info = t.mock.method(logger, "info", () => {});
+  const f = fixture();
+  await f.checks.sync("job");
+  await f.checks.sync("job");
+  assert.equal(info.mock.callCount(), 1);
+  const [message, fields] = info.mock.calls[0].arguments;
+  assert.equal(message, "Build timing");
+  assert.ok(Number.isFinite(Date.parse(fields.at)));
+  assert.ok(Number.isInteger(fields.durationMs) && fields.durationMs >= 0);
+  assert.deepEqual(fields, {
+    phase: "check_queued",
+    jobId: "job",
+    checkRunId: "100",
+    at: fields.at,
+    durationMs: fields.durationMs,
+  });
+});
 
 test("publishes queued Checks for supported Linux machines across connected repositories", async () => {
   for (const [runsOn, repositoryId, githubBaseUrl, published] of [

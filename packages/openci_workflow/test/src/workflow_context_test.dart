@@ -244,6 +244,47 @@ void main() {
         ['init-only'],
       );
       expect(result.exitCode, 0, reason: result.stderr.toString());
+      expect(result.stderr, isEmpty);
+    });
+
+    test('reports startup time without writing to stdout', () async {
+      final start = DateTime.now().millisecondsSinceEpoch;
+      final result = await run(
+        {
+          'OPENCI_WORKFLOW_ENTRYPOINT': probe,
+          'OPENCI_WORKFLOW_STARTED_AT_MS': '$start',
+        },
+        ['init-only'],
+      );
+      expect(result.exitCode, 0);
+      expect(result.stdout, 'initialized\n');
+      expect(result.stderr, matches(r'^OpenCI timing \| dart_init \d+ ms\n$'));
+    });
+
+    test('ignores startup metadata inherited by child commands', () async {
+      final result = await run(
+        {
+          'OPENCI_WORKFLOW_ENTRYPOINT': '/other/workflow.dart',
+          'OPENCI_WORKFLOW_STARTED_AT_MS': '1',
+        },
+        ['init-only'],
+      );
+      expect(result.exitCode, 0);
+      expect(result.stderr, isEmpty);
+    });
+
+    test('ignores invalid or future workflow timestamps', () async {
+      for (final value in ['invalid', '-1', '9999999999999']) {
+        final result = await run(
+          {
+            'OPENCI_WORKFLOW_ENTRYPOINT': probe,
+            'OPENCI_WORKFLOW_STARTED_AT_MS': value,
+          },
+          ['init-only'],
+        );
+        expect(result.exitCode, 0);
+        expect(result.stderr, isEmpty);
+      }
     });
 
     test(

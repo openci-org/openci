@@ -124,6 +124,26 @@ class OpenCI {
 
   late final ShorebirdCI shorebird = ShorebirdCI(run);
 
+  static bool _reportedStartup = false;
+
+  static void _reportStartup() {
+    // Child Dart commands inherit the workflow environment.
+    final entrypoint = Platform.environment['OPENCI_WORKFLOW_ENTRYPOINT'];
+    if (_reportedStartup ||
+        entrypoint == null ||
+        File(entrypoint).uri != Platform.script) {
+      return;
+    }
+    final startedAt = int.tryParse(
+      Platform.environment['OPENCI_WORKFLOW_STARTED_AT_MS'] ?? '',
+    );
+    if (startedAt == null || startedAt <= 0) return;
+    final elapsed = DateTime.now().millisecondsSinceEpoch - startedAt;
+    if (elapsed < 0) return;
+    _reportedStartup = true;
+    stderr.writeln('OpenCI timing | dart_init $elapsed ms');
+  }
+
   static Future<OpenCI> init({
     required String workflowName,
     required List<CITrigger> ciTriggers,
@@ -133,6 +153,7 @@ class OpenCI {
     String? currentWorkingDirectory,
     String? workspacePath,
   }) async {
+    _reportStartup();
     final workspace = workspacePath ?? Directory.current.path;
 
     return OpenCI(

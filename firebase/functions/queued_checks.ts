@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DataConnect } from "firebase-admin/data-connect";
 import * as sdk from "@openci/dispatch-admin";
+import { info } from "firebase-functions/logger";
 import { buildGitHub, type ExecutionGitHub } from "./executor/github.js";
 import { DispatchRetry } from "./build_dispatch.js";
 import { isWorkerMachine } from "./worker_machine.js";
@@ -137,6 +138,7 @@ export class QueuedChecks {
       throw new Error("Check publication lease is expiring");
     const externalId = queuedCheckExternalId(current);
     const signal = AbortSignal.timeout(20_000);
+    const started = performance.now();
     const checkRunId = await this.github.queuedCheck(
       current,
       externalId,
@@ -146,6 +148,16 @@ export class QueuedChecks {
       context.retryMerge,
     );
     if (checkRunId) {
+      if (current.status === "QUEUED") {
+        // The reservation and its run ID do not exist at publication time.
+        info("Build timing", {
+          jobId,
+          checkRunId,
+          phase: "check_queued",
+          at: new Date().toISOString(),
+          durationMs: Math.round(performance.now() - started),
+        });
+      }
       await this.store.record(jobId, owner, runNumber, checkRunId);
       // Cancellation may race the POST. Save the ID first so a retry can finish it.
       const latest = (await this.store.read(jobId)).job;

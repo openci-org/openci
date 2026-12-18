@@ -246,6 +246,7 @@ test("omitted Flutter versions retain the image SDK without invoking FVM", () =>
   for (const flutterVersion of [undefined, null]) {
     const result = runSdkSelection(flutterVersion);
     assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stderr, /fvm_/);
     assert.deepEqual(result.stdout.trim().split("\n"), [
       "flutter:3.47.8:pub get",
       "flutter:3.47.8:pub run openci/ci/test.dart",
@@ -256,6 +257,18 @@ test("omitted Flutter versions retain the image SDK without invoking FVM", () =>
 test("workflow SDK selection runs outside the checkout before resolving dependencies", () => {
   const result = runSdkSelection("3.47.1");
   assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    result.stderr
+      .trim()
+      .split("\n")
+      .map((line) => line.replace(/ \d+\.\d{3} s$/, "")),
+    [
+      "OpenCI timing | fvm_install",
+      "OpenCI timing | fvm_global",
+      "OpenCI timing | pub_get",
+      "OpenCI timing | pub_run",
+    ],
+  );
   assert.deepEqual(result.stdout.trim().split("\n"), [
     "fvm:/Users/admin:/Users/admin/fvm:install 3.47.1 --skip-pub-get",
     "fvm:/Users/admin:/Users/admin/fvm:global 3.47.1",
@@ -268,8 +281,32 @@ test("failed SDK installation or selection stops before dependency resolution", 
   for (const failure of ["install", "global"]) {
     const result = runSdkSelection("3.47.1", failure);
     assert.equal(result.status, 42, result.stderr);
+    assert.match(result.stderr, new RegExp("OpenCI timing \\| fvm_" + failure));
+    assert.doesNotMatch(result.stderr, /pub_get|pub_run/);
     assert.doesNotMatch(result.stdout, /flutter:/);
   }
+});
+
+test("timing does not replace or print a user-provided TIMEFORMAT", () => {
+  const script = workflowScript(job, dispatch, 1, { TIMEFORMAT: "private-format" }, pushCheckout);
+  const result = spawnSync("/bin/bash", ["-s"], {
+    input: 'cd() { :; }\nflutter() { [[ "$TIMEFORMAT" == private-format ]]; }\n' + script,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /OpenCI timing \| pub_run/);
+  assert.doesNotMatch(result.stderr, /private-format/);
+});
+
+test("failed dependency resolution preserves the exit code and never starts Dart", () => {
+  const script = workflowScript(job, dispatch, 1, { TEST: "sensitive" }, pushCheckout);
+  const result = spawnSync("/bin/bash", ["-s"], {
+    input: "cd() { :; }\nflutter() { [[ $2 != get ]] || return 21; }\n" + script,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 21);
+  assert.match(result.stderr, /OpenCI timing \| pub_get/);
+  assert.doesNotMatch(result.stderr, /sensitive|pub_run/);
 });
 
 test("persisted Flutter versions must be literal releases", () => {

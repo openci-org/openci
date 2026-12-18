@@ -70,6 +70,8 @@ flutter() {
       timeout: 30000,
     });
     assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /OpenCI timing \| dart_init \d+ ms/);
+    assert.doesNotMatch(result.stderr, /never-context|echo_unexpected/);
     assert.deepEqual(JSON.parse(result.stdout), {
       repository: { owner: job.owner, name: job.repo, githubBaseUrl: job.githubBaseUrl },
       jobId: job.id,

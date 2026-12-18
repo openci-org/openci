@@ -14,6 +14,7 @@ import {
   type Stream,
 } from "./model.js";
 import { qrPublicationFailure, readPullRequestQrCodes } from "./pull_request_qr.js";
+import { buildTimer } from "./timing.js";
 
 const digest = /^[0-9a-f]{64}$/;
 const step = (value: unknown) =>
@@ -94,6 +95,7 @@ export async function guestEvent(
   authorization: string | undefined,
   deps: ExecutorDependencies,
 ): Promise<{ status: number; body?: unknown }> {
+  const started = performance.now();
   const token = /^Bearer ([0-9a-f]{64})$/.exec(authorization ?? "")?.[1];
   if (!token) return { status: 401 };
   if (!record(input) || !guestUuid(input.dispatchId) || !validJobId(input.jobId))
@@ -243,6 +245,7 @@ export async function guestEvent(
   )
     return { status: 400 };
   const durationMs = String(duration);
+  const mark = buildTimer(dispatch, started);
   const plan: CheckoutPlan | null = JSON.parse(dispatch.guestCheckout);
   if (event === "workflow") {
     if (!plan || job.goldenSourceHash) return { status: 409 };
@@ -271,10 +274,12 @@ export async function guestEvent(
       current.job.latestRunId !== dispatch.runId
     )
       return { status: 410 };
+    const script = workflowScript(job, dispatch, runNumber, secrets, checkout);
+    mark("workflow_handoff", "checkout", duration);
     return {
       status: 200,
       body: {
-        script: workflowScript(job, dispatch, runNumber, secrets, checkout),
+        script,
         masks: Object.values(secrets),
       },
     };
@@ -309,6 +314,7 @@ export async function guestEvent(
     stepSucceeded: code === 0 || qr,
     failureSummary,
   });
+  mark("record_result", input.step, duration);
   // The scheduled recovery also sees this durable result if cleanup is interrupted.
   await cleanupExecution(id, jobId, deps, false);
   return { status: 200 };
