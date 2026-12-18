@@ -1663,8 +1663,8 @@ test("deadline recovery removes a silent guest and never calls Cloud Run", async
   assert.ok(!f.calls.includes("stop-cloud-run"));
 });
 
-test("a verified PR workflow receives its cache session", async (t) => {
-  const { send } = await runningGuest(t, "linux-medium", async (fixture) => {
+test("only an active PR workflow can request cache transfers for its scope", async (t) => {
+  const { f, config, send } = await runningGuest(t, "linux-medium", async (fixture) => {
     await alterJob(fixture.jobId, { repositoryId: "101", pullRequestNumber: "7" });
     fixture.dependencies.cache = workflowCache(
       "demo-openci",
@@ -1678,12 +1678,34 @@ test("a verified PR workflow receives its cache session", async (t) => {
     );
   });
   const { body } = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
-  assert.match(body.cache.token, /^[a-f0-9]{64}$/);
-  assert.equal(new URL(body.cache.url).searchParams.get("event"), "cache");
+  const { token, url } = body.cache;
+  const { scope } = Object.fromEntries(new URL(url).searchParams);
+  const request = { operation: "restore", key: "apk-v1" };
+  const transfer = (bearer = token) => send("cache", { scope, request }, bearer);
+  assert.equal((await transfer()).status, 200);
+  for (const other of [config.controlToken, config.logToken, config.commentToken])
+    assert.equal((await transfer(other)).status, 403);
+  for (const event of ["finish", "workflow", "comment", "logs", "heartbeat"])
+    assert.equal((await send(event, {}, token)).status, 403);
+  assert.equal((await send("cache", { scope: "0".repeat(64), request }, token)).status, 403);
+  await alterJob(f.jobId, { repositoryId: "102" });
+  assert.equal((await transfer()).status, 403);
+  await alterJob(f.jobId, { repositoryId: "101" });
+  await graphql(
+    'mutation Suspend($id:String!) { gitHubConnection_update(id:$id,data:{status:"suspended"}) }',
+    { id: f.teamId },
+  );
+  assert.equal((await transfer()).status, 403);
+  await graphql(
+    'mutation Resume($id:String!) { gitHubConnection_update(id:$id,data:{status:"active"}) }',
+    { id: f.teamId },
+  );
+  assert.equal((await transfer()).status, 200);
   assert.equal(
     (await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 })).status,
     200,
   );
+  assert.equal((await transfer()).status, 410);
 });
 
 test("a lost workflow-script response can be abandoned without a second checkout or a stuck slot", async (t) => {
