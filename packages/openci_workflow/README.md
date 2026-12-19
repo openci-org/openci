@@ -100,8 +100,12 @@ Pass `bundleRunnerCa: false` to skip bundling.
 
 ### Reuse an Android base across PR commits
 
-On a Linux runner with `FlutterVersion.v3_50_3` and no flavor, pass
+On a Linux runner with `FlutterVersion.v3_50_3`, pass
 `cacheBaseApk: true` to `ci.runIntegrationTest`. This is off by default.
+You can combine it with `flavor: 'prod'`. Each flavor and the build without
+a flavor use separate bases. Older runners that don't support the requested
+flavor build it with Gradle.
+
 The first build uses Gradle and saves an unsigned x64 debug base without
 the Dart kernel. The base still contains the Android resources, native code
 and Flutter assets. Only opt in when these can be shared with other jobs

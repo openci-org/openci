@@ -84,7 +84,6 @@ Future<String> buildApk(
 
       final env = environment ?? Platform.environment;
       if (cacheBaseApk &&
-          flavor == null &&
           ci.flutterVersion == FlutterVersion.v3_50_3 &&
           ci.context is PullRequestContext &&
           env['ANDROID_HOME'] != null &&

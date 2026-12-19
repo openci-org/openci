@@ -121,10 +121,42 @@ echo built > build/app/outputs/flutter-apk/app-debug.apk
     expect(await gradle.readAsLines(), ['build', 'build']);
   });
 
+  test(
+    'passes the original flavor and uses the lowercase runner APK',
+    () async {
+      await script(helper, r'''
+test "$8" = --flavor && test "$9" = demoProd
+test -s "${10#--dart-define-from-file=}"
+mkdir -p build/app/outputs/flutter-apk
+echo built > build/app/outputs/flutter-apk/app-demoprod-debug.apk
+''');
+      final apk = await build(flavor: 'demoProd');
+      expect(apk, '$app/build/app/outputs/flutter-apk/app-demoprod-debug.apk');
+      expect(await File(apk).readAsString(), 'built\n');
+      expect(await gradle.exists(), isFalse);
+    },
+  );
+
+  test('an older runner falls back once with the same flavor', () async {
+    await script(helper, r'''
+test "$8" = --flavor && test "$9" = demoProd
+echo runner >> gradle
+exit 78
+''');
+    await script(File('${root.path}/flutter'), r'''
+test "$1" = build && test "$2" = apk
+test "$8" = --flavor && test "$9" = demoProd
+test -s "${10#--dart-define-from-file=}"
+echo build >> gradle
+''');
+    await build(flavor: 'demoProd');
+    expect(await gradle.readAsLines(), ['runner', 'build']);
+  });
+
   test('never invokes the runner for ineligible requests', () async {
     await script(helper, 'exit 1');
     await build(enabled: false);
-    await build(flavor: 'prod');
+    await build(enabled: false, flavor: 'prod');
     await build(pullRequest: false);
     await build(version: FlutterVersion.v3_47_8);
     environment.remove('OPENCI_CACHE_TOKEN');
