@@ -1,0 +1,146 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:openci_workflow/openci_workflow.dart';
+import 'package:openci_workflow/src/apksim.dart';
+import 'package:test/test.dart';
+
+void main() {
+  late Directory root;
+  late String app;
+  late File helper;
+  late File gradle;
+  late Map<String, String> environment;
+
+  Future<void> script(File file, String body) async {
+    await file.writeAsString('#!/bin/sh\nset -eu\n$body\n');
+    expect((await Process.run('chmod', ['700', file.path])).exitCode, 0);
+  }
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('runner apk ');
+    app = '${root.path}/app';
+    await Directory('$app/integration_test').create(recursive: true);
+    helper = File('${root.path}/build-apk');
+    gradle = File('$app/gradle');
+    await script(File('${root.path}/flutter'), r'''
+test "$1" = build && test "$2" = apk
+echo build >> gradle
+''');
+    environment = {
+      'ANDROID_HOME': root.path,
+      'OPENCI_CACHE_URL': 'https://guest.example/event',
+      'OPENCI_CACHE_TOKEN': 'test-token',
+    };
+  });
+  tearDown(() => root.delete(recursive: true));
+
+  Future<String> build({
+    bool enabled = true,
+    bool pullRequest = true,
+    String? flavor,
+    FlutterVersion version = FlutterVersion.v3_50_3,
+  }) {
+    final ci = OpenCI(
+      workflowName: 'test',
+      ciTriggers: const [],
+      workspacePath: root.path,
+      flutterVersion: version,
+      context: pullRequest
+          ? PullRequestContext(
+              repository: WorkflowRepository(
+                owner: 'test',
+                name: 'app',
+                githubBaseUrl: Uri.https('github.com'),
+              ),
+              jobId: 'job',
+              runId: 'run',
+              runNumber: 1,
+              number: 1,
+              headBranch: 'branch',
+              baseBranch: 'main',
+              headSha: 'head',
+              baseSha: 'base',
+              checkoutSha: 'merge',
+            )
+          : const LocalContext(),
+    );
+    return buildApk(
+      ci,
+      project: app,
+      targets: const [
+        ('integration_test/a b.dart', [Secret('PATH')]),
+        ('integration_test/login.dart', []),
+      ],
+      cacheBaseApk: enabled,
+      bundleRunnerCa: false,
+      flavor: flavor,
+      flutter: '${root.path}/flutter',
+      runnerBuilder: helper.path,
+      environment: environment,
+    );
+  }
+
+  test(
+    'passes the suite, stable targets and define path to the runner',
+    () async {
+      await script(helper, r'''
+test "$1" = v1
+test "$3" = --debug && test "$4" = --target-platform && test "$5" = android-x64
+test "$6" = -t && test -f "$7"
+defines="${8#--dart-define-from-file=}"
+test -f "$defines"
+printf '%s' "$defines" > defines-path
+printf '%s' "$2" > metadata
+printf '%s\n' "$@" > arguments
+mkdir -p build/app/outputs/flutter-apk
+echo built > build/app/outputs/flutter-apk/app-debug.apk
+''');
+      final apk = await build();
+      expect(await File(apk).readAsString(), 'built\n');
+      expect(await gradle.exists(), isFalse);
+      expect(jsonDecode(await File('$app/metadata').readAsString()), {
+        'workspace': root.path,
+        'flutterVersion': '3.50.3',
+        'targets': ['integration_test/a b.dart', 'integration_test/login.dart'],
+        'bundleRunnerCa': false,
+      });
+      final args = await File('$app/arguments').readAsString();
+      expect(args, isNot(contains('test-token')));
+      expect(args, isNot(contains(Platform.environment['PATH']!)));
+      final path = await File('$app/defines-path').readAsString();
+      expect(await File(path).exists(), isFalse);
+      expect(Directory('$app/integration_test').listSync(), isEmpty);
+    },
+  );
+
+  test('missing and unsupported helpers fall back once each', () async {
+    await build();
+    await script(helper, 'exit 78');
+    await build();
+    expect(await gradle.readAsLines(), ['build', 'build']);
+  });
+
+  test('never invokes the runner for ineligible requests', () async {
+    await script(helper, 'exit 1');
+    await build(enabled: false);
+    await build(flavor: 'prod');
+    await build(pullRequest: false);
+    await build(version: FlutterVersion.v3_47_8);
+    environment.remove('OPENCI_CACHE_TOKEN');
+    await build();
+    expect(await gradle.readAsLines(), hasLength(5));
+  });
+
+  test(
+    'a real failure or missing APK does not trigger a second build',
+    () async {
+      for (final code in [1, 0]) {
+        await script(helper, 'exit $code');
+        await expectLater(build(), throwsStateError);
+        expect(await gradle.exists(), isFalse);
+        expect(Directory('$app/integration_test').listSync(), isEmpty);
+      }
+    },
+  );
+}

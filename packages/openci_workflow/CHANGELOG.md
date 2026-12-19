@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.1
+
+- Delegate `cacheBaseApk` to the Linux runner. Runners without the helper still build the test APK with Gradle.
+
 ## 0.27.0
 
 - Opt into reusing a debug Android base across PR runs with `ci.runIntegrationTest(cacheBaseApk: true)`. The SDK recompiles Dart with the current test inputs and falls back to Gradle when the base cannot be reused.
