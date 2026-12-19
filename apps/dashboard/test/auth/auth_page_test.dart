@@ -94,6 +94,8 @@ void main() {
         expect(find.text(t.auth.signInSubtitle), findsOneWidget);
         expect(find.text(t.auth.createAccount), findsNothing);
         expect(find.text(t.auth.continueWithGoogle), findsOneWidget);
+        expect(find.text(t.auth.enterEmail), findsNothing);
+        expect(find.text(t.auth.enterPassword), findsNothing);
         await tester.ensureVisible(
           find.widgetWithText(OutlinedButton, t.auth.login),
         );
