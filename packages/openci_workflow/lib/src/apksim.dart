@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'apksim_cache.dart';
-import 'apksim_cache_key.dart';
 import 'cache/cache_client.dart';
 import 'flutter/flutter_version.dart';
 import 'open_ci.dart';
@@ -50,6 +48,8 @@ Future<String> buildApk(
   required bool bundleRunnerCa,
   bool cacheBaseApk = false,
   String flutter = 'flutter',
+  String runnerBuilder = '/opt/openci/bin/build-apk',
+  Map<String, String>? environment,
   String caPath = '/etc/ssl/certs/ca-certificates.crt',
 }) async {
   final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
@@ -82,46 +82,47 @@ Future<String> buildApk(
         '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false',
       ];
 
-      // ci.run exits on failure, which would skip the cleanup below.
-      Future<void> fullBuild() async {
-        final process = await Process.start(
-          flutter,
-          ['build', 'apk', ...options],
-          workingDirectory: project,
-          mode: ProcessStartMode.inheritStdio,
+      final env = environment ?? Platform.environment;
+      if (cacheBaseApk &&
+          ci.flutterVersion == FlutterVersion.v3_50_3 &&
+          ci.context is PullRequestContext &&
+          env['ANDROID_HOME'] != null &&
+          CacheClient.fromEnvironment(environment: env) != null) {
+        // Pass only metadata and the usual Flutter options. Secret values
+        // stay in the existing define file for the lifetime of this build.
+        final metadata = jsonEncode({
+          'workspace': p.absolute(ci.workspacePath),
+          'flutterVersion': ci.flutterVersion!.value,
+          'targets': targets.map((entry) => entry.$1).toList(),
+          'bundleRunnerCa': bundleRunnerCa,
+        });
+        final built = await _runBuilder(
+          runnerBuilder,
+          ['v1', metadata, ...options],
+          project: project,
+          environment: environment,
         );
-        final status = await process.exitCode;
-        if (status != 0) {
-          throw StateError('Flutter APK build failed (exit $status).');
+        if (built) {
+          if (!await File(apk).exists()) {
+            throw StateError('Runner did not produce an Android APK.');
+          }
+          return;
         }
+        stdout.writeln('APK cache | runner unavailable, using Gradle');
       }
 
-      final sdk = Platform.environment['ANDROID_HOME'];
-      if (!cacheBaseApk ||
-          flavor != null ||
-          ci.flutterVersion != FlutterVersion.v3_50_3 ||
-          sdk == null ||
-          ci.context is! PullRequestContext ||
-          CacheClient.fromEnvironment() == null) {
-        return fullBuild();
-      }
-      await buildWithApksimCache(
-        key: () => apksimCacheKey(
-          workspace: ci.workspacePath,
-          project: project,
-          flutterVersion: ci.flutterVersion!.value,
-          targets: targets.map((entry) => entry.$1).toList(),
-          bundleRunnerCa: bundleRunnerCa,
-        ),
-        restore: ci.cache.restore,
-        save: ci.cache.save,
-        fullBuild: fullBuild,
-        project: project,
-        apk: File(apk),
-        tools: Directory('$sdk/build-tools/36.0.0'),
-        flutter: flutter,
-        options: options,
+      // ci.run exits on failure, which would skip the cleanup below.
+      final process = await Process.start(
+        flutter,
+        ['build', 'apk', ...options],
+        workingDirectory: project,
+        environment: environment,
+        mode: ProcessStartMode.inheritStdio,
       );
+      final status = await process.exitCode;
+      if (status != 0) {
+        throw StateError('Flutter APK build failed (exit $status).');
+      }
     }
 
     if (bundleRunnerCa) {
@@ -137,6 +138,35 @@ Future<String> buildApk(
     }
   }
   return apk;
+}
+
+Future<bool> _runBuilder(
+  String executable,
+  List<String> args, {
+  required String project,
+  required Map<String, String>? environment,
+}) async {
+  final Process builder;
+  try {
+    builder = await Process.start(
+      executable,
+      args,
+      workingDirectory: project,
+      environment: environment,
+      mode: ProcessStartMode.inheritStdio,
+    );
+  } on ProcessException {
+    // Older images and self-hosted runners may lack the helper.
+    return false;
+  }
+
+  // 78 declines the request before starting a build. Never retry a real
+  // build failure, even when the underlying Flutter command returns 78.
+  return switch (await builder.exitCode) {
+    0 => true,
+    78 => false,
+    final status => throw StateError('Runner APK build failed (exit $status).'),
+  };
 }
 
 String _suiteSource(

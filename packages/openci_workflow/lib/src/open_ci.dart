@@ -171,9 +171,10 @@ class OpenCI {
   /// it from the asset path in `APKSIM_CA_ASSET`. Set [bundleRunnerCa] to
   /// false to skip bundling.
   ///
-  /// [cacheBaseApk] opts into PR-scoped reuse of the unsigned Android base
-  /// on Flutter 3.50.3 without a flavor. The base contains native resources
-  /// and assets. Only enable it if these may be shared within the PR.
+  /// [cacheBaseApk] opts into reuse of the unsigned Android base per PR and
+  /// [flavor] on supported Flutter 3.50.3 runners. Other runners build with
+  /// Gradle. Only enable it if the native resources and assets may be shared
+  /// within the PR.
   Future<void> runIntegrationTest({
     String? target,
     List<IntegrationTestTarget>? targets,
