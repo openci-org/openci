@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.2
+
+- Support `cacheBaseApk: true` with `flavor` in `ci.runIntegrationTest()`. Each flavor has its own base APK on supported runners. Older runners use Gradle.
+
 ## 0.27.1
 
 - Delegate `cacheBaseApk` to the Linux runner. Runners without the helper still build the test APK with Gradle.
