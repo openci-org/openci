@@ -122,10 +122,21 @@ export const queueBuildJobs = onMutationExecuted(
           });
       }
       jobId = undefined;
-      stage = "cancellation_payload";
       const { data, variables, errors } = event.data.payload;
+      if (errors?.length || !data || typeof data !== "object") return;
+      stage = "retry_enqueue";
+      if ("retried" in data && data.retried != null) {
+        if (!Array.isArray(data.retried)) throw new Error("Invalid webhook retry result");
+        for (const value of data.retried) {
+          const job = buildAttempt(value);
+          jobId = job.id;
+          await enqueueRetry(job);
+        }
+      }
+      jobId = undefined;
+      stage = "cancellation_payload";
       // Older connectors omit the cancellation count.
-      if (!errors?.length && data && typeof data === "object" && "cancelled" in data) {
+      if ("cancelled" in data) {
         if (!Number.isSafeInteger(data.cancelled) || Number(data.cancelled) < 0)
           throw new Error("Invalid cancellation count");
         if (Number(data.cancelled) > 0) {
@@ -229,13 +240,16 @@ function buildMutationJob(data: object) {
     !("result" in data) ||
     !data.result ||
     typeof data.result !== "object" ||
-    !("job" in data.result) ||
-    !data.result.job ||
-    typeof data.result.job !== "object"
+    !("job" in data.result)
   )
     throw new Error("Missing build mutation result");
-  const job = data.result.job;
+  return buildAttempt(data.result.job);
+}
+
+function buildAttempt(job: unknown) {
   if (
+    !job ||
+    typeof job !== "object" ||
     !("id" in job) ||
     !validJobId(job.id) ||
     !("status" in job) ||
@@ -252,6 +266,11 @@ function buildMutationJob(data: object) {
     cancellationSyncPending:
       "cancellationSyncPending" in job ? job.cancellationSyncPending : undefined,
   };
+}
+
+async function enqueueRetry(job: ReturnType<typeof buildAttempt>) {
+  if (job.status !== "QUEUED" || job.retryCount < 1) throw new Error("Invalid retry identity");
+  await enqueue({ jobId: job.id }, dispatchRetryTaskId(job.id, job.retryCount));
 }
 
 export const queueCancelledBuildJob = onMutationExecuted(
@@ -298,9 +317,7 @@ export const queueRetriedBuildJob = onMutationExecuted(
       if (errors?.length) return;
       if (!data || typeof data !== "object" || !("retried" in data) || data.retried !== 1)
         throw new Error("Invalid retried build job");
-      const job = buildMutationJob(data);
-      if (job.status !== "QUEUED" || job.retryCount < 1) throw new Error("Invalid retry identity");
-      await enqueue({ jobId: job.id }, dispatchRetryTaskId(job.id, job.retryCount));
+      await enqueueRetry(buildMutationJob(data));
     } catch (failure) {
       error("Build retry enqueue failed", {
         eventId: event.id,

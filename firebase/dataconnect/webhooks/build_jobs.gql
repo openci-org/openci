@@ -3,6 +3,7 @@ mutation CompleteWebhookTask(
   $id: String!
   $jobsJson: String!
   $jobCount: Int!
+  $retryCheckRunIdsJson: String! = "[]"
   $skippedJson: String! = "[]"
   $skippedCount: Int! = 0
   $pathFilterReason: String = null
@@ -147,6 +148,54 @@ mutation CompleteWebhookTask(
       $id
     ]
   ) @check(expr: "size(this) == vars.jobCount", message: "Invalid build job batch")
+  # Like RetryBuildJob, preserve the original job and its runs. The signed
+  # Check ID is the attempt fence here: a winning retry clears it atomically.
+  # PR checks can be published on the test merge instead of the stored head.
+  retried: _executeReturning(
+    sql: """
+    UPDATE build_jobs AS j
+    SET status = 'QUEUED', retry_count = j.retry_count + 1, updated_at = $1::bigint,
+        completed_at = NULL, failure_summary = NULL, worker_host = NULL,
+        superseded_by_task_id = NULL, check_run_id = NULL, check_run_number = NULL,
+        check_owner = NULL, check_lease_until = NULL, dispatch_retry_pending = false
+    FROM webhook_tasks AS t, github_connections AS c
+    WHERE $2::jsonb <> '[]'::jsonb AND t.id = $3 AND c.id = $4 AND c.status = 'active'
+      AND t.event_type IN ('check_run', 'check_suite') AND t.payload::jsonb ->> 'action' = 'rerequested'
+      AND t.payload::jsonb -> t.event_type #>> '{app,id}' = c.github_app_id::text
+      AND t.payload::jsonb #>> '{installation,id}' = c.installation_id::text
+      AND t.payload::jsonb #>> '{repository,owner,id}' = c.account_id::text
+      AND t.payload::jsonb #>> '{repository,id}' = j.repository_id::text
+      AND (c.repository_id = j.repository_id OR (c.repository_id IS NULL AND NOT EXISTS (
+        SELECT 1 FROM github_connections AS specific
+        WHERE specific.github_api_base_url = c.github_api_base_url
+          AND specific.github_app_id = c.github_app_id AND specific.repository_id = j.repository_id
+      )))
+      AND j.team_id = c.team_id AND j.installation_id = c.installation_id::text
+      AND COALESCE(j.github_base_url, 'https://github.com') = $5
+      AND lower(j.owner) = lower($6::text) AND lower(j.repo) = lower($7::text)
+      AND (j.pull_request_number IS NOT NULL OR j.commit_sha = $8)
+      AND j.check_run_id IN (SELECT jsonb_array_elements_text($2::jsonb))
+      AND (t.event_type = 'check_suite' OR j.check_run_id = t.payload::jsonb #>> '{check_run,id}')
+      AND j.status IN ('SUCCESS', 'FAILURE', 'CANCELLED', 'TIMED_OUT')
+      AND j.runs_on IN ('macos-latest', 'linux-medium', 'linux-large', 'linux-latest')
+      AND j.retry_count BETWEEN 0 AND 2147483646 AND NOT j.cancellation_sync_pending
+      AND (j.check_lease_until IS NULL OR j.check_lease_until <= CURRENT_TIMESTAMP)
+      AND NOT EXISTS (
+        SELECT 1 FROM build_job_dispatches AS d WHERE d.job_id = j.id AND d.finished_at IS NULL
+      )
+    RETURNING j.id, j.status, j.retry_count AS "retryCount"
+    """
+    params: [
+      { _expr: "int(request.time)" }
+      $retryCheckRunIdsJson
+      $id
+      $connectionId
+      $githubBaseUrl
+      $owner
+      $repo
+      $commitSha
+    ]
+  )
   # Closing a PR cancels all its active workflows. Superseding a commit requires both jobs to opt in.
   # A duplicate plan returns the existing job IDs. SQL Connect can return JSON null for an empty list.
   # Lock dispatches before jobs to match the executor and preserve a terminal result that won the race.
