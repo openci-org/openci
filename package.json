@@ -15,5 +15,10 @@
   "devDependencies": {
     "vite-plus": "^0.1.21"
   },
+  "overrides": {
+    "oxfmt": {
+      "tinypool": "2.1.2"
+    }
+  },
   "packageManager": "npm@11.14.1"
 }
