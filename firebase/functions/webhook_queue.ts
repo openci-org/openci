@@ -1,3 +1,4 @@
+import type { WebhookEventName } from "@octokit/webhooks/types";
 import {
   createWebhookTask,
   getWebhookTaskByDeliveryId,
@@ -6,11 +7,9 @@ import {
 import type { DataConnect } from "firebase-admin/data-connect";
 import { randomUUID } from "node:crypto";
 
-const webhookEvents = ["push", "pull_request", "release"] as const;
-
 export interface WebhookDelivery {
   deliveryId: string;
-  eventType: (typeof webhookEvents)[number];
+  eventType: WebhookEventName;
   payload: string;
 }
 
@@ -26,7 +25,7 @@ export async function enqueueWebhook(
 ): Promise<"created" | "duplicate"> {
   const { deliveryId, eventType, payload } = delivery;
   const receivedAt = Math.floor(Date.now() / 1000);
-  if (!deliveryId || !webhookEvents.includes(eventType) || !payload || receivedAt < 0) {
+  if (!deliveryId || !payload || receivedAt < 0) {
     throw new Error("Invalid webhook task");
   }
 

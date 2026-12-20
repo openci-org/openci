@@ -207,7 +207,7 @@ test("a failed dispatch is not acknowledged; redelivery signals the persisted ta
 test("invalid deliveries are rejected before any database write", async (t) => {
   const delivery = fixture(t);
   const connection = interceptMutation(() => assert.fail("Unexpected mutation"));
-  for (const change of [{ eventType: "issues" }, { deliveryId: "" }, { payload: "" }]) {
+  for (const change of [{ deliveryId: "" }, { payload: "" }]) {
     await assert.rejects(
       enqueueWebhook(connection, { ...delivery, ...change }),
       /Invalid webhook task/,
