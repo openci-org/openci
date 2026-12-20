@@ -55,7 +55,10 @@ export class TeamSecrets {
       throw new SecretError("invalid-argument", "Invalid team");
     const refs = await this.store.context(teamId, uid);
     if (data.action === "list")
-      return { success: true, secrets: refs.map(({ secretVersionPath: _, ...meta }) => meta) };
+      return {
+        success: true,
+        secrets: refs.map(({ name, createdAt, updatedAt }) => ({ name, createdAt, updatedAt })),
+      };
     const name = data.action === "generateCertificateKey" ? certificateSecretName : data.name;
     if (typeof name !== "string" || !validSecretName(name))
       throw new SecretError("invalid-argument", "Invalid or reserved secret name");

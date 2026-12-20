@@ -58,9 +58,10 @@ test("values preserve whitespace and metadata never returns paths or values", as
   const value = "  PRIVATE\r\n日本語\n";
   await f.call({ action: "save", name: "TOKEN", value });
   assert.equal((await f.call({ action: "read", name: "TOKEN" })).value, value);
-  const listed = JSON.stringify(await f.call({ action: "list" }));
-  assert(!listed.includes("version-"));
-  assert(!listed.includes("PRIVATE"));
+  assert.deepEqual(await f.call({ action: "list" }), {
+    success: true,
+    secrets: [{ name: "TOKEN", createdAt: "1", updatedAt: "2" }],
+  });
   await f.call({ action: "save", name: "TOKEN", value });
   assert.equal(f.values.size, 1);
 });
