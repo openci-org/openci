@@ -31,6 +31,8 @@ export async function bootGuest(
   if (!plan && !job.goldenSourceHash) throw new Error("Missing checkout plan");
   const credential = sha ? await dependencies.github.checkout(job, accountId) : undefined;
   try {
+    const checkout =
+      plan?.event === "push" ? { ...plan, defaultBranch: credential?.defaultBranch } : plan;
     await dependencies.store.prepareGuest({
       id: dispatch.id,
       jobId: job.id,
@@ -38,7 +40,7 @@ export async function bootGuest(
       controlHash: tokenHash(controlToken),
       logHash: tokenHash(logToken),
       commentHash: commentToken ? tokenHash(commentToken) : null,
-      checkout: JSON.stringify(plan ?? null),
+      checkout: JSON.stringify(checkout ?? null),
     });
     signal.throwIfAborted();
     const endpoint = dependencies.configuration.guestApiUrl!;

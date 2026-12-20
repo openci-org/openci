@@ -163,7 +163,8 @@ export async function guestEvent(
   const runNumber = Number(run.runNumber);
 
   if (event === "cache" || event === "comment") {
-    if (dispatch.guestPhase !== "run_workflow" || !job.pullRequestNumber) return { status: 409 };
+    if (dispatch.guestPhase !== "run_workflow" || (event === "comment" && !job.pullRequestNumber))
+      return { status: 409 };
     if (dispatch.activeJobId !== jobId) return { status: 410 };
     const { teamId, installationId } = job;
     if (!teamId || !installationId) return { status: 403 };

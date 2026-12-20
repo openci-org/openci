@@ -37,7 +37,7 @@ echo build >> gradle
 
   Future<String> build({
     bool enabled = true,
-    bool pullRequest = true,
+    WorkflowContext? context,
     String? flavor,
     FlutterVersion version = FlutterVersion.v3_50_3,
   }) {
@@ -46,24 +46,24 @@ echo build >> gradle
       ciTriggers: const [],
       workspacePath: root.path,
       flutterVersion: version,
-      context: pullRequest
-          ? PullRequestContext(
-              repository: WorkflowRepository(
-                owner: 'test',
-                name: 'app',
-                githubBaseUrl: Uri.https('github.com'),
-              ),
-              jobId: 'job',
-              runId: 'run',
-              runNumber: 1,
-              number: 1,
-              headBranch: 'branch',
-              baseBranch: 'main',
-              headSha: 'head',
-              baseSha: 'base',
-              checkoutSha: 'merge',
-            )
-          : const LocalContext(),
+      context:
+          context ??
+          PullRequestContext(
+            repository: WorkflowRepository(
+              owner: 'test',
+              name: 'app',
+              githubBaseUrl: Uri.https('github.com'),
+            ),
+            jobId: 'job',
+            runId: 'run',
+            runNumber: 1,
+            number: 1,
+            headBranch: 'branch',
+            baseBranch: 'main',
+            headSha: 'head',
+            baseSha: 'base',
+            checkoutSha: 'merge',
+          ),
     );
     return buildApk(
       ci,
@@ -80,6 +80,35 @@ echo build >> gradle
       environment: environment,
     );
   }
+
+  final push = PushContext(
+    repository: WorkflowRepository(
+      owner: 'test',
+      name: 'app',
+      githubBaseUrl: Uri.https('github.com'),
+    ),
+    jobId: 'job',
+    runId: 'run',
+    runNumber: 1,
+    branch: 'team/trunk',
+    commitSha: 'commit',
+    checkoutSha: 'commit',
+  );
+
+  test('a push uses the runner only with an executor cache session', () async {
+    await script(helper, r'''
+test "$8" = --flavor && test "$9" = prod
+mkdir -p build/app/outputs/flutter-apk
+echo built > build/app/outputs/flutter-apk/app-prod-debug.apk
+''');
+    final apk = await build(context: push, flavor: 'prod');
+    expect(await File(apk).readAsString(), 'built\n');
+    expect(await gradle.exists(), isFalse);
+    await build(context: push, enabled: false);
+    environment.remove('OPENCI_CACHE_TOKEN');
+    await build(context: push);
+    expect(await gradle.readAsLines(), ['build', 'build']);
+  });
 
   test(
     'passes the suite, stable targets and define path to the runner',
@@ -157,7 +186,7 @@ echo build >> gradle
     await script(helper, 'exit 1');
     await build(enabled: false);
     await build(enabled: false, flavor: 'prod');
-    await build(pullRequest: false);
+    await build(context: const LocalContext());
     await build(version: FlutterVersion.v3_47_8);
     environment.remove('OPENCI_CACHE_TOKEN');
     await build();

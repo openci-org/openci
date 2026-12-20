@@ -49,8 +49,8 @@ for the Android runner.
 `restore` returns `true` only after checking the size and SHA-256 digest and
 replacing the destination. On a miss, rebuild as usual. `save` returns
 `true` only when it creates an entry. Both return `false` on a transfer
-failure or when the runner supplies no cache session, including local runs,
-pushes and forks.
+failure or when the runner supplies no cache session. Ordinary file keys
+are unavailable on pushes, forks and local runs.
 
 ## Flutter integration tests on Linux
 
@@ -99,7 +99,7 @@ Dart may not find Android's trusted roots in apksim. This requires an existing
 The test must load the bundle into its Dart security context.
 Pass `bundleRunnerCa: false` to skip bundling.
 
-### Reuse an Android base across pull requests
+### Reuse an Android base across pull requests and default branch pushes
 
 On a Linux runner with `FlutterVersion.v3_50_3`, pass
 `cacheBaseApk: true` to `ci.runIntegrationTest`. This is off by default.
@@ -108,14 +108,20 @@ a flavor use separate bases. Older runners that don't support the requested
 flavor build it with Gradle.
 
 The first build uses Gradle and saves an unsigned x64 debug base without
-the Dart kernel. Other PRs in the same repository targeting the same branch
-can reuse it when the workflow file, loaded secret versions and build inputs
+the Dart kernel. PRs in the same repository targeting the same branch can
+reuse it when the workflow file, loaded secret versions and build inputs
 match. Changes to Dart files under `lib/`, `test/` and `integration_test/`
 can keep the same base. Changes to Android inputs or dependencies rebuild it.
 
+Pushes to the GitHub default branch share that branch's base with PRs
+targeting it. For example, if the default is `develop`, a merge into
+`develop` can reuse the PR build. Pushes to other branches, tags and
+releases use Gradle. Configure a matching `CITrigger.push` to run on push.
+
 The base contains Android resources, native code and Flutter assets.
-Only opt in if you trust other same-repository PR authors to supply these
-files. Use the standard build for custom Gradle logic that embeds credentials
+Only opt in if you trust all same-repository PR authors to supply these
+files to the default branch workflow, even before their PRs merge.
+Use the standard build for custom Gradle logic that embeds credentials
 or depends on Dart sources or external inputs.
 
 On a cache hit, the runner rebuilds Dart with the current test inputs and

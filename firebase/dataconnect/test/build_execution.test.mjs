@@ -249,10 +249,16 @@ async function fixture(t, queuedCheck = false, team, backend) {
               baseSha: "b".repeat(40),
               checkoutSha: "c".repeat(40),
             }
-          : { event: "push", branch: "main", commitSha: job.commitSha, checkoutSha: job.commitSha },
+          : {
+              event: "push",
+              branch: job.branch ?? "main",
+              commitSha: job.commitSha,
+              checkoutSha: job.commitSha,
+            },
       checkout: async () => ({
         token: "checkout-token",
         cloneUrl: "https://github.com/org/app.git",
+        defaultBranch: "main",
         revoke: async () => {
           calls.push("revoke");
         },
@@ -1574,7 +1580,7 @@ test("a full golden snapshot uses its own guest step without checkout, team secr
       f.dependencies.github.resolveCheckout =
       f.dependencies.secrets =
         async () => assert.fail("Unexpected repository access for a full snapshot");
-    f.dependencies.goldenInput = async (job) => ({
+    f.dependencies.goldenInput = async () => ({
       script: "render",
       masks: [],
       resultPath: "/tmp/result",
@@ -1663,19 +1669,59 @@ test("deadline recovery removes a silent guest and never calls Cloud Run", async
   assert.ok(!f.calls.includes("stop-cloud-run"));
 });
 
-test("only an active PR workflow can request cache transfers for its scope", async (t) => {
+const guestCache = workflowCache(
+  "demo-openci",
+  JSON.stringify({
+    accountId: "a".repeat(32),
+    bucket: "test-cache",
+    accessKeyId: "a".repeat(32),
+    secretAccessKey: "b".repeat(64),
+    tokenKey: "c".repeat(64),
+  }),
+);
+
+test("a default branch push can transfer only Android bases during its own workflow", async (t) => {
+  const { f, config, send } = await runningGuest(t, "linux-medium", async (fixture) => {
+    await alterJob(fixture.jobId, { repositoryId: "101", branch: "main" });
+    fixture.dependencies.cache = guestCache;
+  });
+  const checkoutSha = (await f.state()).job.commitSha;
+  const { body } = await send("workflow", { checkoutSha, durationMs: 100 });
+  const { token, url } = body.cache;
+  const scope = new URL(url).searchParams.get("scope");
+  const request = { operation: "restore", key: "apksim-android-x64-debug-v1-" + "a".repeat(64) };
+  const transfer = () => send("cache", { scope, request }, token);
+  assert.equal((await transfer()).status, 200);
+  assert.equal(
+    (await send("cache", { scope, request: { ...request, key: "file" } }, token)).status,
+    403,
+  );
+  assert.equal((await send("cache", { scope: scope.split(".")[1], request }, token)).status, 403);
+  assert.equal(config.commentToken, undefined);
+  assert.equal((await send("comment", { body: "hello" }, token)).status, 403);
+  assert.equal(
+    (await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 })).status,
+    200,
+  );
+  assert.equal((await transfer()).status, 410);
+});
+
+test("a guest cannot declare its own push branch to be the default", async (t) => {
+  const { f, send } = await runningGuest(t, "linux-medium", async (fixture) => {
+    await alterJob(fixture.jobId, { repositoryId: "101", branch: "feature" });
+    fixture.dependencies.cache = guestCache;
+  });
+  const checkoutSha = (await f.state()).job.commitSha;
+  const reply = await send("workflow", { checkoutSha, durationMs: 100, defaultBranch: "feature" });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body.cache, undefined);
+  await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 });
+});
+
+test("only an active PR workflow can request file cache transfers for its scope", async (t) => {
   const { f, config, send } = await runningGuest(t, "linux-medium", async (fixture) => {
     await alterJob(fixture.jobId, { repositoryId: "101", pullRequestNumber: "7" });
-    fixture.dependencies.cache = workflowCache(
-      "demo-openci",
-      JSON.stringify({
-        accountId: "a".repeat(32),
-        bucket: "test-cache",
-        accessKeyId: "a".repeat(32),
-        secretAccessKey: "b".repeat(64),
-        tokenKey: "c".repeat(64),
-      }),
-    );
+    fixture.dependencies.cache = guestCache;
   });
   const { body } = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
   const { token, url } = body.cache;
