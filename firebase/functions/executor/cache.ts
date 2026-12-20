@@ -1,5 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { sign as signRequest } from "aws4";
+import { isLinuxMachine } from "../worker_machine.js";
 import type { Dispatch, Job, ResolvedCheckout } from "./model.js";
 
 type Config = {
@@ -13,9 +14,14 @@ type Config = {
 export type SecretReference = { name: string; secretVersionPath: string };
 
 const digest = /^[a-f0-9]{64}$/;
+const androidBaseKey = /^apksim-android-x64-debug-v1-[a-f0-9]{64}$/;
 const maxSize = 256 * 1024 * 1024;
 const hash = (fields: unknown[]) =>
   createHash("sha256").update(JSON.stringify(fields)).digest("hex");
+
+// A single namespace is still valid for existing sessions and non-Linux jobs.
+export const validCacheScope = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(value);
 
 // Only buildGuestEvent binds this secret. Missing or malformed optional
 // configuration must not prevent a workflow from running without a cache.
@@ -44,7 +50,7 @@ export function workflowCache(project: string, raw?: string) {
     return;
 
   const host = `${config.accountId}.r2.cloudflarestorage.com`;
-  const prefix = (scope: string) => `/${config.bucket}/v1/${scope}/`;
+  const prefix = `/${config.bucket}/v1/`;
   const sign = (fields: unknown[]) =>
     createHmac("sha256", Buffer.from(config.tokenKey, "hex"))
       .update(JSON.stringify(fields))
@@ -94,17 +100,27 @@ export function workflowCache(project: string, raw?: string) {
     const versions = references
       .map(({ name, secretVersionPath }) => [name, secretVersionPath])
       .sort();
-    const scope = sign([
-      "scope-v1",
+    const repository = [
       project,
       job.teamId,
       job.githubBaseUrl ?? "https://github.com",
       job.installationId,
       job.repositoryId,
-      "pull_request",
-      checkout.number,
-      versions,
-    ]);
+    ];
+    // Keep existing PR objects addressable. Bind both namespaces to the same
+    // dispatch token so the guest cannot add or swap the shared namespace.
+    const pr = sign(["scope-v1", ...repository, "pull_request", checkout.number, versions]);
+    const apk =
+      isLinuxMachine(job.runsOn) && job.workflowFileName && checkout.baseBranch
+        ? sign([
+            "android-base-v1",
+            ...repository,
+            checkout.baseBranch,
+            job.workflowFileName,
+            versions,
+          ])
+        : undefined;
+    const scope = apk ? `${pr}.${apk}` : pr;
     const target = new URL(url);
     target.search = new URLSearchParams({
       event: "cache",
@@ -115,7 +131,7 @@ export function workflowCache(project: string, raw?: string) {
     return {
       url: target.href,
       token: token(dispatch, job, scope),
-      redactPrefix: `https://${host}${prefix(scope)}`,
+      redactPrefix: `https://${host}${prefix}`,
     };
   }
 
@@ -147,7 +163,9 @@ export function workflowCache(project: string, raw?: string) {
     // A single conditional PUT publishes the file and metadata atomically.
     // GET returns 404 on a miss, avoiding an extra HEAD round trip.
     const method = operation === "save" ? "PUT" : "GET";
-    const path = `${prefix(scope)}${hash(["file", key])}?X-Amz-Expires=${expires}`;
+    const [pr, apk] = scope.split(".");
+    const namespace = apk && androidBaseKey.test(key) ? apk : pr;
+    const path = `${prefix}${namespace}/${hash(["file", key])}?X-Amz-Expires=${expires}`;
     const signed = signRequest(
       {
         service: "s3",
