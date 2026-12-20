@@ -1,14 +1,16 @@
-import { randomUUID } from "node:crypto";
-import type { DataConnect } from "firebase-admin/data-connect";
 import {
   createWebhookTask,
   getWebhookTaskByDeliveryId,
   requestWebhookTaskPlanning,
 } from "@openci/webhooks-admin";
+import type { DataConnect } from "firebase-admin/data-connect";
+import { randomUUID } from "node:crypto";
+
+const webhookEvents = ["push", "pull_request", "release"] as const;
 
 export interface WebhookDelivery {
   deliveryId: string;
-  eventType: "push" | "pull_request" | "release";
+  eventType: (typeof webhookEvents)[number];
   payload: string;
 }
 
@@ -22,14 +24,21 @@ export async function enqueueWebhook(
   dataConnect: DataConnect,
   delivery: WebhookDelivery,
 ): Promise<"created" | "duplicate"> {
+  const { deliveryId, eventType, payload } = delivery;
+  const receivedAt = Math.floor(Date.now() / 1000);
+  if (!deliveryId || !webhookEvents.includes(eventType) || !payload || receivedAt < 0) {
+    throw new Error("Invalid webhook task");
+  }
+
   let id: string = randomUUID();
   let result: "created" | "duplicate" = "created";
   try {
     await createWebhookTask(dataConnect, {
       id,
-      ...delivery,
-      // The legacy table stores Unix seconds; never take this from the payload.
-      receivedAt: Math.floor(Date.now() / 1000).toString(),
+      deliveryId,
+      eventType,
+      payload,
+      receivedAt: receivedAt.toString(),
     });
   } catch (error) {
     // A constraint error or lost response is only a successful duplicate if
@@ -37,13 +46,13 @@ export async function enqueueWebhook(
     // a duplicate, and never upsert an existing task back to pending.
     const existing = (
       await getWebhookTaskByDeliveryId(dataConnect, {
-        deliveryId: delivery.deliveryId,
+        deliveryId,
       })
     ).data.webhookTask;
     if (!existing) {
       throw error;
     }
-    if (existing.eventType !== delivery.eventType || existing.payload !== delivery.payload) {
+    if (existing.eventType !== eventType || existing.payload !== payload) {
       throw new ConflictingWebhookDeliveryError();
     }
     id = existing.id;

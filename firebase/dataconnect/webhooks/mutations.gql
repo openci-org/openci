@@ -6,7 +6,7 @@ mutation CreateWebhookTask(
   $eventType: String!
   $payload: String!
   $receivedAt: Int64!
-) @auth(level: NO_ACCESS) @transaction {
+) @auth(level: NO_ACCESS) {
   webhookTask_insert(
     data: {
       id: $id
@@ -18,10 +18,6 @@ mutation CreateWebhookTask(
       updatedAt: $receivedAt
     }
   )
-    @check(
-      expr: "size(vars.id) > 0 && size(vars.deliveryId) > 0 && vars.eventType in ['push', 'pull_request', 'release'] && size(vars.payload) > 0 && int(vars.receivedAt) >= 0"
-      message: "Invalid webhook task"
-    )
 }
 
 # Signal only the task ID. CreateWebhookTask carries the raw GitHub payload,
