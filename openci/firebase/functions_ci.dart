@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:openci_workflow/openci_workflow.dart';
 
 Future<void> main() async {
-  final openCI = await OpenCI.init(
+  final ci = await OpenCI.init(
     workflowName: 'ci: Firebase Functions(nodejs)',
     flutterVersion: FlutterVersion.v3_50_3,
     machine: MachineType.linuxMedium,
@@ -49,7 +49,7 @@ Future<void> main() async {
     ],
   );
 
-  await openCI.run('bash openci/tool/with_node.sh node --version');
+  await ci.run('bash openci/tool/with_node.sh node --version');
   final package =
       jsonDecode(await File('package.json').readAsString())
           as Map<String, dynamic>;
@@ -60,13 +60,13 @@ Future<void> main() async {
   final tools =
       'bash openci/tool/with_node.sh npm exec --yes --package=$npmVersion --';
 
-  await openCI.run(
+  await ci.run(
     '$tools npm ci --workspace firebase --include-workspace-root',
   );
-  await openCI.run(
+  await ci.run(
     '$tools npm run fmt:check --workspace firebase -- healthcheck.ts functions scripts',
   );
-  await openCI.run('$tools npm run check --workspace firebase');
-  await openCI.run('$tools npm test --workspace firebase');
-  await openCI.run('$tools npm run test:workflow-context --workspace firebase');
+  await ci.run('$tools npm run check --workspace firebase');
+  await ci.run('$tools npm test --workspace firebase');
+  await ci.run('$tools npm run test:workflow-context --workspace firebase');
 }
