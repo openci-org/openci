@@ -13,12 +13,7 @@
     "fmt:check": "vp run -r fmt:check"
   },
   "devDependencies": {
-    "vite-plus": "^0.1.21"
-  },
-  "overrides": {
-    "oxfmt": {
-      "tinypool": "2.1.2"
-    }
+    "vite-plus": "^1.11.1"
   },
   "packageManager": "npm@11.14.1"
 }
