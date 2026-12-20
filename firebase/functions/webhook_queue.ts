@@ -8,7 +8,7 @@ import {
 
 export interface WebhookDelivery {
   deliveryId: string;
-  eventType: "push" | "pull_request" | "release";
+  eventType: "push" | "pull_request" | "release" | "check_run" | "check_suite";
   payload: string;
 }
 

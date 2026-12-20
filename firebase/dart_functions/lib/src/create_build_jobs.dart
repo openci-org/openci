@@ -17,6 +17,7 @@ class BuildJobPlanner {
     this.fetchChangedFiles,
     this.observePullRequest,
     this.resolveReleaseCommit,
+    this.resolveCheckRunIds,
   });
   final PlanningStore store;
   final FetchWorkflows fetchWorkflows;
@@ -24,6 +25,7 @@ class BuildJobPlanner {
   final Future<PullRequestObservation> Function(PlanningEvent event)?
   observePullRequest;
   final Future<String> Function(PlanningEvent event)? resolveReleaseCommit;
+  final Future<List<String>> Function(PlanningEvent event)? resolveCheckRunIds;
 
   Future<String> process(String taskId) async {
     String? revalidationBase;
@@ -76,6 +78,19 @@ class BuildJobPlanner {
           }
           if (connection.accountId != event.ownerId.toString()) {
             throw const InvalidPlanningInput('invalid_payload');
+          }
+          if (event.checkRerun != null) {
+            final resolve = resolveCheckRunIds;
+            if (resolve == null) {
+              throw StateError('GitHub check lookup is unavailable');
+            }
+            // Retry the stored jobs without re-evaluating triggers or source.
+            return await _completeTask(
+              task.id,
+              event: event,
+              connection: connection,
+              plan: WorkflowPlan(retryCheckRunIds: await resolve(event)),
+            );
           }
           if (event.isRelease) {
             final resolve = resolveReleaseCommit;

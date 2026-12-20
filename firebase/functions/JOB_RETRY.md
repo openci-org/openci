@@ -56,6 +56,27 @@ from `(jobId, retryCount)`. Event redelivery and ambiguous Cloud Tasks responses
 reuse that ID. The dispatcher publishes the queued Check and uses the existing
 capacity, recovery and execution machinery.
 
+## GitHub re-runs
+
+GitHub's **Re-run** retries the job that owns the selected Check. For a whole
+suite, the Dart planner lists the latest Checks in that suite with a
+repository-scoped, read-only Checks token. It ignores skipped and shared PR
+notices, other apps, and runs completed after the request. An incomplete page
+leaves the task pending for redelivery.
+
+`CompleteWebhookTask` matches the signed delivery to the active connection,
+repository and current Check IDs. A PR Check can belong to a test merge while
+the job retains its original head SHA. The transaction clears each accepted
+Check ID and increments its job's retry counter, so duplicate requests for the
+old Check cannot start another attempt. No workflow files are fetched.
+`queueBuildJobs` sends each returned attempt to the same dispatcher with the
+same task ID convention as a Dashboard retry.
+
+Deploy the `webhooks` connector, `queueBuildJobs` and `process-webhook-task`
+before enabling the new events in `githubWebhookFsc`. The GitHub App needs
+[Checks write permission](https://docs.github.com/en/webhooks/webhook-events-and-payloads#check_run)
+to receive re-run requests.
+
 ## Deployment
 
 1. Apply the additive `build_jobs.retry_count` integer column with non-null default
