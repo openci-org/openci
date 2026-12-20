@@ -1,9 +1,9 @@
+import * as sdk from "@openci/webhooks-admin";
+import { deleteApp, initializeApp } from "firebase-admin/app";
+import { getDataConnect } from "firebase-admin/data-connect";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
-import { deleteApp, initializeApp } from "firebase-admin/app";
-import { getDataConnect } from "firebase-admin/data-connect";
-import * as sdk from "@openci/webhooks-admin";
 import {
   ConflictingWebhookDeliveryError,
   enqueueWebhook,
@@ -204,12 +204,14 @@ test("a failed dispatch is not acknowledged; redelivery signals the persisted ta
   assert.deepEqual(await stored(delivery), pending);
 });
 
-test("invalid privileged inserts roll back instead of leaving a queued task", async (t) => {
+test("invalid deliveries are rejected before any database write", async (t) => {
   const delivery = fixture(t);
-  const variables = { id: randomUUID(), ...delivery, receivedAt: "1" };
-  for (const change of [{ eventType: "issues" }, { receivedAt: "-1" }, { payload: "" }]) {
-    await assert.rejects(sdk.createWebhookTask(dc, { ...variables, ...change }));
-    assert.equal(await stored(delivery), null);
+  const connection = interceptMutation(() => assert.fail("Unexpected mutation"));
+  for (const change of [{ eventType: "issues" }, { deliveryId: "" }, { payload: "" }]) {
+    await assert.rejects(
+      enqueueWebhook(connection, { ...delivery, ...change }),
+      /Invalid webhook task/,
+    );
   }
 });
 
