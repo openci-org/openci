@@ -6,8 +6,8 @@
 
 ## 開発
 
-Node.js **22.23.4以上**とnpmを使用します。rootの `.node-version` に対応する
-Vite+やNodeバージョンマネージャーでバージョンを選択してください。
+Node.js **22.24.0以上**とnpmを使用します。CIと同じ環境にするには、rootの `.node-version` で指定したNode.jsと、
+`package.json` の `packageManager` で指定したnpmを使用してください。
 rootのnpm workspaceには `apps/website`（`openci-website`）と `apps/website/next`（`landing-page`）があり、`package-lock.json` を共有します。開発サーバーはNext.jsでLPを表示し、料金・ブログ・Docs・利用規約・プライバシーポリシーを同時に起動したAstroへ転送します。
 
 ```sh
@@ -102,7 +102,7 @@ npm run preview --workspace openci-website
 `openci/website/ci.dart` はPRとdevelopへのpushで、依存取得・フォーマット・
 Next.jsとAstroの静的解析・ビルド・テストを `bash scripts/ci.sh` で実行します。
 このスクリプトは `.node-version` と一致するNode.jsを使います。手元にない場合は
-公式バイナリを一時ディレクトリへ取得してSHA-256を検証します。npm 11.14.1で依存取得と `npm run build:hosting` を実行します。
+公式バイナリを一時ディレクトリへ取得してSHA-256を検証します。rootの `packageManager` で指定したnpmで依存取得と `npm run build:hosting` を実行します。
 macOS / Linuxのarm64・x64、bash・curl・tar・SHA-256コマンドと外部ネットワーク接続が必要です。
 ローカルでは同じ処理を `npm run ci --workspace openci-website` で実行できます。
 
