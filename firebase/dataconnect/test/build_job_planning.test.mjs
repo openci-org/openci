@@ -325,6 +325,9 @@ async function fixture(t, payloadChange = {}, eventType = "push") {
             runsOn
             runCount
             latestRunId
+            retryCount
+            checkRunId
+            checkRunNumber
             installationId
             repositoryId
             githubBaseUrl
@@ -337,6 +340,81 @@ async function fixture(t, payloadChange = {}, eventType = "push") {
     );
   return { taskId: task.id, taskIds, payload, teamId, connectionId, installationId, github, state };
 }
+
+const checkRun = (id, headSha = sha) => ({
+  id,
+  app: { id: 1 },
+  check_suite: { id: 77 },
+  head_sha: headSha,
+  status: "completed",
+  conclusion: "failure",
+  completed_at: "2026-12-01T01:00:00Z",
+  external_id: `run-${id}`,
+});
+
+async function rerequest(f, eventType, check) {
+  const deliveryId = randomUUID();
+  const { installation, repository } = f.payload;
+  const payload = { action: "rerequested", installation, repository, [eventType]: check };
+  await enqueueWebhook(dc, { deliveryId, eventType, payload: JSON.stringify(payload) });
+  const task = (await sdk.getWebhookTaskByDeliveryId(dc, { deliveryId })).data.webhookTask;
+  f.taskIds.push(task.id);
+  return task.id;
+}
+
+async function finishChecks(f) {
+  await invoke(f.taskId);
+  const [first, second] = (await f.state()).buildJobs;
+  await graphql(
+    `
+      mutation Finish($first: String!, $second: String!) {
+        first: buildJob_update(
+          id: $first
+          data: {
+            status: "FAILURE"
+            runCount: 2
+            latestRunId: "previous"
+            checkRunId: "41"
+            checkRunNumber: 2
+            retryCount: 1
+            completedAt: 42
+          }
+        )
+        second: buildJob_update(
+          id: $second
+          data: { status: "SUCCESS", checkRunId: "42", completedAt: 42 }
+        )
+      }
+    `,
+    { first: first.id, second: second.id },
+  );
+  f.github.tokenRequests.length = 0;
+  return (await f.state()).buildJobs;
+}
+
+test("concurrent deliveries for a check return one dispatch attempt and no new jobs", async (t) => {
+  const f = await fixture(t);
+  const [first] = await finishChecks(f);
+  const complete = async () =>
+    sdk.completeWebhookTask(dc, {
+      id: await rerequest(f, "check_run", checkRun(41)),
+      connectionId: f.connectionId,
+      repositoryId: "10",
+      owner: "org",
+      repo: "app",
+      githubBaseUrl: "https://github.com",
+      commitSha: sha,
+      jobsJson: "[]",
+      jobCount: 0,
+      retryCheckRunIdsJson: '["41","42"]',
+    });
+  const results = await Promise.all([complete(), complete()]);
+  for (const result of results) assert.deepEqual(createdBuildJobIds(result), []);
+  assert.deepEqual(
+    results.flatMap(({ data }) => data.retried),
+    [{ id: first.id, status: "QUEUED", retryCount: 2 }],
+  );
+});
 
 test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) => {
   const f = await fixture(t);
