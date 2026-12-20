@@ -129,6 +129,28 @@ test("acknowledges unsupported events without enqueuing", async () => {
   assert.deepEqual(d.deliveries, []);
 });
 
+for (const eventType of ["check_run", "check_suite"]) {
+  test(`only signed ${eventType}.rerequested deliveries reach the queue`, async () => {
+    const d = dependencies();
+    for (const action of ["created", "completed", "requested", "requested_action", null]) {
+      const ignored = request(JSON.stringify({ action }), { eventType });
+      assert.equal(await receiveGitHubWebhook(ignored, d.options), 200);
+    }
+    const payload = JSON.stringify({ action: "rerequested", [eventType]: { id: 123 } });
+    assert.equal(
+      await receiveGitHubWebhook(request(payload, { eventType, signature: "bad" }), d.options),
+      400,
+    );
+    assert.equal(await receiveGitHubWebhook(request(payload, { eventType }), d.options), 200);
+    assert.deepEqual(d.deliveries, [{ deliveryId: "test-delivery", eventType, payload }]);
+    assert.equal(
+      await receiveGitHubWebhook(request('{"action":["rerequested"]}', { eventType }), d.options),
+      400,
+    );
+    assert.equal(d.deliveries.length, 1);
+  });
+}
+
 test("stores the original signed UTF-8 body, including whitespace", async () => {
   const d = dependencies();
   const body = '{\n "ref": "refs/heads/main", "message": "ビルド 🚀"\n}\n';
