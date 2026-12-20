@@ -101,15 +101,14 @@ upgrading the stack or switching execution paths.
 `openci/firebase/functions_ci.dart` runs the Functions formatting, lint,
 TypeScript, Node and Vitest checks on matching pull requests and pushes to
 `develop`. Changes to Functions, generated Admin SDKs, or their dependency and
-runtime configuration trigger it. The macOS CI image provides the Node.js version
-in `.node-version` through mise. The workflow uses the npm version in the root
-`package.json` and installs dependencies from the root lockfile.
+runtime configuration trigger it. The workflow installs dependencies from the
+root lockfile using the Node.js version in `.node-version` and the npm version
+in the root `package.json`.
 
-To run the same checks locally, use the pinned Node.js version on your `PATH`
-or install it with mise. Run this command from the repository root.
+Run the workflow locally from the repository root.
 
 ```sh
-bash firebase/scripts/ci.sh
+dart run openci/firebase/functions_ci.dart
 ```
 
 SQL Connect emulator tests remain a separate integration check below.

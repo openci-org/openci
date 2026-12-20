@@ -178,7 +178,7 @@ From the repository root, using Flutter 3.50.3:
 
 ```sh
 flutter pub get
-bash openci/tool/with_node.sh bash firebase/scripts/ci.sh
+dart run openci/firebase/functions_ci.dart
 bash openci/tool/with_node.sh node firebase/scripts/test-dataconnect.mjs
 ```
 
