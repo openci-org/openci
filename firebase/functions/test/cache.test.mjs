@@ -50,6 +50,24 @@ const transfer = (request, deadline = Date.now() + 600000) =>
 const apkKey = "apksim-android-x64-debug-v1-" + "b".repeat(64);
 const otherPR = { ...job, pullRequestNumber: "8", commitSha: "c".repeat(40) };
 
+function push(branch, { defaultBranch = branch, changes, checkout, secrets = references } = {}) {
+  const source = { ...job, pullRequestNumber: null, commitSha: "d".repeat(40), branch, ...changes };
+  return cache.session(
+    "https://guest.example/guest",
+    dispatch,
+    source,
+    {
+      event: "push",
+      branch,
+      defaultBranch,
+      commitSha: source.commitSha,
+      checkoutSha: source.commitSha,
+      ...checkout,
+    },
+    secrets,
+  );
+}
+
 function objectPath(session, key, operation = "restore") {
   const request = operation === "save" ? { ...save, key } : { operation, key };
   const { body } = cache.transfer(scope(session), request, Date.now() + 60000);
@@ -125,6 +143,51 @@ test("a different PR on the same base branch restores the same Android base APK"
   assert.notEqual(first.token, cache.token(dispatch, job, scope(second)));
 });
 
+test("the repository default branch and PRs targeting it share only the Android base APK", () => {
+  for (const branch of ["main", "develop", "team/trunk"]) {
+    const pr = issue({ baseBranch: branch });
+    const merged = push(branch, { secrets: [...references].reverse() });
+    assert.ok(validCacheScope(scope(merged)));
+    assert.equal(objectPath(merged, apkKey), objectPath(pr, apkKey, "save"));
+    assert.equal(objectPath(merged, apkKey, "save"), objectPath(pr, apkKey));
+    const next = push(branch, { changes: { commitSha: "e".repeat(40) } });
+    assert.equal(objectPath(next, apkKey), objectPath(merged, apkKey, "save"));
+    assert.notEqual(next.token, merged.token);
+    assert.notEqual(objectPath(merged, apkKey), objectPath(issue({ baseBranch: "other" }), apkKey));
+    assert.notEqual(objectPath(merged, apkKey), objectPath(push(branch, { secrets: [] }), apkKey));
+    assert.notEqual(merged.token, pr.token);
+    for (const key of [save.key, apkKey.slice(0, -1), apkKey + ".zip", apkKey.toUpperCase()]) {
+      for (const operation of ["restore", "save"]) {
+        const request = { ...save, key, operation };
+        assert.equal(cache.transfer(scope(merged), request, Date.now() + 60000).status, 403);
+      }
+    }
+  }
+});
+
+test("push cache requires a matching default branch, source and Linux workflow", () => {
+  for (const options of [
+    { defaultBranch: "develop" },
+    { defaultBranch: "Main" },
+    { checkout: { defaultBranch: undefined } },
+    { checkout: { branch: "develop", defaultBranch: "develop" } },
+    { checkout: { commitSha: job.commitSha } },
+    { checkout: { checkoutSha: job.commitSha } },
+    { changes: { tagName: "v1" } },
+    { changes: { pullRequestNumber: "7" } },
+    { changes: { pullRequestNumber: undefined } },
+    { changes: { runsOn: "macos-latest" } },
+    { changes: { workflowFileName: "" } },
+    { changes: { repositoryId: null } },
+    { changes: { goldenSourceHash: "hash" } },
+  ]) {
+    assert.equal(push("main", options), undefined);
+  }
+  for (const branch of ["", "refs/tags/main", "refs/heads/main"]) {
+    assert.equal(push(branch), undefined);
+  }
+});
+
 test("the bearer binds both scopes and single-scope sessions remain valid", () => {
   const first = issue();
   const [pr, apk] = scope(first).split(".");
@@ -133,7 +196,15 @@ test("the bearer binds both scopes and single-scope sessions remain valid", () =
   assert.ok(validCacheScope(pr));
   assert.notEqual(first.token, cache.token(dispatch, job, pr));
   assert.notEqual(first.token, cache.token(dispatch, job, other));
-  for (const invalid of [null, [pr], pr + ".", pr + "/" + apk, scope(first) + "." + apk]) {
+  for (const invalid of [
+    null,
+    [pr],
+    pr + ".",
+    pr + "/" + apk,
+    scope(first) + "." + apk,
+    "push",
+    "push." + apk + "." + pr,
+  ]) {
     assert.equal(validCacheScope(invalid), false);
   }
 });

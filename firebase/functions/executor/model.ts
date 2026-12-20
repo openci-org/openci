@@ -26,7 +26,14 @@ export function pullRequestRetryJobId(job: Pick<Job, "id" | "pullRequestNumber" 
 }
 
 export type ResolvedCheckout =
-  | { event: "push"; branch: string; commitSha: string; checkoutSha: string }
+  | {
+      event: "push";
+      branch: string;
+      commitSha: string;
+      checkoutSha: string;
+      /** Captured from the verified GitHub repository when the guest starts. */
+      defaultBranch?: string;
+    }
   | {
       event: "pull_request";
       number: number;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.3
+
+- Reuse the Android base APK on pushes to the repository's default branch with `cacheBaseApk: true`. Matching PRs and pushes can populate the same cache on supported OpenCI executors.
+
 ## 0.27.2
 
 - Support `cacheBaseApk: true` with `flavor` in `ci.runIntegrationTest()`. Each flavor has its own base APK on supported runners. Older runners use Gradle.

@@ -12,7 +12,8 @@ import 'cache_save.dart';
 /// are absolute or relative to the workflow's current working directory.
 /// Keys are 1–256 ASCII letters, digits, underscores, periods, colons or
 /// hyphens and must start with a letter or digit. The Android runner reserves
-/// `apksim-android-x64-debug-v1-` for base APKs shared across pull requests.
+/// `apksim-android-x64-debug-v1-` for base APKs shared across pull requests
+/// and pushes to the repository's default branch.
 final class CacheCI {
   CacheCI(this._directory);
 

@@ -320,21 +320,28 @@ Leave the flag unset for deployments without a cache. The default requires
 no secret, additional service or database migration.
 
 After a verified same-repository PR checkout, the runner injects
-`OPENCI_CACHE_URL` and `OPENCI_CACHE_TOKEN` into the workflow. Push, fork and
-golden update jobs receive no cache credentials. Only the current active
-workflow can obtain new URLs while its GitHub connection remains active.
+`OPENCI_CACHE_URL` and `OPENCI_CACHE_TOKEN` into the workflow. Linux pushes
+to the repository's default branch receive an APK-only session. The executor
+reads `default_branch` from the GitHub repository it verifies for checkout.
+Missing branch metadata, other pushes, releases, forks and golden updates
+do not grant push access. Only the active workflow can obtain new URLs while
+its GitHub connection remains active.
 
 Cache entries are isolated by project, team, GitHub instance, installation,
 repository ID and the secret versions loaded for the run. Regular file keys
-also include the PR number. Linux jobs share Android base APKs across PRs
-with the same target branch and workflow file. Only keys matching
+also include the PR number and are unavailable on pushes. Linux jobs share
+Android base APKs across PRs with the same target branch and workflow file.
+Default branch pushes use that same location for the pushed branch.
+Only keys matching
 `^apksim-android-x64-debug-v1-[a-f0-9]{64}$` use this shared location.
-The dispatch token binds both locations to the issuing PR and run.
+The dispatch token binds the permitted locations to the issuing job and run.
 
-Only use APK reuse when all same-repository PR authors are trusted to supply
-native code. Anyone running the matching workflow can write a reserved key.
-Deploy `buildGuestEvent` to enable sharing. The first matching build populates
-the shared cache. Existing PR-local APKs are never promoted.
+Enable APK reuse only when all same-repository PR authors are trusted to
+supply native code to default branch runs. An unmerged PR can populate a
+reserved key. The first matching build populates the shared cache.
+Existing PR-local APKs are never promoted. Push support requires deploying
+`startBuildGuest` and `buildGuestEvent` and using `openci_workflow` 0.27.3
+or later.
 
 POST JSON to `OPENCI_CACHE_URL` with a Bearer `OPENCI_CACHE_TOKEN`. Supply
 `operation` (`save` or `restore`) and `key` (1–256 ASCII characters matching

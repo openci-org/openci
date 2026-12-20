@@ -868,7 +868,12 @@ test("Octokit scopes checkout/check tokens and reconciles a lost check creation 
         repository_selection: "selected",
       });
     if (path === "/repos/org/app")
-      return Response.json({ id: 101, full_name: "org/app", owner: { id: 10 } });
+      return Response.json({
+        id: 101,
+        full_name: "org/app",
+        owner: { id: 10 },
+        default_branch: "team/trunk",
+      });
     if (path === "/installation/token") return new Response(null, { status: 204 });
     if (path.includes("/commits/"))
       return Response.json({
@@ -891,6 +896,7 @@ test("Octokit scopes checkout/check tokens and reconciles a lost check creation 
   });
   const checkout = await github.checkout(job, "10");
   assert.equal(checkout.cloneUrl, "https://github.com/org/app.git");
+  assert.equal(checkout.defaultBranch, "team/trunk");
   assert.equal(checkout.token, "contents-token");
   await checkout.revoke();
   await assert.rejects(github.check(job, dispatch));

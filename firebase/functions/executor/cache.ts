@@ -19,9 +19,10 @@ const maxSize = 256 * 1024 * 1024;
 const hash = (fields: unknown[]) =>
   createHash("sha256").update(JSON.stringify(fields)).digest("hex");
 
-// A single namespace is still valid for existing sessions and non-Linux jobs.
+// PR sessions use <pr> or <pr>.<apk>. A push has no ordinary file namespace.
 export const validCacheScope = (value: unknown): value is string =>
-  typeof value === "string" && /^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(value);
+  typeof value === "string" &&
+  (/^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(value) || /^push\.[a-f0-9]{64}$/.test(value));
 
 // Only buildGuestEvent binds this secret. Missing or malformed optional
 // configuration must not prevent a workflow from running without a cache.
@@ -72,6 +73,7 @@ export function workflowCache(project: string, raw?: string) {
       job.githubBaseUrl,
       job.pullRequestNumber,
       job.commitSha,
+      ...(job.pullRequestNumber === null ? [job.branch, job.workflowFileName, job.tagName] : []),
       scope,
     ]);
   }
@@ -83,11 +85,7 @@ export function workflowCache(project: string, raw?: string) {
     checkout: ResolvedCheckout,
     references: SecretReference[],
   ) {
-    // resolveCheckout verified the head and base repository IDs before checkout.
     if (
-      checkout.event !== "pull_request" ||
-      String(checkout.number) !== job.pullRequestNumber ||
-      checkout.headSha !== job.commitSha?.toLowerCase() ||
       !job.teamId ||
       !job.installationId ||
       !job.repositoryId ||
@@ -107,20 +105,38 @@ export function workflowCache(project: string, raw?: string) {
       job.installationId,
       job.repositoryId,
     ];
-    // Keep existing PR objects addressable. Bind both namespaces to the same
-    // dispatch token so the guest cannot add or swap the shared namespace.
-    const pr = sign(["scope-v1", ...repository, "pull_request", checkout.number, versions]);
+    const branch = checkout.event === "pull_request" ? checkout.baseBranch : checkout.branch;
     const apk =
-      isLinuxMachine(job.runsOn) && job.workflowFileName && checkout.baseBranch
-        ? sign([
-            "android-base-v1",
-            ...repository,
-            checkout.baseBranch,
-            job.workflowFileName,
-            versions,
-          ])
+      isLinuxMachine(job.runsOn) && job.workflowFileName && branch
+        ? sign(["android-base-v1", ...repository, branch, job.workflowFileName, versions])
         : undefined;
-    const scope = apk ? `${pr}.${apk}` : pr;
+    let scope: string;
+    if (checkout.event === "pull_request") {
+      // resolveCheckout verified both repository IDs. Preserve existing PR paths.
+      if (
+        String(checkout.number) !== job.pullRequestNumber ||
+        checkout.headSha !== job.commitSha?.toLowerCase()
+      )
+        return;
+      const pr = sign(["scope-v1", ...repository, "pull_request", checkout.number, versions]);
+      scope = apk ? `${pr}.${apk}` : pr;
+    } else {
+      // The guest reports only its checkout SHA. The saved plan supplies the
+      // repository default, which can be absent for jobs started before rollout.
+      if (
+        checkout.event !== "push" ||
+        !apk ||
+        job.pullRequestNumber !== null ||
+        job.tagName != null ||
+        branch !== job.branch ||
+        branch !== checkout.defaultBranch ||
+        branch.startsWith("refs/") ||
+        checkout.commitSha !== job.commitSha?.toLowerCase() ||
+        checkout.checkoutSha !== checkout.commitSha
+      )
+        return;
+      scope = `push.${apk}`;
+    }
     const target = new URL(url);
     target.search = new URLSearchParams({
       event: "cache",
@@ -143,6 +159,9 @@ export function workflowCache(project: string, raw?: string) {
       (operation !== "restore" && operation !== "save")
     )
       return { status: 400 };
+    const [pr, apk] = scope.split(".");
+    const namespace = apk && androidBaseKey.test(key) ? apk : pr;
+    if (namespace === "push") return { status: 403 };
     const headers: Record<string, string> = {};
     if (operation === "save") {
       if (
@@ -163,8 +182,6 @@ export function workflowCache(project: string, raw?: string) {
     // A single conditional PUT publishes the file and metadata atomically.
     // GET returns 404 on a miss, avoiding an extra HEAD round trip.
     const method = operation === "save" ? "PUT" : "GET";
-    const [pr, apk] = scope.split(".");
-    const namespace = apk && androidBaseKey.test(key) ? apk : pr;
     const path = `${prefix}${namespace}/${hash(["file", key])}?X-Amz-Expires=${expires}`;
     const signed = signRequest(
       {

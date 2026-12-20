@@ -85,9 +85,10 @@ Future<String> buildApk(
       final env = environment ?? Platform.environment;
       if (cacheBaseApk &&
           ci.flutterVersion == FlutterVersion.v3_50_3 &&
-          ci.context is PullRequestContext &&
+          ci.context is CIContext &&
           env['ANDROID_HOME'] != null &&
           CacheClient.fromEnvironment(environment: env) != null) {
+        // The executor issues push sessions only on the default branch.
         // Pass only metadata and the usual Flutter options. Secret values
         // stay in the existing define file for the lifetime of this build.
         final metadata = jsonEncode({

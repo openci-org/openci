@@ -713,7 +713,12 @@ export class ExecutionGitHub {
   async checkout(
     job: Job,
     accountId: string,
-  ): Promise<{ token: string; cloneUrl: string; revoke: () => Promise<void> }> {
+  ): Promise<{
+    token: string;
+    cloneUrl: string;
+    defaultBranch: string;
+    revoke: () => Promise<void>;
+  }> {
     const client = await this.client(job, "checkout");
     const { data: repo } = await client.request("GET /repos/{owner}/{repo}", {
       owner: job.owner,
@@ -729,6 +734,7 @@ export class ExecutionGitHub {
     return {
       token: client.token,
       cloneUrl,
+      defaultBranch: repo.default_branch,
       revoke: async () => {
         await client.request("DELETE /installation/token");
       },
