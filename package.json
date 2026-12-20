@@ -15,5 +15,9 @@
   "devDependencies": {
     "vite-plus": "^1.11.1"
   },
-  "packageManager": "npm@11.14.1"
+  "packageManager": "npm@12.2.3",
+  "allowScripts": {
+    "@firebase/util": false,
+    "protobufjs": false
+  }
 }
