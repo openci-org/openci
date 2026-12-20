@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { validJobId } from "../build_dispatch.js";
+import { validCacheScope } from "./cache.js";
 import { PullRequestCheckoutError } from "./checkout_error.js";
 import { cleanupExecution, type ExecutorDependencies } from "./execute.js";
 import { guestBackend, guestExecutionName, guestUuid, tokenHash } from "./guest_boot.js";
@@ -116,14 +117,7 @@ export async function guestEvent(
   if (event === "logs") expected = dispatch?.guestLogHash;
   if (event === "comment") expected = dispatch?.guestCommentHash;
   if (event === "cache") {
-    if (
-      !dispatch ||
-      !job ||
-      !deps.cache ||
-      typeof input.scope !== "string" ||
-      !digest.test(input.scope)
-    )
-      return { status: 403 };
+    if (!dispatch || !job || !deps.cache || !validCacheScope(input.scope)) return { status: 403 };
     expected = tokenHash(deps.cache.token(dispatch, job, input.scope));
   }
   if (

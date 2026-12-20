@@ -43,7 +43,8 @@ Paths can be absolute or relative to the workflow's current working directory.
 Keys must match `[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}`. Save one regular file
 between 1 byte and 256 MiB. Keep credentials and secret-bearing files out of
 the cache. Workflows on the same PR can share an entry when their loaded
-secret versions match.
+secret versions match. Reserve the `apksim-android-x64-debug-v1-` prefix
+for the Android runner.
 
 `restore` returns `true` only after checking the size and SHA-256 digest and
 replacing the destination. On a miss, rebuild as usual. `save` returns
@@ -98,7 +99,7 @@ Dart may not find Android's trusted roots in apksim. This requires an existing
 The test must load the bundle into its Dart security context.
 Pass `bundleRunnerCa: false` to skip bundling.
 
-### Reuse an Android base across PR commits
+### Reuse an Android base across pull requests
 
 On a Linux runner with `FlutterVersion.v3_50_3`, pass
 `cacheBaseApk: true` to `ci.runIntegrationTest`. This is off by default.
@@ -107,10 +108,15 @@ a flavor use separate bases. Older runners that don't support the requested
 flavor build it with Gradle.
 
 The first build uses Gradle and saves an unsigned x64 debug base without
-the Dart kernel. The base still contains the Android resources, native code
-and Flutter assets. Only opt in when these can be shared with other jobs
-in the same PR cache scope. Use the standard build for custom Gradle logic
-that embeds credentials or depends on Dart sources or external inputs.
+the Dart kernel. Other PRs in the same repository targeting the same branch
+can reuse it when the workflow file, loaded secret versions and build inputs
+match. Changes to Dart files under `lib/`, `test/` and `integration_test/`
+can keep the same base. Changes to Android inputs or dependencies rebuild it.
+
+The base contains Android resources, native code and Flutter assets.
+Only opt in if you trust other same-repository PR authors to supply these
+files. Use the standard build for custom Gradle logic that embeds credentials
+or depends on Dart sources or external inputs.
 
 On a cache hit, the runner rebuilds Dart with the current test inputs and
 signs the APK with a temporary debug key. The Dart kernel, define file and

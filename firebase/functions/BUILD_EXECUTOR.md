@@ -320,11 +320,21 @@ Leave the flag unset for deployments without a cache. The default requires
 no secret, additional service or database migration.
 
 After a verified same-repository PR checkout, the runner injects
-`OPENCI_CACHE_URL` and `OPENCI_CACHE_TOKEN` into the workflow. The namespace
-includes the project, team, GitHub instance, installation, repository ID,
-PR number and the secret versions loaded for this run. Push, fork and golden
-update jobs receive no cache credentials. Only the current active workflow
-can obtain new URLs while its GitHub connection remains active.
+`OPENCI_CACHE_URL` and `OPENCI_CACHE_TOKEN` into the workflow. Push, fork and
+golden update jobs receive no cache credentials. Only the current active
+workflow can obtain new URLs while its GitHub connection remains active.
+
+Cache entries are isolated by project, team, GitHub instance, installation,
+repository ID and the secret versions loaded for the run. Regular file keys
+also include the PR number. Linux jobs share Android base APKs across PRs
+with the same target branch and workflow file. Only keys matching
+`^apksim-android-x64-debug-v1-[a-f0-9]{64}$` use this shared location.
+The dispatch token binds both locations to the issuing PR and run.
+
+Only use APK reuse when all same-repository PR authors are trusted to supply
+native code. Anyone running the matching workflow can write a reserved key.
+Deploy `buildGuestEvent` to enable sharing. The first matching build populates
+the shared cache. Existing PR-local APKs are never promoted.
 
 POST JSON to `OPENCI_CACHE_URL` with a Bearer `OPENCI_CACHE_TOKEN`. Supply
 `operation` (`save` or `restore`) and `key` (1–256 ASCII characters matching

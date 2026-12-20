@@ -11,7 +11,8 @@ import 'cache_save.dart';
 /// Both operations return false when the runner has no cache session. Paths
 /// are absolute or relative to the workflow's current working directory.
 /// Keys are 1–256 ASCII letters, digits, underscores, periods, colons or
-/// hyphens and must start with a letter or digit.
+/// hyphens and must start with a letter or digit. The Android runner reserves
+/// `apksim-android-x64-debug-v1-` for base APKs shared across pull requests.
 final class CacheCI {
   CacheCI(this._directory);
 
