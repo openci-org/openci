@@ -56,6 +56,12 @@ before(async () => {
       return respond(201, { token: `test-${installationId}` });
     }
     if (path === "/repos/org/app") return respond(200, { id: 10, owner: { id: 20 } });
+    if (path === "/repos/org/app/check-suites/77/check-runs") {
+      return respond(github.checkStatus ?? 200, {
+        total_count: github.checkCount ?? github.checks.length,
+        check_runs: github.checks,
+      });
+    }
     if (path === "/repos/org/app/git/ref/tags/v1.2.0") {
       return respond(200, {
         ref: "refs/tags/v1.2.0",
@@ -392,6 +398,74 @@ async function finishChecks(f) {
   return (await f.state()).buildJobs;
 }
 
+test("a check run rerequest on a PR merge retries only that attempt, once", async (t) => {
+  const f = await autoCancelFixture(t);
+  const [first, second] = await finishChecks(f);
+  const check = { ...checkRun(41, "c".repeat(40)), external_id: "pr:7:run-previous" };
+  const id = await rerequest(f, "check_run", check);
+  assert.equal(await invoke(id), "created");
+  assert.equal(await invoke(id), "duplicate");
+  const {
+    buildJobs: [retried, unchanged],
+  } = await f.state();
+  assert.deepEqual(unchanged, second);
+  assert.deepEqual(retried, {
+    ...first,
+    status: "QUEUED",
+    retryCount: 2,
+    checkRunId: null,
+    checkRunNumber: null,
+    completedAt: null,
+    updatedAt: retried.updatedAt,
+  });
+  await graphql(
+    'mutation($id:String!) { buildJob_update(id:$id, data:{status:"FAILURE", checkRunId:"43"}) }',
+    { id: first.id },
+  );
+  const before = (await f.state()).buildJobs;
+  await invoke(await rerequest(f, "check_run", check));
+  assert.deepEqual((await f.state()).buildJobs, before);
+  assert.deepEqual(f.github.tokenRequests, []);
+});
+
+test("a suite rerequest waits for a complete GitHub response before retrying matching jobs", async (t) => {
+  const f = await fixture(t);
+  const original = await finishChecks(f);
+  f.github.checks = [checkRun(41), checkRun(42), checkRun(43)];
+  const id = await rerequest(f, "check_suite", {
+    id: 77,
+    app: { id: 1 },
+    head_sha: sha,
+    updated_at: "2026-12-01T02:00:00Z",
+  });
+  for (const status of [503, 200]) {
+    f.github.checkStatus = status;
+    f.github.checkCount = 4;
+    const response = await fetch(dartFunctionUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ taskId: id }),
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await sdk.getWebhookTask(dc, { id })).data.webhookTask.status, "pending");
+    assert.deepEqual((await f.state()).buildJobs, original);
+  }
+  f.github.checkCount = f.github.checks.length;
+  assert.equal(await invoke(id), "created");
+  assert.equal(await invoke(id), "duplicate");
+  assert.deepEqual(
+    (await f.state()).buildJobs.map((j) => [j.status, j.retryCount, j.checkRunId]),
+    [
+      ["QUEUED", 2, null],
+      ["QUEUED", 1, null],
+    ],
+  );
+  assert.deepEqual(
+    f.github.tokenRequests,
+    Array(3).fill({ repository_ids: [10], permissions: { checks: "read" } }),
+  );
+});
+
 test("concurrent deliveries for a check return one dispatch attempt and no new jobs", async (t) => {
   const f = await fixture(t);
   const [first] = await finishChecks(f);
@@ -414,6 +488,42 @@ test("concurrent deliveries for a check return one dispatch attempt and no new j
     results.flatMap(({ data }) => data.retried),
     [{ id: first.id, status: "QUEUED", retryCount: 2 }],
   );
+});
+
+test("a GitHub retry fails closed on foreign, busy, or inactive jobs", async (t) => {
+  const f = await fixture(t);
+  const [first] = await finishChecks(f);
+  await graphql(
+    "mutation Scope($id:String!) { gitHubConnection_update(id:$id,data:{repositoryId:10}) }",
+    { id: f.connectionId },
+  );
+  for (const change of [
+    { repositoryId: "11" },
+    { installationId: "0" },
+    { commitSha: beforeSha },
+    { githubBaseUrl: "https://github.example.com" },
+    { cancellationSyncPending: true },
+    { status: "IN_PROGRESS" },
+    { checkLeaseUntil: "2100-01-01T00:00:00Z" },
+    { runsOn: "linux-small" },
+  ]) {
+    const update = (data) =>
+      graphql(
+        "mutation($id:String!, $data:BuildJob_Data!) { buildJob_update(id:$id, data:$data) }",
+        { id: first.id, data },
+      );
+    await update(change);
+    await invoke(await rerequest(f, "check_run", checkRun(41)));
+    assert.equal((await f.state()).buildJobs[0].retryCount, 1);
+    const key = Object.keys(change)[0];
+    await update({ [key]: key === "cancellationSyncPending" ? false : (first[key] ?? null) });
+  }
+  await graphql(
+    'mutation($id:String!) { gitHubConnection_update(id:$id, data:{status:"suspended"}) }',
+    { id: f.connectionId },
+  );
+  await invoke(await rerequest(f, "check_run", checkRun(41)));
+  assert.equal((await f.state()).buildJobs[0].retryCount, 1);
 });
 
 test("ID dispatcher -> Dart Function -> GitHub -> atomic FSC jobs", async (t) => {
