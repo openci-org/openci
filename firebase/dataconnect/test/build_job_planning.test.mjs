@@ -400,12 +400,7 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.equal(webhookTask.status, "completed");
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
-    [
-      "dashboard/ios/testflight.dart",
-      "firebase/functions_cd.dart",
-      "packages/openci_integration_test/openci_integration_test_cicd.dart",
-      "packages/openci_workflow/openci_workflow_cicd.dart",
-    ],
+    ["dashboard/ios/testflight.dart", "firebase/functions_cd.dart", ...packageWorkflowFiles],
   );
   for (const job of buildJobs) {
     assert.equal(job.commitSha, sha);
@@ -829,7 +824,7 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
 
 const packageWorkflowFiles = [
   "packages/openci_integration_test/openci_integration_test_cicd.dart",
-  "packages/openci_shared/openci_shared_ci.dart",
+  "packages/openci_shared/openci_shared_cicd.dart",
   "packages/openci_workflow/openci_workflow_cicd.dart",
 ];
 const pushWorkflowFiles = [
