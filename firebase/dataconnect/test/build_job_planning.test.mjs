@@ -830,6 +830,7 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
 const pushWorkflowFiles = [
   "cli/publish.dart",
   "cli/test.dart",
+  "dashboard/dashboard_e2e.dart",
   "dashboard/ios/patch.dart",
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
@@ -910,6 +911,23 @@ test("a website push queues Website CI once under concurrent redelivery", async 
     f.github.changedFilesCalls >= 1 && f.github.changedFilesCalls <= 2,
     "one comparison per attempted planner, never per workflow",
   );
+});
+
+test("Dashboard E2E changes queue a push job only on develop", async (t) => {
+  const workflow = "dashboard/dashboard_e2e.dart";
+  for (const branch of ["develop", "feature"]) {
+    const f = await fixture(t, { ref: `refs/heads/${branch}` });
+    await configurePathWorkflows(f, [workflow]);
+    f.github.changedFiles = [
+      { filename: "apps/dashboard/integration_test/app_startup_test.dart", status: "modified" },
+    ];
+    await invoke(f.taskId);
+    const { buildJobs } = await f.state();
+    assert.deepEqual(
+      buildJobs.map((job) => job.workflowFileName),
+      branch === "develop" ? [workflow] : [],
+    );
+  }
 });
 
 test("docs-only pushes skip builds and unavailable comparisons run every push workflow", async (t) => {

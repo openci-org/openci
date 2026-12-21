@@ -27,6 +27,21 @@ Future<void> main() async {
           'pubspec.lock',
         ],
       ),
+      CITrigger.push(
+        branch: 'develop',
+        triggerPaths: [
+          'apps/dashboard/android/**',
+          'apps/dashboard/integration_test/**',
+          'apps/dashboard/test/**/*.dart',
+          'packages/openci_integration_test/**',
+          'packages/openci_workflow/**',
+          'openci/dashboard/dashboard_e2e.dart',
+          'openci/generated/**',
+          '**/pubspec.yaml',
+          'pubspec.yaml',
+          'pubspec.lock',
+        ],
+      ),
     ],
   );
 
