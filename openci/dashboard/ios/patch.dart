@@ -78,8 +78,9 @@ Future<void> main() async {
     _ => throw StateError('Unsupported CI context: ${ci.context}'),
   };
 
-  await ci.run(
-    'CI=true shorebird patch ios --release-version=$release '
-    '--no-codesign $patchArgument',
+  await ci.shorebird.patchRelease(
+    release: release,
+    platform: 'ios',
+    patchArgument: patchArgument,
   );
 }
