@@ -8,7 +8,7 @@ callable](TEAMS.md). [Billing and team deletion](BILLING.md) use `teamBilling`,
 `stripeWebhook` and the shared FSC billing ledger.
 
 Firebase Auth account creation sends [Slack signup notifications](AUTH_SIGNUP_NOTIFICATIONS.md)
-through `notifyAuthUserCreated`.
+through `notifyAuthUserCreatedV2`.
 
 `githubWebhookFsc` is a second-generation HTTPS Function in `asia-northeast1`.
 The distinct name allows validation before switching an existing GitHub webhook.
@@ -101,9 +101,9 @@ upgrading the stack or switching execution paths.
 `openci/firebase/functions_ci.dart` runs the Functions formatting, lint,
 TypeScript, Node and Vitest checks on matching pull requests and pushes to
 `develop`. Changes to Functions, generated Admin SDKs, or their dependency and
-runtime configuration trigger it. The workflow installs dependencies from the
-root lockfile using the Node.js version in `.node-version` and the npm version
-in the root `package.json`.
+runtime configuration trigger it. The workflow uses Node.js 24 and npm on
+`PATH` to install dependencies from the root lockfile. For local runs, use
+the versions in `.node-version` and the root `package.json`'s `packageManager`.
 
 Run the workflow locally from the repository root.
 
@@ -113,7 +113,7 @@ dart run openci/firebase/functions_ci.dart
 
 SQL Connect emulator tests remain a separate integration check below.
 
-From the repository root, using Node.js 22:
+From the repository root, using Node.js 24:
 
 ```sh
 npm ci

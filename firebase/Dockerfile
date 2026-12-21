@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim
+FROM node:24-bookworm-slim
 
 RUN npm install --global firebase-tools@15.25.0 \
     && firebase setup:emulators:ui \

@@ -18,7 +18,6 @@ Future<void> main() async {
           'vite.config.mts',
           '.node-version',
           'openci/website/ci.dart',
-          'openci/tool/with_node.sh',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -34,7 +33,6 @@ Future<void> main() async {
           'vite.config.mts',
           '.node-version',
           'openci/website/ci.dart',
-          'openci/tool/with_node.sh',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -45,7 +43,6 @@ Future<void> main() async {
     currentWorkingDirectory: 'apps/website',
   );
 
-  // Bootstrap the pinned runtime; CI VMs may not have Node.js/npm installed.
   await openCI.run('bash scripts/ci.sh');
   switch (openCI.context) {
     case PullRequestContext(:final number):

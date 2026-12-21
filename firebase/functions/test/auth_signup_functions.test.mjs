@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, beforeEach, test } from "node:test";
-import { notifyAuthUserCreated } from "../../lib/functions/auth_signup_functions.js";
+import { notifyAuthUserCreatedV2 } from "../../lib/functions/auth_signup_functions.js";
 
 const logger = createRequire(import.meta.url)("firebase-functions/logger");
 const webhookUrl = "https://hooks.slack.com/services/test-workspace/test-channel/test-secret";
@@ -30,35 +30,38 @@ const user = (overrides = {}) => ({
   providerData: [{ providerId: "password" }],
   ...overrides,
 });
-const context = (overrides = {}) => ({
-  eventId: "signup-event",
-  timestamp: new Date().toISOString(),
-  ...overrides,
+const signup = (data = user(), time = new Date().toISOString()) => ({
+  id: "signup-event",
+  time,
+  data,
 });
 const request = () => globalThis.fetch.mock.calls.at(-1).arguments;
 const payload = () => JSON.parse(request()[1].body);
 
 test("deployment subscribes to user creation with the secret and retry enabled", () => {
-  const endpoint = notifyAuthUserCreated.__endpoint;
-  assert.equal(endpoint.platform, "gcfv1");
-  assert.equal(endpoint.eventTrigger.eventType, "providers/firebase.auth/eventTypes/user.create");
+  const endpoint = notifyAuthUserCreatedV2.__endpoint;
+  assert.equal(endpoint.platform, "gcfv2");
+  assert.equal(endpoint.eventTrigger.eventType, "google.firebase.auth.user.v2.created");
   assert.equal(endpoint.eventTrigger.retry, true);
   assert.deepEqual(endpoint.secretEnvironmentVariables, [{ key: "SLACK_SIGNUP_WEBHOOK_URL" }]);
 });
 
 test("sends the account snapshot and acknowledges only Slack delivery", async () => {
-  await notifyAuthUserCreated.run(
-    user({
-      passwordHash: "private-hash",
-      customClaims: { private: "private-claim" },
-      providerData: [
-        { providerId: "google.com" },
-        { providerId: "password" },
-        { providerId: "google.com" },
-      ],
-    }),
-    context(),
-  );
+  await notifyAuthUserCreatedV2({
+    ...signup(),
+    data: {
+      value: user({
+        metadata: { createTime: "2026-11-16T00:00:00Z" },
+        passwordHash: "private-hash",
+        customClaims: { private: "private-claim" },
+        providerData: [
+          { providerId: "google.com" },
+          { providerId: "password" },
+          { providerId: "google.com" },
+        ],
+      }),
+    },
+  });
   assert.equal(globalThis.fetch.mock.callCount(), 1);
   assert.equal(request()[0].toString(), webhookUrl);
   assert.equal(request()[1].method, "POST");
@@ -71,7 +74,7 @@ test("sends the account snapshot and acknowledges only Slack delivery", async ()
       "Name\nNew User",
       "Email\nnew-user@example.com",
       "Sign-in providers\ngoogle.com, password",
-      "Created (UTC)\nMon, 16 Nov 2026 00:00:00 GMT",
+      "Created (UTC)\n2026-11-16T00:00:00Z",
       "Firebase UID\nnew-user-id",
     ],
   );
@@ -83,9 +86,8 @@ test("sends the account snapshot and acknowledges only Slack delivery", async ()
 });
 
 test("accounts without a name, email, or provider still generate a notification", async () => {
-  await notifyAuthUserCreated.run(
-    user({ displayName: undefined, email: undefined, providerData: [] }),
-    context(),
+  await notifyAuthUserCreatedV2.run(
+    signup(user({ displayName: undefined, email: undefined, providerData: [] })),
   );
   assert.deepEqual(
     payload()
@@ -97,7 +99,7 @@ test("accounts without a name, email, or provider still generate a notification"
 
 test("user input cannot become Slack mentions and long Unicode names fit field limits", async () => {
   const name = "<!channel> <@U123> <https://example.com|click> & *text*";
-  await notifyAuthUserCreated.run(user({ displayName: name }), context());
+  await notifyAuthUserCreatedV2.run(signup(user({ displayName: name })));
   assert.equal(payload().text, "New OpenCI signup");
   assert.deepEqual(payload().blocks[1].fields[0], {
     type: "plain_text",
@@ -107,7 +109,7 @@ test("user input cannot become Slack mentions and long Unicode names fit field l
   assert.equal(payload().unfurl_links, false);
   assert.equal(payload().unfurl_media, false);
 
-  await notifyAuthUserCreated.run(user({ displayName: "🧑".repeat(2_000) }), context());
+  await notifyAuthUserCreatedV2.run(signup(user({ displayName: "🧑".repeat(2_000) })));
   const text = payload().blocks[1].fields[0].text;
   assert.ok(text.length < 2_000);
   assert.ok(text.isWellFormed());
@@ -125,7 +127,7 @@ test("invalid webhook configuration fails without sending account data", async (
     "https://hooks.slack.com/services/a/b/c#fragment",
   ]) {
     process.env.SLACK_SIGNUP_WEBHOOK_URL = invalid;
-    await assert.rejects(notifyAuthUserCreated.run(user(), context()), {
+    await assert.rejects(notifyAuthUserCreatedV2.run(signup()), {
       message: "Signup notification failed; retry required",
     });
   }
@@ -140,7 +142,7 @@ for (const status of [302, 400, 429, 500]) {
       "fetch",
       async () => new Response(`${webhookUrl} new-user@example.com`, { status }),
     );
-    await assert.rejects(notifyAuthUserCreated.run(user(), context()), {
+    await assert.rejects(notifyAuthUserCreatedV2.run(signup()), {
       message: "Signup notification failed; retry required",
     });
     assert.deepEqual(logger.error.mock.calls[0].arguments, [
@@ -153,7 +155,7 @@ for (const status of [302, 400, 429, 500]) {
 
 test("HTTP success without Slack's acknowledgement is retried", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response("invalid_payload"));
-  await assert.rejects(notifyAuthUserCreated.run(user(), context()), /retry required/);
+  await assert.rejects(notifyAuthUserCreatedV2.run(signup()), /retry required/);
   assert.equal(logger.info.mock.callCount(), 0);
 });
 
@@ -161,8 +163,8 @@ test("a failed request can be redelivered successfully without logging its secre
   t.mock.method(globalThis, "fetch", async () => {
     throw new Error(`Cannot reach ${webhookUrl}`);
   });
-  const event = context();
-  await assert.rejects(notifyAuthUserCreated.run(user(), event), {
+  const event = signup();
+  await assert.rejects(notifyAuthUserCreatedV2.run(event), {
     message: "Signup notification failed; retry required",
   });
   assert.deepEqual(logger.error.mock.calls[0].arguments, [
@@ -170,7 +172,7 @@ test("a failed request can be redelivered successfully without logging its secre
     { eventId: "signup-event", httpStatus: undefined },
   ]);
   t.mock.method(globalThis, "fetch", async () => new Response("ok\n"));
-  await notifyAuthUserCreated.run(user(), event);
+  await notifyAuthUserCreatedV2.run(event);
   assert.equal(logger.info.mock.callCount(), 1);
 });
 
@@ -188,7 +190,7 @@ test("a hung request times out and retains the event for retry", async (t) => {
         signal.addEventListener("abort", () => reject(signal.reason), { once: true });
       }),
   );
-  const pending = notifyAuthUserCreated.run(user(), context());
+  const pending = notifyAuthUserCreatedV2.run(signup());
   const rejected = assert.rejects(pending, /retry required/);
   controller.abort(new Error("private timeout detail"));
   await rejected;
@@ -198,12 +200,12 @@ test("a hung request times out and retains the event for retry", async (t) => {
 test("events expire after 24 hours without another Slack request", async (t) => {
   const now = Date.parse("2026-11-16T12:00:00Z");
   t.mock.method(Date, "now", () => now);
-  await notifyAuthUserCreated.run(user(), context({ timestamp: "2026-11-15T12:00:00Z" }));
+  await notifyAuthUserCreatedV2.run(signup(user(), "2026-11-15T12:00:00Z"));
   assert.equal(globalThis.fetch.mock.callCount(), 0);
   assert.deepEqual(logger.error.mock.calls[0].arguments, [
     "Signup notification expired without confirmed delivery",
     { eventId: "signup-event" },
   ]);
-  await notifyAuthUserCreated.run(user(), context({ timestamp: "2026-11-15T12:00:00.001Z" }));
+  await notifyAuthUserCreatedV2.run(signup(user(), "2026-11-15T12:00:00.001Z"));
   assert.equal(globalThis.fetch.mock.callCount(), 1);
 });
