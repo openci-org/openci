@@ -49,6 +49,8 @@ Future<void> main() async {
     ],
   );
 
+  ci.npm.ci(workspace: 'firebase');
+
   await ci.run('bash openci/tool/with_node.sh node --version');
   final package =
       jsonDecode(await File('package.json').readAsString())
