@@ -5,7 +5,7 @@ import '../../generated/secrets.g.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
-    workflowName: 'ci & cd: openci_integration_test package',
+    workflowName: 'ci/cd: openci_integration_test package',
     flutterVersion: FlutterVersion.v3_50_3,
     machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
