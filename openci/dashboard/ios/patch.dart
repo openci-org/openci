@@ -1,5 +1,5 @@
 import 'package:openci_workflow/openci_workflow.dart';
-import 'package:openci_workflows/dashboard_patch_mode.dart';
+import 'package:openci_workflows/dashboard_patch_release.dart';
 
 import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
@@ -23,7 +23,7 @@ Future<void> main() async {
           'packages/openci_workflow/lib/**',
           'packages/*/pubspec.yaml',
           'openci/dashboard/ios/patch.dart',
-          'openci/lib/dashboard_patch_mode.dart',
+          'openci/lib/dashboard_patch_release.dart',
           'openci/generated/**',
           'openci/pubspec.yaml',
           'pubspec.yaml',
@@ -42,7 +42,7 @@ Future<void> main() async {
           'packages/openci_workflow/lib/**',
           'packages/*/pubspec.yaml',
           'openci/dashboard/ios/patch.dart',
-          'openci/lib/dashboard_patch_mode.dart',
+          'openci/lib/dashboard_patch_release.dart',
           'openci/generated/**',
           'openci/pubspec.yaml',
           'pubspec.yaml',
@@ -53,16 +53,14 @@ Future<void> main() async {
     currentWorkingDirectory: dashboard,
   );
 
-  final mode = DashboardPatchMode.forContext(ci.context);
-  if (mode == null) return;
-  if (Secrets.shorebirdToken.value.trim().isEmpty) {
-    throw StateError('SHOREBIRD_TOKEN is empty.');
-  }
   final release = await findDashboardPatchRelease(
     directory: dashboard,
     platform: 'ios',
   );
-  if (release == null) return;
+  if (release == null) {
+    throw StateError('No patch release found for dashboard iOS.');
+  }
+
   await ci.placeFileFromBase64(
     dir: dashboard.lib,
     fileName: 'firebase_options.dart',
@@ -73,8 +71,15 @@ Future<void> main() async {
     fileName: 'GoogleService-Info.plist',
     base64Content: Secrets.googleServiceInfoPlistBase64.value,
   );
+
+  final patchArgument = switch (ci.context) {
+    PullRequestContext() => '--dry-run',
+    PushContext(branch: 'develop') => '--track=stable',
+    _ => throw StateError('Unsupported CI context: ${ci.context}'),
+  };
+
   await ci.run(
-    'CI=true shorebird patch ios --release-version=$release --no-codesign '
-    '${mode.shorebirdArgument}',
+    'CI=true shorebird patch ios --release-version=$release '
+    '--no-codesign $patchArgument',
   );
 }

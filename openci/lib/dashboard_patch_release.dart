@@ -1,25 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:openci_workflow/openci_workflow.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:yaml/yaml.dart';
-
-enum DashboardPatchMode {
-  dryRun('--dry-run'),
-  publish('--track=stable');
-
-  const DashboardPatchMode(this.shorebirdArgument);
-
-  final String shorebirdArgument;
-
-  static DashboardPatchMode? forContext(WorkflowContext context) =>
-      switch (context) {
-        PullRequestContext() => dryRun,
-        PushContext(branch: 'develop') => publish,
-        PushContext() || LocalContext() => null,
-      };
-}
 
 Future<String?> findDashboardPatchRelease({
   required String directory,
