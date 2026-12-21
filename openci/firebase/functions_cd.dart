@@ -14,8 +14,7 @@ Future<void> main() async {
   );
 
   final context = ci.context;
-  if (context is! PushContext ||
-      !context.branch.startsWith('refs/tags/') ||
+  if (context is! ReleaseContext ||
       context.repository.owner != 'openci-org' ||
       context.repository.name != 'openci' ||
       context.repository.githubBaseUrl.toString() != 'https://github.com') {

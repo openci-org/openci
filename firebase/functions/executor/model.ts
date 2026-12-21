@@ -201,6 +201,9 @@ export function workflowScript(
       runId,
       runNumber,
       ...checkout,
+      // Keep the push checkout compatible with older SDKs. Only a published
+      // release has a tag name persisted by the webhook planner.
+      tagName: job.tagName ?? undefined,
     }),
     OPENCI_PR_QR_OUTPUT: job.pullRequestNumber ? prQrOutputDirectory : "",
     // The first preview SDK appends tester URLs to a single file.

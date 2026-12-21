@@ -66,7 +66,7 @@ Future<void> main() async {
         serviceAccountJsonBase64:
             Secrets.firebaseHostingServiceAccountJsonBase64.value,
       );
-    case PushContext() || LocalContext():
+    case PushContext() || ReleaseContext() || LocalContext():
       break;
   }
 }

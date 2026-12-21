@@ -56,6 +56,21 @@ sealed class WorkflowContext {
         final value = environment[entry.key];
         if (value != null && value != entry.value) _invalid();
       }
+      if (data['tagName'] != null) {
+        final tagName = _text(data['tagName']);
+        if (data['event'] != 'push' || data['branch'] != 'refs/tags/$tagName') {
+          _invalid();
+        }
+        return ReleaseContext(
+          repository: repository,
+          jobId: jobId,
+          runId: runId,
+          runNumber: runNumber,
+          tagName: tagName,
+          commitSha: _pinnedSha(data['commitSha'], checkoutSha),
+          checkoutSha: checkoutSha,
+        );
+      }
       return switch (data['event']) {
         'push' => PushContext(
           repository: repository,
@@ -63,7 +78,7 @@ sealed class WorkflowContext {
           runId: runId,
           runNumber: runNumber,
           branch: _text(data['branch']),
-          commitSha: _pushSha(data['commitSha'], checkoutSha),
+          commitSha: _pinnedSha(data['commitSha'], checkoutSha),
           checkoutSha: checkoutSha,
         ),
         'pull_request' => PullRequestContext(
@@ -88,7 +103,7 @@ sealed class WorkflowContext {
   }
 }
 
-/// A local invocation without an OpenCI job. It is neither a push nor a PR.
+/// A local invocation without an OpenCI job.
 final class LocalContext extends WorkflowContext {
   const LocalContext();
 }
@@ -126,6 +141,25 @@ final class PushContext extends CIContext {
 
   /// The saved push target: branch name, or `refs/tags/<name>` for tag pushes.
   final String branch;
+  final String commitSha;
+}
+
+/// A published GitHub release, including a pre-release. Tag pushes use [PushContext].
+final class ReleaseContext extends CIContext {
+  const ReleaseContext({
+    required super.repository,
+    required super.jobId,
+    required super.runId,
+    required super.runNumber,
+    required super.checkoutSha,
+    required this.tagName,
+    required this.commitSha,
+  });
+
+  /// The published tag without the `refs/tags/` prefix.
+  final String tagName;
+
+  /// The commit the release tag resolved to when this job was planned.
   final String commitSha;
 }
 
@@ -200,7 +234,7 @@ String _sha(Object? value) {
   return text.toLowerCase();
 }
 
-String _pushSha(Object? value, String checkoutSha) {
+String _pinnedSha(Object? value, String checkoutSha) {
   final sha = _sha(value);
   if (sha != checkoutSha) _invalid();
   return sha;

@@ -32,6 +32,11 @@ Future<void> main(List<String> arguments) async {
             'branch': context.branch,
             'commitSha': context.commitSha,
           },
+          ReleaseContext() => {
+            'event': 'release',
+            'tagName': context.tagName,
+            'commitSha': context.commitSha,
+          },
           PullRequestContext() => {
             'event': 'pull_request',
             'number': context.number,
