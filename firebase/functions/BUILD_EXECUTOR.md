@@ -123,9 +123,14 @@ resolved checkout/event metadata plus repository, job, and run identity. PR base
 and head metadata come from the same validation that selected the merge commit.
 For a local merge, `checkoutSha` is the generated commit actually checked out;
 internal fallback diagnostics are excluded from the workflow context.
-The Dart SDK reads this lazily as `OpenCI.context`; deploy the executor before
-adopting that API. Context is a snapshot, not a check that a deployment is still
-current. The protocol contains no credentials or raw webhook payload.
+The Dart SDK reads this snapshot lazily through `OpenCI.context`. The protocol
+contains no credentials or raw webhook payload.
+
+Published releases keep the `push` checkout format for older SDKs. The executor
+adds the stored `tagName` only for a release. The Dart SDK checks that the ref
+matches `refs/tags/<tagName>` and returns `ReleaseContext`. Ordinary tag pushes
+stay `PushContext`. Deploy the updated executor before using `ReleaseContext`
+in a workflow, since older executors report releases as tag pushes.
 
 `npm run test:workflow-context --workspace firebase` executes the generated shell
 exports and decodes them in the Dart SDK. Run `flutter pub get` at the repository

@@ -12,20 +12,31 @@ const dart = execFileSync("which", ["dart"], { encoding: "utf8" }).trim();
 const head = "a".repeat(40);
 const base = "b".repeat(40);
 const merge = "c".repeat(40);
+const tag = "sdk/v1.0.0";
+const push = { event: "push", branch: "develop", commitSha: head, checkoutSha: head };
+const tagPush = { ...push, branch: `refs/tags/${tag}` };
 
-for (const checkout of [
-  { event: "push", branch: "develop", commitSha: head, checkoutSha: head },
+for (const { checkout, tagName, expected = checkout, label = expected.event } of [
+  { checkout: push },
+  { checkout: tagPush, label: "tag push" },
   {
-    event: "pull_request",
-    number: 123,
-    headBranch: "feature/it's-$(echo_unexpected)",
-    baseBranch: "release/日本語",
-    headSha: head,
-    baseSha: base,
-    checkoutSha: merge,
+    checkout: tagPush,
+    tagName: tag,
+    expected: { event: "release", tagName: tag, commitSha: head, checkoutSha: head },
+  },
+  {
+    checkout: {
+      event: "pull_request",
+      number: 123,
+      headBranch: "feature/it's-$(echo_unexpected)",
+      baseBranch: "release/日本語",
+      headSha: head,
+      baseSha: base,
+      checkoutSha: merge,
+    },
   },
 ]) {
-  test(`executor shell exports a ${checkout.event} context consumed by the Dart SDK`, (t) => {
+  test(`executor shell exports a ${label} context consumed by the Dart SDK`, (t) => {
     const temporary = mkdtempSync(join(tmpdir(), "openci-context-"));
     t.after(() => rmSync(temporary, { recursive: true, force: true }));
     const dispatch = { id: "dispatch", runId: "run-dispatch", teamId: "team" };
@@ -36,6 +47,7 @@ for (const checkout of [
       githubBaseUrl: checkout.event === "push" ? "https://github.com" : "https://github.example",
       workflowFileName: checkout.event === "push" ? "ci.dart" : "dashboard/ios/ci.dart",
       pullRequestNumber: checkout.event === "push" ? null : String(checkout.number),
+      tagName: tagName ?? null,
     };
     const script = workflowScript(
       job,
@@ -75,7 +87,7 @@ flutter() {
       jobId: job.id,
       runId: dispatch.runId,
       runNumber: 42,
-      ...checkout,
+      ...expected,
     });
     assert.ok(!result.stdout.includes("never-context"));
   });
