@@ -400,12 +400,7 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.equal(webhookTask.status, "completed");
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
-    [
-      "dashboard/ios/testflight.dart",
-      "firebase/functions_cd.dart",
-      "sdk/integration_test_cd.dart",
-      "sdk/workflow_cd.dart",
-    ],
+    ["dashboard/ios/testflight.dart", "firebase/functions_cd.dart", ...packageWorkflowFiles],
   );
   for (const job of buildJobs) {
     assert.equal(job.commitSha, sha);
@@ -827,6 +822,11 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
   }
 });
 
+const packageWorkflowFiles = [
+  "packages/openci_integration_test/openci_integration_test_cicd.dart",
+  "packages/openci_shared/openci_shared_cicd.dart",
+  "packages/openci_workflow/openci_workflow_cicd.dart",
+];
 const pushWorkflowFiles = [
   "cli/publish.dart",
   "cli/test.dart",
@@ -835,11 +835,9 @@ const pushWorkflowFiles = [
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
   "firebase/functions_ci.dart",
+  ...packageWorkflowFiles,
   "root/format_and_static_analysis.dart",
   "root/workflow_scripts_ci.dart",
-  "sdk/integration_test_ci.dart",
-  "sdk/shared_ci.dart",
-  "sdk/workflow_ci.dart",
   "website/ci.dart",
 ];
 const prWorkflowFiles = [
@@ -850,11 +848,9 @@ const prWorkflowFiles = [
   "dashboard/web/hosting.dart",
   "firebase/dart_functions_ci.dart",
   "firebase/functions_ci.dart",
+  ...packageWorkflowFiles,
   "root/format_and_static_analysis.dart",
   "root/workflow_scripts_ci.dart",
-  "sdk/integration_test_ci.dart",
-  "sdk/shared_ci.dart",
-  "sdk/workflow_ci.dart",
   "website/ci.dart",
 ];
 
@@ -912,6 +908,22 @@ test("a website push queues Website CI once under concurrent redelivery", async 
     "one comparison per attempted planner, never per workflow",
   );
 });
+
+for (const event of ["push", "pull_request"]) {
+  test(`editing a package workflow queues its own Linux job on ${event}`, async (t) => {
+    for (const workflow of packageWorkflowFiles) {
+      const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+      await configurePathWorkflows(f, packageWorkflowFiles);
+      f.github.changedFiles = [{ filename: `openci/${workflow}`, status: "modified" }];
+      await invoke(f.taskId);
+      const { buildJobs } = await f.state();
+      assert.deepEqual(
+        buildJobs.map((job) => [job.workflowFileName, job.runsOn]),
+        [[workflow, "linux-medium"]],
+      );
+    }
+  });
+}
 
 test("Dashboard E2E changes queue a push job only on develop", async (t) => {
   const workflow = "dashboard/dashboard_e2e.dart";

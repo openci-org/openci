@@ -1,10 +1,11 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
-import '../generated/paths.g.dart';
+import '../../generated/paths.g.dart';
+import '../../generated/secrets.g.dart';
 
 Future<void> main() async {
-  final openCI = await OpenCI.init(
-    workflowName: 'OpenCI Shared CI',
+  final ci = await OpenCI.init(
+    workflowName: 'ci/cd: openci_shared package',
     flutterVersion: FlutterVersion.v3_50_3,
     machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
@@ -14,7 +15,7 @@ Future<void> main() async {
         triggerPaths: [
           'packages/openci_shared/**',
           'analysis_options.yaml',
-          'openci/sdk/shared_ci.dart',
+          'openci/packages/openci_shared/**',
           'packages/openci_workflow/**',
           'openci/generated/**',
           '**/pubspec.yaml',
@@ -27,7 +28,7 @@ Future<void> main() async {
         triggerPaths: [
           'packages/openci_shared/**',
           'analysis_options.yaml',
-          'openci/sdk/shared_ci.dart',
+          'openci/packages/openci_shared/**',
           'packages/openci_workflow/**',
           'openci/generated/**',
           '**/pubspec.yaml',
@@ -35,11 +36,21 @@ Future<void> main() async {
           '.fvmrc',
         ],
       ),
+      CITrigger.release(),
     ],
     currentWorkingDirectory: WorkspacePaths.root.packages.openciShared,
   );
 
-  await openCI.dart.analyze(fatalInfos: true);
+  await ci.dart.analyze(fatalInfos: true);
+  await ci.dart.test();
 
-  await openCI.dart.test();
+  if (ci.context is ReleaseContext) {
+    await ci.pubDev.publish(
+      serviceAccountJsonBase64: Secrets.pubDevServiceAccountJsonBase64.value,
+      skipIfPublished: true,
+    );
+    return;
+  }
+
+  await ci.pubDev.dryRun();
 }
