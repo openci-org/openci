@@ -109,19 +109,15 @@ in progress. Unlocking uses the acquired object's exact generation.
 
 The single deployment helper, `firebase/scripts/deploy-functions.mjs`, handles
 ADC files, the shared lock, Firebase CLI execution and the smoke check. The
-workflow selects the Node version in `.node-version` using
-`openci/tool/with_node.sh`. On `base-macos` it can use the existing mise
-installation even when the initial workflow PATH has no Node or npm. The
-helper verifies the Node distribution checksum when a download is needed.
-The selected Node installation's npm runs the version in `package.json`'s
-`packageManager`. The workspace scripts use the lockfile's Vite+ for formatting,
-lint and Vitest. At deployment time, npm runs the `firebase` executable from the
-pinned `firebase-tools` package.
+workflow uses Node.js 24 from the CI image and runs the npm version pinned
+in the root `package.json`'s `packageManager`. The workspace scripts use
+the lockfile's Vite+ for formatting, lint and Vitest. At deployment time,
+npm runs the `firebase` executable from the pinned `firebase-tools` package.
 
 The script passes `--non-interactive` and never passes `--force`. Removed or
 renamed Functions that require deletion must be handled in a separate reviewed
 rollout. It refuses to overwrite existing local dotenv or generated config files;
-run it in a clean checkout. Node, npm and Firebase CLI versions are pinned.
+run it in a clean checkout.
 
 After deployment, a GET to `githubWebhookFsc` must return 405. An anonymous
 GET to the configured planner URL must return 403, and the planner service's
@@ -174,12 +170,12 @@ not revert database migrations or application data.
 
 ## Local verification
 
-From the repository root, using Flutter 3.50.3:
+From the repository root, using Flutter 3.50.3 and Node.js 24 from `.node-version`:
 
 ```sh
 flutter pub get
 dart run openci/firebase/functions_ci.dart
-bash openci/tool/with_node.sh node firebase/scripts/test-dataconnect.mjs
+node firebase/scripts/test-dataconnect.mjs
 ```
 
 From both `firebase/dart_functions/` and `openci/`, run `dart analyze --fatal-infos`

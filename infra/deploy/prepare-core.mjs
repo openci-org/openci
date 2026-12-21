@@ -33,7 +33,7 @@ config.functions = [
   {
     source: `.deploy/${project}/functions`,
     codebase: "openci",
-    runtime: "nodejs22",
+    runtime: "nodejs24",
     ignore: ["node_modules", ".env*", "*.log"],
   },
 ];

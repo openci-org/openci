@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.24.0"
+    "node": "^24.24.0"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",

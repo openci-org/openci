@@ -29,8 +29,7 @@ Future<void> main() async {
   if (!RegExp(r'^npm@\d+\.\d+\.\d+$').hasMatch(npmVersion)) {
     throw StateError('Functions CD requires a pinned npm version.');
   }
-  final tools =
-      'bash openci/tool/with_node.sh npm exec --yes --package=$npmVersion --';
+  final tools = 'npm exec --yes --package=$npmVersion --';
 
   await ci.run('$tools npm ci --workspace firebase --include-workspace-root');
   await ci.run(

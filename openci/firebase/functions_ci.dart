@@ -14,13 +14,12 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           'firebase/{functions,generated,scripts}/**',
-          'firebase/{healthcheck.ts,package.json,tsconfig*.json}',
+          'firebase/{firebase.json,healthcheck.ts,package.json,tsconfig*.json}',
           'package.json',
           'package-lock.json',
           'vite.config.mts',
           '.node-version',
           'openci/firebase/functions_ci.dart',
-          'openci/tool/with_node.sh',
           'packages/openci_workflow/**',
           'openci/generated/**',
           '**/pubspec.yaml',
@@ -32,13 +31,12 @@ Future<void> main() async {
         branch: 'develop',
         triggerPaths: [
           'firebase/{functions,generated,scripts}/**',
-          'firebase/{healthcheck.ts,package.json,tsconfig*.json}',
+          'firebase/{firebase.json,healthcheck.ts,package.json,tsconfig*.json}',
           'package.json',
           'package-lock.json',
           'vite.config.mts',
           '.node-version',
           'openci/firebase/functions_ci.dart',
-          'openci/tool/with_node.sh',
           'packages/openci_workflow/**',
           'openci/generated/**',
           '**/pubspec.yaml',
@@ -49,7 +47,7 @@ Future<void> main() async {
     ],
   );
 
-  await ci.run('bash openci/tool/with_node.sh node --version');
+  await ci.run('node --version');
   final package =
       jsonDecode(await File('package.json').readAsString())
           as Map<String, dynamic>;
@@ -57,8 +55,7 @@ Future<void> main() async {
   if (!RegExp(r'^npm@\d+\.\d+\.\d+$').hasMatch(npmVersion)) {
     throw StateError('Functions CI requires a pinned npm version.');
   }
-  final tools =
-      'bash openci/tool/with_node.sh npm exec --yes --package=$npmVersion --';
+  final tools = 'npm exec --yes --package=$npmVersion --';
 
   await ci.npm.ci(workspace: 'firebase');
   await ci.vp.fmtCheck(
