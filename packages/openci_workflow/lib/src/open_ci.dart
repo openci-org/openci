@@ -22,6 +22,7 @@ import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'secret.dart';
 import 'shorebird/shorebird_ci.dart';
+import 'vp/vp_ci.dart';
 import 'workflow_context.dart';
 import 'workspace_directory.dart';
 
@@ -102,6 +103,7 @@ class OpenCI {
 
   late final DartCI dart = DartCI(run);
   late final NpmCI npm = NpmCI(run);
+  late final VpCI vp = VpCI(run);
 
   /// Reuses individual files across runs of the same pull request.
   late final CacheCI cache = CacheCI(
