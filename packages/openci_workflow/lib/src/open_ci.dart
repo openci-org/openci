@@ -17,6 +17,7 @@ import 'flutter/flutter_version.dart';
 import 'github_ci.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
+import 'npm/npm_ci.dart';
 import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'secret.dart';
@@ -100,6 +101,7 @@ class OpenCI {
   _runCommand;
 
   late final DartCI dart = DartCI(run);
+  late final NpmCI npm = NpmCI(run);
 
   /// Reuses individual files across runs of the same pull request.
   late final CacheCI cache = CacheCI(

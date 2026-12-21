@@ -60,7 +60,7 @@ Future<void> main() async {
   final tools =
       'bash openci/tool/with_node.sh npm exec --yes --package=$npmVersion --';
 
-  await ci.run('$tools npm ci --workspace firebase');
+  await ci.npm.ci(workspace: 'firebase');
   await ci.run(
     '$tools npm run fmt:check --workspace firebase -- healthcheck.ts functions scripts',
   );
