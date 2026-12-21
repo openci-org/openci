@@ -1,5 +1,4 @@
 import 'package:openci_workflow/openci_workflow.dart';
-import 'package:openci_workflows/dashboard_patch_release.dart';
 
 import '../../generated/paths.g.dart';
 import '../../generated/secrets.g.dart';
@@ -23,7 +22,6 @@ Future<void> main() async {
           'packages/openci_workflow/lib/**',
           'packages/*/pubspec.yaml',
           'openci/dashboard/ios/patch.dart',
-          'openci/lib/dashboard_patch_release.dart',
           'openci/generated/**',
           'openci/pubspec.yaml',
           'pubspec.yaml',
@@ -42,7 +40,6 @@ Future<void> main() async {
           'packages/openci_workflow/lib/**',
           'packages/*/pubspec.yaml',
           'openci/dashboard/ios/patch.dart',
-          'openci/lib/dashboard_patch_release.dart',
           'openci/generated/**',
           'openci/pubspec.yaml',
           'pubspec.yaml',
@@ -52,14 +49,6 @@ Future<void> main() async {
     ],
     currentWorkingDirectory: dashboard,
   );
-
-  final release = await findDashboardPatchRelease(
-    directory: dashboard,
-    platform: 'ios',
-  );
-  if (release == null) {
-    throw StateError('No patch release found for dashboard iOS.');
-  }
 
   await ci.placeFileFromBase64(
     dir: dashboard.lib,
@@ -79,7 +68,7 @@ Future<void> main() async {
   };
 
   await ci.shorebird.patchRelease(
-    release: release,
+    release: 'latest',
     platform: 'ios',
     patchArgument: patchArgument,
   );
