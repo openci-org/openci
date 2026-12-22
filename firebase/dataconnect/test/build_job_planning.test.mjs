@@ -827,30 +827,23 @@ const packageWorkflowFiles = [
   "packages/openci_shared/openci_shared_cicd.dart",
   "packages/openci_workflow/openci_workflow_cicd.dart",
 ];
-const pushWorkflowFiles = [
+const dartChecks = [
+  "apps/dashboard/ci.dart",
+  "apps/openci_cli/test.dart",
+  "firebase/dart_functions/ci.dart",
+  "openci/ci.dart",
+  ...packageWorkflowFiles,
+];
+const commonWorkflowFiles = [
+  ...dartChecks,
   "apps/dashboard/integration_test/dashboard_e2e.dart",
   "apps/dashboard/ios/patch.dart",
   "apps/dashboard/web/hosting.dart",
-  "apps/openci_cli/publish.dart",
-  "apps/openci_cli/test.dart",
   "apps/website/ci.dart",
-  "firebase/dart_functions/ci.dart",
   "firebase/functions/ci.dart",
-  "format_and_static_analysis.dart",
-  ...packageWorkflowFiles,
 ];
-const prWorkflowFiles = [
-  "apps/dashboard/integration_test/dashboard_e2e.dart",
-  "apps/dashboard/ios/patch.dart",
-  "apps/dashboard/test/goldens.dart",
-  "apps/dashboard/web/hosting.dart",
-  "apps/openci_cli/test.dart",
-  "apps/website/ci.dart",
-  "firebase/dart_functions/ci.dart",
-  "firebase/functions/ci.dart",
-  "format_and_static_analysis.dart",
-  ...packageWorkflowFiles,
-];
+const pushWorkflowFiles = [...commonWorkflowFiles, "apps/openci_cli/publish.dart"].sort();
+const prWorkflowFiles = [...commonWorkflowFiles, "apps/dashboard/test/goldens.dart"].sort();
 
 async function configurePathWorkflows(f, workflowFiles) {
   const directory = new URL("../../../openci/", import.meta.url);
@@ -908,18 +901,47 @@ test("a website push queues Website CI once under concurrent redelivery", async 
 });
 
 for (const event of ["push", "pull_request"]) {
-  test(`workflow test changes queue only the workspace check on ${event}`, async (t) => {
-    const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
-    await configurePathWorkflows(f);
-    f.github.changedFiles = [
-      { filename: "openci/test/apps/dashboard/ios/patch_test.dart", status: "modified" },
+  test(`Dart checks follow package dependencies and shared configuration on ${event}`, async (t) => {
+    const cases = [
+      ["apps/dashboard/lib/app_strings.dart", ["apps/dashboard/ci.dart"]],
+      ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/test.dart"]],
+      ["firebase/dart_functions/lib/src/plan_jobs.dart", ["firebase/dart_functions/ci.dart"]],
+      ["openci/test/apps/dashboard/ios/patch_test.dart", ["openci/ci.dart"]],
+      [
+        "packages/openci_shared/lib/openci_shared.dart",
+        [
+          "apps/dashboard/ci.dart",
+          "apps/openci_cli/test.dart",
+          "firebase/dart_functions/ci.dart",
+          "packages/openci_shared/openci_shared_cicd.dart",
+        ],
+      ],
+      [
+        "packages/openci_integration_test/lib/openci_integration_test.dart",
+        [
+          "apps/dashboard/ci.dart",
+          "packages/openci_integration_test/openci_integration_test_cicd.dart",
+        ],
+      ],
+      ["packages/openci_workflow/lib/openci_workflow.dart", dartChecks],
+      ["analysis_options.yaml", dartChecks],
+      [".gitignore", dartChecks],
+      [".fvm/fvm_config.json", dartChecks],
+      ["pubspec.yaml", dartChecks],
+      ["pubspec.lock", dartChecks],
     ];
-    await invoke(f.taskId);
-    const { buildJobs } = await f.state();
-    assert.deepEqual(
-      buildJobs.map((job) => job.workflowFileName),
-      ["format_and_static_analysis.dart"],
-    );
+    for (const [filename, expected] of cases) {
+      const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+      await configurePathWorkflows(f, dartChecks);
+      f.github.changedFiles = [{ filename, status: "modified" }];
+      await invoke(f.taskId);
+      const { buildJobs } = await f.state();
+      assert.deepEqual(
+        buildJobs.map((job) => job.workflowFileName),
+        expected,
+        filename,
+      );
+    }
   });
 
   test(`workflow edits select only the affected app, Firebase or package job on ${event}`, async (t) => {

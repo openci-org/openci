@@ -61,28 +61,39 @@ If GitHub never received the Check, a PR requiring it can remain blocked.
 ## Workflow layout and path examples
 
 Mirror the directory being checked under `openci/`. For example,
-`openci/firebase/dart_functions/ci.dart` checks `firebase/dart_functions/`.
-`openci/format_and_static_analysis.dart` checks formatting and analyzes the
-workspace, then runs `dart test` in `openci/` to cover the tests in `openci/test/`.
-`openci/apps/dashboard/test/goldens.dart` runs the Dashboard golden tests.
+`openci/firebase/dart_functions/ci.dart` runs in `firebase/dart_functions/`.
+Each Dart package checks its own formatting, runs `dart analyze --fatal-infos`
+and runs its own tests on matching PRs and pushes to `develop`.
 
-| Workflow                            | Main paths                                                              | Additional inputs                                                                     |
-| ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Website CI                          | `apps/website/**`                                                       | root `package.json`, `package-lock.json`, `vite.config.mts`, `.node-version`          |
-| ci: Firebase Functions(nodejs)      | `firebase/functions/**`, `firebase/generated/**`, `firebase/scripts/**` | Firebase healthcheck, package and TypeScript config, root npm inputs and Node version |
-| ci/cd: openci_workflow package      | `packages/openci_workflow/**`                                           | root `analysis_options.yaml`                                                          |
-| ci/cd: openci_shared package        | `packages/openci_shared/**`                                             | root `analysis_options.yaml`                                                          |
-| ci: firebase functions dart         | `firebase/dart_functions/**`, `packages/openci_shared/**`               | root `analysis_options.yaml`                                                          |
-| Dart Format Check & Static Analysis | `**/*.dart`, `openci/**`, `packages/openci_workflow/**`                 | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
+| Package directory                  | Workflow under `openci/`                                             | Other package inputs                       |
+| ---------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| `apps/dashboard`                   | `apps/dashboard/ci.dart`                                             | `openci_shared`, `openci_integration_test` |
+| `apps/openci_cli`                  | `apps/openci_cli/test.dart`                                          | `openci_shared`                            |
+| `firebase/dart_functions`          | `firebase/dart_functions/ci.dart`                                    | `openci_shared`                            |
+| `openci`                           | `openci/ci.dart`                                                     | —                                          |
+| `packages/openci_integration_test` | `packages/openci_integration_test/openci_integration_test_cicd.dart` | —                                          |
+| `packages/openci_shared`           | `packages/openci_shared/openci_shared_cicd.dart`                     | —                                          |
+| `packages/openci_workflow`         | `packages/openci_workflow/openci_workflow_cicd.dart`                 | —                                          |
 
-The five package workflows above also include their own workflow definition under
-`openci/`, the workflow SDK and generated workflow imports. All six workflows
-in the table include `**/pubspec.yaml`, the root `pubspec.lock` and `.fvmrc`.
-The static parser reads these patterns from inline literal lists.
+All seven checks include the workflow SDK, their own workflow definition,
+the root analysis and Git ignore settings, workspace manifests, the lockfile
+and FVM configuration. The planner reads each trigger's inline list of paths.
 
-Among these six workflows, changing only `apps/website/src/components/Pricing.astro`
-runs Website CI and skips the other five. Editing the root README skips all six.
-Changing the root lockfile runs all six.
+Changing only `firebase/dart_functions/lib/src/plan_jobs.dart` runs the Dart
+Functions check. Editing a workflow also runs `openci/ci.dart`, which checks
+the workflow scripts and runs the tests in `openci/test/`. A change to
+`packages/openci_shared/` runs the shared package check and its three consumers.
+Deployment, E2E and golden workflows have their own path filters.
+
+Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
+tests with the `golden` tag excluded. The PR workflow
+`apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
+
+Website CI covers `apps/website/`. The Node.js Functions check covers
+`firebase/functions/`, `firebase/generated/`, `firebase/scripts/`, the health
+check and Firebase configuration. Both jobs also watch the root npm manifests,
+`vite.config.mts` and `.node-version`. Changing only a website page runs Website
+CI, while a change to the root README skips all workflows.
 
 ## Validation and rollout
 

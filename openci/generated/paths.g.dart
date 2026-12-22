@@ -340,6 +340,7 @@ extension type const WorkspaceRoot$Firebase$DartFunctions$Lib._(String _path) im
 extension type const WorkspaceRoot$Openci._(String _path) implements WorkspaceDirectory {
   WorkspaceRoot$Openci$Apps get apps => const WorkspaceRoot$Openci$Apps._("openci/apps");
   WorkspaceRoot$Openci$Firebase get firebase => const WorkspaceRoot$Openci$Firebase._("openci/firebase");
+  WorkspaceDirectory get openci => const WorkspaceDirectory("openci/openci");
   WorkspaceRoot$Openci$Packages get packages => const WorkspaceRoot$Openci$Packages._("openci/packages");
   WorkspaceRoot$Openci$Test get test => const WorkspaceRoot$Openci$Test._("openci/test");
 }

@@ -13,33 +13,40 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           'apps/openci_cli/**',
+          'analysis_options.yaml',
           'packages/openci_shared/**',
           'packages/openci_workflow/**',
           'openci/apps/openci_cli/test.dart',
           'openci/generated/paths.g.dart',
+          '.gitignore',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
+          '.fvm/fvm_config.json',
         ],
       ),
       CITrigger.push(
         branch: 'develop',
         triggerPaths: [
           'apps/openci_cli/**',
+          'analysis_options.yaml',
           'packages/openci_shared/**',
           'packages/openci_workflow/**',
           'openci/apps/openci_cli/test.dart',
           'openci/generated/paths.g.dart',
+          '.gitignore',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
+          '.fvm/fvm_config.json',
         ],
       ),
     ],
     currentWorkingDirectory: WorkspacePaths.root.apps.openciCli,
   );
 
-  await ci.dart.analyze();
+  await ci.dart.checkFormat();
+  await ci.dart.analyze(fatalInfos: true);
   await ci.dart.test();
   await ci.pubDev.dryRun();
 }
