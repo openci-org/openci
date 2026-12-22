@@ -831,7 +831,6 @@ const dartChecks = [
   "apps/dashboard/ci.dart",
   "apps/openci_cli/test.dart",
   "firebase/dart_functions/ci.dart",
-  "openci/ci.dart",
   ...packageWorkflowFiles,
 ];
 const commonWorkflowFiles = [
@@ -906,7 +905,7 @@ for (const event of ["push", "pull_request"]) {
       ["apps/dashboard/lib/app_strings.dart", ["apps/dashboard/ci.dart"]],
       ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/test.dart"]],
       ["firebase/dart_functions/lib/src/plan_jobs.dart", ["firebase/dart_functions/ci.dart"]],
-      ["openci/test/apps/dashboard/ios/patch_test.dart", ["openci/ci.dart"]],
+      ["openci/test/apps/dashboard/ios/patch_test.dart", []],
       [
         "packages/openci_shared/lib/openci_shared.dart",
         [
