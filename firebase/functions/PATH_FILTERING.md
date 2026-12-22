@@ -89,7 +89,7 @@ Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
 tests with the `golden` tag excluded. The PR workflow
 `apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
 
-Website CI covers `apps/website/`. The Node.js Functions check covers
+`ci/cd: website` covers `apps/website/`. The Node.js Functions check covers
 `firebase/functions/`, `firebase/generated/`, `firebase/scripts/`, the health
 check and Firebase configuration. Both jobs also watch the root npm manifests,
 `vite.config.mts` and `.node-version`. Changing only a website page runs Website

@@ -4,7 +4,7 @@ import '../../generated/secrets.g.dart';
 
 Future<void> main() async {
   final openCI = await OpenCI.init(
-    workflowName: 'Website CI',
+    workflowName: 'ci/cd: website',
     flutterVersion: FlutterVersion.v3_50_3,
     machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
@@ -17,7 +17,7 @@ Future<void> main() async {
           'package-lock.json',
           'vite.config.mts',
           '.node-version',
-          'openci/apps/website/ci.dart',
+          'openci/apps/website/website_cicd.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -32,7 +32,7 @@ Future<void> main() async {
           'package-lock.json',
           'vite.config.mts',
           '.node-version',
-          'openci/apps/website/ci.dart',
+          'openci/apps/website/website_cicd.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',

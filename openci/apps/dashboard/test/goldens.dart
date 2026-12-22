@@ -6,7 +6,7 @@ import '../../../generated/secrets.g.dart';
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
-    workflowName: 'Dashboard Linux Goldens',
+    workflowName: 'ci: dashboard linux goldens',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     currentWorkingDirectory: dashboard,
