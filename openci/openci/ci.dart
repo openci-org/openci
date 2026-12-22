@@ -1,21 +1,22 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../generated/paths.g.dart';
-import '../generated/secrets.g.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
-    workflowName: 'Dart Format Check & Static Analysis',
+    workflowName: 'Workflow Scripts CI',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
+    cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
         triggerPaths: [
-          '**/*.dart',
-          '**/analysis_options.yaml',
+          'openci/**',
+          'packages/openci_workflow/**',
+          'analysis_options.yaml',
+          '.gitignore',
           '**/pubspec.yaml',
-          '**/.gitignore',
           'pubspec.lock',
           '.fvmrc',
           '.fvm/fvm_config.json',
@@ -24,24 +25,21 @@ Future<void> main() async {
       CITrigger.push(
         branch: 'develop',
         triggerPaths: [
-          '**/*.dart',
-          '**/analysis_options.yaml',
+          'openci/**',
+          'packages/openci_workflow/**',
+          'analysis_options.yaml',
+          '.gitignore',
           '**/pubspec.yaml',
-          '**/.gitignore',
           'pubspec.lock',
           '.fvmrc',
           '.fvm/fvm_config.json',
         ],
       ),
     ],
-  );
-
-  await ci.placeFileFromBase64(
-    dir: WorkspacePaths.root.apps.dashboard.lib,
-    fileName: 'firebase_options.dart',
-    base64Content: Secrets.firebaseOptionsDartBase64.value,
+    currentWorkingDirectory: WorkspacePaths.root.openci,
   );
 
   await ci.dart.checkFormat();
   await ci.dart.analyze(fatalInfos: true);
+  await ci.dart.test();
 }

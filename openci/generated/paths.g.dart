@@ -338,22 +338,48 @@ extension type const WorkspaceRoot$Firebase$DartFunctions$Lib._(String _path) im
 }
 
 extension type const WorkspaceRoot$Openci._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get cli => const WorkspaceDirectory("openci/cli");
-  WorkspaceRoot$Openci$Dashboard get dashboard => const WorkspaceRoot$Openci$Dashboard._("openci/dashboard");
-  WorkspaceDirectory get firebase => const WorkspaceDirectory("openci/firebase");
-  WorkspaceDirectory get lib => const WorkspaceDirectory("openci/lib");
-  WorkspaceDirectory get root => const WorkspaceDirectory("openci/root");
-  WorkspaceDirectory get sdk => const WorkspaceDirectory("openci/sdk");
-  WorkspaceDirectory get test => const WorkspaceDirectory("openci/test");
-  WorkspaceDirectory get tool => const WorkspaceDirectory("openci/tool");
-  WorkspaceDirectory get website => const WorkspaceDirectory("openci/website");
+  WorkspaceRoot$Openci$Apps get apps => const WorkspaceRoot$Openci$Apps._("openci/apps");
+  WorkspaceRoot$Openci$Firebase get firebase => const WorkspaceRoot$Openci$Firebase._("openci/firebase");
+  WorkspaceDirectory get openci => const WorkspaceDirectory("openci/openci");
+  WorkspaceRoot$Openci$Packages get packages => const WorkspaceRoot$Openci$Packages._("openci/packages");
+  WorkspaceRoot$Openci$Test get test => const WorkspaceRoot$Openci$Test._("openci/test");
 }
 
-extension type const WorkspaceRoot$Openci$Dashboard._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get android => const WorkspaceDirectory("openci/dashboard/android");
-  WorkspaceDirectory get ios => const WorkspaceDirectory("openci/dashboard/ios");
-  WorkspaceDirectory get macos => const WorkspaceDirectory("openci/dashboard/macos");
-  WorkspaceDirectory get web => const WorkspaceDirectory("openci/dashboard/web");
+extension type const WorkspaceRoot$Openci$Apps._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Openci$Apps$Dashboard get dashboard => const WorkspaceRoot$Openci$Apps$Dashboard._("openci/apps/dashboard");
+  WorkspaceDirectory get openciCli => const WorkspaceDirectory("openci/apps/openci_cli");
+  WorkspaceDirectory get website => const WorkspaceDirectory("openci/apps/website");
+}
+
+extension type const WorkspaceRoot$Openci$Apps$Dashboard._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get integrationTest => const WorkspaceDirectory("openci/apps/dashboard/integration_test");
+  WorkspaceDirectory get ios => const WorkspaceDirectory("openci/apps/dashboard/ios");
+  WorkspaceDirectory get macos => const WorkspaceDirectory("openci/apps/dashboard/macos");
+  WorkspaceDirectory get test => const WorkspaceDirectory("openci/apps/dashboard/test");
+  WorkspaceDirectory get web => const WorkspaceDirectory("openci/apps/dashboard/web");
+}
+
+extension type const WorkspaceRoot$Openci$Firebase._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get dartFunctions => const WorkspaceDirectory("openci/firebase/dart_functions");
+  WorkspaceDirectory get functions => const WorkspaceDirectory("openci/firebase/functions");
+}
+
+extension type const WorkspaceRoot$Openci$Packages._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get openciIntegrationTest => const WorkspaceDirectory("openci/packages/openci_integration_test");
+  WorkspaceDirectory get openciShared => const WorkspaceDirectory("openci/packages/openci_shared");
+  WorkspaceDirectory get openciWorkflow => const WorkspaceDirectory("openci/packages/openci_workflow");
+}
+
+extension type const WorkspaceRoot$Openci$Test._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Openci$Test$Apps get apps => const WorkspaceRoot$Openci$Test$Apps._("openci/test/apps");
+}
+
+extension type const WorkspaceRoot$Openci$Test$Apps._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Openci$Test$Apps$Dashboard get dashboard => const WorkspaceRoot$Openci$Test$Apps$Dashboard._("openci/test/apps/dashboard");
+}
+
+extension type const WorkspaceRoot$Openci$Test$Apps$Dashboard._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get ios => const WorkspaceDirectory("openci/test/apps/dashboard/ios");
 }
 
 extension type const WorkspaceRoot$Packages._(String _path) implements WorkspaceDirectory {

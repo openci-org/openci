@@ -98,7 +98,7 @@ upgrading the stack or switching execution paths.
 
 ## Local checks
 
-`openci/firebase/functions_ci.dart` runs the Functions formatting, lint,
+`openci/firebase/functions/ci.dart` runs the Functions formatting, lint,
 TypeScript, Node and Vitest checks on matching pull requests and pushes to
 `develop`. Changes to Functions, generated Admin SDKs, or their dependency and
 runtime configuration trigger it. The workflow uses Node.js 24 and npm on
@@ -108,7 +108,7 @@ the versions in `.node-version` and the root `package.json`'s `packageManager`.
 Run the workflow locally from the repository root.
 
 ```sh
-dart run openci/firebase/functions_ci.dart
+dart run openci/firebase/functions/ci.dart
 ```
 
 SQL Connect emulator tests remain a separate integration check below.

@@ -18,9 +18,11 @@ Future<void> main() async {
           'openci/packages/openci_integration_test/**',
           'packages/openci_workflow/**',
           'openci/generated/**',
+          '.gitignore',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
+          '.fvm/fvm_config.json',
         ],
       ),
       CITrigger.push(
@@ -31,9 +33,11 @@ Future<void> main() async {
           'openci/packages/openci_integration_test/**',
           'packages/openci_workflow/**',
           'openci/generated/**',
+          '.gitignore',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
+          '.fvm/fvm_config.json',
         ],
       ),
       CITrigger.release(),
@@ -41,6 +45,7 @@ Future<void> main() async {
     currentWorkingDirectory: WorkspacePaths.root.packages.openciIntegrationTest,
   );
 
+  await ci.dart.checkFormat();
   await ci.dart.analyze(fatalInfos: true);
   await ci.flutter.unitTests();
 
