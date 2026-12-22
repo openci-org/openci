@@ -902,13 +902,14 @@ export class ExecutionGitHub {
         },
       );
     }
+    const buildResult = outcome === "success" || outcome === "failure" || outcome === "timed_out";
     // A local merge used the direct branch tip. Its tree can differ from
     // GitHub's stacked merge even when the recorded head and base still match.
     const needsStackedRun =
       target.sha !== null &&
       !!target.baseMergeSha &&
       context?.checkout?.checkoutSha !== target.sha &&
-      (outcome === "success" || outcome === "failure" || outcome === "timed_out");
+      buildResult;
     const output =
       outcome === "failure" && dispatch.failureSummary
         ? {
@@ -954,6 +955,7 @@ export class ExecutionGitHub {
       {
         beforeWrite: context?.beforeWrite,
         retryPending: context?.retryPending,
+        localMergeResult: buildResult && !!expectedBase && !dispatch.pullRequestMergeSha,
         // Previous releases used a separate mirror identity for local merges.
         legacyHeadKey:
           expectedBase && !dispatch.pullRequestMergeSha ? `local:${dispatch.runId}` : undefined,
