@@ -4,7 +4,7 @@ import '../generated/paths.g.dart';
 
 Future<void> main() async {
   final openCI = await OpenCI.init(
-    workflowName: 'Dart Functions CI',
+    workflowName: 'ci: firebase functions dart',
     flutterVersion: FlutterVersion.v3_50_3,
     cancelPreviousRuns: true,
     ciTriggers: [
@@ -42,6 +42,5 @@ Future<void> main() async {
   );
 
   await openCI.dart.analyze(fatalInfos: true);
-
   await openCI.dart.test();
 }
