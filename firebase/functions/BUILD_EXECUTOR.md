@@ -95,13 +95,18 @@ The fallback fetches the full ancestry of the pinned base and head into the
 disposable VM and uses `git merge-tree --write-tree` and `git commit-tree` to
 create a two-parent test merge. VM images need Git 2.38 or later. Conflicts stop
 checkout before workflow execution or team-secret reads. The generated commit
-exists only in that VM. While GitHub calculates the merge, a successful local
-run's head check shows `action_required`. The completion reporter updates the
-check when GitHub provides a test merge of those same two commits. If GitHub composed the child on a parent PR's test merge,
-the Check requests a rerun to test that exact commit. Failed result publications
-can retry for 30 minutes from the original completion event. Full-history fetch and merge happen during
-the ordinary billed checkout step, including an attempt that finds conflicts;
-the source verification happens before billing admission.
+exists only in that VM. Full-history fetch and merge count toward the ordinary
+billed checkout step, including attempts that find conflicts. Source verification
+happens before billing admission.
+
+If GitHub's test merge is still missing or stale at completion, OpenCI rechecks
+the pinned base and head. When the open PR has a unique head and no open parent
+PR, the workflow check on the head reports the local run's result immediately.
+The summary identifies the local merge and both source SHAs. A shared head or
+an open parent PR still requires GitHub to identify the test merge before a
+successful result can pass. If GitHub composed the child on the parent's test
+merge, the check requests a rerun to test that exact commit. Pending result
+publications can retry for 30 minutes from the original completion event.
 
 The run records the base that it tested. A push to the target branch alone
 leaves the PR run in place, including when the push happens during CI. Updating
