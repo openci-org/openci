@@ -7,7 +7,7 @@ import '../../../generated/secrets.g.dart';
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
-    workflowName: 'Dashboard TestFlight IPA',
+    workflowName: 'cd: dashboard ios testflight',
     flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [CITrigger.release()],
     currentWorkingDirectory: dashboard,
