@@ -400,7 +400,12 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.equal(webhookTask.status, "completed");
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
-    ["apps/dashboard/ios/testflight.dart", "firebase/functions_cd.dart", ...packageWorkflowFiles],
+    [
+      "apps/dashboard/ios/testflight.dart",
+      "apps/openci_cli/openci_cli_cicd.dart",
+      "firebase/functions_cd.dart",
+      ...packageWorkflowFiles,
+    ],
   );
   for (const job of buildJobs) {
     assert.equal(job.commitSha, sha);
@@ -829,7 +834,7 @@ const packageWorkflowFiles = [
 ];
 const dartChecks = [
   "apps/dashboard/ci.dart",
-  "apps/openci_cli/test.dart",
+  "apps/openci_cli/openci_cli_cicd.dart",
   "firebase/dart_functions/ci.dart",
   ...packageWorkflowFiles,
 ];
@@ -841,7 +846,7 @@ const commonWorkflowFiles = [
   "apps/website/ci.dart",
   "firebase/functions/ci.dart",
 ];
-const pushWorkflowFiles = [...commonWorkflowFiles, "apps/openci_cli/publish.dart"].sort();
+const pushWorkflowFiles = [...commonWorkflowFiles].sort();
 const prWorkflowFiles = [...commonWorkflowFiles, "apps/dashboard/test/goldens.dart"].sort();
 
 async function configurePathWorkflows(f, workflowFiles) {
@@ -903,14 +908,14 @@ for (const event of ["push", "pull_request"]) {
   test(`Dart checks follow package dependencies and shared configuration on ${event}`, async (t) => {
     const cases = [
       ["apps/dashboard/lib/app_strings.dart", ["apps/dashboard/ci.dart"]],
-      ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/test.dart"]],
+      ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/openci_cli_cicd.dart"]],
       ["firebase/dart_functions/lib/src/plan_jobs.dart", ["firebase/dart_functions/ci.dart"]],
       ["openci/test/apps/dashboard/ios/patch_test.dart", []],
       [
         "packages/openci_shared/lib/openci_shared.dart",
         [
           "apps/dashboard/ci.dart",
-          "apps/openci_cli/test.dart",
+          "apps/openci_cli/openci_cli_cicd.dart",
           "firebase/dart_functions/ci.dart",
           "packages/openci_shared/openci_shared_cicd.dart",
         ],

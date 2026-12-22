@@ -68,7 +68,7 @@ and runs its own tests on matching PRs and pushes to `develop`.
 | Package directory                  | Workflow under `openci/`                                             | Other package inputs                       |
 | ---------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
 | `apps/dashboard`                   | `apps/dashboard/ci.dart`                                             | `openci_shared`, `openci_integration_test` |
-| `apps/openci_cli`                  | `apps/openci_cli/test.dart`                                          | `openci_shared`                            |
+| `apps/openci_cli`                  | `apps/openci_cli/openci_cli_cicd.dart`                               | `openci_shared`                            |
 | `firebase/dart_functions`          | `firebase/dart_functions/ci.dart`                                    | `openci_shared`                            |
 | `packages/openci_integration_test` | `packages/openci_integration_test/openci_integration_test_cicd.dart` | —                                          |
 | `packages/openci_shared`           | `packages/openci_shared/openci_shared_cicd.dart`                     | —                                          |
@@ -82,6 +82,7 @@ Changing only `firebase/dart_functions/lib/src/plan_jobs.dart` runs the Dart
 Functions check. Run workflow tests locally with `cd openci && dart test`.
 A change to
 `packages/openci_shared/` runs the shared package check and its three consumers.
+The CLI runs a pub.dev dry run on PRs and develop pushes. It publishes only on GitHub releases.
 Deployment, E2E and golden workflows have their own path filters.
 
 Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
