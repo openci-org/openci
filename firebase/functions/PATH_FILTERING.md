@@ -62,10 +62,8 @@ If GitHub never received the Check, a PR requiring it can remain blocked.
 
 Mirror the directory being checked under `openci/`. For example,
 `openci/firebase/dart_functions/ci.dart` checks `firebase/dart_functions/`.
-The repository-wide format check lives directly under `openci/`, and
-`openci/openci/ci.dart` checks the workflow package itself.
-
-Only the top-level `openci/test/` directory holds workflow tests.
+`openci/format_and_static_analysis.dart` checks formatting and analyzes the
+workspace, then runs `dart test` in `openci/` to cover the tests in `openci/test/`.
 `openci/apps/dashboard/test/goldens.dart` runs the Dashboard golden tests.
 
 | Workflow                            | Main paths                                                              | Additional inputs                                                                     |
@@ -75,7 +73,7 @@ Only the top-level `openci/test/` directory holds workflow tests.
 | ci/cd: openci_workflow package      | `packages/openci_workflow/**`                                           | root `analysis_options.yaml`                                                          |
 | ci/cd: openci_shared package        | `packages/openci_shared/**`                                             | root `analysis_options.yaml`                                                          |
 | ci: firebase functions dart         | `firebase/dart_functions/**`, `packages/openci_shared/**`               | root `analysis_options.yaml`                                                          |
-| Dart Format Check & Static Analysis | `**/*.dart`                                                             | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
+| Dart Format Check & Static Analysis | `**/*.dart`, `openci/**`, `packages/openci_workflow/**`                 | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
 
 The five package workflows above also include their own workflow definition under
 `openci/`, the workflow SDK and generated workflow imports. All six workflows

@@ -837,7 +837,6 @@ const pushWorkflowFiles = [
   "firebase/dart_functions/ci.dart",
   "firebase/functions/ci.dart",
   "format_and_static_analysis.dart",
-  "openci/ci.dart",
   ...packageWorkflowFiles,
 ];
 const prWorkflowFiles = [
@@ -850,7 +849,6 @@ const prWorkflowFiles = [
   "firebase/dart_functions/ci.dart",
   "firebase/functions/ci.dart",
   "format_and_static_analysis.dart",
-  "openci/ci.dart",
   ...packageWorkflowFiles,
 ];
 
@@ -910,6 +908,20 @@ test("a website push queues Website CI once under concurrent redelivery", async 
 });
 
 for (const event of ["push", "pull_request"]) {
+  test(`workflow test changes queue only the workspace check on ${event}`, async (t) => {
+    const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+    await configurePathWorkflows(f);
+    f.github.changedFiles = [
+      { filename: "openci/test/apps/dashboard/ios/patch_test.dart", status: "modified" },
+    ];
+    await invoke(f.taskId);
+    const { buildJobs } = await f.state();
+    assert.deepEqual(
+      buildJobs.map((job) => job.workflowFileName),
+      ["format_and_static_analysis.dart"],
+    );
+  });
+
   test(`workflow edits select only the affected app, Firebase or package job on ${event}`, async (t) => {
     const workflows = (event === "push" ? pushWorkflowFiles : prWorkflowFiles).filter(
       (file) =>

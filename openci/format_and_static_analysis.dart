@@ -13,6 +13,8 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           '**/*.dart',
+          'openci/**',
+          'packages/openci_workflow/**',
           '**/analysis_options.yaml',
           '**/pubspec.yaml',
           '**/.gitignore',
@@ -25,6 +27,8 @@ Future<void> main() async {
         branch: 'develop',
         triggerPaths: [
           '**/*.dart',
+          'openci/**',
+          'packages/openci_workflow/**',
           '**/analysis_options.yaml',
           '**/pubspec.yaml',
           '**/.gitignore',
@@ -44,4 +48,5 @@ Future<void> main() async {
 
   await ci.dart.checkFormat();
   await ci.dart.analyze(fatalInfos: true);
+  await ci.dart.test(dir: WorkspacePaths.root.openci);
 }
