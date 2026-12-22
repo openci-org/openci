@@ -1,7 +1,7 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
-import '../generated/paths.g.dart';
-import '../generated/secrets.g.dart';
+import '../../../generated/paths.g.dart';
+import '../../../generated/secrets.g.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -20,7 +20,7 @@ Future<void> main() async {
           'apps/dashboard/test/**/*.dart',
           'packages/openci_integration_test/**',
           'packages/openci_workflow/**',
-          'openci/dashboard/dashboard_e2e.dart',
+          'openci/apps/dashboard/integration_test/dashboard_e2e.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.yaml',
@@ -35,7 +35,7 @@ Future<void> main() async {
           'apps/dashboard/test/**/*.dart',
           'packages/openci_integration_test/**',
           'packages/openci_workflow/**',
-          'openci/dashboard/dashboard_e2e.dart',
+          'openci/apps/dashboard/integration_test/dashboard_e2e.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.yaml',

@@ -1,22 +1,22 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
-import '../generated/paths.g.dart';
+import '../../generated/paths.g.dart';
 
 Future<void> main() async {
-  final ci = await OpenCI.init(
-    workflowName: 'ci: openci_cli',
+  final openCI = await OpenCI.init(
+    workflowName: 'ci: firebase functions dart',
     flutterVersion: FlutterVersion.v3_50_3,
-    machine: MachineType.linuxMedium,
     cancelPreviousRuns: true,
     ciTriggers: [
       CITrigger.pullRequest(
         branch: '*',
         triggerPaths: [
-          'apps/openci_cli/**',
+          'firebase/dart_functions/**',
           'packages/openci_shared/**',
+          'analysis_options.yaml',
+          'openci/firebase/dart_functions/ci.dart',
           'packages/openci_workflow/**',
-          'openci/cli/test.dart',
-          'openci/generated/paths.g.dart',
+          'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
@@ -25,21 +25,22 @@ Future<void> main() async {
       CITrigger.push(
         branch: 'develop',
         triggerPaths: [
-          'apps/openci_cli/**',
+          'firebase/dart_functions/**',
           'packages/openci_shared/**',
+          'analysis_options.yaml',
+          'openci/firebase/dart_functions/ci.dart',
           'packages/openci_workflow/**',
-          'openci/cli/test.dart',
-          'openci/generated/paths.g.dart',
+          'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',
         ],
       ),
     ],
-    currentWorkingDirectory: WorkspacePaths.root.apps.openciCli,
+    currentWorkingDirectory: WorkspacePaths.root.firebase.dartFunctions,
+    machine: MachineType.linuxMedium,
   );
 
-  await ci.dart.analyze();
-  await ci.dart.test();
-  await ci.pubDev.dryRun();
+  await openCI.dart.analyze(fatalInfos: true);
+  await openCI.dart.test();
 }

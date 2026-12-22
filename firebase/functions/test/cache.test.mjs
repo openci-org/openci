@@ -17,7 +17,7 @@ const job = {
   installationId: "42",
   repositoryId: "101",
   githubBaseUrl: "https://github.com",
-  workflowFileName: "dashboard/dashboard_e2e.dart",
+  workflowFileName: "apps/dashboard/integration_test/dashboard_e2e.dart",
   runsOn: "linux-medium",
   pullRequestNumber: "7",
   commitSha: "a".repeat(40),

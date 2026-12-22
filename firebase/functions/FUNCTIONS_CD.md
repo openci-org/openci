@@ -174,7 +174,7 @@ From the repository root, using Flutter 3.50.3 and Node.js 24 from `.node-versio
 
 ```sh
 flutter pub get
-dart run openci/firebase/functions_ci.dart
+dart run openci/firebase/functions/ci.dart
 node firebase/scripts/test-dataconnect.mjs
 ```
 

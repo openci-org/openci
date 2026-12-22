@@ -400,7 +400,7 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.equal(webhookTask.status, "completed");
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
-    ["dashboard/ios/testflight.dart", "firebase/functions_cd.dart", ...packageWorkflowFiles],
+    ["apps/dashboard/ios/testflight.dart", "firebase/functions_cd.dart", ...packageWorkflowFiles],
   );
   for (const job of buildJobs) {
     assert.equal(job.commitSha, sha);
@@ -828,30 +828,30 @@ const packageWorkflowFiles = [
   "packages/openci_workflow/openci_workflow_cicd.dart",
 ];
 const pushWorkflowFiles = [
-  "cli/publish.dart",
-  "cli/test.dart",
-  "dashboard/dashboard_e2e.dart",
-  "dashboard/ios/patch.dart",
-  "dashboard/web/hosting.dart",
-  "firebase/dart_functions_ci.dart",
-  "firebase/functions_ci.dart",
+  "apps/dashboard/integration_test/dashboard_e2e.dart",
+  "apps/dashboard/ios/patch.dart",
+  "apps/dashboard/web/hosting.dart",
+  "apps/openci_cli/publish.dart",
+  "apps/openci_cli/test.dart",
+  "apps/website/ci.dart",
+  "firebase/dart_functions/ci.dart",
+  "firebase/functions/ci.dart",
+  "format_and_static_analysis.dart",
+  "openci/ci.dart",
   ...packageWorkflowFiles,
-  "root/format_and_static_analysis.dart",
-  "root/workflow_scripts_ci.dart",
-  "website/ci.dart",
 ];
 const prWorkflowFiles = [
-  "cli/test.dart",
-  "dashboard/dashboard_e2e.dart",
-  "dashboard/ios/patch.dart",
-  "dashboard/linux/goldens.dart",
-  "dashboard/web/hosting.dart",
-  "firebase/dart_functions_ci.dart",
-  "firebase/functions_ci.dart",
+  "apps/dashboard/integration_test/dashboard_e2e.dart",
+  "apps/dashboard/ios/patch.dart",
+  "apps/dashboard/test/goldens.dart",
+  "apps/dashboard/web/hosting.dart",
+  "apps/openci_cli/test.dart",
+  "apps/website/ci.dart",
+  "firebase/dart_functions/ci.dart",
+  "firebase/functions/ci.dart",
+  "format_and_static_analysis.dart",
+  "openci/ci.dart",
   ...packageWorkflowFiles,
-  "root/format_and_static_analysis.dart",
-  "root/workflow_scripts_ci.dart",
-  "website/ci.dart",
 ];
 
 async function configurePathWorkflows(f, workflowFiles) {
@@ -885,7 +885,7 @@ test("a website push queues Website CI once under concurrent redelivery", async 
   const results = await Promise.all([invoke(f.taskId), invoke(f.taskId)]);
   assert.ok(results.includes("created"));
   const state = await f.state();
-  const expectedJobs = ["website/ci.dart"];
+  const expectedJobs = ["apps/website/ci.dart"];
   assert.deepEqual(
     state.buildJobs.map((job) => job.workflowFileName),
     expectedJobs,
@@ -910,23 +910,30 @@ test("a website push queues Website CI once under concurrent redelivery", async 
 });
 
 for (const event of ["push", "pull_request"]) {
-  test(`editing a package workflow queues its own Linux job on ${event}`, async (t) => {
-    for (const workflow of packageWorkflowFiles) {
+  test(`workflow edits select only the affected app, Firebase or package job on ${event}`, async (t) => {
+    const workflows = (event === "push" ? pushWorkflowFiles : prWorkflowFiles).filter(
+      (file) =>
+        file.startsWith("apps/") || file.startsWith("firebase/") || file.startsWith("packages/"),
+    );
+    for (const workflow of workflows) {
       const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
-      await configurePathWorkflows(f, packageWorkflowFiles);
+      await configurePathWorkflows(f, workflows);
       f.github.changedFiles = [{ filename: `openci/${workflow}`, status: "modified" }];
       await invoke(f.taskId);
       const { buildJobs } = await f.state();
       assert.deepEqual(
-        buildJobs.map((job) => [job.workflowFileName, job.runsOn]),
-        [[workflow, "linux-medium"]],
+        buildJobs.map((job) => job.workflowFileName),
+        [workflow],
       );
+      if (packageWorkflowFiles.includes(workflow)) {
+        assert.equal(buildJobs[0].runsOn, "linux-medium");
+      }
     }
   });
 }
 
 test("Dashboard E2E changes queue a push job only on develop", async (t) => {
-  const workflow = "dashboard/dashboard_e2e.dart";
+  const workflow = "apps/dashboard/integration_test/dashboard_e2e.dart";
   for (const branch of ["develop", "feature"]) {
     const f = await fixture(t, { ref: `refs/heads/${branch}` });
     await configurePathWorkflows(f, [workflow]);
@@ -1048,7 +1055,7 @@ test("only the original skipped Check sender can record the outcome, even after 
 
 test("a failed skipped Check is final and other workflows in the same event still report", async (t) => {
   const f = await fixture(t);
-  const workflowFiles = ["dashboard/ios/patch.dart", "website/ci.dart"];
+  const workflowFiles = ["apps/dashboard/ios/patch.dart", "apps/website/ci.dart"];
   await configurePathWorkflows(f, workflowFiles);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1122,9 +1129,9 @@ test("legacy skipped Check operations keep their response and finalize an old fi
 test("old retry rows and abandoned senders cannot send again, while a delayed first delivery can finish", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f, [
-    "dashboard/ios/patch.dart",
-    "dashboard/web/hosting.dart",
-    "website/ci.dart",
+    "apps/dashboard/ios/patch.dart",
+    "apps/dashboard/web/hosting.dart",
+    "apps/website/ci.dart",
   ]);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1179,7 +1186,7 @@ test("PR filtering and base retargets use the full PR diff with scoped PR-read p
     assert.equal(jobs[0].pullRequestNumber, "7");
     assert.deepEqual(
       (await skippedState(f)).skippedWorkflowChecks.map((check) => check.workflowFileName),
-      prWorkflowFiles.filter((file) => file !== "website/ci.dart"),
+      prWorkflowFiles.filter((file) => file !== "apps/website/ci.dart"),
     );
     assert.equal(f.github.changedFilesCalls, 1);
     assert.ok(

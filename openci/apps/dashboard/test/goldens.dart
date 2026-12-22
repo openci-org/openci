@@ -1,7 +1,7 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
-import '../../generated/paths.g.dart';
-import '../../generated/secrets.g.dart';
+import '../../../generated/paths.g.dart';
+import '../../../generated/secrets.g.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -18,7 +18,7 @@ Future<void> main() async {
           'apps/dashboard/**',
           'apps/website/src/assets/fonts/**',
           'packages/openci_shared/**',
-          'openci/dashboard/linux/goldens.dart',
+          'openci/apps/dashboard/test/goldens.dart',
           'pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',

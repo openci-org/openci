@@ -25,7 +25,7 @@ echo "$*"
       Platform.resolvedExecutable,
       [
         '--packages=${(await Isolate.packageConfig)!.toFilePath()}',
-        lib!.resolve('../dashboard/ios/patch.dart').toFilePath(),
+        lib!.resolve('../apps/dashboard/ios/patch.dart').toFilePath(),
       ],
       workingDirectory: dir.path,
       includeParentEnvironment: false,
