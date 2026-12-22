@@ -99,7 +99,7 @@ npm run preview --workspace openci-website
 記事ごとのOGP画像の生成、PNG形式・寸法、言語ごとの画像とX Cardの参照も確認します。
 フォーマットの適用は `npm run fmt --workspace openci-website` です。
 
-`openci/apps/website/ci.dart` はPRとdevelopへのpushで、依存取得・フォーマット・
+`openci/apps/website/website_cicd.dart` はPRとdevelopへのpushで、依存取得・フォーマット・
 Next.jsとAstroの静的解析・ビルド・テストを `bash scripts/ci.sh` で実行します。
 このスクリプトはPATHにあるNode.js 24を使い、rootの `packageManager` で指定したnpmで依存取得と `npm run build:hosting` を実行します。
 ローカルでは同じ処理を `npm run ci --workspace openci-website` で実行できます。

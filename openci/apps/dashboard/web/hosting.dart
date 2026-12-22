@@ -5,7 +5,7 @@ import '../../../generated/secrets.g.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
-    workflowName: 'Dashboard Web Hosting',
+    workflowName: 'ci/cd: dashboard web hosting',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     cancelPreviousRuns: true,

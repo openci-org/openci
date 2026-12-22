@@ -6,7 +6,7 @@ import '../../../generated/secrets.g.dart';
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
-    workflowName: 'Dashboard iOS Patch',
+    workflowName: 'cd: dashboard ios patch',
     flutterVersion: FlutterVersion.v3_50_3,
     cancelPreviousRuns: true,
     ciTriggers: [

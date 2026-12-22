@@ -7,7 +7,7 @@ import '../generated/paths.g.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
-    workflowName: 'Firebase SQL Connect and Functions CD',
+    workflowName: 'ci/cd: firebase functions & sql connect',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [CITrigger.release()],

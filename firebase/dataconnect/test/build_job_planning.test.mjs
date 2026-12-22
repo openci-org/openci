@@ -400,7 +400,12 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.equal(webhookTask.status, "completed");
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
-    ["apps/dashboard/ios/testflight.dart", "firebase/functions_cd.dart", ...packageWorkflowFiles],
+    [
+      "apps/dashboard/ios/testflight.dart",
+      "apps/openci_cli/openci_cli_cicd.dart",
+      "firebase/functions_cd.dart",
+      ...packageWorkflowFiles,
+    ],
   );
   for (const job of buildJobs) {
     assert.equal(job.commitSha, sha);
@@ -829,9 +834,8 @@ const packageWorkflowFiles = [
 ];
 const dartChecks = [
   "apps/dashboard/ci.dart",
-  "apps/openci_cli/test.dart",
+  "apps/openci_cli/openci_cli_cicd.dart",
   "firebase/dart_functions/ci.dart",
-  "openci/ci.dart",
   ...packageWorkflowFiles,
 ];
 const commonWorkflowFiles = [
@@ -839,10 +843,10 @@ const commonWorkflowFiles = [
   "apps/dashboard/integration_test/dashboard_e2e.dart",
   "apps/dashboard/ios/patch.dart",
   "apps/dashboard/web/hosting.dart",
-  "apps/website/ci.dart",
+  "apps/website/website_cicd.dart",
   "firebase/functions/ci.dart",
 ];
-const pushWorkflowFiles = [...commonWorkflowFiles, "apps/openci_cli/publish.dart"].sort();
+const pushWorkflowFiles = [...commonWorkflowFiles].sort();
 const prWorkflowFiles = [...commonWorkflowFiles, "apps/dashboard/test/goldens.dart"].sort();
 
 async function configurePathWorkflows(f, workflowFiles) {
@@ -870,13 +874,13 @@ async function skippedState(f) {
   );
 }
 
-test("a website push queues Website CI once under concurrent redelivery", async (t) => {
+test("a website push queues ci/cd: website once under concurrent redelivery", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f);
   const results = await Promise.all([invoke(f.taskId), invoke(f.taskId)]);
   assert.ok(results.includes("created"));
   const state = await f.state();
-  const expectedJobs = ["apps/website/ci.dart"];
+  const expectedJobs = ["apps/website/website_cicd.dart"];
   assert.deepEqual(
     state.buildJobs.map((job) => job.workflowFileName),
     expectedJobs,
@@ -904,14 +908,14 @@ for (const event of ["push", "pull_request"]) {
   test(`Dart checks follow package dependencies and shared configuration on ${event}`, async (t) => {
     const cases = [
       ["apps/dashboard/lib/app_strings.dart", ["apps/dashboard/ci.dart"]],
-      ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/test.dart"]],
+      ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/openci_cli_cicd.dart"]],
       ["firebase/dart_functions/lib/src/plan_jobs.dart", ["firebase/dart_functions/ci.dart"]],
-      ["openci/test/apps/dashboard/ios/patch_test.dart", ["openci/ci.dart"]],
+      ["openci/test/apps/dashboard/ios/patch_test.dart", []],
       [
         "packages/openci_shared/lib/openci_shared.dart",
         [
           "apps/dashboard/ci.dart",
-          "apps/openci_cli/test.dart",
+          "apps/openci_cli/openci_cli_cicd.dart",
           "firebase/dart_functions/ci.dart",
           "packages/openci_shared/openci_shared_cicd.dart",
         ],
@@ -1089,7 +1093,7 @@ test("only the original skipped Check sender can record the outcome, even after 
 
 test("a failed skipped Check is final and other workflows in the same event still report", async (t) => {
   const f = await fixture(t);
-  const workflowFiles = ["apps/dashboard/ios/patch.dart", "apps/website/ci.dart"];
+  const workflowFiles = ["apps/dashboard/ios/patch.dart", "apps/website/website_cicd.dart"];
   await configurePathWorkflows(f, workflowFiles);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1165,7 +1169,7 @@ test("old retry rows and abandoned senders cannot send again, while a delayed fi
   await configurePathWorkflows(f, [
     "apps/dashboard/ios/patch.dart",
     "apps/dashboard/web/hosting.dart",
-    "apps/website/ci.dart",
+    "apps/website/website_cicd.dart",
   ]);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1214,13 +1218,13 @@ test("PR filtering and base retargets use the full PR diff with scoped PR-read p
     const jobs = (await f.state()).buildJobs;
     assert.deepEqual(
       jobs.map((j) => j.workflowName),
-      ["Website CI"],
+      ["ci/cd: website"],
     );
     assert.equal(jobs[0].branch, "stack-child");
     assert.equal(jobs[0].pullRequestNumber, "7");
     assert.deepEqual(
       (await skippedState(f)).skippedWorkflowChecks.map((check) => check.workflowFileName),
-      prWorkflowFiles.filter((file) => file !== "apps/website/ci.dart"),
+      prWorkflowFiles.filter((file) => file !== "apps/website/website_cicd.dart"),
     );
     assert.equal(f.github.changedFilesCalls, 1);
     assert.ok(

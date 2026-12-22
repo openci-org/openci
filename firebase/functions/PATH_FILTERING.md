@@ -62,34 +62,34 @@ If GitHub never received the Check, a PR requiring it can remain blocked.
 
 Mirror the directory being checked under `openci/`. For example,
 `openci/firebase/dart_functions/ci.dart` runs in `firebase/dart_functions/`.
-Each Dart package checks its own formatting, runs `dart analyze --fatal-infos`
+Each package below checks its own formatting, runs `dart analyze --fatal-infos`
 and runs its own tests on matching PRs and pushes to `develop`.
 
 | Package directory                  | Workflow under `openci/`                                             | Other package inputs                       |
 | ---------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
 | `apps/dashboard`                   | `apps/dashboard/ci.dart`                                             | `openci_shared`, `openci_integration_test` |
-| `apps/openci_cli`                  | `apps/openci_cli/test.dart`                                          | `openci_shared`                            |
+| `apps/openci_cli`                  | `apps/openci_cli/openci_cli_cicd.dart`                               | `openci_shared`                            |
 | `firebase/dart_functions`          | `firebase/dart_functions/ci.dart`                                    | `openci_shared`                            |
-| `openci`                           | `openci/ci.dart`                                                     | —                                          |
 | `packages/openci_integration_test` | `packages/openci_integration_test/openci_integration_test_cicd.dart` | —                                          |
 | `packages/openci_shared`           | `packages/openci_shared/openci_shared_cicd.dart`                     | —                                          |
 | `packages/openci_workflow`         | `packages/openci_workflow/openci_workflow_cicd.dart`                 | —                                          |
 
-All seven checks include the workflow SDK, their own workflow definition,
+All six checks include the workflow SDK, their own workflow definition,
 the root analysis and Git ignore settings, workspace manifests, the lockfile
 and FVM configuration. The planner reads each trigger's inline list of paths.
 
 Changing only `firebase/dart_functions/lib/src/plan_jobs.dart` runs the Dart
-Functions check. Editing a workflow also runs `openci/ci.dart`, which checks
-the workflow scripts and runs the tests in `openci/test/`. A change to
+Functions check. Run workflow tests locally with `cd openci && dart test`.
+A change to
 `packages/openci_shared/` runs the shared package check and its three consumers.
+The CLI runs a pub.dev dry run on PRs and develop pushes. It publishes only on GitHub releases.
 Deployment, E2E and golden workflows have their own path filters.
 
 Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
 tests with the `golden` tag excluded. The PR workflow
 `apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
 
-Website CI covers `apps/website/`. The Node.js Functions check covers
+`ci/cd: website` covers `apps/website/`. The Node.js Functions check covers
 `firebase/functions/`, `firebase/generated/`, `firebase/scripts/`, the health
 check and Firebase configuration. Both jobs also watch the root npm manifests,
 `vite.config.mts` and `.node-version`. Changing only a website page runs Website
