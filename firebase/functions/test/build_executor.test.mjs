@@ -842,6 +842,106 @@ test("worker memory mode rejects unsafe partitions and mixed larger VMs before c
   }
 });
 
+test("concurrent QR publications keep independent tokens through a branch conflict", async (t) => {
+  const { privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+    publicKeyEncoding: { type: "spki", format: "pem" },
+  });
+  const options = {
+    appId: "1",
+    privateKey,
+    apiBaseUrl: "https://api.github.com",
+    baseUrl: "https://github.com",
+  };
+  const repository = { id: 101, full_name: "org/app", owner: { id: 10 } };
+  const bothRead = Promise.withResolvers();
+  const firstRevoked = Promise.withResolvers();
+  const parents = new Map();
+  const revoked = new Set();
+  const comments = [];
+  let issued = 0;
+  let reads = 0;
+  let tip = "initial";
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const path = decodeURIComponent(new URL(url).pathname);
+    const body = init.body && JSON.parse(init.body);
+    const authorization = init.headers.authorization;
+    if (path === "/app/installations/123/access_tokens") {
+      assert.equal(init.method, "POST");
+      assert.match(authorization, /^bearer /i);
+      assert.deepEqual(body.repository_ids, [101]);
+      assert.deepEqual(body.permissions, { contents: "write", pull_requests: "write" });
+      return Response.json({
+        token: `qr-${++issued}`,
+        expires_at: new Date(Date.now() + 3600000).toISOString(),
+      });
+    }
+    assert.match(authorization, /^token qr-\d+$/);
+    if (path === "/installation/token") {
+      assert.equal(init.method, "DELETE");
+      revoked.add(authorization);
+      firstRevoked.resolve();
+      return new Response(null, { status: 204 });
+    }
+    // The losing writer retries after the winner has finished and revoked its token.
+    if (path === "/repos/org/app/git/commits" && body.parents[0] !== "initial")
+      await firstRevoked.promise;
+    if (revoked.has(authorization))
+      return Response.json({ message: "Bad credentials" }, { status: 401 });
+    if (path === "/repos/org/app") return Response.json(repository);
+    if (path.includes("/pulls/"))
+      return Response.json({
+        number: Number(path.split("/").at(-1)),
+        state: "open",
+        base: { repo: repository },
+        head: { repo: repository, sha: job.commitSha },
+      });
+    if (path.endsWith("/git/ref/heads/openci/pr-qr")) {
+      const sha = tip;
+      if (++reads === 2) bothRead.resolve();
+      await bothRead.promise;
+      return Response.json({ object: { sha } });
+    }
+    if (path.includes("/git/commits/")) return Response.json({ tree: { sha: "base" } });
+    if (path.endsWith("/git/trees")) return Response.json({ sha: "updated" });
+    if (path.endsWith("/git/commits")) {
+      const sha = `commit-${parents.size + 1}`;
+      parents.set(sha, body.parents[0]);
+      return Response.json({ sha });
+    }
+    if (path.endsWith("/git/refs/heads/openci/pr-qr")) {
+      if (parents.get(body.sha) !== tip)
+        return Response.json({ message: "Not a fast forward" }, { status: 422 });
+      tip = body.sha;
+      return Response.json({});
+    }
+    if (path.endsWith("/comments")) {
+      if (init.method === "GET") return Response.json([]);
+      comments.push(path);
+      return Response.json({});
+    }
+    assert.fail(path);
+  });
+  const publish = (number) =>
+    new ExecutionGitHub(options).postPullRequestQrCodes(
+      { ...job, repositoryId: "101", pullRequestNumber: String(number) },
+      "10",
+      number,
+      [{ url: `https://preview.example.com/${number}`, lang: "en", width: 180, height: 180 }],
+      new AbortController().signal,
+      (_key, work) => work(async () => {}),
+    );
+  await Promise.all([publish(7), publish(8)]);
+  assert.equal(issued, 2);
+  assert.equal(reads, 3);
+  assert.deepEqual(comments.sort(), [
+    "/repos/org/app/issues/7/comments",
+    "/repos/org/app/issues/8/comments",
+  ]);
+  assert.deepEqual(revoked, new Set(["token qr-1", "token qr-2"]));
+});
+
 test("Octokit scopes checkout/check tokens and reconciles a lost check creation response", async (t) => {
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
