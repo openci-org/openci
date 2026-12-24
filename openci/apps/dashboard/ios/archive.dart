@@ -1,0 +1,33 @@
+import 'package:openci_workflow/openci_workflow.dart';
+
+import '../../../generated/paths.g.dart';
+import '../../../generated/secrets.g.dart';
+
+Future<void> main() async {
+  final dashboard = WorkspacePaths.root.apps.dashboard;
+  final ci = await OpenCI.init(
+    workflowName: 'ci: dashboard ios release archive',
+    machine: MachineType.macOsLatest,
+    flutterVersion: FlutterVersion.v3_50_3,
+    currentWorkingDirectory: dashboard,
+    cancelPreviousRuns: true,
+    ciTriggers: [CITrigger.pullRequest(branch: '*')],
+  );
+
+  await ci.placeFileFromBase64(
+    dir: dashboard.lib,
+    fileName: 'firebase_options.dart',
+    base64Content: Secrets.firebaseOptionsDartBase64.value,
+  );
+  await ci.placeFileFromBase64(
+    dir: dashboard.ios.runner,
+    fileName: 'GoogleService-Info.plist',
+    base64Content: Secrets.googleServiceInfoPlistBase64.value,
+  );
+
+  await ci.flutter.pubGet(enforceLockfile: true);
+  await ci.flutter.buildIosArchive(
+    isLightning: true,
+    buildNumber: ci.runNumber.toString(),
+  );
+}
