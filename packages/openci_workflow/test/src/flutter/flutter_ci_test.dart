@@ -47,6 +47,13 @@ void main() {
     'flutter build web --release --wasm --no-pub': (flutter, {dir}) =>
         flutter.buildWeb(dir: dir, noPub: true),
     'flutter build apk': (flutter, {dir}) => flutter.buildApk(dir: dir),
+    "flutter build apk --target-platform android-arm64 --flavor 'staging' --build-number '1002'":
+        (flutter, {dir}) => flutter.buildApk(
+          dir: dir,
+          flavor: 'staging',
+          buildNumber: '1002',
+          arm64Only: true,
+        ),
     "flutter build apk --flavor 'staging'": (flutter, {dir}) =>
         flutter.buildApk(dir: dir, flavor: 'staging'),
     "flutter build apk --flavor 'staging' --dart-define 'API_URL=https://example.test' --dart-define 'FEATURE_ENABLED=true'":
@@ -216,6 +223,17 @@ void main() {
         );
       }
     }
+  });
+
+  test('isLightning falls back to Flutter without a workflow', () async {
+    final calls = <String>[];
+    final flutter = FlutterCI((command, {workingDirectory}) async {
+      calls.add(command);
+    });
+
+    await flutter.buildApk(isLightning: true, buildNumber: '1002');
+
+    expect(calls, ["flutter build apk --build-number '1002'"]);
   });
 
   for (final (target, build)

@@ -52,6 +52,42 @@ replacing the destination. On a miss, rebuild as usual. `save` returns
 failure or when the runner supplies no cache session. Ordinary file keys
 are unavailable on pushes, forks and local runs.
 
+## Build Flutter release APKs with Lightning on Linux PRs
+
+For a same-repository pull request, select `MachineType.linuxMedium` or
+`MachineType.linuxLarge` and `FlutterVersion.v3_50_3` in `OpenCI.init`.
+Provision a consistent test signing key before building.
+
+```dart
+await ci.flutter.buildApk(
+  isLightning: true,
+  buildNumber: ci.runNumber.toString(),
+);
+```
+
+The default APK includes ARMv7, ARM64 and x86-64. Pass `arm64Only: true`
+for ARM64 devices. You can also supply `dir`, `flavor` and `dartDefines`.
+The APK path stays under `build/app/outputs/flutter-apk/`. The normal
+`buildApk()` call keeps caching off.
+
+The first build runs Gradle. Later jobs on the same PR can reuse native
+code and resources while rebuilding Dart. Changing the ABI selection,
+flavor, defines or native inputs requires a new base. Incompatible assets,
+signing keys, unavailable cache sessions and older runners use Gradle.
+Pushes and tags always use Gradle for release APKs.
+
+Use Android API 24 or later and a single signer. Provide the usual
+`android/key.properties` with `storeFile`, `storePassword`, `keyAlias` and
+`keyPassword`. Relative keystore paths start at `android/app/`. A fresh
+debug keystore on each worker prevents reuse. Use a dedicated PR key and
+keep production signing credentials out of PR jobs.
+
+Use standard Flutter versioning. Disable caching if custom native logic
+embeds the build number outside the manifest, reads Dart sources or depends
+on files or environment values outside the checkout. The base contains
+native code and bundled assets. Enable reuse only when those files can be
+shared within the PR. This option applies only to `buildApk`.
+
 ## Flutter integration tests on Linux
 
 Set `currentWorkingDirectory` to the Flutter project. For one entrypoint, use

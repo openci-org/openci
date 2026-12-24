@@ -4,8 +4,10 @@ import '../ios_signing/fetch_ios_signing_files.dart';
 import '../ios_signing/import_ios_signing_certificates.dart';
 import '../ios_signing/initialize_ios_keychain.dart';
 import '../ios_signing/write_ios_signing_secrets.dart';
+import '../open_ci.dart';
 import '../quote_shell_argument.dart';
 import '../time_zone.dart';
+import 'build_release_apk.dart';
 import 'build_signed_ipa.dart';
 import 'firebase_app_distribution/deploy_aab_to_firebase_app_distribution.dart'
     as firebase_aab;
@@ -21,7 +23,9 @@ import 'testflight/deploy_ipa_to_testflight.dart' as testflight;
 import 'testflight/testflight_export_compliance.dart';
 
 class FlutterCI {
-  const FlutterCI(this._run);
+  const FlutterCI(this._run, {OpenCI? workflow}) : _workflow = workflow;
+
+  final OpenCI? _workflow;
 
   final Future<void> Function(String command, {String? workingDirectory}) _run;
 
@@ -81,19 +85,46 @@ class FlutterCI {
         workingDirectory: dir,
       );
 
+  /// Builds a release APK for all default ABIs, or only ARM64 with [arm64Only].
+  ///
+  /// Set [isLightning] to reuse a base APK on supported Linux PR jobs.
+  /// Use a stable signing key and standard Flutter versioning. Native code
+  /// and resources must be independent of [buildNumber] and external inputs.
+  /// Other jobs and older runners build with Gradle.
   Future<void> buildApk({
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
-  }) => _run(
-    [
-      'flutter build apk',
-      if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
-      for (final entry in dartDefines.entries)
-        '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
-    ].join(' '),
-    workingDirectory: dir,
-  );
+    String? buildNumber,
+    bool arm64Only = false,
+    bool isLightning = false,
+  }) {
+    final workflow = _workflow;
+    if (isLightning && workflow != null) {
+      return buildReleaseApk(
+        workflow,
+        project: workflow.resolveWorkingDirectory(
+          dir ?? workflow.currentWorkingDirectory,
+        ),
+        flavor: flavor,
+        dartDefines: dartDefines,
+        buildNumber: buildNumber,
+        arm64Only: arm64Only,
+      );
+    }
+    return _run(
+      [
+        'flutter build apk',
+        if (arm64Only) '--target-platform android-arm64',
+        if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
+        if (buildNumber != null)
+          '--build-number ${quoteShellArgument(buildNumber)}',
+        for (final entry in dartDefines.entries)
+          '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
+      ].join(' '),
+      workingDirectory: dir,
+    );
+  }
 
   Future<void> buildAab({
     String? dir,
