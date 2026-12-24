@@ -8,7 +8,7 @@ import '../../generated/secrets.g.dart';
 Future<void> main() async {
   final app = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
-    workflowName: 'bench: Dashboard release universal seed',
+    workflowName: 'bench: Dashboard release universal hit',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     currentWorkingDirectory: app,
@@ -36,11 +36,19 @@ Future<void> main() async {
   final fetch = Stopwatch()..start();
   final found = await ci.cache.restore(key: key, path: path);
   stdout.writeln('MEASURE restore_ms=${fetch.elapsedMilliseconds} hit=$found');
-  if (found != false) throw StateError('Unexpected cache state');
-  await ci.run('python3 ../../openci/apps/dashboard/measure.py universal seed');
-  final send = Stopwatch()..start();
-  final saved = await ci.cache.save(key: key, path: path);
-  stdout.writeln('MEASURE save_ms=${send.elapsedMilliseconds} saved=$saved');
-  if (!saved) throw StateError('Cache was not saved');
-  stdout.writeln('MEASURE total_ms=${total.elapsedMilliseconds}');
+  if (!found) throw StateError('Unexpected cache state');
+  await ci.run('python3 ../../openci/apps/dashboard/measure.py universal hit');
+
+  stdout.writeln(
+    'MEASURE total_ms=${total.elapsedMilliseconds} ready_epoch_ms=${DateTime.now().millisecondsSinceEpoch}',
+  );
+  await ci.run('python3 ../../openci/apps/dashboard/measure.py universal old');
+  final emulator = await ci.launchAndroidEmulator();
+  try {
+    await ci.run(
+      'python3 ../../openci/apps/dashboard/measure.py universal smoke ${emulator.id}',
+    );
+  } finally {
+    await emulator.dispose();
+  }
 }
