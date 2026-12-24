@@ -239,14 +239,19 @@ export class ExecutionGitHub {
       privateKey: this.options.privateKey,
       request: transport,
     });
-    const installation = await auth({
-      type: "installation",
-      installationId: Number(job.installationId),
-      ...(job.repositoryId != null
-        ? { repositoryIds: [Number(job.repositoryId)] }
-        : { repositoryNames: [job.repo] }),
-      permissions: installationPermissions[purpose],
-    });
+    // Octokit coalesces concurrent installation auth calls across clients.
+    // Each executor client must be able to revoke its own token independently.
+    const { data: installation } = await transport(
+      "POST /app/installations/{installation_id}/access_tokens",
+      {
+        request: { hook: auth.hook },
+        installation_id: Number(job.installationId),
+        ...(job.repositoryId != null
+          ? { repository_ids: [Number(job.repositoryId)] }
+          : { repositories: [job.repo] }),
+        permissions: installationPermissions[purpose],
+      },
+    );
     return {
       request: transport.defaults({ headers: { authorization: `token ${installation.token}` } }),
       token: installation.token,
