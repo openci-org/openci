@@ -87,7 +87,9 @@ class FlutterCI {
 
   /// Builds a release APK for all default ABIs, or only ARM64 with [arm64Only].
   ///
-  /// Set [isLightning] to reuse a base APK on supported Linux PR jobs.
+  /// Set [isLightning] to reuse a base APK across supported Linux PR jobs
+  /// targeting the same branch. Only enable this if you trust other PR
+  /// authors in the repository to supply native code and bundled assets.
   /// Use a stable signing key and standard Flutter versioning. Native code
   /// and resources must be independent of [buildNumber] and external inputs.
   /// Other jobs and older runners build with Gradle.

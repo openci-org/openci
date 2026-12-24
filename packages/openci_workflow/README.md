@@ -43,8 +43,8 @@ Paths can be absolute or relative to the workflow's current working directory.
 Keys must match `[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}`. Save one regular file
 between 1 byte and 256 MiB. Keep credentials and secret-bearing files out of
 the cache. Workflows on the same PR can share an entry when their loaded
-secret versions match. Reserve the `apksim-android-x64-debug-v1-` prefix
-for the Android runner.
+secret versions match. Reserve the `apksim-android-x64-debug-v1-` and
+`release-apk-v1-` prefixes for the Android runner.
 
 `restore` returns `true` only after checking the size and SHA-256 digest and
 replacing the destination. On a miss, rebuild as usual. `save` returns
@@ -70,10 +70,12 @@ for ARM64 devices. You can also supply `dir`, `flavor` and `dartDefines`.
 The APK path stays under `build/app/outputs/flutter-apk/`. The normal
 `buildApk()` call keeps caching off.
 
-The first build runs Gradle. Later jobs on the same PR can reuse native
-code and resources while rebuilding Dart. Changing the ABI selection,
-flavor, defines or native inputs requires a new base. Incompatible assets,
-signing keys, unavailable cache sessions and older runners use Gradle.
+The first build runs Gradle. PRs in the same repository targeting the
+same branch can reuse the signed base when the workflow file, loaded
+secret versions and build inputs match. Each run rebuilds Dart.
+Changing the ABI selection, flavor, defines or native inputs requires a
+new base. Incompatible assets, signing keys, unavailable cache sessions
+and older runners use Gradle.
 Pushes and tags always use Gradle for release APKs.
 
 Use Android API 24 or later and a single signer. Provide the usual
@@ -85,8 +87,9 @@ keep production signing credentials out of PR jobs.
 Use standard Flutter versioning. Disable caching if custom native logic
 embeds the build number outside the manifest, reads Dart sources or depends
 on files or environment values outside the checkout. The base contains
-native code and bundled assets. Enable reuse only when those files can be
-shared within the PR. This option applies only to `buildApk`.
+native code and bundled assets. An unmerged PR can supply these files to
+another PR. Enable reuse only when you trust all same-repository PR authors
+and can share those files with them. This option applies only to `buildApk`.
 
 ## Flutter integration tests on Linux
 
