@@ -847,7 +847,10 @@ const commonWorkflowFiles = [
   "firebase/functions/ci.dart",
 ];
 const pushWorkflowFiles = [...commonWorkflowFiles].sort();
-const prWorkflowFiles = [...commonWorkflowFiles, "apps/dashboard/test/goldens.dart"].sort();
+const pathFilteredPrWorkflowFiles = [
+  ...commonWorkflowFiles,
+  "apps/dashboard/test/goldens.dart",
+].sort();
 
 async function configurePathWorkflows(f, workflowFiles) {
   const directory = new URL("../../../openci/", import.meta.url);
@@ -948,8 +951,8 @@ for (const event of ["push", "pull_request"]) {
     }
   });
 
-  test(`workflow edits select only the affected app, Firebase or package job on ${event}`, async (t) => {
-    const workflows = (event === "push" ? pushWorkflowFiles : prWorkflowFiles).filter(
+  test(`workflow edits select only the affected path-filtered job on ${event}`, async (t) => {
+    const workflows = (event === "push" ? pushWorkflowFiles : pathFilteredPrWorkflowFiles).filter(
       (file) =>
         file.startsWith("apps/") || file.startsWith("firebase/") || file.startsWith("packages/"),
     );
@@ -969,6 +972,21 @@ for (const event of ["push", "pull_request"]) {
     }
   });
 }
+
+test("a docs-only PR queues the Dashboard Android release APK on Linux", async (t) => {
+  const f = await autoCancelFixture(t, { action: "opened" });
+  await configurePathWorkflows(f);
+  f.github.changedFiles = [{ filename: "README.md", status: "modified" }];
+  await invoke(f.taskId);
+  const { buildJobs } = await f.state();
+  assert.deepEqual(
+    buildJobs.map((job) => job.workflowFileName),
+    ["apps/dashboard/android/apk.dart"],
+  );
+  assert.equal(buildJobs[0].runsOn, "linux-medium");
+  assert.equal(buildJobs[0].flutterVersion, "3.50.3");
+  assert.equal(buildJobs[0].cancelPreviousRuns, true);
+});
 
 test("Dashboard E2E changes queue a push job only on develop", async (t) => {
   const workflow = "apps/dashboard/integration_test/dashboard_e2e.dart";
@@ -1218,13 +1236,15 @@ test("PR filtering and base retargets use the full PR diff with scoped PR-read p
     const jobs = (await f.state()).buildJobs;
     assert.deepEqual(
       jobs.map((j) => j.workflowName),
-      ["ci/cd: website"],
+      ["ci: dashboard android release apk", "ci/cd: website"],
     );
-    assert.equal(jobs[0].branch, "stack-child");
-    assert.equal(jobs[0].pullRequestNumber, "7");
+    for (const job of jobs) {
+      assert.equal(job.branch, "stack-child");
+      assert.equal(job.pullRequestNumber, "7");
+    }
     assert.deepEqual(
       (await skippedState(f)).skippedWorkflowChecks.map((check) => check.workflowFileName),
-      prWorkflowFiles.filter((file) => file !== "apps/website/website_cicd.dart"),
+      pathFilteredPrWorkflowFiles.filter((file) => file !== "apps/website/website_cicd.dart"),
     );
     assert.equal(f.github.changedFilesCalls, 1);
     assert.ok(
