@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.4
+
+- Add `buildNumber` and `arm64Only` to `ci.flutter.buildApk()`. Set `isLightning: true` to reuse a signed release base across jobs on the same PR on supported Linux runners.
+
 ## 0.27.3
 
 - Reuse the Android base APK on pushes to the repository's default branch with `cacheBaseApk: true`. Matching PRs and pushes can populate the same cache on supported OpenCI executors.
