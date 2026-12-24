@@ -14,7 +14,8 @@ type Config = {
 export type SecretReference = { name: string; secretVersionPath: string };
 
 const digest = /^[a-f0-9]{64}$/;
-const androidBaseKey = /^apksim-android-x64-debug-v1-[a-f0-9]{64}$/;
+const debugBaseKey = /^apksim-android-x64-debug-v1-[a-f0-9]{64}$/;
+const releaseBaseKey = /^release-apk-v1-[a-f0-9]{64}$/;
 const maxSize = 256 * 1024 * 1024;
 const hash = (fields: unknown[]) =>
   createHash("sha256").update(JSON.stringify(fields)).digest("hex");
@@ -160,7 +161,9 @@ export function workflowCache(project: string, raw?: string) {
     )
       return { status: 400 };
     const [pr, apk] = scope.split(".");
-    const namespace = apk && androidBaseKey.test(key) ? apk : pr;
+    // Default branch pushes share debug bases only. Release bases stay between PRs.
+    const sharedBase = debugBaseKey.test(key) || (pr !== "push" && releaseBaseKey.test(key));
+    const namespace = apk && sharedBase ? apk : pr;
     if (namespace === "push") return { status: 403 };
     const headers: Record<string, string> = {};
     if (operation === "save") {
