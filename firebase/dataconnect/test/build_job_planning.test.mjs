@@ -973,19 +973,23 @@ for (const event of ["push", "pull_request"]) {
   });
 }
 
-test("a docs-only PR queues the Dashboard Android release APK on Linux", async (t) => {
+test("a docs-only PR queues the Dashboard Android and iOS release builds", async (t) => {
   const f = await autoCancelFixture(t, { action: "opened" });
   await configurePathWorkflows(f);
   f.github.changedFiles = [{ filename: "README.md", status: "modified" }];
   await invoke(f.taskId);
   const { buildJobs } = await f.state();
   assert.deepEqual(
-    buildJobs.map((job) => job.workflowFileName),
-    ["apps/dashboard/android/apk.dart"],
+    buildJobs.map((job) => [job.workflowFileName, job.runsOn]),
+    [
+      ["apps/dashboard/android/apk.dart", "linux-medium"],
+      ["apps/dashboard/ios/archive.dart", "macos-latest"],
+    ],
   );
-  assert.equal(buildJobs[0].runsOn, "linux-medium");
-  assert.equal(buildJobs[0].flutterVersion, "3.50.3");
-  assert.equal(buildJobs[0].cancelPreviousRuns, true);
+  for (const job of buildJobs) {
+    assert.equal(job.flutterVersion, "3.50.3");
+    assert.equal(job.cancelPreviousRuns, true);
+  }
 });
 
 test("Dashboard E2E changes queue a push job only on develop", async (t) => {
@@ -1236,7 +1240,7 @@ test("PR filtering and base retargets use the full PR diff with scoped PR-read p
     const jobs = (await f.state()).buildJobs;
     assert.deepEqual(
       jobs.map((j) => j.workflowName),
-      ["ci: dashboard android release apk", "ci/cd: website"],
+      ["ci: dashboard android release apk", "ci: dashboard ios release archive", "ci/cd: website"],
     );
     for (const job of jobs) {
       assert.equal(job.branch, "stack-child");
