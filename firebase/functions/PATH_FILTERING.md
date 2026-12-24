@@ -89,11 +89,15 @@ Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
 tests with the `golden` tag excluded. The PR workflow
 `apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
 
+Every PR also builds the Dashboard Android release APK on Linux and the
+unsigned iOS release archive on macOS, even for a root README change.
+Both workflows request Lightning. TestFlight distribution runs only on release.
+
 `ci/cd: website` covers `apps/website/`. The Node.js Functions check covers
 `firebase/functions/`, `firebase/generated/`, `firebase/scripts/`, the health
 check and Firebase configuration. Both jobs also watch the root npm manifests,
-`vite.config.mts` and `.node-version`. Changing only a website page runs Website
-CI, while a change to the root README skips all workflows.
+`vite.config.mts` and `.node-version`. On pushes to `develop`, a website-only
+change runs Website CI and a root README-only change skips all workflows.
 
 ## Validation and rollout
 
@@ -126,9 +130,9 @@ Deploy the path-filtering components in the following order.
 3. Deploy the Dart planner. Its GitHub installation needs `contents:read` and
    `pull_requests:read`; reporting needs `checks:write`. Confirm existing App
    installations have accepted these permissions.
-4. Verify a PR and push that change only the website component above. Expect one
-   runnable Check and five completed/skipped Checks. Verify skipped builds allocate
-   no resources and that required checks permit the merge.
+4. Change only a website page. Expect Website CI and both Dashboard release
+   builds on the PR, then only Website CI on the push to `develop`. Verify
+   skipped builds allocate no resources and required checks permit the merge.
 
 Rollback by removing `triggerPaths` conditions (or restoring the old planner).
 Keep the connector and reporter available for in-flight events during rollback.

@@ -841,7 +841,6 @@ const dartChecks = [
 const commonWorkflowFiles = [
   ...dartChecks,
   "apps/dashboard/integration_test/dashboard_e2e.dart",
-  "apps/dashboard/ios/patch.dart",
   "apps/dashboard/web/hosting.dart",
   "apps/website/website_cicd.dart",
   "firebase/functions/ci.dart",
@@ -908,12 +907,28 @@ test("a website push queues ci/cd: website once under concurrent redelivery", as
 });
 
 for (const event of ["push", "pull_request"]) {
+  test(`Dashboard iOS changes only queue an iOS archive for PRs (${event})`, async (t) => {
+    const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+    await configurePathWorkflows(f);
+    f.github.changedFiles = [
+      { filename: "apps/dashboard/ios/Runner/Info.plist", status: "modified" },
+    ];
+    await invoke(f.taskId);
+    const { buildJobs } = await f.state();
+    assert.deepEqual(
+      buildJobs
+        .map((job) => job.workflowFileName)
+        .filter((file) => file.startsWith("apps/dashboard/ios/")),
+      event === "pull_request" ? ["apps/dashboard/ios/archive.dart"] : [],
+    );
+  });
+
   test(`Dart checks follow package dependencies and shared configuration on ${event}`, async (t) => {
     const cases = [
       ["apps/dashboard/lib/app_strings.dart", ["apps/dashboard/ci.dart"]],
       ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/openci_cli_cicd.dart"]],
       ["firebase/dart_functions/lib/src/plan_jobs.dart", ["firebase/dart_functions/ci.dart"]],
-      ["openci/test/apps/dashboard/ios/patch_test.dart", []],
+      ["openci/test/apps/dashboard/ios/archive_test.dart", []],
       [
         "packages/openci_shared/lib/openci_shared.dart",
         [
@@ -1115,7 +1130,7 @@ test("only the original skipped Check sender can record the outcome, even after 
 
 test("a failed skipped Check is final and other workflows in the same event still report", async (t) => {
   const f = await fixture(t);
-  const workflowFiles = ["apps/dashboard/ios/patch.dart", "apps/website/website_cicd.dart"];
+  const workflowFiles = ["apps/dashboard/ci.dart", "apps/website/website_cicd.dart"];
   await configurePathWorkflows(f, workflowFiles);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1189,7 +1204,7 @@ test("legacy skipped Check operations keep their response and finalize an old fi
 test("old retry rows and abandoned senders cannot send again, while a delayed first delivery can finish", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f, [
-    "apps/dashboard/ios/patch.dart",
+    "apps/dashboard/ci.dart",
     "apps/dashboard/web/hosting.dart",
     "apps/website/website_cicd.dart",
   ]);
