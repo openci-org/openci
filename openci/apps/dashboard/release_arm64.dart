@@ -28,10 +28,10 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
   const script =
-      'python3 ../../openci/apps/dashboard/verify_release.py arm64 1001';
+      'python3 ../../openci/apps/dashboard/verify_release.py arm64 1002';
   await ci.run('$script prepare');
   await ci.flutter.buildApk(
-    buildNumber: '1001',
+    buildNumber: '1002',
     arm64Only: true,
     isLightning: true,
   );

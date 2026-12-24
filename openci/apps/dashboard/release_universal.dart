@@ -28,12 +28,18 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
   const script =
-      'python3 ../../openci/apps/dashboard/verify_release.py universal 1001';
+      'python3 ../../openci/apps/dashboard/verify_release.py universal 1002';
   await ci.run('$script prepare');
   await ci.flutter.buildApk(
-    buildNumber: '1001',
+    buildNumber: '1002',
     arm64Only: false,
     isLightning: true,
   );
   await ci.run('$script verify');
+  final emulator = await ci.launchAndroidEmulator();
+  try {
+    await ci.run('$script smoke ${emulator.id}');
+  } finally {
+    await emulator.dispose();
+  }
 }
