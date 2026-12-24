@@ -44,7 +44,8 @@ Keys must match `[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}`. Save one regular file
 between 1 byte and 256 MiB. Keep credentials and secret-bearing files out of
 the cache. Workflows on the same PR can share an entry when their loaded
 secret versions match. Reserve the `apksim-android-x64-debug-v1-` and
-`release-apk-v1-` prefixes for the Android runner.
+`release-apk-v1-` prefixes for the Android runner and `ios-archive-v1-` for
+the macOS runner.
 
 `restore` returns `true` only after checking the size and SHA-256 digest and
 replacing the destination. On a miss, rebuild as usual. `save` returns
@@ -89,7 +90,48 @@ embeds the build number outside the manifest, reads Dart sources or depends
 on files or environment values outside the checkout. The base contains
 native code and bundled assets. An unmerged PR can supply these files to
 another PR. Enable reuse only when you trust all same-repository PR authors
-and can share those files with them. This option applies only to `buildApk`.
+and can share those files with them.
+
+## Build Flutter iOS releases with Lightning on macOS PRs
+
+Select `MachineType.macOsLatest` and `FlutterVersion.v3_50_3`. For a build
+check without signing credentials, use the unsigned iPhoneOS archive.
+
+```dart
+await ci.flutter.pubGet(enforceLockfile: true);
+final archive = await ci.flutter.buildIosArchive(
+  isLightning: true,
+  buildNumber: ci.runNumber.toString(),
+);
+```
+
+For a standalone signed IPA, keep the usual signing parameters. Use a
+dedicated test identity and only share credentials with trusted PR jobs.
+
+```dart
+final ipa = await ci.flutter.buildIpa(
+  distributionMethod: IosDistributionMethod.adHoc,
+  ascKeys: ascKeys,
+  certificatePrivateKey: certificatePrivateKey,
+  buildNumber: ci.runNumber.toString(),
+  isLightning: true,
+);
+```
+
+Both options default to `false`. The first build runs an Xcode archive.
+Matching same-repository PRs can reuse it across checkouts when the base
+branch, workflow file, loaded secret versions and native inputs match.
+Lightning recompiles Dart for arm64, refreshes assets, symbols and build
+numbers, and verifies the archive. Signed builds also require the original
+signing identity and profile, sign the new code and run Xcode export.
+The returned IPA path is ready for a separate distribution step.
+
+Use the standard `Runner` target, `lib/main.dart` and Flutter versioning.
+Flavors, custom defines, extra build arguments, unavailable helpers, pushes
+and missing cache sessions use the ordinary Flutter build. Keep reuse off
+for extensions or native scripts that embed per-run values. The archive
+can contain code and assets from another unmerged PR. Enable reuse only
+when you trust every same-repository PR author with those inputs.
 
 ## Flutter integration tests on Linux
 

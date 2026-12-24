@@ -49,6 +49,7 @@ const transfer = (request, deadline = Date.now() + 600000) =>
   cache.transfer(scope(issue()), request, deadline);
 const apkKey = "apksim-android-x64-debug-v1-" + "b".repeat(64);
 const releaseKey = "release-apk-v1-" + "b".repeat(64);
+const iosKey = "ios-archive-v1-" + "b".repeat(64);
 const otherPR = { ...job, pullRequestNumber: "8", commitSha: "c".repeat(40) };
 
 function push(branch, { defaultBranch = branch, changes, checkout, secrets = references } = {}) {
@@ -147,6 +148,46 @@ test("a different PR on the same base branch can restore each Android base APK",
   assert.notEqual(first.token, cache.token(dispatch, job, scope(second)));
 });
 
+test("only macOS PRs can share iOS archives in the same trust boundary", () => {
+  const mac = { ...job, runsOn: "macos-latest" };
+  const other = { ...otherPR, runsOn: "macos-latest" };
+  const first = issue({ source: mac });
+  const second = issue({ source: other, secrets: [...references].reverse() });
+  const saved = objectPath(first, iosKey, "save");
+  assert.equal(saved, objectPath(second, iosKey));
+  assert.ok(validCacheScope(scope(first)));
+  assert.notEqual(first.token, second.token);
+  const [pr, ios] = scope(first).split(".");
+  assert.equal(validCacheScope("push." + ios), false);
+  assert.notEqual(cache.token(dispatch, mac, pr), first.token);
+  assert.notEqual(cache.token(dispatch, mac, scope(first).replace(".ios-", ".")), first.token);
+  for (const key of [
+    save.key,
+    apkKey,
+    releaseKey,
+    iosKey + "0",
+    iosKey.slice(0, -1),
+    iosKey.toUpperCase(),
+  ]) {
+    assert.notEqual(objectPath(first, key), objectPath(second, key));
+  }
+  assert.notEqual(saved, objectPath(issue(), iosKey));
+  assert.notEqual(objectPath(issue(), iosKey), objectPath(issue({ source: otherPR }), iosKey));
+  assert.notEqual(saved, objectPath(issue({ source: other, baseBranch: "main" }), iosKey));
+  assert.notEqual(saved, objectPath(issue({ source: other, secrets: [] }), iosKey));
+  for (const change of [
+    { teamId: "other" },
+    { installationId: "43" },
+    { repositoryId: "200" },
+    { githubBaseUrl: "https://github.example" },
+    { workflowFileName: "other.dart" },
+    { workflowFileName: "" },
+  ]) {
+    assert.notEqual(saved, objectPath(issue({ source: { ...other, ...change } }), iosKey));
+  }
+  assert.equal(push("main", { changes: { runsOn: "macos-latest" } }), undefined);
+});
+
 test("the repository default branch and PRs targeting it share only the debug base APK", () => {
   for (const branch of ["main", "develop", "team/trunk"]) {
     const pr = issue({ baseBranch: branch });
@@ -163,6 +204,7 @@ test("the repository default branch and PRs targeting it share only the debug ba
     for (const key of [
       save.key,
       releaseKey,
+      iosKey,
       apkKey.slice(0, -1),
       apkKey + ".zip",
       apkKey.toUpperCase(),

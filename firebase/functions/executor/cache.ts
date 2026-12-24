@@ -16,14 +16,16 @@ export type SecretReference = { name: string; secretVersionPath: string };
 const digest = /^[a-f0-9]{64}$/;
 const debugBaseKey = /^apksim-android-x64-debug-v1-[a-f0-9]{64}$/;
 const releaseBaseKey = /^release-apk-v1-[a-f0-9]{64}$/;
+const iosBaseKey = /^ios-archive-v1-[a-f0-9]{64}$/;
 const maxSize = 256 * 1024 * 1024;
 const hash = (fields: unknown[]) =>
   createHash("sha256").update(JSON.stringify(fields)).digest("hex");
 
-// PR sessions use <pr> or <pr>.<apk>. A push has no ordinary file namespace.
+// PR sessions use <pr>, <pr>.<apk> or <pr>.ios-<archive>.
+// Only Android debug bases have a push namespace.
 export const validCacheScope = (value: unknown): value is string =>
   typeof value === "string" &&
-  (/^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(value) || /^push\.[a-f0-9]{64}$/.test(value));
+  (/^[a-f0-9]{64}(?:\.(?:ios-)?[a-f0-9]{64})?$/.test(value) || /^push\.[a-f0-9]{64}$/.test(value));
 
 // Only buildGuestEvent binds this secret. Missing or malformed optional
 // configuration must not prevent a workflow from running without a cache.
@@ -120,7 +122,12 @@ export function workflowCache(project: string, raw?: string) {
       )
         return;
       const pr = sign(["scope-v1", ...repository, "pull_request", checkout.number, versions]);
-      scope = apk ? `${pr}.${apk}` : pr;
+      if (job.runsOn === "macos-latest" && job.workflowFileName && branch) {
+        const ios = sign(["ios-base-v1", ...repository, branch, job.workflowFileName, versions]);
+        scope = `${pr}.ios-${ios}`;
+      } else {
+        scope = apk ? `${pr}.${apk}` : pr;
+      }
     } else {
       // The guest reports only its checkout SHA. The saved plan supplies the
       // repository default, which can be absent for jobs started before rollout.
@@ -160,10 +167,13 @@ export function workflowCache(project: string, raw?: string) {
       (operation !== "restore" && operation !== "save")
     )
       return { status: 400 };
-    const [pr, apk] = scope.split(".");
-    // Default branch pushes share debug bases only. Release bases stay between PRs.
-    const sharedBase = debugBaseKey.test(key) || (pr !== "push" && releaseBaseKey.test(key));
-    const namespace = apk && sharedBase ? apk : pr;
+    const [pr, base] = scope.split(".");
+    let namespace = pr;
+    if (base?.startsWith("ios-")) {
+      if (pr !== "push" && iosBaseKey.test(key)) namespace = base.slice(4);
+    } else if (base && (debugBaseKey.test(key) || (pr !== "push" && releaseBaseKey.test(key)))) {
+      namespace = base;
+    }
     if (namespace === "push") return { status: 403 };
     const headers: Record<string, string> = {};
     if (operation === "save") {

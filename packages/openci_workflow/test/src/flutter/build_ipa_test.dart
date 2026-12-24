@@ -14,6 +14,26 @@ void main() {
   tearDown(() => environment.workspace.delete(recursive: true));
 
   group('buildIpa', () {
+    test(
+      'Lightning keeps normal signing and export on unsupported jobs',
+      () async {
+        final path = await environment.build(
+          isLightning: true,
+          buildNumber: '101',
+        );
+        expect(await File(path).readAsString(), 'test IPA');
+        final profiles = environment.arguments.singleWhere(
+          (args) => args.contains('use-profiles'),
+        );
+        expect(profiles[profiles.indexOf('--archive-method') + 1], 'ad-hoc');
+        final build = environment.arguments.singleWhere(
+          (args) => args.contains('ipa'),
+        );
+        expect(build[build.indexOf('--build-number') + 1], '101');
+        expect(build, contains('--codesign'));
+      },
+    );
+
     test('exports a TestFlight IPA with App Store signing files', () async {
       final ipaPath = await environment.build(
         distributionMethod: IosDistributionMethod.appStore,
@@ -478,6 +498,7 @@ esac
     List<String> dartDefineFromFiles = const [],
     String? buildNumber,
     List<String> additionalArguments = const [],
+    bool isLightning = false,
     String? privateKeyBase64,
   }) async {
     final workingApp = dir == ''
@@ -576,6 +597,7 @@ esac
         dartDefineFromFiles: dartDefineFromFiles,
         buildNumber: buildNumber,
         additionalArguments: additionalArguments,
+        isLightning: isLightning,
       ),
       getSystemTempDirectory: () => temporary,
     );

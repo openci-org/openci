@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.5
+
+- Add `isLightning` to `ci.flutter.buildIpa()` and add `ci.flutter.buildIosArchive()` for unsigned iOS validation. Compatible macOS PR jobs can reuse a native archive and rebuild Flutter code and assets.
+
 ## 0.27.4
 
 - Add `buildNumber` and `arm64Only` to `ci.flutter.buildApk()`. Set `isLightning: true` to reuse a signed release base across jobs on the same PR on supported Linux runners.
