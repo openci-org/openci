@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../app_store_connect_keys.dart';
 import '../ios_signing/apply_ios_provisioning_profiles.dart';
 import '../ios_signing/fetch_ios_signing_files.dart';
@@ -15,6 +17,7 @@ import 'firebase_app_distribution/deploy_apk_to_firebase_app_distribution.dart'
     as firebase_apk;
 import 'firebase_app_distribution/deploy_ipa_to_firebase_app_distribution.dart'
     as firebase;
+import 'ios_builder.dart';
 import 'ios_distribution_method.dart';
 import 'play_console/deploy_aab_to_play_console.dart' as play_console;
 import 'read_ios_build_settings.dart';
@@ -193,6 +196,49 @@ class FlutterCI {
     dir: dir,
   );
 
+  /// Builds an unsigned iPhoneOS release archive for validation without
+  /// requiring a signing identity. Returns the new Runner archive's path.
+  Future<String> buildIosArchive({
+    String? dir,
+    String? buildNumber,
+    bool isLightning = false,
+  }) async {
+    final workflow = _workflow;
+    if (workflow == null) throw StateError('An OpenCI workflow is required.');
+    final project = workflow.resolveWorkingDirectory(
+      dir ?? workflow.currentWorkingDirectory,
+    );
+    final archive = '$project/build/ios/archive/Runner.xcarchive';
+    final runner = File('$archive/Products/Applications/Runner.app/Runner');
+    final previous = await runner.stat();
+    if (!isLightning ||
+        !await tryIosBuilder(
+          workflow,
+          dir: dir,
+          buildNumber: buildNumber,
+        )) {
+      await _run(
+        [
+          'flutter build ipa --release --no-codesign',
+          if (buildNumber != null)
+            '--build-number ${quoteShellArgument(buildNumber)}',
+        ].join(' '),
+        workingDirectory: dir,
+      );
+    }
+    final result = await runner.stat();
+    if (result.type != FileSystemEntityType.file ||
+        result.size == 0 ||
+        (previous.type == FileSystemEntityType.file &&
+            result.changed == previous.changed)) {
+      throw StateError('Flutter did not produce a new iOS archive.');
+    }
+    return archive;
+  }
+
+  /// Set [isLightning] to reuse a native archive across trusted same-repo
+  /// macOS PRs. Only enable this if all PR authors may supply native code.
+  /// Nonstandard build options and unsupported runners use Flutter directly.
   Future<String> buildIpa({
     required IosDistributionMethod distributionMethod,
     required AppStoreConnectKeys ascKeys,
@@ -203,6 +249,7 @@ class FlutterCI {
     List<String> dartDefineFromFiles = const [],
     String? buildNumber,
     List<String> additionalArguments = const [],
+    bool isLightning = false,
   }) async {
     for (final argument in additionalArguments) {
       final option = argument.split('=').first;
@@ -260,6 +307,21 @@ class FlutterCI {
     );
     return buildSignedIpa(
       run: _run,
+      tryRunner:
+          isLightning &&
+              _workflow != null &&
+              flavor == null &&
+              dartDefines.isEmpty &&
+              dartDefineFromFiles.isEmpty &&
+              additionalArguments.isEmpty
+          ? () => tryIosBuilder(
+              _workflow,
+              dir: dir,
+              buildNumber: buildNumber,
+              bundleId: settings.bundleId,
+              exportOptionsPlist: exportOptionsPlistPath,
+            )
+          : null,
       exportOptionsPlistPath: exportOptionsPlistPath,
       ipaDirectory: settings.ipaDirectory,
       arguments: arguments,

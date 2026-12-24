@@ -340,13 +340,15 @@ its GitHub connection remains active.
 Cache entries are isolated by project, team, GitHub instance, installation,
 repository ID and the secret versions loaded for the run. Regular file keys
 also include the PR number and are unavailable on pushes. Linux jobs share
-Android base APKs across PRs with the same target branch and workflow file.
-Only these two key formats use the shared location.
+Android base APKs and macOS jobs share iOS archive bases across same-repository
+PRs with the same target branch and workflow file. The executor selects the
+platform from the job. Keys for the other platform remain scoped to the PR.
 
 | Key                                          | Same-repository PRs | Default branch pushes |
 | -------------------------------------------- | ------------------- | --------------------- |
 | `^apksim-android-x64-debug-v1-[a-f0-9]{64}$` | Read and write      | Read and write        |
 | `^release-apk-v1-[a-f0-9]{64}$`              | Read and write      | Denied                |
+| `^ios-archive-v1-[a-f0-9]{64}$`              | Read and write      | Denied                |
 
 The dispatch token binds the permitted locations to the issuing job and run.
 
