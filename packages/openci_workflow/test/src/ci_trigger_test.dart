@@ -46,34 +46,6 @@ void main() {
 
       expect(push.pathsIgnore, ['docs/**']);
       expect(pullRequest.pathsIgnore, ['README.md']);
-      expect(push.mapOrNull(push: (trigger) => trigger.pathsIgnore), [
-        'docs/**',
-      ]);
-    });
-
-    test('pattern callbacks keep their existing argument lists', () {
-      const trigger = CITrigger.push(branch: 'main', triggerPaths: ['apps/**']);
-
-      expect(
-        CITriggerPatterns(trigger).when(
-          push: (branch, triggerPaths) => triggerPaths?.single,
-          pullRequest: (branch, triggerPaths) => triggerPaths?.single,
-          release: (tag) => tag,
-        ),
-        'apps/**',
-      );
-      expect(
-        trigger.whenOrNull(push: (branch, triggerPaths) => branch),
-        'main',
-      );
-      expect(
-        trigger.maybeWhen<String?>(
-          push: (branch, triggerPaths) => null,
-          orElse: () => 'fallback',
-        ),
-        isNull,
-      );
-      expect(trigger.maybeWhen(orElse: () => 'fallback'), 'fallback');
     });
   });
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking** Removed the `CITriggerPatterns` extension and its `map`, `maybeMap`, `mapOrNull`, `when`, `maybeWhen` and `whenOrNull` methods.
+
 ## 0.27.5
 
 - Add `isLightning` to `ci.flutter.buildIpa()` and add `ci.flutter.buildIosArchive()` for unsigned iOS validation. Compatible macOS PR jobs can reuse a native archive and rebuild Flutter code and assets.
