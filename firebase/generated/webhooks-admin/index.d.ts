@@ -150,6 +150,7 @@ export interface CompleteSkippedWorkflowCheckVariables {
 export interface CompleteWebhookTaskData {
   webhookTask_updateMany: number;
   jobs?: unknown[] | null;
+  retried?: unknown[] | null;
   cancelled?: number | null;
   skipped?: unknown[] | null;
 }
@@ -158,6 +159,7 @@ export interface CompleteWebhookTaskVariables {
   id: string;
   jobsJson: string;
   jobCount: number;
+  retryCheckRunIdsJson?: string;
   skippedJson?: string;
   skippedCount?: number;
   pathFilterReason?: string | null;
