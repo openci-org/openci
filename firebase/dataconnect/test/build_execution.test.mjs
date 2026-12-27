@@ -1799,6 +1799,22 @@ test("a lost workflow-script response can be abandoned without a second checkout
   assert.equal(f.scripts.length, 1);
 });
 
+test("fork PR guests cannot post comments even with a previously issued token", async (t) => {
+  const { f, config, send } = await runningGuest(t, "macos-latest", async (fixture) => {
+    await alterJob(fixture.jobId, { pullRequestNumber: "7", isForkPullRequest: true });
+  });
+  assert.equal(config.commentToken, undefined);
+  assert.equal(config.commentUrl, undefined);
+  assert.equal((await f.state()).dispatch.guestCommentHash, null);
+
+  const workflow = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
+  assert.equal(workflow.status, 200);
+  const token = "a".repeat(64);
+  await alterDispatch(f.id, { guestCommentHash: createHash("sha256").update(token).digest("hex") });
+  assert.equal((await send("comment", { body: "hello" }, token)).status, 403);
+  await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 });
+});
+
 test("guest local merge pins the first SHA and keeps PR publishing in the control plane", async (t) => {
   const { f, config, send } = await runningGuest(t, "macos-latest", async (f) => {
     await alterJob(f.jobId, { pullRequestNumber: "7" });

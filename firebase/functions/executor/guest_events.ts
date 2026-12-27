@@ -164,6 +164,7 @@ export async function guestEvent(
   const runNumber = Number(run.runNumber);
 
   if (event === "cache" || event === "comment") {
+    if (event === "comment" && job.isForkPullRequest) return { status: 403 };
     if (dispatch.guestPhase !== "run_workflow" || (event === "comment" && !job.pullRequestNumber))
       return { status: 409 };
     if (dispatch.activeJobId !== jobId) return { status: 410 };
