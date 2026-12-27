@@ -24,6 +24,24 @@ Future<void> main() async {
 For packages published to pub.dev, add `await ci.pubDev.dryRun();` after the
 tests to validate the package before release.
 
+## Run CI on pull requests from forks
+
+To opt in, add a separate Dart workflow under `openci/` on the target branch.
+Use a dedicated trigger in its `OpenCI.init` call.
+
+```dart
+ciTriggers: [
+  ForkCITrigger.pullRequest(branch: 'main', triggerPaths: ['lib/**', 'test/**']),
+],
+```
+
+`ForkCITrigger.pullRequest()` matches all target branches. Keep regular PR,
+push and release triggers in other files. OpenCI reads the workflow from the
+target revision and tests the merged code. Fork runs start automatically and
+consume CI time. Treat the code and dependencies as untrusted. Team secrets,
+shared caches, PR comments, QR previews and golden uploads are unavailable.
+Results appear in GitHub Checks.
+
 ## Reuse a file on a pull request
 
 When caching is enabled, a same-repository pull request can reuse a file

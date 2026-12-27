@@ -140,7 +140,7 @@ test("fork PR fallback verifies the head SHA using the base repository’s PR re
   f.headRef.ref = "refs/pull/7/head";
   const checkout = () => f.github.resolveCheckout(f.job, "10");
 
-  await expect(checkout()).rejects.toThrow("Fork pull request checkout is not supported");
+  await expect(checkout()).resolves.toMatchObject({ checkoutSha: null, headSha, baseSha });
   expect(f.calls.map(decodeURIComponent)).toContain("/repos/org/app/git/ref/pull/7/head");
   f.headRef.object.sha = "d".repeat(40);
   await expect(checkout()).rejects.toMatchObject({ reason: "head_changed" });

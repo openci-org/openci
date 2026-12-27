@@ -164,6 +164,15 @@ function fixture(t) {
   };
 }
 
+test("fork PR results never publish workflow logs in comments", async (t) => {
+  const f = fixture(t);
+  f.current.job.isForkPullRequest = true;
+  t.mock.method(f.github, "postPullRequestResult", assert.fail);
+  await f.report();
+  assert.equal(f.logsRead(), 0);
+  assert.deepEqual(f.writes, []);
+});
+
 test("workflow comments append by default and can update one comment per workflow across calls and runs", async (t) => {
   const f = fixture(t);
   const signal = new AbortController().signal;

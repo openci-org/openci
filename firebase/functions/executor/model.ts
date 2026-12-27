@@ -59,7 +59,12 @@ export const localMergeConflictExitCode = 79;
 export const prQrOutputDirectory = "/tmp/openci-pr-qr";
 export const prQrOutputReady = 78;
 
+export function canPublishPrOutput(job: Job): boolean {
+  return !!job.pullRequestNumber && !job.isForkPullRequest;
+}
+
 const flutterRelease = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/;
+const revision = /^(?!0+$)[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 
 function validateFlutterVersion(version: string | null | undefined): void {
   if (version != null && (!flutterRelease.test(version) || version.trim() !== version)) {
@@ -108,6 +113,9 @@ export function validateJob(job: Job, dispatch: Dispatch): void {
     !/^[A-Za-z0-9_.-]+$/.test(job.owner ?? "") ||
     !/^[A-Za-z0-9_.-]+$/.test(job.repo ?? "") ||
     !validSource ||
+    (job.isForkPullRequest
+      ? !job.pullRequestNumber || !job.repositoryId || !revision.test(job.forkWorkflowSha ?? "")
+      : job.forkWorkflowSha != null) ||
     !job.installationId ||
     !job.workflowName
   ) {
@@ -126,17 +134,21 @@ export function checkoutScript(
   token: string,
   baseSha?: string,
   runsOn?: string | null,
+  forkWorkflowSha?: string | null,
 ): string {
   if (
     !/^[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?$/.test(commitSha) ||
-    (baseSha !== undefined && !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(baseSha))
+    (baseSha !== undefined && !revision.test(baseSha)) ||
+    (forkWorkflowSha != null && !revision.test(forkWorkflowSha))
   )
     throw new Error("Invalid checkout commit SHA");
   const auth = Buffer.from(`x-access-token:${token}`).toString("base64");
   // A local merge needs the complete ancestry to find all merge bases.
-  const fetchArgs = baseSha
+  let fetchArgs = baseSha
     ? `origin ${shellQuote(baseSha)} ${shellQuote(commitSha)}`
     : `--depth=1 origin ${shellQuote(commitSha)}`;
+  if (forkWorkflowSha && forkWorkflowSha !== baseSha)
+    fetchArgs += ` ${shellQuote(forkWorkflowSha)}`;
   return (
     [
       "set -euo pipefail",
@@ -170,6 +182,10 @@ export function checkoutScript(
             'git -c core.hooksPath=/dev/null checkout --detach "$checkout_sha"',
           ]
         : [`git checkout --detach ${shellQuote(commitSha)}`]),
+      // Run the workflow tree selected by the planner even if the fork changed it.
+      ...(forkWorkflowSha
+        ? [`git restore --source=${shellQuote(forkWorkflowSha)} --worktree -- openci`]
+        : []),
       "git rev-parse HEAD",
     ].join("\n") + "\n"
   );
@@ -184,7 +200,10 @@ export function workflowScript(
 ): string {
   validateFlutterVersion(job.flutterVersion);
   if (!Number.isSafeInteger(runNumber) || runNumber <= 0) throw new Error("Invalid run number");
+  if (job.isForkPullRequest && Object.keys(secrets).length)
+    throw new Error("Fork pull requests cannot receive secrets");
   const runId = identity(dispatch).runId;
+  const publish = canPublishPrOutput(job);
   const variables = {
     ...secrets,
     OPENCI_BUILD_JOB_ID: job.id,
@@ -205,9 +224,9 @@ export function workflowScript(
       // release has a tag name persisted by the webhook planner.
       tagName: job.tagName ?? undefined,
     }),
-    OPENCI_PR_QR_OUTPUT: job.pullRequestNumber ? prQrOutputDirectory : "",
+    OPENCI_PR_QR_OUTPUT: publish ? prQrOutputDirectory : "",
     // The first preview SDK appends tester URLs to a single file.
-    OPENCI_FAD_PR_OUTPUT: job.pullRequestNumber ? `${prQrOutputDirectory}/legacy` : "",
+    OPENCI_FAD_PR_OUTPUT: publish ? `${prQrOutputDirectory}/legacy` : "",
   };
   for (const name of Object.keys(secrets)) {
     if (!validSecretName(name)) {
@@ -218,7 +237,7 @@ export function workflowScript(
     [
       "set -euo pipefail",
       // Reserve one exit status for successful workflows that produced PR output.
-      ...(job.pullRequestNumber ? ["trap 'exit 1' ERR"] : []),
+      ...(publish ? ["trap 'exit 1' ERR"] : []),
       ...(isLinuxMachine(dispatch.runsOn)
         ? [
             "export HOME=/home/admin",
@@ -246,10 +265,10 @@ export function workflowScript(
       ...(isLinuxMachine(dispatch.runsOn)
         ? ['export GRADLE_OPTS="${GRADLE_OPTS:+$GRADLE_OPTS }-Dorg.gradle.jvmargs=-Xmx3g"']
         : []),
-      ...(job.pullRequestNumber ? ['mkdir -p "$OPENCI_PR_QR_OUTPUT"'] : []),
+      ...(publish ? ['mkdir -p "$OPENCI_PR_QR_OUTPUT"'] : []),
       "flutter pub get",
       `flutter pub run ${shellQuote(`openci/${job.workflowFileName}`)}`,
-      ...(job.pullRequestNumber
+      ...(publish
         ? [
             'for file in "$OPENCI_PR_QR_OUTPUT"/qr-*/url "$OPENCI_FAD_PR_OUTPUT"; do',
             `  if [ -s "$file" ]; then exit ${prQrOutputReady}; fi`,

@@ -19,6 +19,7 @@ class PlanningEvent {
     this.repositoryId,
     this.ownerId, {
     this.baseSha,
+    this.forkRepositoryId,
     this.beforeSha,
     this.isForced = false,
     this.isPullRequestClosed = false,
@@ -29,11 +30,20 @@ class PlanningEvent {
   final int repositoryId;
   final int ownerId;
   final String? baseSha;
+  final int? forkRepositoryId;
   final String? beforeSha;
   final bool isForced;
   final bool isPullRequestClosed;
   final String? revalidationTeamId;
   bool get isBaseRevalidation => revalidationTeamId != null;
+
+  void verifyHeadRepository(Object? repo) {
+    if (repo is! Map<String, dynamic> ||
+        repo['id'] is! int ||
+        repo['id'] != (forkRepositoryId ?? repositoryId)) {
+      throw const InvalidPlanningInput('untrusted_pull_request');
+    }
+  }
 
   PlanningEvent withRevalidationBase(String sha) {
     if (!isBaseRevalidation || !isCommitSha(sha)) _invalid();
@@ -42,6 +52,7 @@ class PlanningEvent {
       repositoryId,
       ownerId,
       baseSha: sha,
+      forkRepositoryId: forkRepositoryId,
       revalidationTeamId: revalidationTeamId,
     );
   }
@@ -113,7 +124,7 @@ class PlanningEvent {
         );
       }
       final String sha;
-      var isFork = false;
+      int? forkRepositoryId;
       if (eventType == 'pull_request') {
         final pr = _object(raw['pull_request']);
         final head = _object(pr['head']);
@@ -123,7 +134,8 @@ class PlanningEvent {
         }
         // Closed PRs only need cleanup, even when the head was deleted.
         if (raw['action'] != 'closed') {
-          isFork = _positiveId(_object(head['repo'])['id']) != repositoryId;
+          final headId = _positiveId(_object(head['repo'])['id']);
+          if (headId != repositoryId) forkRepositoryId = headId;
         }
         sha = _nonempty(head['sha']);
         _nonempty(head['ref']);
@@ -156,10 +168,13 @@ class PlanningEvent {
         rawJson: raw,
       );
       return PlanningEvent(
-        isFork ? webhook.copyWith(triggerType: 'fork_pull_request') : webhook,
+        forkRepositoryId != null
+            ? webhook.copyWith(triggerType: 'fork_pull_request')
+            : webhook,
         repositoryId,
         ownerId,
         baseSha: baseSha,
+        forkRepositoryId: forkRepositoryId,
         revalidationTeamId: revalidate
             ? _nonempty(raw['openci_team_id'])
             : null,

@@ -23,7 +23,7 @@ acknowledgment never reruns a command.
 The VM receives random attempt-specific credentials through an anonymous file.
 Only their SHA-256 digests are stored in SQL Connect. The log token authorizes append-only
 log batches. The control token authorizes heartbeats, workflow handoff and exit reporting.
-PR workflows also receive a comment token in `OPENCI_PR_COMMENT_TOKEN`.
+Same-repository PR workflows also receive a comment token in `OPENCI_PR_COMMENT_TOKEN`.
 Callbacks are bound to the active dispatch, job, step and server deadline.
 The VM revokes its repository-scoped GitHub token after checkout, before asking
 for the workflow script. An abrupt VM loss before revocation leaves the token
@@ -53,9 +53,9 @@ GitHub App authentication uses Octokit. Checkout receives a repository-scoped
 contents-read token, revoked after checkout. A separate checks-write token stays
 in the control plane. Repository ownership must match the active FSC GitHub connection.
 Before billing admission or VM creation, PR jobs are rechecked against GitHub:
-head and base repository IDs must both match the connected repository, and the
-head SHA must match the saved job. This protects queued jobs and reruns created
-before the planner's fork restriction. Unknown/deleted heads, API failures, and
+the base repository must match the connected repository, the head SHA must
+match the saved job, and the repository IDs must agree with the saved fork
+flag. Unknown/deleted heads, API failures, and
 superseded PR commits fail the attempt without fetching team secrets or handing
 a checkout token to the VM. Rerun the latest PR commit after a new push. A separate
 repository-scoped token with `pull_requests: read` and `contents: read` stays in
@@ -82,8 +82,9 @@ If the candidate is stale or unavailable (including HTTP 404), or GitHub has not
 finished calculating mergeability, the executor immediately rereads the PR,
 current base ref and any available candidate without polling or sleeping. All
 source, state and saved-head checks apply again. A now-current GitHub merge is
-used normally. Otherwise, the actual head branch ref must still equal the saved
-head before a local merge is selected using the freshly verified base and head.
+used normally. Otherwise, the head ref must still equal the saved head before
+a local merge. Fork jobs use `refs/pull/<number>/head` from the base repository.
+Same-repository jobs use the head branch.
 The obsolete candidate's ancestry is not required: the local merge validates
 the pinned source commits directly. Known conflicts, closed PRs, changed heads,
 invalid source refs, other API failures and cancellation stop checkout. The
@@ -98,6 +99,14 @@ checkout before workflow execution or team-secret reads. The generated commit
 exists only in that VM. Full-history fetch and merge count toward the ordinary
 billed checkout step, including attempts that find conflicts. Source verification
 happens before billing admission.
+
+For fork PRs, the checkout restores the working tree under `openci/` from
+`forkWorkflowSha`, the target revision used during planning. Retries keep this
+revision. The rest of the merge, including dependencies, is untrusted.
+Fork workflows get no team secrets, shared cache, comment token, QR previews
+or golden uploads. The executor reports GitHub Checks and skips result comments.
+Deploy the schema and the `dispatch` and `webhooks` connectors first, then the
+executor and guest callbacks, and finally the Dart planner.
 
 If GitHub's test merge is still missing or stale at completion, OpenCI rechecks
 the pinned base and head. When the open PR has a unique head and no open parent
@@ -144,15 +153,15 @@ the Node test suites.
 
 Merge conflicts, closed or updated PRs, and unavailable test merge commits produce
 fixed messages explaining how to retry. The executor persists the message on the
-dispatch before cleanup. The completion reporter posts checkout conflicts directly
-on the affected PR. The dashboard shows and copies the job's `failureSummary` even when checkout
+dispatch before cleanup. For same-repository PRs, the completion reporter also
+posts checkout conflicts on the PR. The dashboard shows and copies the job's `failureSummary` even when checkout
 failed before a run or log step existed. Raw API exceptions are never published.
 Cancellation and later attempts clear the job summary, and an obsolete dispatch
 cannot overwrite a newer attempt's summary. Deploy the additive schema and
 updated `dispatch` connector before deploying the executor that writes the message.
 
-By default, only the team's pinned Secret Manager versions are injected into the
-workflow. The executor's Google credentials, Orchard credentials and GitHub App
+For non-fork jobs, only the team's pinned Secret Manager versions are injected by
+default. The executor's Google credentials, Orchard credentials and GitHub App
 key never enter the VM.
 
 The opt-in [production Functions CD](FUNCTIONS_CD.md) additionally
@@ -162,7 +171,7 @@ infrastructure secrets. The executor verifies the saved release tag, its commit'
 access. It filters these credentials out of ordinary team-secret injection for
 every other run.
 
-`openCI.pullRequest.postQrCode` requests a QR code for a workflow-supplied URL.
+On same-repository PRs, `openCI.pullRequest.postQrCode` requests a QR code for a workflow-supplied URL.
 After the workflow succeeds, the callback validates the URLs, language, size, and
 optional app version/build values and checks the current PR head. SDK 0.2.7 retains
 Firebase App Distribution's `displayVersion` and `buildVersion` for each exact tester
@@ -182,7 +191,7 @@ table and `dispatch` connector before the executor.
 Keep existing `genuineci/pr-qr` branches so that images in older PR comments remain available.
 
 `reportPullRequestBuildResult` listens for committed `CompleteBuildExecution` events.
-On an open PR, a failed or timed-out workflow gets a conversation comment with
+On an open same-repository PR, a failed or timed-out workflow gets a conversation comment with
 its diagnostics and build log. A successful rerun folds the previous errors into
 the same comment. Each workflow and matrix label has its own comment.
 The reporter reads the failed step's masked log tail and links up to ten source
@@ -239,7 +248,7 @@ billing-blocked attempt leaves its check queued. Jobs already reporting on a
 test merge can finish their existing checks across deployment.
 If another PR opens on the same head, an existing head check becomes
 `action_required`. When two PRs also share the test merge SHA, the shared
-merge requires action and their individual outcomes appear in PR comments.
+merge requires action. Only same-repository PRs receive result comments.
 The sweep also compares actual Orchard VM names with closed attempts, deleting
 VMs whose creation was committed after the original request disconnected and
 cleanup had already observed 404. Active attempts and unrelated VMs are excluded.
@@ -286,8 +295,8 @@ GitHub Check in staging.
 Linux workflows use `base-linux` on Vetu/amd64 with the vCPU count and memory
 from the job's reservation. Checkout and workflow execution share
 `/home/admin/openci-build`. The image supplies FVM, Java 17 and the Android SDK.
-After checkout, the executor loads team secrets for the workflow and masks their
-values in its logs, as it does on macOS.
+After checkout, the executor loads team secrets for non-fork workflows and
+masks their values in logs, as it does on macOS.
 All connected teams can select Linux Medium or Linux Large. Cloud runs and retries use the same
 card verification and postpaid admission as macOS.
 

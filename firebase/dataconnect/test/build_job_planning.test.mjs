@@ -323,6 +323,7 @@ async function fixture(t, payloadChange = {}, eventType = "push") {
             commitMessage
             pullRequestNumber
             isForkPullRequest
+            forkWorkflowSha
             runsOn
             runCount
             latestRunId
@@ -773,7 +774,7 @@ test("PR plans persist the head SHA/branch while matching the base branch", asyn
   assert.equal(job.commitMessage, "PR title");
 });
 
-test("fork or unknown PR sources are rejected before token issuance, workflow fetching or job creation", async (t) => {
+test("unknown PR sources and forks without a base SHA fail before fetching workflows", async (t) => {
   for (const headRepo of [{ id: 99 }, null, undefined, {}, { id: "10" }, { id: -10 }]) {
     const f = await fixture(
       t,
@@ -794,12 +795,89 @@ test("fork or unknown PR sources are rejected before token issuance, workflow fe
     assert.deepEqual(await f.state(), {
       webhookTask: {
         status: "failed",
-        errorMessage: headRepo?.id === 99 ? "untrusted_pull_request" : "invalid_payload",
+        errorMessage: "invalid_payload",
       },
       buildJobs: [],
     });
     assert.equal(await invoke(f.taskId), "duplicate", "Redelivery must not bypass rejection");
     assert.equal(f.github.tokenRequests.length, 0);
+  }
+});
+
+async function forkFixture(t) {
+  const f = await fixture(
+    t,
+    {
+      action: "opened",
+      number: 7,
+      pull_request: {
+        title: "External contribution",
+        head: { sha, ref: "feature", repo: { id: 99 } },
+        base: { sha: beforeSha, ref: "develop", repo: { id: 10 } },
+      },
+    },
+    "pull_request",
+  );
+  // Only the base revision has readable workflow files.
+  f.github.revisions = new Set([beforeSha]);
+  f.github.files = [
+    {
+      name: "fork.dart",
+      content:
+        "void main() { OpenCI.init(workflowName: 'Fork', ciTriggers: [ForkCITrigger.pullRequest()]); }",
+    },
+  ];
+  return f;
+}
+
+test("fork planning pins the base workflow, filters PR paths and queues the fork head once", async (t) => {
+  const f = await forkFixture(t);
+  const forkSource = (path) => `void main() {
+    OpenCI.init(workflowName: 'Fork ${path}', ciTriggers: [
+      ForkCITrigger.pullRequest(branch: 'develop', triggerPaths: ['${path}/**'])
+    ]);
+  }`;
+  f.github.files = [
+    { name: "regular.dart", content: source("Regular", "develop", "pullRequest") },
+    { name: "fork/site.dart", content: forkSource("apps/website") },
+    { name: "fork/docs.dart", content: forkSource("docs") },
+  ];
+  assert.equal(await invoke(f.taskId), "created");
+  assert.equal(await invoke(f.taskId), "duplicate");
+  const { buildJobs } = await f.state();
+  assert.equal(buildJobs.length, 1);
+  const [job] = buildJobs;
+  assert.equal(job.workflowFileName, "fork/site.dart");
+  assert.equal(job.isForkPullRequest, true);
+  assert.equal(job.forkWorkflowSha, beforeSha);
+  assert.equal(job.pullRequestNumber, "7");
+  assert.equal(job.commitSha, sha);
+  assert.equal(job.repositoryId, "10");
+  assert.deepEqual(
+    (await skippedState(f)).skippedWorkflowChecks.map((c) => c.workflowFileName),
+    ["fork/docs.dart"],
+  );
+});
+
+test("fork planning discards workflows if the target revision changes", async (t) => {
+  const f = await forkFixture(t);
+  f.github.pullRequest.base.sha = "c".repeat(40);
+  assert.equal(await invoke(f.taskId), "created");
+  assert.deepEqual((await f.state()).buildJobs, []);
+});
+
+test("fork PRs cannot opt into regular workflows or change source repositories during planning", async (t) => {
+  const f = await forkFixture(t);
+  f.github.files = [{ name: "regular.dart", content: source("Regular", "develop", "pullRequest") }];
+  assert.equal(await invoke(f.taskId), "created");
+  assert.deepEqual((await f.state()).buildJobs, []);
+
+  for (const repo of [null, { id: 10 }, { id: 100 }]) {
+    const changed = await forkFixture(t);
+    changed.github.pullRequest.head.repo = repo;
+    assert.equal(await invoke(changed.taskId), "failed");
+    assert.equal((await changed.state()).webhookTask.errorMessage, "untrusted_pull_request");
+    assert.deepEqual((await changed.state()).buildJobs, []);
   }
 });
 

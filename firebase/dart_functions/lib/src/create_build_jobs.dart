@@ -62,9 +62,6 @@ class BuildJobPlanner {
     try {
       event = PlanningEvent.parse(task.eventType, task.payload);
       if (event != null) {
-        if (event.webhook.triggerType == 'fork_pull_request') {
-          throw const InvalidPlanningInput('untrusted_pull_request');
-        }
         if (revalidationBase != null) {
           event = event.withRevalidationBase(revalidationBase);
         }

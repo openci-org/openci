@@ -5,6 +5,7 @@ import { PullRequestCheckoutError } from "./checkout_error.js";
 import { cleanupExecution, type ExecutorDependencies } from "./execute.js";
 import { guestBackend, guestExecutionName, guestUuid, tokenHash } from "./guest_boot.js";
 import {
+  canPublishPrOutput,
   localMergeConflictExitCode,
   prQrOutputReady,
   workflowScript,
@@ -164,6 +165,7 @@ export async function guestEvent(
   const runNumber = Number(run.runNumber);
 
   if (event === "cache" || event === "comment") {
+    if (event === "comment" && job.isForkPullRequest) return { status: 403 };
     if (dispatch.guestPhase !== "run_workflow" || (event === "comment" && !job.pullRequestNumber))
       return { status: 409 };
     if (dispatch.activeJobId !== jobId) return { status: 410 };
@@ -249,6 +251,7 @@ export async function guestEvent(
     return { status: 200 };
   }
   if (event === "golden-input" || event === "golden-upload") {
+    if (job.isForkPullRequest) return { status: 403 };
     if (!job.goldenSourceHash || dispatch.guestPhase !== "update_goldens") return { status: 409 };
     if (event === "golden-input") return { status: 200, body: await deps.goldenInput(job) };
     const size = input.size;
@@ -333,7 +336,7 @@ export async function guestEvent(
     input.step === "checkout" && plan?.checkoutSha === null && code === localMergeConflictExitCode
       ? new PullRequestCheckoutError("conflicts").message
       : null;
-  const qr = input.step === "run_workflow" && !!job.pullRequestNumber && code === prQrOutputReady;
+  const qr = input.step === "run_workflow" && canPublishPrOutput(job) && code === prQrOutputReady;
   if (qr) {
     if (await publishQr(deps, dispatch, job, runNumber, signal)) outcome = "success";
     else failureSummary = qrPublicationFailure;

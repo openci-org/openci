@@ -82,7 +82,10 @@ function fixture(t) {
         return { data: pulls.get(args.pull_number), headers: {} };
       case "GET /repos/{owner}/{repo}/git/ref/{ref}": {
         const refs = [...pulls.values()].flatMap((pr) => [pr.base, pr.head]);
-        const ref = refs.find((ref) => args.ref === "heads/" + ref.ref);
+        const ref =
+          args.ref === "pull/1/head"
+            ? pulls.get(1).head
+            : refs.find((ref) => args.ref === "heads/" + ref.ref);
         return { data: { ref: "refs/" + args.ref, object: { type: "commit", sha: ref.sha } } };
       }
       case "GET /repos/{owner}/{repo}/git/commits/{commit_sha}": {
@@ -419,9 +422,13 @@ test("a retargeted PR reports its local result when GitHub still advertises the 
   assert.deepEqual(f.runs, []);
 });
 
-test("a local merge completes the named head check while GitHub is calculating the merge", async (t) => {
+async function verifyLocalMergeCheck(t, fork) {
   const f = fixture(t);
   const p = f.pull(1, "main", "b", "c");
+  if (fork) {
+    p.pr.head.repo = { id: 99 };
+    p.job.isForkPullRequest = true;
+  }
   p.pr.mergeable = null;
   p.pr.merge_commit_sha = null;
   const id = await f.queue(p);
@@ -432,7 +439,12 @@ test("a local merge completes the named head check while GitHub is calculating t
   assert.equal(f.headRuns.length, 1);
   assert.equal(f.headRuns[0].conclusion, "success");
   assert.deepEqual(f.runs, []);
-});
+}
+
+for (const fork of [false, true]) {
+  test(`a local merge completes the named head check while GitHub is calculating the merge (fork=${fork})`, (t) =>
+    verifyLocalMergeCheck(t, fork));
+}
 
 test("an open parent keeps a local result pending until the stacked merge is known", async (t) => {
   const f = fixture(t);
@@ -497,9 +509,10 @@ test("a local run retains the base it tested when the branch advances before Git
   assert.deepEqual(f.runs, []);
 });
 
-test("path exclusions publish a skipped check on the child head for the stored comparison base", async (t) => {
+async function verifySkippedCheck(t, fork) {
   const f = fixture(t);
   const p = f.pull(1, "base-one", "b", "c");
+  if (fork) p.pr.head.repo = { id: 99 };
   f.stack(p);
   const check = {
     id: "skipped",
@@ -554,7 +567,12 @@ test("path exclusions publish a skipped check on the child head for the stored c
   );
   assert.equal(f.headRuns[0].conclusion, "action_required");
   assert.deepEqual(f.runs, []);
-});
+}
+
+for (const fork of [false, true]) {
+  test(`path exclusions publish a skipped check on the child head for the stored comparison base (fork=${fork})`, (t) =>
+    verifySkippedCheck(t, fork));
+}
 
 test("the pinned check completes on the original head even after the PR closes", async (t) => {
   const f = fixture(t);

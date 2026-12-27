@@ -462,6 +462,7 @@ export interface GetBuildExecutionData {
     workerHost?: string | null;
     runCount?: Int64String | null;
     retryCount: number;
+    forkWorkflowSha?: string | null;
     tagName?: string | null;
   } & BuildJob_Key;
   run?: {

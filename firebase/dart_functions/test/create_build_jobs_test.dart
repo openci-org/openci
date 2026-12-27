@@ -105,20 +105,39 @@ class _Store implements PlanningStore {
 }
 
 void main() {
-  test('rejects fork PRs before planning or fetching workflows', () async {
-    final store = _Store()
-      ..pullRequest = true
-      ..headRepoId = 99;
-    final planner = BuildJobPlanner(
-      store: store,
-      fetchWorkflows: (_) => fail('Unexpected fork workflow fetch'),
-    );
+  test(
+    'only a dedicated workflow on the target branch opts in to fork PRs',
+    () async {
+      final store = _Store()
+        ..pullRequest = true
+        ..headRepoId = 99;
+      final planner = BuildJobPlanner(
+        store: store,
+        fetchWorkflows: (event) async {
+          expect(event.baseSha, 'b' * 40);
+          return [
+            for (final (name, trigger) in [
+              ('regular', "CITrigger.pullRequest(branch: '*')"),
+              ('fork', "ForkCITrigger.pullRequest(branch: 'develop')"),
+              ('other', "ForkCITrigger.pullRequest(branch: 'main')"),
+            ])
+              OpenCIFile(
+                name: '$name.dart',
+                path: 'openci/$name.dart',
+                content:
+                    "void main() { OpenCI.init(workflowName: '$name', ciTriggers: [$trigger]); }",
+              ),
+          ];
+        },
+        observePullRequest: (_) async => PullRequestObservation.current,
+      );
 
-    expect(await planner.process('task'), 'failed');
-    expect(store.reason, 'untrusted_pull_request');
-    expect(store.fences, isEmpty);
-    expect(store.published, isEmpty);
-  });
+      expect(await planner.process('task'), 'created');
+      expect(store.fences, hasLength(1));
+      expect(store.published.single.workflowFileName, 'fork.dart');
+      expect(store.published.single.commitSha, 'a' * 40);
+    },
+  );
 
   test(
     'release publication resolves its tag before reading and planning CD',
