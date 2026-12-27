@@ -1,7 +1,9 @@
 export 'src/android_emulator.dart' show AndroidEmulator, AndroidEmulatorBle;
 export 'src/app_store_connect_keys.dart';
 export 'src/cache/cache_ci.dart' show CacheCI;
-export 'src/ci_trigger.dart';
+export 'src/ci_trigger/ci_trigger.dart';
+export 'src/ci_trigger/ci_trigger_type.dart';
+export 'src/ci_trigger/fork_ci_trigger.dart';
 export 'src/command_runner.dart';
 export 'src/dart/dart_ci.dart';
 export 'src/dart/pub_publish_result.dart';
@@ -13,7 +15,6 @@ export 'src/flutter/flutter_ci.dart';
 export 'src/flutter/flutter_version.dart';
 export 'src/flutter/ios_distribution_method.dart';
 export 'src/flutter/testflight/testflight_export_compliance.dart';
-export 'src/fork_ci_trigger.dart';
 export 'src/github_ci.dart';
 export 'src/ios_simulator.dart' show IosSimulator;
 export 'src/machine_type.dart';

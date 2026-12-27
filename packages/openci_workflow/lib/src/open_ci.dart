@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 import 'android_emulator.dart' as android;
 import 'apksim.dart' as apksim;
 import 'cache/cache_ci.dart';
-import 'ci_trigger.dart';
+import 'ci_trigger/ci_trigger.dart';
 import 'command_runner.dart';
 import 'dart/dart_ci.dart';
 import 'define_file.dart';
