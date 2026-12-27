@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:meta/meta.dart';
 
 import 'android_emulator.dart' as android;
 import 'apksim.dart' as apksim;
 import 'cache/cache_ci.dart';
-import 'ci_trigger.dart';
+import 'ci_trigger/ci_trigger.dart';
 import 'command_runner.dart';
 import 'dart/dart_ci.dart';
+import 'define_file.dart';
 import 'firebase/firebase_ci.dart';
 import 'firebase_hosting/firebase_hosting_ci.dart';
 import 'flutter/flutter_ci.dart';
@@ -17,10 +17,12 @@ import 'flutter/flutter_version.dart';
 import 'github_ci.dart';
 import 'ios_simulator.dart' as ios;
 import 'machine_type.dart';
+import 'npm/npm_ci.dart';
 import 'pub_dev/pub_dev_ci.dart';
 import 'pull_request_ci.dart';
 import 'secret.dart';
 import 'shorebird/shorebird_ci.dart';
+import 'vp/vp_ci.dart';
 import 'workflow_context.dart';
 import 'workspace_directory.dart';
 
@@ -100,6 +102,8 @@ class OpenCI {
   _runCommand;
 
   late final DartCI dart = DartCI(run);
+  late final NpmCI npm = NpmCI(run);
+  late final VpCI vp = VpCI(run);
 
   /// Reuses individual files across runs of the same pull request.
   late final CacheCI cache = CacheCI(
@@ -112,7 +116,7 @@ class OpenCI {
         resolveWorkingDirectory(dir ?? currentWorkingDirectory),
   );
 
-  late final FlutterCI flutter = FlutterCI(run);
+  late final FlutterCI flutter = FlutterCI(run, workflow: this);
 
   /// Deploys static sites to Firebase Hosting, including expiring PR previews.
   late final FirebaseHostingCI firebaseHosting = FirebaseHostingCI(
@@ -254,28 +258,9 @@ class OpenCI {
   );
 
   Future<File> createEnvFile(List<Secret> env) async {
-    final contents = jsonEncode({
+    return createDefineFile({
       for (final secret in env) secret.key: secret.value,
     });
-    final random = Random.secure();
-    final id = base64Url.encode(List.generate(18, (_) => random.nextInt(256)));
-    final file = File.fromUri(
-      Directory.systemTemp.uri.resolve('openci-env-$id.json'),
-    );
-    await file.create(exclusive: true);
-    try {
-      final result = await Process.run('chmod', ['600', file.path]);
-      if (result.exitCode != 0) {
-        throw FileSystemException(
-          'Could not restrict secret file permissions',
-          file.path,
-        );
-      }
-      return await file.writeAsString(contents);
-    } catch (_) {
-      await file.delete();
-      rethrow;
-    }
   }
 
   Future<void> placeFileFromBase64({
@@ -296,7 +281,7 @@ class OpenCI {
     await file.writeAsBytes(bytes, flush: true);
   }
 
-  @visibleForTesting
+  @internal
   String resolveWorkingDirectory([String? relativeCwd]) {
     if (relativeCwd == null || relativeCwd.isEmpty) return workspacePath;
     return '$workspacePath${Platform.pathSeparator}$relativeCwd';

@@ -137,6 +137,8 @@ async function fixture(t, overrides = {}) {
           query ($id: String!, $runId: String!) {
             job: buildJob(id: $id) {
               id
+              isForkPullRequest
+              forkWorkflowSha
               teamId
               status
               retryCount
@@ -169,6 +171,22 @@ async function fixture(t, overrides = {}) {
       ),
   };
 }
+
+test("jobs default to non-fork and retain explicit fork status on retry", async (t) => {
+  const regular = await fixture(t, { pullRequestNumber: "7" });
+  assert.equal((await regular.state()).job.isForkPullRequest, false);
+
+  const fork = await fixture(t, {
+    pullRequestNumber: "8",
+    isForkPullRequest: true,
+    forkWorkflowSha: "d".repeat(40),
+  });
+  await fork.retry();
+  const { job } = await fork.state();
+  assert.equal(job.retryCount, 1);
+  assert.equal(job.isForkPullRequest, true);
+  assert.equal(job.forkWorkflowSha, "d".repeat(40));
+});
 
 for (const status of ["QUEUED", "IN_PROGRESS"]) {
   test(`cancelling a job in ${status} preserves history and cannot cancel its next retry`, async (t) => {

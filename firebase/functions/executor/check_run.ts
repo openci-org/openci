@@ -4,6 +4,7 @@ export type CheckTarget = {
   sha: string;
   pullRequest?: {
     number: number;
+    isForkPullRequest: boolean;
     headSha: string;
     baseSha: string;
     baseBranch: string;
@@ -52,7 +53,10 @@ async function pullRequestScopes(
       if (other.state !== "open" || other.head.sha !== pr.headSha) continue;
       if (other.number === pr.number) {
         baseBranch = other.base.ref;
-        includesSource = other.head.repo?.id != null && other.head.repo.id === other.base.repo?.id;
+        const headId = other.head.repo?.id;
+        const baseId = other.base.repo?.id;
+        includesSource =
+          headId != null && baseId != null && (headId !== baseId) === pr.isForkPullRequest;
         continue;
       }
       sharedHead = true;
@@ -184,6 +188,18 @@ export async function retireAmbiguousHeadCheck(
     );
 }
 
+// GitHub may build a child on the parent's test merge instead of the direct
+// branch tip. Until its merge is known, a local result cannot cover that stack.
+async function hasOpenParent(request: GitHubRequest, repo: Repository, baseBranch: string) {
+  const { data } = await request("GET /repos/{owner}/{repo}/pulls", {
+    ...repo,
+    state: "open",
+    head: `${repo.owner}:${baseBranch}`,
+    per_page: 1,
+  });
+  return data.length > 0;
+}
+
 export async function writeCheckRun(
   request: GitHubRequest,
   appId: string,
@@ -193,7 +209,7 @@ export async function writeCheckRun(
   externalId: string,
   savedId: string | null | undefined,
   update: CheckUpdate,
-  options: WriteOptions & { legacyHeadKey?: string } = {},
+  options: WriteOptions & { legacyHeadKey?: string; localMergeResult?: boolean } = {},
 ): Promise<string | null> {
   const pr = target.pullRequest;
   if (!pr) {
@@ -225,9 +241,18 @@ export async function writeCheckRun(
       });
     return null;
   }
+  // checkTarget has revalidated the pinned base and head. A direct local
+  // merge can finish on a unique PR head even if GitHub's merge stays stale.
+  const pending = target.sha === null && target.reason === "pending";
+  const localMerge =
+    pending &&
+    options.localMergeResult &&
+    scopes.sourceOpen &&
+    !scopes.sharedHead &&
+    !(await hasOpenParent(request, repo, pr.baseBranch));
   const revision = target.sha
     ? `[test merge \`${target.sha}\`](${new URL(`commit/${target.sha}`, pr.pullsUrl).href})`
-    : `head \`${pr.headSha}\``;
+    : `head \`${pr.headSha}\`${localMerge ? " (local merge)" : ""}`;
   const summary = `${update.output.summary}\n\nPR #${pr.number} · base \`${pr.baseSha}\` · ${revision}`;
   const result = { ...update, output: { ...update.output, summary } };
 
@@ -273,8 +298,6 @@ export async function writeCheckRun(
     if (previous !== null) return previous === sharedCommit ? null : previous;
   }
 
-  // A local merge can differ from GitHub's stacked merge, so its required check must stay pending.
-  const pending = target.sha === null && target.reason === "pending";
   // A skip can wait without publishing a check, but a shared head may already
   // carry a passing result that belongs to another PR.
   if (pending && update.conclusion === "skipped" && !scopes.sharedHead) {
@@ -282,7 +305,7 @@ export async function writeCheckRun(
     return null;
   }
   const waitForMerge =
-    pending && (update.conclusion === "success" || update.conclusion === "neutral");
+    pending && !localMerge && (update.conclusion === "success" || update.conclusion === "neutral");
   const headUpdate: CheckUpdate = waitForMerge
     ? {
         ...result,
@@ -309,6 +332,7 @@ export async function writeCheckRun(
       preserveCompleted: waitForMerge,
     },
   );
+  if (localMerge && typeof headId === "string") return headId;
   if (pending && update.status === "completed") {
     // An unsaved ID schedules reconciliation. The attempt's external ID finds
     // this same head check when GitHub makes the merge available.

@@ -26,7 +26,10 @@ export async function bootGuest(
   const source = await readFile(join(__dirname, "guest_runner.py"));
   const controlToken = randomBytes(32).toString("hex");
   const logToken = randomBytes(32).toString("hex");
-  const commentToken = plan?.event === "pull_request" ? randomBytes(32).toString("hex") : undefined;
+  const commentToken =
+    plan?.event === "pull_request" && !job.isForkPullRequest
+      ? randomBytes(32).toString("hex")
+      : undefined;
   const sha = plan ? (plan.checkoutSha === null ? plan.headSha : plan.checkoutSha) : job.commitSha;
   if (!plan && !job.goldenSourceHash) throw new Error("Missing checkout plan");
   const credential = sha ? await dependencies.github.checkout(job, accountId) : undefined;
@@ -72,6 +75,7 @@ export async function bootGuest(
               credential.token,
               plan?.checkoutSha === null ? plan.baseSha : undefined,
               dispatch.runsOn,
+              job.forkWorkflowSha,
             )
           : undefined,
     };

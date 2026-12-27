@@ -3,7 +3,7 @@
     {
       "source": ".",
       "codebase": "openci",
-      "runtime": "nodejs22",
+      "runtime": "nodejs24",
       "ignore": [
         "node_modules",
         ".git",

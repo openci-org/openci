@@ -322,6 +322,8 @@ async function fixture(t, payloadChange = {}, eventType = "push") {
             tagName
             commitMessage
             pullRequestNumber
+            isForkPullRequest
+            forkWorkflowSha
             runsOn
             runCount
             latestRunId
@@ -479,10 +481,10 @@ test("published release -> annotated tag commit -> only release CD jobs", async 
   assert.deepEqual(
     buildJobs.map((job) => job.workflowFileName),
     [
-      "dashboard/ios/testflight.dart",
+      "apps/dashboard/ios/testflight.dart",
+      "apps/openci_cli/openci_cli_cicd.dart",
       "firebase/functions_cd.dart",
-      "sdk/integration_test_cd.dart",
-      "sdk/workflow_cd.dart",
+      ...packageWorkflowFiles,
     ],
   );
   for (const job of buildJobs) {
@@ -846,10 +848,11 @@ test("PR plans persist the head SHA/branch while matching the base branch", asyn
   assert.equal(job.branch, "feature");
   assert.equal(job.commitSha, sha);
   assert.equal(job.pullRequestNumber, "7");
+  assert.equal(job.isForkPullRequest, false);
   assert.equal(job.commitMessage, "PR title");
 });
 
-test("fork or unknown PR sources are rejected before token issuance, workflow fetching or job creation", async (t) => {
+test("unknown PR sources and forks without a base SHA fail before fetching workflows", async (t) => {
   for (const headRepo of [{ id: 99 }, null, undefined, {}, { id: "10" }, { id: -10 }]) {
     const f = await fixture(
       t,
@@ -870,12 +873,89 @@ test("fork or unknown PR sources are rejected before token issuance, workflow fe
     assert.deepEqual(await f.state(), {
       webhookTask: {
         status: "failed",
-        errorMessage: headRepo?.id === 99 ? "untrusted_pull_request" : "invalid_payload",
+        errorMessage: "invalid_payload",
       },
       buildJobs: [],
     });
     assert.equal(await invoke(f.taskId), "duplicate", "Redelivery must not bypass rejection");
     assert.equal(f.github.tokenRequests.length, 0);
+  }
+});
+
+async function forkFixture(t) {
+  const f = await fixture(
+    t,
+    {
+      action: "opened",
+      number: 7,
+      pull_request: {
+        title: "External contribution",
+        head: { sha, ref: "feature", repo: { id: 99 } },
+        base: { sha: beforeSha, ref: "develop", repo: { id: 10 } },
+      },
+    },
+    "pull_request",
+  );
+  // Only the base revision has readable workflow files.
+  f.github.revisions = new Set([beforeSha]);
+  f.github.files = [
+    {
+      name: "fork.dart",
+      content:
+        "void main() { OpenCI.init(workflowName: 'Fork', ciTriggers: [ForkCITrigger.pullRequest()]); }",
+    },
+  ];
+  return f;
+}
+
+test("fork planning pins the base workflow, filters PR paths and queues the fork head once", async (t) => {
+  const f = await forkFixture(t);
+  const forkSource = (path) => `void main() {
+    OpenCI.init(workflowName: 'Fork ${path}', ciTriggers: [
+      ForkCITrigger.pullRequest(branch: 'develop', triggerPaths: ['${path}/**'])
+    ]);
+  }`;
+  f.github.files = [
+    { name: "regular.dart", content: source("Regular", "develop", "pullRequest") },
+    { name: "fork/site.dart", content: forkSource("apps/website") },
+    { name: "fork/docs.dart", content: forkSource("docs") },
+  ];
+  assert.equal(await invoke(f.taskId), "created");
+  assert.equal(await invoke(f.taskId), "duplicate");
+  const { buildJobs } = await f.state();
+  assert.equal(buildJobs.length, 1);
+  const [job] = buildJobs;
+  assert.equal(job.workflowFileName, "fork/site.dart");
+  assert.equal(job.isForkPullRequest, true);
+  assert.equal(job.forkWorkflowSha, beforeSha);
+  assert.equal(job.pullRequestNumber, "7");
+  assert.equal(job.commitSha, sha);
+  assert.equal(job.repositoryId, "10");
+  assert.deepEqual(
+    (await skippedState(f)).skippedWorkflowChecks.map((c) => c.workflowFileName),
+    ["fork/docs.dart"],
+  );
+});
+
+test("fork planning discards workflows if the target revision changes", async (t) => {
+  const f = await forkFixture(t);
+  f.github.pullRequest.base.sha = "c".repeat(40);
+  assert.equal(await invoke(f.taskId), "created");
+  assert.deepEqual((await f.state()).buildJobs, []);
+});
+
+test("fork PRs cannot opt into regular workflows or change source repositories during planning", async (t) => {
+  const f = await forkFixture(t);
+  f.github.files = [{ name: "regular.dart", content: source("Regular", "develop", "pullRequest") }];
+  assert.equal(await invoke(f.taskId), "created");
+  assert.deepEqual((await f.state()).buildJobs, []);
+
+  for (const repo of [null, { id: 10 }, { id: 100 }]) {
+    const changed = await forkFixture(t);
+    changed.github.pullRequest.head.repo = repo;
+    assert.equal(await invoke(changed.taskId), "failed");
+    assert.equal((await changed.state()).webhookTask.errorMessage, "untrusted_pull_request");
+    assert.deepEqual((await changed.state()).buildJobs, []);
   }
 });
 
@@ -905,35 +985,29 @@ test("end users cannot read tasks, publish builds, or fail tasks", async (t) => 
   }
 });
 
-const pushWorkflowFiles = [
-  "cli/publish.dart",
-  "cli/test.dart",
-  "dashboard/ios/patch.dart",
-  "dashboard/web/hosting.dart",
-  "firebase/dart_functions_ci.dart",
-  "firebase/functions_ci.dart",
-  "root/format_and_static_analysis.dart",
-  "root/workflow_scripts_ci.dart",
-  "sdk/integration_test_ci.dart",
-  "sdk/shared_ci.dart",
-  "sdk/workflow_ci.dart",
-  "website/ci.dart",
+const packageWorkflowFiles = [
+  "packages/openci_integration_test/openci_integration_test_cicd.dart",
+  "packages/openci_shared/openci_shared_cicd.dart",
+  "packages/openci_workflow/openci_workflow_cicd.dart",
 ];
-const prWorkflowFiles = [
-  "cli/test.dart",
-  "dashboard/dashboard_e2e.dart",
-  "dashboard/ios/patch.dart",
-  "dashboard/linux/goldens.dart",
-  "dashboard/web/hosting.dart",
-  "firebase/dart_functions_ci.dart",
-  "firebase/functions_ci.dart",
-  "root/format_and_static_analysis.dart",
-  "root/workflow_scripts_ci.dart",
-  "sdk/integration_test_ci.dart",
-  "sdk/shared_ci.dart",
-  "sdk/workflow_ci.dart",
-  "website/ci.dart",
+const dartChecks = [
+  "apps/dashboard/ci.dart",
+  "apps/openci_cli/openci_cli_cicd.dart",
+  "firebase/dart_functions/ci.dart",
+  ...packageWorkflowFiles,
 ];
+const commonWorkflowFiles = [
+  ...dartChecks,
+  "apps/dashboard/integration_test/dashboard_e2e.dart",
+  "apps/dashboard/web/hosting.dart",
+  "apps/website/website_cicd.dart",
+  "firebase/functions/ci.dart",
+];
+const pushWorkflowFiles = [...commonWorkflowFiles].sort();
+const pathFilteredPrWorkflowFiles = [
+  ...commonWorkflowFiles,
+  "apps/dashboard/test/goldens.dart",
+].sort();
 
 async function configurePathWorkflows(f, workflowFiles) {
   const directory = new URL("../../../openci/", import.meta.url);
@@ -960,13 +1034,13 @@ async function skippedState(f) {
   );
 }
 
-test("a website push queues Website CI once under concurrent redelivery", async (t) => {
+test("a website push queues ci/cd: website once under concurrent redelivery", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f);
   const results = await Promise.all([invoke(f.taskId), invoke(f.taskId)]);
   assert.ok(results.includes("created"));
   const state = await f.state();
-  const expectedJobs = ["website/ci.dart"];
+  const expectedJobs = ["apps/website/website_cicd.dart"];
   assert.deepEqual(
     state.buildJobs.map((job) => job.workflowFileName),
     expectedJobs,
@@ -988,6 +1062,124 @@ test("a website push queues Website CI once under concurrent redelivery", async 
     f.github.changedFilesCalls >= 1 && f.github.changedFilesCalls <= 2,
     "one comparison per attempted planner, never per workflow",
   );
+});
+
+for (const event of ["push", "pull_request"]) {
+  test(`Dashboard iOS changes only queue an iOS archive for PRs (${event})`, async (t) => {
+    const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+    await configurePathWorkflows(f);
+    f.github.changedFiles = [
+      { filename: "apps/dashboard/ios/Runner/Info.plist", status: "modified" },
+    ];
+    await invoke(f.taskId);
+    const { buildJobs } = await f.state();
+    assert.deepEqual(
+      buildJobs
+        .map((job) => job.workflowFileName)
+        .filter((file) => file.startsWith("apps/dashboard/ios/")),
+      event === "pull_request" ? ["apps/dashboard/ios/archive.dart"] : [],
+    );
+  });
+
+  test(`Dart checks follow package dependencies and shared configuration on ${event}`, async (t) => {
+    const cases = [
+      ["apps/dashboard/lib/app_strings.dart", ["apps/dashboard/ci.dart"]],
+      ["apps/openci_cli/bin/openci_cli_plus.dart", ["apps/openci_cli/openci_cli_cicd.dart"]],
+      ["firebase/dart_functions/lib/src/plan_jobs.dart", ["firebase/dart_functions/ci.dart"]],
+      ["openci/test/apps/dashboard/ios/archive_test.dart", []],
+      [
+        "packages/openci_shared/lib/openci_shared.dart",
+        [
+          "apps/dashboard/ci.dart",
+          "apps/openci_cli/openci_cli_cicd.dart",
+          "firebase/dart_functions/ci.dart",
+          "packages/openci_shared/openci_shared_cicd.dart",
+        ],
+      ],
+      [
+        "packages/openci_integration_test/lib/openci_integration_test.dart",
+        [
+          "apps/dashboard/ci.dart",
+          "packages/openci_integration_test/openci_integration_test_cicd.dart",
+        ],
+      ],
+      ["packages/openci_workflow/lib/openci_workflow.dart", dartChecks],
+      ["analysis_options.yaml", dartChecks],
+      [".gitignore", dartChecks],
+      [".fvm/fvm_config.json", dartChecks],
+      ["pubspec.yaml", dartChecks],
+      ["pubspec.lock", dartChecks],
+    ];
+    for (const [filename, expected] of cases) {
+      const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+      await configurePathWorkflows(f, dartChecks);
+      f.github.changedFiles = [{ filename, status: "modified" }];
+      await invoke(f.taskId);
+      const { buildJobs } = await f.state();
+      assert.deepEqual(
+        buildJobs.map((job) => job.workflowFileName),
+        expected,
+        filename,
+      );
+    }
+  });
+
+  test(`workflow edits select only the affected path-filtered job on ${event}`, async (t) => {
+    const workflows = (event === "push" ? pushWorkflowFiles : pathFilteredPrWorkflowFiles).filter(
+      (file) =>
+        file.startsWith("apps/") || file.startsWith("firebase/") || file.startsWith("packages/"),
+    );
+    for (const workflow of workflows) {
+      const f = event === "push" ? await fixture(t) : await autoCancelFixture(t);
+      await configurePathWorkflows(f, workflows);
+      f.github.changedFiles = [{ filename: `openci/${workflow}`, status: "modified" }];
+      await invoke(f.taskId);
+      const { buildJobs } = await f.state();
+      assert.deepEqual(
+        buildJobs.map((job) => job.workflowFileName),
+        [workflow],
+      );
+      if (packageWorkflowFiles.includes(workflow)) {
+        assert.equal(buildJobs[0].runsOn, "linux-medium");
+      }
+    }
+  });
+}
+
+test("a docs-only PR queues the Dashboard Android and iOS release builds", async (t) => {
+  const f = await autoCancelFixture(t, { action: "opened" });
+  await configurePathWorkflows(f);
+  f.github.changedFiles = [{ filename: "README.md", status: "modified" }];
+  await invoke(f.taskId);
+  const { buildJobs } = await f.state();
+  assert.deepEqual(
+    buildJobs.map((job) => [job.workflowFileName, job.runsOn]),
+    [
+      ["apps/dashboard/android/apk.dart", "linux-medium"],
+      ["apps/dashboard/ios/archive.dart", "macos-latest"],
+    ],
+  );
+  for (const job of buildJobs) {
+    assert.equal(job.flutterVersion, "3.50.3");
+    assert.equal(job.cancelPreviousRuns, true);
+  }
+});
+
+test("Dashboard E2E changes queue a push job only on develop", async (t) => {
+  const workflow = "apps/dashboard/integration_test/dashboard_e2e.dart";
+  for (const branch of ["develop", "feature"]) {
+    const f = await fixture(t, { ref: `refs/heads/${branch}` });
+    await configurePathWorkflows(f, [workflow]);
+    f.github.changedFiles = [
+      { filename: "apps/dashboard/integration_test/app_startup_test.dart", status: "modified" },
+    ];
+    await invoke(f.taskId);
+    const { buildJobs } = await f.state();
+    assert.deepEqual(
+      buildJobs.map((job) => job.workflowFileName),
+      branch === "develop" ? [workflow] : [],
+    );
+  }
 });
 
 test("docs-only pushes skip builds and unavailable comparisons run every push workflow", async (t) => {
@@ -1096,7 +1288,7 @@ test("only the original skipped Check sender can record the outcome, even after 
 
 test("a failed skipped Check is final and other workflows in the same event still report", async (t) => {
   const f = await fixture(t);
-  const workflowFiles = ["dashboard/ios/patch.dart", "website/ci.dart"];
+  const workflowFiles = ["apps/dashboard/ci.dart", "apps/website/website_cicd.dart"];
   await configurePathWorkflows(f, workflowFiles);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1170,9 +1362,9 @@ test("legacy skipped Check operations keep their response and finalize an old fi
 test("old retry rows and abandoned senders cannot send again, while a delayed first delivery can finish", async (t) => {
   const f = await fixture(t);
   await configurePathWorkflows(f, [
-    "dashboard/ios/patch.dart",
-    "dashboard/web/hosting.dart",
-    "website/ci.dart",
+    "apps/dashboard/ci.dart",
+    "apps/dashboard/web/hosting.dart",
+    "apps/website/website_cicd.dart",
   ]);
   f.github.changedFiles = [{ filename: "README.md" }];
   await invoke(f.taskId);
@@ -1221,13 +1413,15 @@ test("PR filtering and base retargets use the full PR diff with scoped PR-read p
     const jobs = (await f.state()).buildJobs;
     assert.deepEqual(
       jobs.map((j) => j.workflowName),
-      ["Website CI"],
+      ["ci: dashboard android release apk", "ci: dashboard ios release archive", "ci/cd: website"],
     );
-    assert.equal(jobs[0].branch, "stack-child");
-    assert.equal(jobs[0].pullRequestNumber, "7");
+    for (const job of jobs) {
+      assert.equal(job.branch, "stack-child");
+      assert.equal(job.pullRequestNumber, "7");
+    }
     assert.deepEqual(
       (await skippedState(f)).skippedWorkflowChecks.map((check) => check.workflowFileName),
-      prWorkflowFiles.filter((file) => file !== "website/ci.dart"),
+      pathFilteredPrWorkflowFiles.filter((file) => file !== "apps/website/website_cicd.dart"),
     );
     assert.equal(f.github.changedFilesCalls, 1);
     assert.ok(
@@ -1319,6 +1513,16 @@ function completion(f, taskId, fence, headSha = "c".repeat(40)) {
     ]),
   };
 }
+
+test("CompleteWebhookTask persists fork PR provenance", async (t) => {
+  const f = await autoCancelFixture(t);
+  const fence = await beginPlanning(f, f.taskId);
+  const vars = completion(f, f.taskId, fence, sha);
+  const jobs = JSON.parse(vars.jobsJson);
+  jobs[0].isForkPullRequest = true;
+  await sdk.completeWebhookTask(dc, { ...vars, jobsJson: JSON.stringify(jobs) });
+  assert.equal((await f.state()).buildJobs[0].isForkPullRequest, true);
+});
 
 test("new PR revisions cancel eligible older jobs by default and respect explicit opt-outs", async (t) => {
   const f = await autoCancelFixture(t);

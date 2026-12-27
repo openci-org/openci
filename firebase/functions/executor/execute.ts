@@ -8,6 +8,7 @@ import {
   type PullRequestQrCode,
 } from "./pull_request_qr.js";
 import {
+  canPublishPrOutput,
   checkoutScript,
   localMergeConflictExitCode,
   prQrOutputReady,
@@ -317,6 +318,7 @@ export async function executeBuild(
               checkout.token,
               resolvedCheckout.checkoutSha === null ? resolvedCheckout.baseSha : undefined,
               dispatch.runsOn,
+              job.forkWorkflowSha,
             ),
             async (stream, data) => {
               if (stream === "stdout")
@@ -360,7 +362,7 @@ export async function executeBuild(
             output.write,
             signal,
           );
-          if (job.pullRequestNumber && code === prQrOutputReady) {
+          if (canPublishPrOutput(job) && code === prQrOutputReady) {
             qrCodes = await readPullRequestQrCodes(orchard, dispatch.vmName, signal);
             if (!qrCodes.length) throw new Error("Pull request QR output is missing");
           } else if (code !== 0) {

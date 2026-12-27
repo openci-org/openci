@@ -15,6 +15,21 @@ class ShorebirdCI {
 
   final Future<void> Function(String command, {String? workingDirectory}) _run;
 
+  Future<void> patchRelease({
+    required String release,
+    required String platform,
+    required String patchArgument,
+    String? dir,
+  }) => _run(
+    [
+      'CI=true shorebird patch ${quoteShellArgument(platform)}',
+      '--release-version=${quoteShellArgument(release)}',
+      if (platform == 'ios') '--no-codesign',
+      quoteShellArgument(patchArgument),
+    ].join(' '),
+    workingDirectory: dir,
+  );
+
   /// Creates one Android release and returns the absolute paths to its
   /// universal APK and app bundle.
   Future<({String apkPath, String aabPath})> releaseAndroid({

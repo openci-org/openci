@@ -12,6 +12,7 @@ fragment ExecutionJobFields on BuildJob {
   goldenPackage
   commitSha
   pullRequestNumber
+  isForkPullRequest
   branch
   installationId
   repositoryId
@@ -33,6 +34,7 @@ query GetBuildExecution($id: String!, $jobId: String!, $runId: String!) @auth(le
   }
   job: buildJob(id: $jobId) {
     ...ExecutionJobFields
+    forkWorkflowSha
     tagName
   }
   run: buildRun(id: $runId) {
