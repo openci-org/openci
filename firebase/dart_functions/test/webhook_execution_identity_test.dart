@@ -107,6 +107,10 @@ void main() {
         isTrue,
       );
       expect(key(fork), isNot(key(regular)));
+      expect(
+        jsonDecode(fork['jobsJson'] as String)[0]['forkWorkflowSha'],
+        'base',
+      );
     },
   );
 

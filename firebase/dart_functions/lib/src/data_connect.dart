@@ -239,6 +239,7 @@ class DataConnectPlanningStore implements PlanningStore {
             'file': job.workflowFileName,
             'runsOn': job.runsOn,
             'isForkPullRequest': isForkPullRequest,
+            if (isForkPullRequest) 'forkWorkflowSha': event!.baseSha,
             'cancelPreviousRuns': plan.autoCancelWorkflowFiles.contains(
               job.workflowFileName,
             ),
