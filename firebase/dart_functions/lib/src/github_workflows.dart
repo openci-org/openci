@@ -272,6 +272,13 @@ class GitHubWorkflows {
 
   Future<List<OpenCIFile>> fetch(PlanningEvent event) async {
     final webhook = event.webhook;
+    // Pin both the workflow tree and its files to the target revision for forks.
+    final workflowSha = webhook.triggerType == 'fork_pull_request'
+        ? event.baseSha
+        : webhook.commitSha;
+    if (workflowSha == null || !isCommitSha(workflowSha)) {
+      throw const InvalidPlanningInput('invalid_payload');
+    }
     final auth = _json(
       await _request(
         'POST',
@@ -299,18 +306,14 @@ class GitHubWorkflows {
       throw const InvalidPlanningInput('invalid_payload');
     }
     final commit = _json(
-      await _request(
-        'GET',
-        '$repoPath/git/commits/${webhook.commitSha}',
-        token,
-      ),
+      await _request('GET', '$repoPath/git/commits/$workflowSha', token),
     );
     if (commit case {'tree': {'sha': final String rootSha}}) {
       final root = await _gitTree(repoPath, token, rootSha);
       for (final entry in root.entries) {
         if (entry['path'] == 'openci' && entry['type'] == 'tree') {
           final sources = await _workflowPaths(repoPath, token, entry['sha']);
-          return _readWorkflows(repoPath, token, webhook.commitSha, sources);
+          return _readWorkflows(repoPath, token, workflowSha, sources);
         }
       }
       return [];
