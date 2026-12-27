@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { checkoutScript, localMergeConflictExitCode, type Job } from "../../executor/model.js";
 import { ExecutionGitHub } from "../../executor/github.js";
@@ -91,6 +92,49 @@ test("古い merge ref を使わず固定した base と head からテストマ
   expect(readFileSync(join(checkout, "base.txt"), "utf8")).toBe("latest base change");
   expect(readFileSync(join(checkout, "version.txt"), "utf8")).toBe("PR change");
   expect(readFileSync(join(checkout, ".git/config"), "utf8")).not.toContain("test-token");
+});
+
+test("fork PR checkout merges a head advertised only by the base repository's PR ref without persisting credentials", ({
+  onTestFinished,
+}) => {
+  const root = mkdtempSync(join(tmpdir(), "openci-fork-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const repo = checkoutFixture(root);
+  repo.commitVersion("initial");
+  const fork = join(root, "fork");
+  repo.git("clone", "-q", "--no-local", repo.source, fork);
+  writeFileSync(join(fork, "version.txt"), "fork change");
+  repo.git(
+    "-C",
+    fork,
+    "-c",
+    "user.name=Fork",
+    "-c",
+    "user.email=fork@example.test",
+    "commit",
+    "-qam",
+    "fork change",
+  );
+  const headSha = repo.git("-C", fork, "rev-parse", "HEAD");
+  repo.git("fetch", "-q", fork, "HEAD:refs/pull/7/head");
+  writeFileSync(join(repo.source, "base.txt"), "base change");
+  repo.git("add", "base.txt");
+  repo.git("commit", "-qm", "base change");
+  const baseSha = repo.git("rev-parse", "HEAD");
+
+  const origin = pathToFileURL(repo.source).href;
+  const token = "fork-checkout-token";
+  const result = repo.exec(checkoutScript(headSha, origin, token, baseSha));
+  expect(result.status, result.stderr).toBe(0);
+  expect(repo.checkoutGit("show", "-s", "--format=%P", "HEAD")).toBe(`${baseSha} ${headSha}`);
+  expect(repo.checkoutGit("show", "HEAD:version.txt")).toBe("fork change");
+  expect(repo.checkoutGit("show", "HEAD:base.txt")).toBe("base change");
+  expect(repo.checkoutGit("remote", "get-url", "origin")).toBe(origin);
+  const config = repo.checkoutGit("config", "--local", "--list");
+  expect(config).not.toMatch(/extraheader|credential/i);
+  const output = config + result.stdout + result.stderr;
+  expect(output).not.toContain(token);
+  expect(output).not.toContain(Buffer.from(`x-access-token:${token}`).toString("base64"));
 });
 
 test("最新 base と PR が競合したらワークツリーへ展開せず専用の終了コードを返す", ({
