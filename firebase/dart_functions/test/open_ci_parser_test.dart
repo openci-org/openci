@@ -2,6 +2,73 @@ import 'package:openci_dart_functions/src/open_ci_parser.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('ForkCITrigger.pullRequest', () {
+    test('defaults to all base branches and only matches fork events', () {
+      final fork = _parseTrigger('const ForkCITrigger.pullRequest()')!;
+      final regular = _parseTrigger("CITrigger.pullRequest(branch: '*')")!;
+      expect(fork.ciTriggers.single.type, 'forkPullRequest');
+      expect(
+        fork.matches(eventType: 'fork_pull_request', branch: 'main'),
+        isTrue,
+      );
+      expect(fork.matches(eventType: 'pull_request', branch: 'main'), isFalse);
+      expect(
+        regular.matches(eventType: 'fork_pull_request', branch: 'main'),
+        isFalse,
+      );
+    });
+
+    test('filters the target branch and changed paths', () {
+      final trigger = _parseTrigger(
+        "sdk.ForkCITrigger.pullRequest(branch: 'release/*', triggerPaths: ['lib/**'])",
+      )!.ciTriggers.single;
+      expect(
+        trigger.matches(eventType: 'fork_pull_request', branch: 'release/v1'),
+        isTrue,
+      );
+      expect(
+        trigger.matches(eventType: 'fork_pull_request', branch: 'main'),
+        isFalse,
+      );
+      expect(trigger.matchesChangedFiles(['lib/main.dart']), isTrue);
+      expect(trigger.matchesChangedFiles(['README.md']), isFalse);
+    });
+
+    test('supports pathsIgnore on a fork-only workflow', () {
+      final workflow = _parseTrigger(
+        "ForkCITrigger.pullRequest(pathsIgnore: ['docs/**']), "
+        "ForkCITrigger.pullRequest(branch: 'develop')",
+      )!;
+      final trigger = workflow.ciTriggers.first;
+      expect(trigger.matchesChangedFiles(['docs/a.md']), isFalse);
+      expect(trigger.matchesChangedFiles(['docs/a.md', 'lib/a.dart']), isTrue);
+    });
+
+    for (final triggers in [
+      "CITrigger.push(branch: '*'), ForkCITrigger.pullRequest()",
+      "ForkCITrigger.pullRequest(), CITrigger.pullRequest(branch: '*')",
+      'ForkCITrigger.pullRequest(), CITrigger.release()',
+      'ForkCITrigger.pullRequest(branch: dynamicBranch)',
+      "ForkCITrigger.pullRequest(branch: '')",
+      "ForkCITrigger.pullRequest('main')",
+      "ForkCITrigger.pullRequest(tag: '*')",
+      "ForkCITrigger.pullRequest(branch: 'main', branch: '*')",
+      "ForkCITrigger.pullRequest(triggerPaths: ['lib/**'], pathsIgnore: ['docs/**'])",
+    ]) {
+      test('rejects $triggers', () {
+        expect(
+          () => _parseTrigger(triggers),
+          throwsA(isA<WorkflowConfigurationException>()),
+        );
+      });
+    }
+
+    test('rejects unsupported constructor combinations', () {
+      expect(_parseTrigger("ForkCITrigger.push(branch: '*')"), isNull);
+      expect(_parseTrigger('CITrigger.forkPullRequest()'), isNull);
+    });
+  });
+
   group('workflow machine', () {
     for (final entry in {
       'MachineType.linuxMedium': 'linux-medium',

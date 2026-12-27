@@ -25,7 +25,7 @@ export async function receiveGitHubWebhook(
   const body = request.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) return 400;
   if (
-    (eventType === "pull_request" || eventType === "release") &&
+    ["pull_request", "release", "check_run", "check_suite"].includes(eventType) &&
     body.action != null &&
     typeof body.action !== "string"
   ) {
@@ -51,6 +51,8 @@ export async function receiveGitHubWebhook(
       "pull_request.closed",
       "pull_request.edited",
       "release.published",
+      "check_run.rerequested",
+      "check_suite.rerequested",
     ],
     async ({ id, name, payload: verifiedPayload }) => {
       if (name === "release" && verifiedPayload.release?.draft) return;

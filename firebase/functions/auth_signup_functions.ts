@@ -1,7 +1,7 @@
 import type { UserRecord } from "firebase-admin/auth";
 import { error, info } from "firebase-functions/logger";
 import { defineSecret } from "firebase-functions/params";
-import { region } from "firebase-functions/v1";
+import { onUserCreated } from "firebase-functions/v2/identity";
 import { apiServiceAccount } from "./function_identity.js";
 
 const slackSignupWebhookUrl = defineSecret("SLACK_SIGNUP_WEBHOOK_URL");
@@ -41,20 +41,19 @@ function signupMessage(user: UserRecord) {
   };
 }
 
-// Use the established Auth trigger; second-generation Auth events are in preview.
-export const notifyAuthUserCreated = region("asia-northeast1")
-  .runWith({
+export const notifyAuthUserCreatedV2 = onUserCreated(
+  {
+    region: "asia-northeast1",
     serviceAccount: apiServiceAccount,
     secrets: [slackSignupWebhookUrl],
-    memory: "256MB",
+    memory: "256MiB",
     minInstances: 0,
     timeoutSeconds: 30,
-    failurePolicy: true,
-  })
-  .auth.user()
-  .onCreate(async (user, context) => {
-    if (Date.now() - Date.parse(context.timestamp) >= retryWindowMs) {
-      error("Signup notification expired without confirmed delivery", { eventId: context.eventId });
+    retry: true,
+  },
+  async ({ data: user, id: eventId, time }) => {
+    if (Date.now() - Date.parse(time) >= retryWindowMs) {
+      error("Signup notification expired without confirmed delivery", { eventId });
       return;
     }
 
@@ -86,9 +85,10 @@ export const notifyAuthUserCreated = region("asia-northeast1")
       }
     } catch {
       // Fetch errors and response bodies can expose the webhook URL or user data.
-      error("Signup notification failed", { eventId: context.eventId, httpStatus });
+      error("Signup notification failed", { eventId, httpStatus });
       throw new Error("Signup notification failed; retry required");
     }
 
-    info("Signup notification delivered", { eventId: context.eventId });
-  });
+    info("Signup notification delivered", { eventId });
+  },
+);

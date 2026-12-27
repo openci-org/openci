@@ -24,6 +24,24 @@ Future<void> main() async {
 For packages published to pub.dev, add `await ci.pubDev.dryRun();` after the
 tests to validate the package before release.
 
+## Run CI on pull requests from forks
+
+To opt in, add a separate Dart workflow under `openci/` on the target branch.
+Use a dedicated trigger in its `OpenCI.init` call.
+
+```dart
+ciTriggers: [
+  ForkCITrigger.pullRequest(branch: 'main', triggerPaths: ['lib/**', 'test/**']),
+],
+```
+
+`ForkCITrigger.pullRequest()` matches all target branches. Keep regular PR,
+push and release triggers in other files. OpenCI reads the workflow from the
+target revision and tests the merged code. Fork runs start automatically and
+consume CI time. Treat the code and dependencies as untrusted. Team secrets,
+shared caches, PR comments, QR previews and golden uploads are unavailable.
+Results appear in GitHub Checks.
+
 ## Reuse a file on a pull request
 
 When caching is enabled, a same-repository pull request can reuse a file
@@ -43,14 +61,95 @@ Paths can be absolute or relative to the workflow's current working directory.
 Keys must match `[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}`. Save one regular file
 between 1 byte and 256 MiB. Keep credentials and secret-bearing files out of
 the cache. Workflows on the same PR can share an entry when their loaded
-secret versions match. Reserve the `apksim-android-x64-debug-v1-` prefix
-for the Android runner.
+secret versions match. Reserve the `apksim-android-x64-debug-v1-` and
+`release-apk-v1-` prefixes for the Android runner and `ios-archive-v1-` for
+the macOS runner.
 
 `restore` returns `true` only after checking the size and SHA-256 digest and
 replacing the destination. On a miss, rebuild as usual. `save` returns
 `true` only when it creates an entry. Both return `false` on a transfer
 failure or when the runner supplies no cache session. Ordinary file keys
 are unavailable on pushes, forks and local runs.
+
+## Build Flutter release APKs with Lightning on Linux PRs
+
+For a same-repository pull request, select `MachineType.linuxMedium` or
+`MachineType.linuxLarge` and `FlutterVersion.v3_50_3` in `OpenCI.init`.
+Provision a consistent test signing key before building.
+
+```dart
+await ci.flutter.buildApk(
+  isLightning: true,
+  buildNumber: ci.runNumber.toString(),
+);
+```
+
+The default APK includes ARMv7, ARM64 and x86-64. Pass `arm64Only: true`
+for ARM64 devices. You can also supply `dir`, `flavor` and `dartDefines`.
+The APK path stays under `build/app/outputs/flutter-apk/`. The normal
+`buildApk()` call keeps caching off.
+
+The first build runs Gradle. PRs in the same repository targeting the
+same branch can reuse the signed base when the workflow file, loaded
+secret versions and build inputs match. Each run rebuilds Dart.
+Changing the ABI selection, flavor, defines or native inputs requires a
+new base. Incompatible assets, signing keys, unavailable cache sessions
+and older runners use Gradle.
+Pushes and tags always use Gradle for release APKs.
+
+Use Android API 24 or later and a single signer. Provide the usual
+`android/key.properties` with `storeFile`, `storePassword`, `keyAlias` and
+`keyPassword`. Relative keystore paths start at `android/app/`. A fresh
+debug keystore on each worker prevents reuse. Use a dedicated PR key and
+keep production signing credentials out of PR jobs.
+
+Use standard Flutter versioning. Disable caching if custom native logic
+embeds the build number outside the manifest, reads Dart sources or depends
+on files or environment values outside the checkout. The base contains
+native code and bundled assets. An unmerged PR can supply these files to
+another PR. Enable reuse only when you trust all same-repository PR authors
+and can share those files with them.
+
+## Build Flutter iOS releases with Lightning on macOS PRs
+
+Select `MachineType.macOsLatest` and `FlutterVersion.v3_50_3`. For a build
+check without signing credentials, use the unsigned iPhoneOS archive.
+
+```dart
+await ci.flutter.pubGet(enforceLockfile: true);
+final archive = await ci.flutter.buildIosArchive(
+  isLightning: true,
+  buildNumber: ci.runNumber.toString(),
+);
+```
+
+For a standalone signed IPA, keep the usual signing parameters. Use a
+dedicated test identity and only share credentials with trusted PR jobs.
+
+```dart
+final ipa = await ci.flutter.buildIpa(
+  distributionMethod: IosDistributionMethod.adHoc,
+  ascKeys: ascKeys,
+  certificatePrivateKey: certificatePrivateKey,
+  buildNumber: ci.runNumber.toString(),
+  isLightning: true,
+);
+```
+
+Both options default to `false`. The first build runs an Xcode archive.
+Matching same-repository PRs can reuse it across checkouts when the base
+branch, workflow file, loaded secret versions and native inputs match.
+Lightning recompiles Dart for arm64, refreshes assets, symbols and build
+numbers, and verifies the archive. Signed builds also require the original
+signing identity and profile, sign the new code and run Xcode export.
+The returned IPA path is ready for a separate distribution step.
+
+Use the standard `Runner` target, `lib/main.dart` and Flutter versioning.
+Flavors, custom defines, extra build arguments, unavailable helpers, pushes
+and missing cache sessions use the ordinary Flutter build. Keep reuse off
+for extensions or native scripts that embed per-run values. The archive
+can contain code and assets from another unmerged PR. Enable reuse only
+when you trust every same-repository PR author with those inputs.
 
 ## Flutter integration tests on Linux
 

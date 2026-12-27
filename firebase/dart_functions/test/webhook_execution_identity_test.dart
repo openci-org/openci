@@ -87,6 +87,34 @@ String skippedId(Map<String, dynamic> variables) =>
 
 void main() {
   test(
+    'fork jobs carry their source and never reuse a regular PR job',
+    () async {
+      final regular = await complete();
+      final fork = await complete(
+        event: PlanningEvent(
+          webhook.copyWith(triggerType: 'fork_pull_request'),
+          10,
+          20,
+          baseSha: 'base',
+        ),
+      );
+      expect(
+        jsonDecode(regular['jobsJson'] as String)[0]['isForkPullRequest'],
+        isFalse,
+      );
+      expect(
+        jsonDecode(fork['jobsJson'] as String)[0]['isForkPullRequest'],
+        isTrue,
+      );
+      expect(key(fork), isNot(key(regular)));
+      expect(
+        jsonDecode(fork['jobsJson'] as String)[0]['forkWorkflowSha'],
+        'base',
+      );
+    },
+  );
+
+  test(
     'different delivery IDs share execution and skipped-Check identities',
     () async {
       final first = await complete();

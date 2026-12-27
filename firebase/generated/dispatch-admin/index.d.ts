@@ -453,6 +453,7 @@ export interface GetBuildExecutionData {
     goldenPackage?: string | null;
     commitSha?: string | null;
     pullRequestNumber?: Int64String | null;
+    isForkPullRequest: boolean;
     branch?: string | null;
     installationId?: string | null;
     repositoryId?: Int64String | null;
@@ -461,6 +462,7 @@ export interface GetBuildExecutionData {
     workerHost?: string | null;
     runCount?: Int64String | null;
     retryCount: number;
+    forkWorkflowSha?: string | null;
     tagName?: string | null;
   } & BuildJob_Key;
   run?: {
@@ -649,6 +651,7 @@ export interface GetPullRequestCommentExecutionData {
     goldenPackage?: string | null;
     commitSha?: string | null;
     pullRequestNumber?: Int64String | null;
+    isForkPullRequest: boolean;
     branch?: string | null;
     installationId?: string | null;
     repositoryId?: Int64String | null;
@@ -715,6 +718,7 @@ export interface GetQueuedBuildCheckData {
     goldenPackage?: string | null;
     commitSha?: string | null;
     pullRequestNumber?: Int64String | null;
+    isForkPullRequest: boolean;
     branch?: string | null;
     installationId?: string | null;
     repositoryId?: Int64String | null;

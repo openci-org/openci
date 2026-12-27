@@ -1,11 +1,15 @@
+import 'dart:io';
+
 import '../app_store_connect_keys.dart';
 import '../ios_signing/apply_ios_provisioning_profiles.dart';
 import '../ios_signing/fetch_ios_signing_files.dart';
 import '../ios_signing/import_ios_signing_certificates.dart';
 import '../ios_signing/initialize_ios_keychain.dart';
 import '../ios_signing/write_ios_signing_secrets.dart';
+import '../open_ci.dart';
 import '../quote_shell_argument.dart';
 import '../time_zone.dart';
+import 'build_release_apk.dart';
 import 'build_signed_ipa.dart';
 import 'firebase_app_distribution/deploy_aab_to_firebase_app_distribution.dart'
     as firebase_aab;
@@ -13,6 +17,7 @@ import 'firebase_app_distribution/deploy_apk_to_firebase_app_distribution.dart'
     as firebase_apk;
 import 'firebase_app_distribution/deploy_ipa_to_firebase_app_distribution.dart'
     as firebase;
+import 'ios_builder.dart';
 import 'ios_distribution_method.dart';
 import 'play_console/deploy_aab_to_play_console.dart' as play_console;
 import 'read_ios_build_settings.dart';
@@ -21,7 +26,9 @@ import 'testflight/deploy_ipa_to_testflight.dart' as testflight;
 import 'testflight/testflight_export_compliance.dart';
 
 class FlutterCI {
-  const FlutterCI(this._run);
+  const FlutterCI(this._run, {OpenCI? workflow}) : _workflow = workflow;
+
+  final OpenCI? _workflow;
 
   final Future<void> Function(String command, {String? workingDirectory}) _run;
 
@@ -81,19 +88,48 @@ class FlutterCI {
         workingDirectory: dir,
       );
 
+  /// Builds a release APK for all default ABIs, or only ARM64 with [arm64Only].
+  ///
+  /// Set [isLightning] to reuse a base APK across supported Linux PR jobs
+  /// targeting the same branch. Only enable this if you trust other PR
+  /// authors in the repository to supply native code and bundled assets.
+  /// Use a stable signing key and standard Flutter versioning. Native code
+  /// and resources must be independent of [buildNumber] and external inputs.
+  /// Other jobs and older runners build with Gradle.
   Future<void> buildApk({
     String? dir,
     String? flavor,
     Map<String, String> dartDefines = const {},
-  }) => _run(
-    [
-      'flutter build apk',
-      if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
-      for (final entry in dartDefines.entries)
-        '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
-    ].join(' '),
-    workingDirectory: dir,
-  );
+    String? buildNumber,
+    bool arm64Only = false,
+    bool isLightning = false,
+  }) {
+    final workflow = _workflow;
+    if (isLightning && workflow != null) {
+      return buildReleaseApk(
+        workflow,
+        project: workflow.resolveWorkingDirectory(
+          dir ?? workflow.currentWorkingDirectory,
+        ),
+        flavor: flavor,
+        dartDefines: dartDefines,
+        buildNumber: buildNumber,
+        arm64Only: arm64Only,
+      );
+    }
+    return _run(
+      [
+        'flutter build apk',
+        if (arm64Only) '--target-platform android-arm64',
+        if (flavor != null) '--flavor ${quoteShellArgument(flavor)}',
+        if (buildNumber != null)
+          '--build-number ${quoteShellArgument(buildNumber)}',
+        for (final entry in dartDefines.entries)
+          '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
+      ].join(' '),
+      workingDirectory: dir,
+    );
+  }
 
   Future<void> buildAab({
     String? dir,
@@ -160,6 +196,49 @@ class FlutterCI {
     dir: dir,
   );
 
+  /// Builds an unsigned iPhoneOS release archive for validation without
+  /// requiring a signing identity. Returns the new Runner archive's path.
+  Future<String> buildIosArchive({
+    String? dir,
+    String? buildNumber,
+    bool isLightning = false,
+  }) async {
+    final workflow = _workflow;
+    if (workflow == null) throw StateError('An OpenCI workflow is required.');
+    final project = workflow.resolveWorkingDirectory(
+      dir ?? workflow.currentWorkingDirectory,
+    );
+    final archive = '$project/build/ios/archive/Runner.xcarchive';
+    final runner = File('$archive/Products/Applications/Runner.app/Runner');
+    final previous = await runner.stat();
+    if (!isLightning ||
+        !await tryIosBuilder(
+          workflow,
+          dir: dir,
+          buildNumber: buildNumber,
+        )) {
+      await _run(
+        [
+          'flutter build ipa --release --no-codesign',
+          if (buildNumber != null)
+            '--build-number ${quoteShellArgument(buildNumber)}',
+        ].join(' '),
+        workingDirectory: dir,
+      );
+    }
+    final result = await runner.stat();
+    if (result.type != FileSystemEntityType.file ||
+        result.size == 0 ||
+        (previous.type == FileSystemEntityType.file &&
+            result.changed == previous.changed)) {
+      throw StateError('Flutter did not produce a new iOS archive.');
+    }
+    return archive;
+  }
+
+  /// Set [isLightning] to reuse a native archive across trusted same-repo
+  /// macOS PRs. Only enable this if all PR authors may supply native code.
+  /// Nonstandard build options and unsupported runners use Flutter directly.
   Future<String> buildIpa({
     required IosDistributionMethod distributionMethod,
     required AppStoreConnectKeys ascKeys,
@@ -170,6 +249,7 @@ class FlutterCI {
     List<String> dartDefineFromFiles = const [],
     String? buildNumber,
     List<String> additionalArguments = const [],
+    bool isLightning = false,
   }) async {
     for (final argument in additionalArguments) {
       final option = argument.split('=').first;
@@ -227,6 +307,21 @@ class FlutterCI {
     );
     return buildSignedIpa(
       run: _run,
+      tryRunner:
+          isLightning &&
+              _workflow != null &&
+              flavor == null &&
+              dartDefines.isEmpty &&
+              dartDefineFromFiles.isEmpty &&
+              additionalArguments.isEmpty
+          ? () => tryIosBuilder(
+              _workflow,
+              dir: dir,
+              buildNumber: buildNumber,
+              bundleId: settings.bundleId,
+              exportOptionsPlist: exportOptionsPlistPath,
+            )
+          : null,
       exportOptionsPlistPath: exportOptionsPlistPath,
       ipaDirectory: settings.ipaDirectory,
       arguments: arguments,
