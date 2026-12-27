@@ -12,6 +12,7 @@ fragment ExecutionJobFields on BuildJob {
   goldenPackage
   commitSha
   pullRequestNumber
+  isForkPullRequest
   branch
   installationId
   repositoryId

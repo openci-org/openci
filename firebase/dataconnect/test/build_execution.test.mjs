@@ -481,6 +481,13 @@ async function prepareSupersedingRevision(t, f, closed = false) {
     });
 }
 
+test("the executor reads the saved fork PR flag", async (t) => {
+  const f = await fixture(t);
+  assert.equal((await f.state()).job.isForkPullRequest, false);
+  await alterJob(f.jobId, { pullRequestNumber: "7", isForkPullRequest: true });
+  assert.equal((await f.state()).job.isForkPullRequest, true);
+});
+
 test("Cloud Run executor completes checkout, workflow, FSC logs, billing, checks and VM cleanup", async (t) => {
   const f = await fixture(t);
   await graphql(
