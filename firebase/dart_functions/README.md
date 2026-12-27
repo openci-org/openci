@@ -3,7 +3,7 @@
 The private Firebase HTTP Function `process-webhook-task` receives only a task
 ID. It reads the saved webhook from FSC, validates GitHub metadata, resolves the
 active GitHub connection, obtains a repository-scoped installation token, fetches
-workflow Dart files under `openci/` at the webhook SHA, and applies the Dart AST parser.
+workflow Dart files under `openci/`, and applies the Dart AST parser.
 The planner stores paths relative to `openci/`, including nested directories,
 so `dashboard/ios/build.dart` and `sdk/build.dart` identify distinct jobs.
 It atomically inserts the matching `QUEUED` jobs and completes the task through
@@ -16,10 +16,15 @@ are marked failed. Concurrent calls and lost completion responses are reconciled
 without inserting duplicate jobs or resetting existing jobs.
 
 `planJobs` and the parser/payload tests cover the workflow planning rules.
-PRs require valid, identical webhook/base/head repository IDs before fetching
-workflows or creating jobs. External forks and unknown/deleted head repositories
-are rejected. The repository's own `fork` flag does not affect same-repository
-PRs. Accepted PRs match the base branch and use the head SHA/branch for checkout.
+PRs require a base repository matching the webhook and a known head repository.
+The planner rechecks both IDs against GitHub. Closed PRs can still cancel work
+after the head repository has been deleted. Same-repository PRs use
+`CITrigger.pullRequest` and read workflow files at the head SHA.
+
+For a fork PR, only a dedicated workflow containing `ForkCITrigger.pullRequest`
+on the target revision can schedule jobs. The planner reads that revision's
+workflow tree and saves its SHA in `BuildJob.forkWorkflowSha` alongside the fork
+flag. Both PR types match the target branch and test the PR head against it.
 `triggerPaths` filters jobs using complete PR/push changed-file lists. Excluded
 workflows are saved atomically for skipped GitHub Check reporting; incomplete
 comparisons run with a recorded reason. See [changed-path selection](../functions/PATH_FILTERING.md).

@@ -33,8 +33,9 @@ base revisions, new branches, force/divergent pushes, revision races, malformed
 file lists, timeouts, transport errors, rate limits and 5xx comparison/file API
 responses run the applicable workflows and persist `WebhookTask.pathFilterReason`.
 Token, authorization and configuration failures retain their existing error/retry
-behavior. External-fork and unknown-source PRs remain rejected. Deleted branches
-retain the existing zero-job behavior.
+behavior. Fork PRs use the same filters on dedicated workflows read from the
+base SHA. The head and base repository IDs must match the webhook during
+pagination and final verification. Deleted branches retain the existing zero-job behavior.
 
 ## Storage and GitHub reporting
 

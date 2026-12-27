@@ -125,12 +125,11 @@ class GitHubChangedFiles {
     final base = value['base'];
     if (head is! Map<String, dynamic> ||
         base is! Map<String, dynamic> ||
-        head['repo'] is! Map<String, dynamic> ||
         base['repo'] is! Map<String, dynamic>) {
       throw const InvalidPlanningInput('untrusted_pull_request');
     }
-    if (head['repo']['id'] != event.repositoryId ||
-        base['repo']['id'] != event.repositoryId) {
+    event.verifyHeadRepository(head['repo']);
+    if (base['repo']['id'] != event.repositoryId) {
       throw const InvalidPlanningInput('untrusted_pull_request');
     }
     if (head['sha'] != event.webhook.commitSha ||

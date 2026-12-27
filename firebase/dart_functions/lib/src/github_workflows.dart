@@ -209,11 +209,11 @@ class GitHubWorkflows {
       // executes repository code and only needs the verified target identity.
       if (pr['state'] == 'closed') return PullRequestObservation.closed;
       if (event.isPullRequestClosed) return PullRequestObservation.stale;
-      if (head['repo'] is! Map<String, dynamic> ||
-          (head['repo'] as Map<String, dynamic>)['id'] != event.repositoryId) {
-        throw const InvalidPlanningInput('untrusted_pull_request');
-      }
+      event.verifyHeadRepository(head['repo']);
       if (head['sha'] != webhook.commitSha ||
+          (event.forkRepositoryId != null &&
+              !event.isBaseRevalidation &&
+              base['sha'] != event.baseSha) ||
           base['ref'] != webhook.triggerBranch) {
         return PullRequestObservation.stale;
       }
