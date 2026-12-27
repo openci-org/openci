@@ -610,7 +610,6 @@ export class ExecutionGitHub {
           throw new Error("Untrusted pull request source");
         const isFork = headRepoId !== repo.id;
         if (isFork !== job.isForkPullRequest) throw new Error("Untrusted pull request source");
-        if (isFork) throw new Error("Fork pull request checkout is not supported");
         if (pr.head?.sha !== job.commitSha!.toLowerCase())
           throw new PullRequestCheckoutError("head_changed");
         if (pr.state !== "open" || pr.merged) throw new PullRequestCheckoutError("closed");
@@ -697,13 +696,16 @@ export class ExecutionGitHub {
         checkDeadline();
         if (candidate.checkoutSha === null) {
           // The VM determines conflicts from the pinned head and base even if GitHub has no test merge.
+          const ref = job.isForkPullRequest
+            ? `pull/${number}/head`
+            : `heads/${candidate.headBranch}`;
           const { data: head } = await client.request("GET /repos/{owner}/{repo}/git/ref/{ref}", {
             owner: job.owner,
             repo: job.repo,
-            ref: `heads/${candidate.headBranch}`,
+            ref,
             request: { signal: readinessSignal },
           });
-          if (head.ref !== `refs/heads/${candidate.headBranch}` || head.object?.type !== "commit")
+          if (head.ref !== `refs/${ref}` || head.object?.type !== "commit")
             throw new Error("Untrusted pull request head ref");
           if (head.object.sha !== candidate.headSha)
             throw new PullRequestCheckoutError("head_changed");
@@ -711,6 +713,7 @@ export class ExecutionGitHub {
         }
       }
       checkDeadline();
+      if (job.isForkPullRequest) throw new Error("Fork pull request checkout is not supported");
       return candidate;
     } catch (error) {
       signal?.throwIfAborted();

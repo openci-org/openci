@@ -104,7 +104,10 @@ function fixture(apiBaseUrl = "https://api.github.com", baseUrl = "https://githu
       if (decodeURIComponent(path) === `/repos/org/app/git/ref/heads/${pr.base.ref}`) {
         return Response.json(baseRef);
       }
-      if (decodeURIComponent(path) === `/repos/org/app/git/ref/heads/${pr.head.ref}`) {
+      if (
+        decodeURIComponent(path) === `/repos/org/app/git/ref/heads/${pr.head.ref}` ||
+        decodeURIComponent(path) === "/repos/org/app/git/ref/pull/7/head"
+      ) {
         return Response.json(headRef);
       }
       if (path.startsWith("/repos/org/app/git/commits/")) {
@@ -128,6 +131,26 @@ function staleFixture() {
   f.baseRef.object.sha = "d".repeat(40);
   return f;
 }
+
+test("fork PR fallback verifies the head SHA using the base repository’s PR ref", async () => {
+  const f = fixture();
+  f.job.isForkPullRequest = true;
+  f.pr.head.repo = { ...f.pr.head.repo, id: 202 };
+  f.pr.merge_commit_sha = null;
+  f.headRef.ref = "refs/pull/7/head";
+  const checkout = () => f.github.resolveCheckout(f.job, "10");
+
+  await expect(checkout()).rejects.toThrow("Fork pull request checkout is not supported");
+  expect(f.calls.map(decodeURIComponent)).toContain("/repos/org/app/git/ref/pull/7/head");
+  f.headRef.object.sha = "d".repeat(40);
+  await expect(checkout()).rejects.toMatchObject({ reason: "head_changed" });
+  f.headRef.ref = `refs/heads/${f.pr.head.ref}`;
+  await expect(checkout()).rejects.toThrow("Untrusted pull request head ref");
+  expect(f.calls.map(decodeURIComponent)).not.toContain(
+    "/repos/org/app/git/ref/heads/feature/context",
+  );
+  expect(f.calls.at(-1)).toBe("/installation/token");
+});
 
 test("a retry follows a replacement GitHub merge and cannot reuse the pin after retargeting or a head change", async () => {
   const f = staleFixture();
