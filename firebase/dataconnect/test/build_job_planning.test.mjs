@@ -322,6 +322,7 @@ async function fixture(t, payloadChange = {}, eventType = "push") {
             tagName
             commitMessage
             pullRequestNumber
+            isForkPullRequest
             runsOn
             runCount
             latestRunId
@@ -768,6 +769,7 @@ test("PR plans persist the head SHA/branch while matching the base branch", asyn
   assert.equal(job.branch, "feature");
   assert.equal(job.commitSha, sha);
   assert.equal(job.pullRequestNumber, "7");
+  assert.equal(job.isForkPullRequest, false);
   assert.equal(job.commitMessage, "PR title");
 });
 
@@ -1355,6 +1357,16 @@ function completion(f, taskId, fence, headSha = "c".repeat(40)) {
     ]),
   };
 }
+
+test("CompleteWebhookTask persists fork PR provenance", async (t) => {
+  const f = await autoCancelFixture(t);
+  const fence = await beginPlanning(f, f.taskId);
+  const vars = completion(f, f.taskId, fence, sha);
+  const jobs = JSON.parse(vars.jobsJson);
+  jobs[0].isForkPullRequest = true;
+  await sdk.completeWebhookTask(dc, { ...vars, jobsJson: JSON.stringify(jobs) });
+  assert.equal((await f.state()).buildJobs[0].isForkPullRequest, true);
+});
 
 test("new PR revisions cancel eligible older jobs by default and respect explicit opt-outs", async (t) => {
   const f = await autoCancelFixture(t);
