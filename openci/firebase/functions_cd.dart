@@ -7,15 +7,14 @@ import '../generated/paths.g.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
-    workflowName: 'Firebase SQL Connect and Functions CD',
+    workflowName: 'ci/cd: firebase functions & sql connect',
     machine: MachineType.linuxMedium,
     flutterVersion: FlutterVersion.v3_50_3,
     ciTriggers: [CITrigger.release()],
   );
 
   final context = ci.context;
-  if (context is! PushContext ||
-      !context.branch.startsWith('refs/tags/') ||
+  if (context is! ReleaseContext ||
       context.repository.owner != 'openci-org' ||
       context.repository.name != 'openci' ||
       context.repository.githubBaseUrl.toString() != 'https://github.com') {
@@ -29,8 +28,7 @@ Future<void> main() async {
   if (!RegExp(r'^npm@\d+\.\d+\.\d+$').hasMatch(npmVersion)) {
     throw StateError('Functions CD requires a pinned npm version.');
   }
-  final tools =
-      'bash openci/tool/with_node.sh npm exec --yes --package=$npmVersion --';
+  final tools = 'npm exec --yes --package=$npmVersion --';
 
   await ci.run('$tools npm ci --workspace firebase --include-workspace-root');
   await ci.run(

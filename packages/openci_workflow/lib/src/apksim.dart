@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'apk_builder.dart';
 import 'cache/cache_client.dart';
 import 'flutter/flutter_version.dart';
 import 'open_ci.dart';
@@ -97,7 +98,7 @@ Future<String> buildApk(
           'targets': targets.map((entry) => entry.$1).toList(),
           'bundleRunnerCa': bundleRunnerCa,
         });
-        final built = await _runBuilder(
+        final built = await runApkBuilder(
           runnerBuilder,
           ['v1', metadata, ...options],
           project: project,
@@ -139,35 +140,6 @@ Future<String> buildApk(
     }
   }
   return apk;
-}
-
-Future<bool> _runBuilder(
-  String executable,
-  List<String> args, {
-  required String project,
-  required Map<String, String>? environment,
-}) async {
-  final Process builder;
-  try {
-    builder = await Process.start(
-      executable,
-      args,
-      workingDirectory: project,
-      environment: environment,
-      mode: ProcessStartMode.inheritStdio,
-    );
-  } on ProcessException {
-    // Older images and self-hosted runners may lack the helper.
-    return false;
-  }
-
-  // 78 declines the request before starting a build. Never retry a real
-  // build failure, even when the underlying Flutter command returns 78.
-  return switch (await builder.exitCode) {
-    0 => true,
-    78 => false,
-    final status => throw StateError('Runner APK build failed (exit $status).'),
-  };
 }
 
 String _suiteSource(

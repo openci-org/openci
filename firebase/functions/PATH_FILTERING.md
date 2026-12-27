@@ -11,7 +11,7 @@ segments, computed lists and empty lists are configuration errors.
 ```dart
 CITrigger.pullRequest(
   branch: '*',
-  triggerPaths: ['apps/example/**', 'openci/example_ci.dart', 'pubspec.lock'],
+  triggerPaths: ['apps/example/**', 'openci/apps/example/ci.dart', 'pubspec.lock'],
 )
 ```
 
@@ -33,8 +33,9 @@ base revisions, new branches, force/divergent pushes, revision races, malformed
 file lists, timeouts, transport errors, rate limits and 5xx comparison/file API
 responses run the applicable workflows and persist `WebhookTask.pathFilterReason`.
 Token, authorization and configuration failures retain their existing error/retry
-behavior. External-fork and unknown-source PRs remain rejected. Deleted branches
-retain the existing zero-job behavior.
+behavior. Fork PRs use the same filters on dedicated workflows read from the
+base SHA. The head and base repository IDs must match the webhook during
+pagination and final verification. Deleted branches retain the existing zero-job behavior.
 
 ## Storage and GitHub reporting
 
@@ -58,26 +59,46 @@ retains `github_check_reporting_unconfirmed`. An expired claim, a previously
 failed attempt or a duplicate event cannot send the same notification again.
 If GitHub never received the Check, a PR requiring it can remain blocked.
 
-## This repository's dependency matrix
+## Workflow layout and path examples
 
-| Workflow                            | Main paths                                                              | Additional inputs                                                                     |
-| ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Website CI                          | `apps/website/**`                                                       | root `package.json`, `package-lock.json`, `vite.config.mts`, `.node-version`          |
-| Firebase Functions CI               | `firebase/functions/**`, `firebase/generated/**`, `firebase/scripts/**` | Firebase healthcheck, package and TypeScript config, root npm inputs and Node version |
-| OpenCI Workflow CI                  | `packages/openci_workflow/**`                                           | root `analysis_options.yaml`                                                          |
-| OpenCI Shared CI                    | `packages/openci_shared/**`                                             | root `analysis_options.yaml`                                                          |
-| Dart Functions CI                   | `firebase/dart_functions/**`, `packages/openci_shared/**`               | root `analysis_options.yaml`                                                          |
-| Dart Format Check & Static Analysis | `**/*.dart`                                                             | analysis options, package manifests, lockfile, Git ignore files and FVM configuration |
+Mirror the directory being checked under `openci/`. For example,
+`openci/firebase/dart_functions/ci.dart` runs in `firebase/dart_functions/`.
+Each package below checks its own formatting, runs `dart analyze --fatal-infos`
+and runs its own tests on matching PRs and pushes to `develop`.
 
-The five package workflows also include their own workflow definition under `openci/`,
-the workflow runtime SDK, version hook and generated workflow imports. All six
-workflows include `**/pubspec.yaml`, the root `pubspec.lock` and `.fvmrc`.
-The static parser reads these patterns from inline literal lists.
+| Package directory                  | Workflow under `openci/`                                             | Other package inputs                       |
+| ---------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| `apps/dashboard`                   | `apps/dashboard/ci.dart`                                             | `openci_shared`, `openci_integration_test` |
+| `apps/openci_cli`                  | `apps/openci_cli/openci_cli_cicd.dart`                               | `openci_shared`                            |
+| `firebase/dart_functions`          | `firebase/dart_functions/ci.dart`                                    | `openci_shared`                            |
+| `packages/openci_integration_test` | `packages/openci_integration_test/openci_integration_test_cicd.dart` | —                                          |
+| `packages/openci_shared`           | `packages/openci_shared/openci_shared_cicd.dart`                     | —                                          |
+| `packages/openci_workflow`         | `packages/openci_workflow/openci_workflow_cicd.dart`                 | —                                          |
 
-Changing only `apps/website/src/components/Pricing.astro` creates one Website CI
-job and five skipped records. Root README changes create zero jobs and six skipped
-records. A Dart change in the shared models runs Shared CI, Dart Functions CI and
-Dart Format Check & Static Analysis. Changing the root lockfile runs all six workflows.
+All six checks include the workflow SDK, their own workflow definition,
+the root analysis and Git ignore settings, workspace manifests, the lockfile
+and FVM configuration. The planner reads each trigger's inline list of paths.
+
+Changing only `firebase/dart_functions/lib/src/plan_jobs.dart` runs the Dart
+Functions check. Run workflow tests locally with `cd openci && dart test`.
+A change to
+`packages/openci_shared/` runs the shared package check and its three consumers.
+The CLI runs a pub.dev dry run on PRs and develop pushes. It publishes only on GitHub releases.
+Deployment, E2E and golden workflows have their own path filters.
+
+Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
+tests with the `golden` tag excluded. The PR workflow
+`apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
+
+Every PR also builds the Dashboard Android release APK on Linux and the
+unsigned iOS release archive on macOS, even for a root README change.
+Both workflows request Lightning. TestFlight distribution runs only on release.
+
+`ci/cd: website` covers `apps/website/`. The Node.js Functions check covers
+`firebase/functions/`, `firebase/generated/`, `firebase/scripts/`, the health
+check and Firebase configuration. Both jobs also watch the root npm manifests,
+`vite.config.mts` and `.node-version`. On pushes to `develop`, a website-only
+change runs Website CI and a root README-only change skips all workflows.
 
 ## Validation and rollout
 
@@ -110,9 +131,9 @@ Deploy the path-filtering components in the following order.
 3. Deploy the Dart planner. Its GitHub installation needs `contents:read` and
    `pull_requests:read`; reporting needs `checks:write`. Confirm existing App
    installations have accepted these permissions.
-4. Verify a PR and push that change only the website component above. Expect one
-   runnable Check and five completed/skipped Checks. Verify skipped builds allocate
-   no resources and that required checks permit the merge.
+4. Change only a website page. Expect Website CI and both Dashboard release
+   builds on the PR, then only Website CI on the push to `develop`. Verify
+   skipped builds allocate no resources and required checks permit the merge.
 
 Rollback by removing `triggerPaths` conditions (or restoring the old planner).
 Keep the connector and reporter available for in-flight events during rollback.

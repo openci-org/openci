@@ -13,6 +13,7 @@ class _Store implements PlanningStore {
   bool loseResponse = false;
   bool failCommit = false;
   bool pullRequest = false;
+  int headRepoId = 10;
   bool release = false;
   bool connected = true;
   int conflictsRemaining = 0;
@@ -50,7 +51,7 @@ class _Store implements PlanningStore {
           'head': {
             'sha': 'a' * 40,
             'ref': 'feature',
-            'repo': {'id': 10},
+            'repo': {'id': headRepoId},
           },
           'base': {
             'sha': 'b' * 40,
@@ -98,11 +99,46 @@ class _Store implements PlanningStore {
 
   @override
   Future<void> reject(String id, String reason) async {
+    this.reason = reason;
     status = 'failed';
   }
 }
 
 void main() {
+  test(
+    'only a dedicated workflow on the target branch opts in to fork PRs',
+    () async {
+      final store = _Store()
+        ..pullRequest = true
+        ..headRepoId = 99;
+      final planner = BuildJobPlanner(
+        store: store,
+        fetchWorkflows: (event) async {
+          expect(event.baseSha, 'b' * 40);
+          return [
+            for (final (name, trigger) in [
+              ('regular', "CITrigger.pullRequest(branch: '*')"),
+              ('fork', "ForkCITrigger.pullRequest(branch: 'develop')"),
+              ('other', "ForkCITrigger.pullRequest(branch: 'main')"),
+            ])
+              OpenCIFile(
+                name: '$name.dart',
+                path: 'openci/$name.dart',
+                content:
+                    "void main() { OpenCI.init(workflowName: '$name', ciTriggers: [$trigger]); }",
+              ),
+          ];
+        },
+        observePullRequest: (_) async => PullRequestObservation.current,
+      );
+
+      expect(await planner.process('task'), 'created');
+      expect(store.fences, hasLength(1));
+      expect(store.published.single.workflowFileName, 'fork.dart');
+      expect(store.published.single.commitSha, 'a' * 40);
+    },
+  );
+
   test(
     'release publication resolves its tag before reading and planning CD',
     () async {

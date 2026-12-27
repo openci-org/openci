@@ -120,6 +120,7 @@ export function runtime(
         ? workflowCache(project, environment.OPENCI_CACHE_R2_CREDENTIALS)
         : undefined,
     secrets: async (job, checkout, signal) => {
+      if (job.isForkPullRequest) return { values: {}, references: [] };
       const references = await functionsCdSecretReferences(
         await store.secrets(job.teamId!),
         job,

@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 final sha = 'a' * 40;
 final rootTree = 'b' * 40;
 final workflowTree = 'c' * 40;
-final dashboardTree = 'd' * 40;
+final appsTree = 'd' * 40;
 
 Map<String, Object> blob(String path, [int size = 20]) => {
   'path': path,
@@ -83,8 +83,8 @@ final event = PlanningEvent.parse(
         'truncated': recursive && truncated,
         'tree': [
           blob('ci.dart', size),
-          folder('dashboard', dashboardTree),
-          if (recursive && !truncated) blob('dashboard/ios/ci.dart'),
+          folder('apps', appsTree),
+          if (recursive && !truncated) blob('apps/dashboard/test/ci.dart'),
           for (var i = 0; i < extraFiles; i++) blob('sdk/check_$i.dart'),
           blob('generated/paths.g.dart'),
           blob('lib/helper.dart'),
@@ -96,14 +96,14 @@ final event = PlanningEvent.parse(
           {'path': 'dependency.dart', 'type': 'commit', 'mode': '160000'},
         ],
       };
-    } else if (path == '/repos/org/app/git/trees/$dashboardTree') {
+    } else if (path == '/repos/org/app/git/trees/$appsTree') {
       expect(request.url.queryParameters, {'recursive': '1'});
       body = {
-        'tree': [blob('ios/ci.dart')],
+        'tree': [blob('dashboard/test/ci.dart')],
         'truncated': false,
       };
     } else if (path == '/repos/org/app/contents/openci/ci.dart' ||
-        path == '/repos/org/app/contents/openci/dashboard/ios/ci.dart') {
+        path == '/repos/org/app/contents/openci/apps/dashboard/test/ci.dart') {
       expect(request.url.queryParameters, {'ref': sha});
       body = {
         'type': 'file',
@@ -130,15 +130,74 @@ final event = PlanningEvent.parse(
 }
 
 void main() {
+  group('pull request workflow source', () {
+    final otherSha = 'e' * 40;
+    PlanningEvent pullRequest({required bool fork, String? baseSha}) =>
+        PlanningEvent.parse(
+          'pull_request',
+          jsonEncode({
+            'installation': {'id': 30},
+            'repository': {
+              'id': 10,
+              'name': 'app',
+              'owner': {'id': 20, 'login': 'org'},
+            },
+            'action': 'opened',
+            'number': 7,
+            'pull_request': {
+              'title': 'PR',
+              'head': {
+                'repo': {'id': fork ? 99 : 10},
+                'ref': 'feature',
+                'sha': fork ? otherSha : sha,
+              },
+              'base': {
+                'repo': {'id': 10},
+                'ref': 'develop',
+                'sha': ?baseSha,
+              },
+            },
+          }),
+        )!;
+
+    test('reads the fork workflow tree and files at the base SHA', () async {
+      final github = fakeGitHub();
+      final pr = pullRequest(fork: true, baseSha: sha);
+      expect(await github.source.fetch(pr), hasLength(2));
+      expect(pr.webhook.commitSha, otherSha);
+    });
+
+    test('keeps same-repository workflows on the head SHA', () async {
+      final github = fakeGitHub();
+      final pr = pullRequest(fork: false, baseSha: otherSha);
+      expect(await github.source.fetch(pr), hasLength(2));
+    });
+
+    for (final baseSha in [null, '0' * 40]) {
+      test(
+        'rejects a fork with base SHA $baseSha before authentication',
+        () async {
+          final github = fakeGitHub();
+          final pr = pullRequest(fork: true, baseSha: baseSha);
+          await expectLater(
+            github.source.fetch(pr),
+            throwsA(isA<InvalidPlanningInput>()),
+          );
+          expect(github.requests, isEmpty);
+        },
+      );
+    }
+  });
+
   for (final truncated in [false, true]) {
     test(
-      'reads root and nested Dart files at the commit SHA (truncated: $truncated)',
+      'reads workflows under apps but skips top-level test files (truncated: $truncated)',
       () async {
         final github = fakeGitHub(truncated: truncated);
         final files = await github.source.fetch(event);
         expect(files.map((file) => file.path), [
+          'openci/apps/dashboard/test/ci.dart',
           'openci/ci.dart',
-          'openci/dashboard/ios/ci.dart',
         ]);
         expect(files.map((file) => file.name), everyElement('ci.dart'));
         expect(
