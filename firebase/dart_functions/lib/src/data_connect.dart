@@ -199,6 +199,7 @@ class DataConnectPlanningStore implements PlanningStore {
     PlanningFence? fence,
   }) async {
     final webhook = event?.webhook;
+    final isForkPullRequest = webhook?.triggerType == 'fork_pull_request';
     // Delivery IDs identify transport attempts, not logical PR validation.
     // Missing base metadata cannot establish equivalence; retain task identity.
     final prIdentity =
@@ -206,7 +207,7 @@ class DataConnectPlanningStore implements PlanningStore {
             event?.baseSha != null &&
             connection != null
         ? [
-            'pr-webhook-v1',
+            isForkPullRequest ? 'fork-pr-webhook-v1' : 'pr-webhook-v1',
             githubAppId,
             githubApiBaseUrl,
             githubBaseUrl,
@@ -239,6 +240,8 @@ class DataConnectPlanningStore implements PlanningStore {
             'name': job.workflowName,
             'file': job.workflowFileName,
             'runsOn': job.runsOn,
+            'isForkPullRequest': isForkPullRequest,
+            if (isForkPullRequest) 'forkWorkflowSha': event!.baseSha,
             'cancelPreviousRuns': plan.autoCancelWorkflowFiles.contains(
               job.workflowFileName,
             ),

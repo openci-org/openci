@@ -23,7 +23,7 @@ acknowledgment never reruns a command.
 The VM receives random attempt-specific credentials through an anonymous file.
 Only their SHA-256 digests are stored in SQL Connect. The log token authorizes append-only
 log batches. The control token authorizes heartbeats, workflow handoff and exit reporting.
-PR workflows also receive a comment token in `OPENCI_PR_COMMENT_TOKEN`.
+Same-repository PR workflows also receive a comment token in `OPENCI_PR_COMMENT_TOKEN`.
 Callbacks are bound to the active dispatch, job, step and server deadline.
 The VM revokes its repository-scoped GitHub token after checkout, before asking
 for the workflow script. An abrupt VM loss before revocation leaves the token
@@ -53,9 +53,9 @@ GitHub App authentication uses Octokit. Checkout receives a repository-scoped
 contents-read token, revoked after checkout. A separate checks-write token stays
 in the control plane. Repository ownership must match the active FSC GitHub connection.
 Before billing admission or VM creation, PR jobs are rechecked against GitHub:
-head and base repository IDs must both match the connected repository, and the
-head SHA must match the saved job. This protects queued jobs and reruns created
-before the planner's fork restriction. Unknown/deleted heads, API failures, and
+the base repository must match the connected repository, the head SHA must
+match the saved job, and the repository IDs must agree with the saved fork
+flag. Unknown/deleted heads, API failures, and
 superseded PR commits fail the attempt without fetching team secrets or handing
 a checkout token to the VM. Rerun the latest PR commit after a new push. A separate
 repository-scoped token with `pull_requests: read` and `contents: read` stays in
@@ -82,8 +82,9 @@ If the candidate is stale or unavailable (including HTTP 404), or GitHub has not
 finished calculating mergeability, the executor immediately rereads the PR,
 current base ref and any available candidate without polling or sleeping. All
 source, state and saved-head checks apply again. A now-current GitHub merge is
-used normally. Otherwise, the actual head branch ref must still equal the saved
-head before a local merge is selected using the freshly verified base and head.
+used normally. Otherwise, the head ref must still equal the saved head before
+a local merge. Fork jobs use `refs/pull/<number>/head` from the base repository.
+Same-repository jobs use the head branch.
 The obsolete candidate's ancestry is not required: the local merge validates
 the pinned source commits directly. Known conflicts, closed PRs, changed heads,
 invalid source refs, other API failures and cancellation stop checkout. The
@@ -95,13 +96,26 @@ The fallback fetches the full ancestry of the pinned base and head into the
 disposable VM and uses `git merge-tree --write-tree` and `git commit-tree` to
 create a two-parent test merge. VM images need Git 2.38 or later. Conflicts stop
 checkout before workflow execution or team-secret reads. The generated commit
-exists only in that VM. While GitHub calculates the merge, a successful local
-run's head check shows `action_required`. The completion reporter updates the
-check when GitHub provides a test merge of those same two commits. If GitHub composed the child on a parent PR's test merge,
-the Check requests a rerun to test that exact commit. Failed result publications
-can retry for 30 minutes from the original completion event. Full-history fetch and merge happen during
-the ordinary billed checkout step, including an attempt that finds conflicts;
-the source verification happens before billing admission.
+exists only in that VM. Full-history fetch and merge count toward the ordinary
+billed checkout step, including attempts that find conflicts. Source verification
+happens before billing admission.
+
+For fork PRs, the checkout restores the working tree under `openci/` from
+`forkWorkflowSha`, the target revision used during planning. Retries keep this
+revision. The rest of the merge, including dependencies, is untrusted.
+Fork workflows get no team secrets, shared cache, comment token, QR previews
+or golden uploads. The executor reports GitHub Checks and skips result comments.
+Deploy the schema and the `dispatch` and `webhooks` connectors first, then the
+executor and guest callbacks, and finally the Dart planner.
+
+If GitHub's test merge is still missing or stale at completion, OpenCI rechecks
+the pinned base and head. When the open PR has a unique head and no open parent
+PR, the workflow check on the head reports the local run's result immediately.
+The summary identifies the local merge and both source SHAs. A shared head or
+an open parent PR still requires GitHub to identify the test merge before a
+successful result can pass. If GitHub composed the child on the parent's test
+merge, the check requests a rerun to test that exact commit. Pending result
+publications can retry for 30 minutes from the original completion event.
 
 The run records the base that it tested. A push to the target branch alone
 leaves the PR run in place, including when the push happens during CI. Updating
@@ -123,9 +137,14 @@ resolved checkout/event metadata plus repository, job, and run identity. PR base
 and head metadata come from the same validation that selected the merge commit.
 For a local merge, `checkoutSha` is the generated commit actually checked out;
 internal fallback diagnostics are excluded from the workflow context.
-The Dart SDK reads this lazily as `OpenCI.context`; deploy the executor before
-adopting that API. Context is a snapshot, not a check that a deployment is still
-current. The protocol contains no credentials or raw webhook payload.
+The Dart SDK reads this snapshot lazily through `OpenCI.context`. The protocol
+contains no credentials or raw webhook payload.
+
+Published releases keep the `push` checkout format for older SDKs. The executor
+adds the stored `tagName` only for a release. The Dart SDK checks that the ref
+matches `refs/tags/<tagName>` and returns `ReleaseContext`. Ordinary tag pushes
+stay `PushContext`. Deploy the updated executor before using `ReleaseContext`
+in a workflow, since older executors report releases as tag pushes.
 
 `npm run test:workflow-context --workspace firebase` executes the generated shell
 exports and decodes them in the Dart SDK. Run `flutter pub get` at the repository
@@ -134,15 +153,15 @@ the Node test suites.
 
 Merge conflicts, closed or updated PRs, and unavailable test merge commits produce
 fixed messages explaining how to retry. The executor persists the message on the
-dispatch before cleanup. The completion reporter posts checkout conflicts directly
-on the affected PR. The dashboard shows and copies the job's `failureSummary` even when checkout
+dispatch before cleanup. For same-repository PRs, the completion reporter also
+posts checkout conflicts on the PR. The dashboard shows and copies the job's `failureSummary` even when checkout
 failed before a run or log step existed. Raw API exceptions are never published.
 Cancellation and later attempts clear the job summary, and an obsolete dispatch
 cannot overwrite a newer attempt's summary. Deploy the additive schema and
 updated `dispatch` connector before deploying the executor that writes the message.
 
-By default, only the team's pinned Secret Manager versions are injected into the
-workflow. The executor's Google credentials, Orchard credentials and GitHub App
+For non-fork jobs, only the team's pinned Secret Manager versions are injected by
+default. The executor's Google credentials, Orchard credentials and GitHub App
 key never enter the VM.
 
 The opt-in [production Functions CD](FUNCTIONS_CD.md) additionally
@@ -152,7 +171,7 @@ infrastructure secrets. The executor verifies the saved release tag, its commit'
 access. It filters these credentials out of ordinary team-secret injection for
 every other run.
 
-`openCI.pullRequest.postQrCode` requests a QR code for a workflow-supplied URL.
+On same-repository PRs, `openCI.pullRequest.postQrCode` requests a QR code for a workflow-supplied URL.
 After the workflow succeeds, the callback validates the URLs, language, size, and
 optional app version/build values and checks the current PR head. SDK 0.2.7 retains
 Firebase App Distribution's `displayVersion` and `buildVersion` for each exact tester
@@ -172,7 +191,7 @@ table and `dispatch` connector before the executor.
 Keep existing `genuineci/pr-qr` branches so that images in older PR comments remain available.
 
 `reportPullRequestBuildResult` listens for committed `CompleteBuildExecution` events.
-On an open PR, a failed or timed-out workflow gets a conversation comment with
+On an open same-repository PR, a failed or timed-out workflow gets a conversation comment with
 its diagnostics and build log. A successful rerun folds the previous errors into
 the same comment. Each workflow and matrix label has its own comment.
 The reporter reads the failed step's masked log tail and links up to ten source
@@ -229,7 +248,7 @@ billing-blocked attempt leaves its check queued. Jobs already reporting on a
 test merge can finish their existing checks across deployment.
 If another PR opens on the same head, an existing head check becomes
 `action_required`. When two PRs also share the test merge SHA, the shared
-merge requires action and their individual outcomes appear in PR comments.
+merge requires action. Only same-repository PRs receive result comments.
 The sweep also compares actual Orchard VM names with closed attempts, deleting
 VMs whose creation was committed after the original request disconnected and
 cleanup had already observed 404. Active attempts and unrelated VMs are excluded.
@@ -276,8 +295,8 @@ GitHub Check in staging.
 Linux workflows use `base-linux` on Vetu/amd64 with the vCPU count and memory
 from the job's reservation. Checkout and workflow execution share
 `/home/admin/openci-build`. The image supplies FVM, Java 17 and the Android SDK.
-After checkout, the executor loads team secrets for the workflow and masks their
-values in its logs, as it does on macOS.
+After checkout, the executor loads team secrets for non-fork workflows and
+masks their values in logs, as it does on macOS.
 All connected teams can select Linux Medium or Linux Large. Cloud runs and retries use the same
 card verification and postpaid admission as macOS.
 
@@ -321,8 +340,8 @@ no secret, additional service or database migration.
 
 After a verified same-repository PR checkout, the runner injects
 `OPENCI_CACHE_URL` and `OPENCI_CACHE_TOKEN` into the workflow. Linux pushes
-to the repository's default branch receive an APK-only session. The executor
-reads `default_branch` from the GitHub repository it verifies for checkout.
+to the repository's default branch can only cache debug base APKs. The
+executor reads `default_branch` from the GitHub repository it verifies for checkout.
 Missing branch metadata, other pushes, releases, forks and golden updates
 do not grant push access. Only the active workflow can obtain new URLs while
 its GitHub connection remains active.
@@ -330,18 +349,28 @@ its GitHub connection remains active.
 Cache entries are isolated by project, team, GitHub instance, installation,
 repository ID and the secret versions loaded for the run. Regular file keys
 also include the PR number and are unavailable on pushes. Linux jobs share
-Android base APKs across PRs with the same target branch and workflow file.
-Default branch pushes use that same location for the pushed branch.
-Only keys matching
-`^apksim-android-x64-debug-v1-[a-f0-9]{64}$` use this shared location.
+Android base APKs and macOS jobs share iOS archive bases across same-repository
+PRs with the same target branch and workflow file. The executor selects the
+platform from the job. Keys for the other platform remain scoped to the PR.
+
+| Key                                          | Same-repository PRs | Default branch pushes |
+| -------------------------------------------- | ------------------- | --------------------- |
+| `^apksim-android-x64-debug-v1-[a-f0-9]{64}$` | Read and write      | Read and write        |
+| `^release-apk-v1-[a-f0-9]{64}$`              | Read and write      | Denied                |
+| `^ios-archive-v1-[a-f0-9]{64}$`              | Read and write      | Denied                |
+
 The dispatch token binds the permitted locations to the issuing job and run.
 
-Enable APK reuse only when all same-repository PR authors are trusted to
-supply native code to default branch runs. An unmerged PR can populate a
-reserved key. The first matching build populates the shared cache.
-Existing PR-local APKs are never promoted. Push support requires deploying
-`startBuildGuest` and `buildGuestEvent` and using `openci_workflow` 0.27.3
-or later.
+An unmerged PR can populate a reserved key. Enable APK reuse only when all
+same-repository PR authors can be trusted to supply native code and assets
+to other PRs and, for debug APKs, to default branch runs. Keep production
+signing keys out of PRs. The first matching build populates the shared cache.
+Existing PR-local APKs are never promoted.
+
+Redeploy `buildGuestEvent` to share new release bases from workflows already
+using `isLightning: true` with `openci_workflow` 0.27.4 and a compatible runner.
+To share debug bases with default branch pushes, deploy `startBuildGuest`
+and `buildGuestEvent` and use `openci_workflow` 0.27.3 or later.
 
 POST JSON to `OPENCI_CACHE_URL` with a Bearer `OPENCI_CACHE_TOKEN`. Supply
 `operation` (`save` or `restore`) and `key` (1–256 ASCII characters matching

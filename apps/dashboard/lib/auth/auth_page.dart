@@ -587,7 +587,7 @@ class FirebaseFormSheet extends HookConsumerWidget {
             bytes = f.readAsBytesSync();
           }
         } catch (e) {
-          debugPrint('Error reading file: $e');
+          debugPrint('Error reading Firebase config file: $e');
         }
       }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { mkdtemp, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,42 +39,21 @@ const context = {
   jobId: "job-123",
 };
 
-test("CD finds the image's mise Node installation before invoking npm or npx", async (t) => {
-  const home = await mkdtemp(path.join(tmpdir(), "functions-cd-node-"));
-  t.after(() => rm(home, { recursive: true, force: true }));
-  const miseBin = path.join(home, ".local/bin");
-  const nodeBin = path.join(home, "installed node/bin");
-  await mkdir(miseBin, { recursive: true });
-  await mkdir(nodeBin, { recursive: true });
+test("the Functions runtime matches the repository Node.js version and supports all triggers", async () => {
   const repo = new URL("../../../", import.meta.url);
   const pin = (await readFile(new URL(".node-version", repo), "utf8")).trim();
-  await writeFile(
-    path.join(miseBin, "mise"),
-    `#!/bin/sh
-[ "$1" = where ] && [ "$2" = "node@${pin}" ] || exit 1
-echo "$HOME/installed node"
-`,
-    { mode: 0o755 },
-  );
-  for (const tool of ["node", "npm", "npx"]) await symlink("/bin/echo", path.join(nodeBin, tool));
-  // Only provide the OS utilities the bootstrap uses. Even the host's npm is unavailable.
-  await symlink("/bin/cat", path.join(home, "cat"));
-  await symlink("/usr/bin/dirname", path.join(home, "dirname"));
-  const result = spawnSync(
-    "/bin/bash",
-    [
-      fileURLToPath(new URL("openci/tool/with_node.sh", repo)),
-      "/bin/sh",
-      "-c",
-      "command -v npm && command -v npx",
-    ],
-    { env: { HOME: home, PATH: home }, encoding: "utf8" },
-  );
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split("\n"), [
-    path.join(nodeBin, "npm"),
-    path.join(nodeBin, "npx"),
-  ]);
+  const { engines } = JSON.parse(await readFile(new URL("firebase/package.json", repo), "utf8"));
+  const { functions } = JSON.parse(await readFile(new URL("firebase/firebase.json", repo), "utf8"));
+  const api = functions.find((entry) => entry.codebase === "openci");
+  assert.equal(engines.node, pin.split(".")[0]);
+  assert.equal(process.versions.node.split(".")[0], engines.node);
+  assert.equal(api.runtime, `nodejs${engines.node}`);
+
+  // Cloud Functions supports Node.js 24 only on the second generation.
+  const { default: triggers } = await import("../../lib/functions/index.js");
+  for (const [name, trigger] of Object.entries(triggers)) {
+    assert.equal(trigger.__endpoint.platform, "gcfv2", name);
+  }
 });
 
 test("the deployment script runs directly and refuses execution outside CI", () => {
@@ -113,9 +92,9 @@ async function fixture(t) {
     path.join(root, "firebase/firebase.json"),
     JSON.stringify({
       functions: [
-        { codebase: "openci", source: ".", runtime: "nodejs22", ignore: [".env*"] },
+        { codebase: "openci", source: ".", runtime: "nodejs24", ignore: [".env*"] },
         { codebase: "openci-planner", source: "dart_functions", runtime: "dart3" },
-        { codebase: "unrelated", source: "other", runtime: "nodejs22" },
+        { codebase: "unrelated", source: "other", runtime: "nodejs24" },
       ],
       hosting: { site: "dashboard-openci" },
       dataconnect: { source: "dataconnect" },

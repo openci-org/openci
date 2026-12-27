@@ -279,11 +279,11 @@ class GitHubWorkflows {
       // executes repository code and only needs the verified target identity.
       if (pr['state'] == 'closed') return PullRequestObservation.closed;
       if (event.isPullRequestClosed) return PullRequestObservation.stale;
-      if (head['repo'] is! Map<String, dynamic> ||
-          (head['repo'] as Map<String, dynamic>)['id'] != event.repositoryId) {
-        throw const InvalidPlanningInput('untrusted_pull_request');
-      }
+      event.verifyHeadRepository(head['repo']);
       if (head['sha'] != webhook.commitSha ||
+          (event.forkRepositoryId != null &&
+              !event.isBaseRevalidation &&
+              base['sha'] != event.baseSha) ||
           base['ref'] != webhook.triggerBranch) {
         return PullRequestObservation.stale;
       }
@@ -342,6 +342,13 @@ class GitHubWorkflows {
 
   Future<List<OpenCIFile>> fetch(PlanningEvent event) async {
     final webhook = event.webhook;
+    // Pin both the workflow tree and its files to the target revision for forks.
+    final workflowSha = webhook.triggerType == 'fork_pull_request'
+        ? event.baseSha
+        : webhook.commitSha;
+    if (workflowSha == null || !isCommitSha(workflowSha)) {
+      throw const InvalidPlanningInput('invalid_payload');
+    }
     final auth = _json(
       await _request(
         'POST',
@@ -369,18 +376,14 @@ class GitHubWorkflows {
       throw const InvalidPlanningInput('invalid_payload');
     }
     final commit = _json(
-      await _request(
-        'GET',
-        '$repoPath/git/commits/${webhook.commitSha}',
-        token,
-      ),
+      await _request('GET', '$repoPath/git/commits/$workflowSha', token),
     );
     if (commit case {'tree': {'sha': final String rootSha}}) {
       final root = await _gitTree(repoPath, token, rootSha);
       for (final entry in root.entries) {
         if (entry['path'] == 'openci' && entry['type'] == 'tree') {
           final sources = await _workflowPaths(repoPath, token, entry['sha']);
-          return _readWorkflows(repoPath, token, webhook.commitSha, sources);
+          return _readWorkflows(repoPath, token, workflowSha, sources);
         }
       }
       return [];

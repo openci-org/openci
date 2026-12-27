@@ -4,6 +4,8 @@ import { Agent, createServer } from "node:http";
 import { generateKeyPairSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { WebSocketServer } from "ws";
+import { GoogleAuth } from "google-auth-library";
+import { runtime } from "../../lib/functions/executor/runtime.js";
 import { ExecutionLogs, StreamingRedactor } from "../../lib/functions/executor/logs.js";
 import { checkoutScript, workflowScript, validateJob } from "../../lib/functions/executor/model.js";
 import { OrchardExecutor } from "../../lib/functions/executor/orchard.js";
@@ -152,6 +154,31 @@ test("scripts quote secrets, pin the commit, and reject unsafe workflow paths", 
   assert.throws(() => checkoutScript("main", "https://github.com/org/app.git", token));
   assert.throws(() =>
     checkoutScript(job.commitSha, "https://github.com/org/app.git", token, "main; echo token"),
+  );
+});
+
+test("fork jobs require a pinned workflow and cannot receive secrets", () => {
+  const fork = {
+    ...job,
+    pullRequestNumber: "7",
+    repositoryId: "101",
+    isForkPullRequest: true,
+    forkWorkflowSha: "b".repeat(40),
+  };
+  validateJob(fork, dispatch);
+  for (const invalid of [
+    { pullRequestNumber: null },
+    { repositoryId: null },
+    { isForkPullRequest: false },
+    { forkWorkflowSha: null },
+    { forkWorkflowSha: "0".repeat(40) },
+    { forkWorkflowSha: "develop" },
+  ]) {
+    assert.throws(() => validateJob({ ...fork, ...invalid }, dispatch), /Invalid persisted/);
+  }
+  assert.throws(
+    () => workflowScript(fork, dispatch, 7, { TOKEN: "secret" }, { event: "pull_request" }),
+    /cannot receive secrets/,
   );
 });
 
@@ -473,6 +500,43 @@ test("monthly subscriptions cannot authorize a build without a confirmed card", 
     billing.period(team, "other-team", false, async () => "cs_wrong"),
     /team mismatch/,
   );
+});
+
+test("fork PRs skip both team secret lookup and Secret Manager access", async (t) => {
+  const deps = runtime(
+    {
+      GCLOUD_PROJECT: "demo-openci",
+      BILLING_STRIPE_LIVEMODE: "false",
+      GITHUB_APP_ID: "1",
+      GITHUB_APP_PRIVATE_KEY: "fixture",
+      ORCHARD_API_URL: "https://orchard.test",
+      ORCHARD_SERVICE_ACCOUNT_NAME: "test",
+      ORCHARD_SERVICE_ACCOUNT_TOKEN: "fixture",
+    },
+    assert.fail,
+  );
+  const references = [
+    { name: "TOKEN", secretVersionPath: "projects/demo-openci/secrets/key/versions/1" },
+  ];
+  const lookup = t.mock.method(deps.store, "secrets", async () => references);
+  const request = t.mock.method(GoogleAuth.prototype, "request", async () => ({
+    data: { payload: { data: Buffer.from("fixture").toString("base64") } },
+  }));
+  const pr = { ...job, pullRequestNumber: "7" };
+  const checkout = { event: "pull_request" };
+  const result = await deps.secrets({ ...pr, isForkPullRequest: true }, checkout);
+  assert.deepEqual(result, { values: {}, references: [] });
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.equal(request.mock.callCount(), 0);
+
+  for (const [source, resolved] of [
+    [job, pushCheckout],
+    [pr, checkout],
+  ]) {
+    const secrets = await deps.secrets({ ...source, isForkPullRequest: false }, resolved);
+    assert.deepEqual(secrets.references, references);
+    assert.equal(secrets.values.TOKEN, "fixture");
+  }
 });
 
 test("Secret Manager only reads pinned versions in the configured project", async () => {
@@ -842,6 +906,106 @@ test("worker memory mode rejects unsafe partitions and mixed larger VMs before c
   }
 });
 
+test("concurrent QR publications keep independent tokens through a branch conflict", async (t) => {
+  const { privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+    publicKeyEncoding: { type: "spki", format: "pem" },
+  });
+  const options = {
+    appId: "1",
+    privateKey,
+    apiBaseUrl: "https://api.github.com",
+    baseUrl: "https://github.com",
+  };
+  const repository = { id: 101, full_name: "org/app", owner: { id: 10 } };
+  const bothRead = Promise.withResolvers();
+  const firstRevoked = Promise.withResolvers();
+  const parents = new Map();
+  const revoked = new Set();
+  const comments = [];
+  let issued = 0;
+  let reads = 0;
+  let tip = "initial";
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const path = decodeURIComponent(new URL(url).pathname);
+    const body = init.body && JSON.parse(init.body);
+    const authorization = init.headers.authorization;
+    if (path === "/app/installations/123/access_tokens") {
+      assert.equal(init.method, "POST");
+      assert.match(authorization, /^bearer /i);
+      assert.deepEqual(body.repository_ids, [101]);
+      assert.deepEqual(body.permissions, { contents: "write", pull_requests: "write" });
+      return Response.json({
+        token: `qr-${++issued}`,
+        expires_at: new Date(Date.now() + 3600000).toISOString(),
+      });
+    }
+    assert.match(authorization, /^token qr-\d+$/);
+    if (path === "/installation/token") {
+      assert.equal(init.method, "DELETE");
+      revoked.add(authorization);
+      firstRevoked.resolve();
+      return new Response(null, { status: 204 });
+    }
+    // The losing writer retries after the winner has finished and revoked its token.
+    if (path === "/repos/org/app/git/commits" && body.parents[0] !== "initial")
+      await firstRevoked.promise;
+    if (revoked.has(authorization))
+      return Response.json({ message: "Bad credentials" }, { status: 401 });
+    if (path === "/repos/org/app") return Response.json(repository);
+    if (path.includes("/pulls/"))
+      return Response.json({
+        number: Number(path.split("/").at(-1)),
+        state: "open",
+        base: { repo: repository },
+        head: { repo: repository, sha: job.commitSha },
+      });
+    if (path.endsWith("/git/ref/heads/openci/pr-qr")) {
+      const sha = tip;
+      if (++reads === 2) bothRead.resolve();
+      await bothRead.promise;
+      return Response.json({ object: { sha } });
+    }
+    if (path.includes("/git/commits/")) return Response.json({ tree: { sha: "base" } });
+    if (path.endsWith("/git/trees")) return Response.json({ sha: "updated" });
+    if (path.endsWith("/git/commits")) {
+      const sha = `commit-${parents.size + 1}`;
+      parents.set(sha, body.parents[0]);
+      return Response.json({ sha });
+    }
+    if (path.endsWith("/git/refs/heads/openci/pr-qr")) {
+      if (parents.get(body.sha) !== tip)
+        return Response.json({ message: "Not a fast forward" }, { status: 422 });
+      tip = body.sha;
+      return Response.json({});
+    }
+    if (path.endsWith("/comments")) {
+      if (init.method === "GET") return Response.json([]);
+      comments.push(path);
+      return Response.json({});
+    }
+    assert.fail(path);
+  });
+  const publish = (number) =>
+    new ExecutionGitHub(options).postPullRequestQrCodes(
+      { ...job, repositoryId: "101", pullRequestNumber: String(number) },
+      "10",
+      number,
+      [{ url: `https://preview.example.com/${number}`, lang: "en", width: 180, height: 180 }],
+      new AbortController().signal,
+      (_key, work) => work(async () => {}),
+    );
+  await Promise.all([publish(7), publish(8)]);
+  assert.equal(issued, 2);
+  assert.equal(reads, 3);
+  assert.deepEqual(comments.sort(), [
+    "/repos/org/app/issues/7/comments",
+    "/repos/org/app/issues/8/comments",
+  ]);
+  assert.deepEqual(revoked, new Set(["token qr-1", "token qr-2"]));
+});
+
 test("Octokit scopes checkout/check tokens and reconciles a lost check creation response", async (t) => {
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -1093,7 +1257,7 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
     head: { repo: repository, sha: job.commitSha, ref: "feature/context" },
     base: { repo: repository, sha: "b".repeat(40), ref: "develop" },
   };
-  const prJob = { ...job, pullRequestNumber: "7" };
+  const prJob = { ...job, pullRequestNumber: "7", isForkPullRequest: false };
   let pullRequest = trusted;
   let repo = repository;
   let apiStatus = 200;
@@ -1152,8 +1316,19 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
   assert.equal(calls.length, 0, "Invalid/missing PR metadata must not mint tokens");
   assert.equal((await github.resolveCheckout(prJob, "10")).checkoutSha, trusted.merge_commit_sha);
   assert.equal(calls.at(-1), "/installation/token");
+  const forkJob = { ...prJob, isForkPullRequest: true };
+  await assert.rejects(github.resolveCheckout(forkJob, "10"), /Untrusted pull request source/);
+  pullRequest = {
+    ...trusted,
+    head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } },
+  };
+  await assert.rejects(github.resolveCheckout(prJob, "10"), /Untrusted pull request source/);
+  assert.equal((await github.resolveCheckout(forkJob, "10")).checkoutSha, trusted.merge_commit_sha);
+  assert.equal(calls.at(-1), "/installation/token");
+  await assert.rejects(github.postPullRequestQrCodes(forkJob), /cannot publish/);
+  await assert.rejects(github.postPullRequestComment(forkJob), /cannot publish/);
+  await assert.rejects(github.postPullRequestResult(forkJob), /cannot publish/);
   for (const badPr of [
-    { ...trusted, head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } } },
     { ...trusted, head: { ...trusted.head, ref: undefined } },
     { ...trusted, head: { ...trusted.head, ref: "" } },
     { ...trusted, head: { ...trusted.head, repo: null } },

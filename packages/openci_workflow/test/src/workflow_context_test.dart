@@ -79,6 +79,31 @@ void main() {
     expect(context.checkoutSha, _merge);
   });
 
+  test('a published release exposes its tag and pinned commit', () {
+    final data = {
+      ..._push(),
+      'branch': 'refs/tags/sdk/v1.0.0',
+      'tagName': 'sdk/v1.0.0',
+    };
+    final context = _read(data) as ReleaseContext;
+    expect(context.tagName, 'sdk/v1.0.0');
+    expect(context.commitSha, _head);
+    expect(context.checkoutSha, _head);
+  });
+
+  test('rejects inconsistent release metadata', () {
+    final release = {..._push(), 'branch': 'refs/tags/v1', 'tagName': 'v1'};
+    for (final data in [
+      {...release, 'tagName': ''},
+      {...release, 'tagName': 'v2'},
+      {...release, 'branch': 'develop'},
+      {...release, 'commitSha': _base},
+      {..._pr(), 'tagName': 'v1'},
+    ]) {
+      expect(() => _read(data), throwsStateError);
+    }
+  });
+
   test(
     'tag push retains its full ref and does not match a branch deployment',
     () {

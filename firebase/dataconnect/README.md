@@ -31,7 +31,7 @@ client permission. Functions derive actor IDs from verified Firebase identities.
 under `firebase/generated`, linked from the Firebase npm workspace.
 Billing and GitHub use callable Functions and do not generate Dashboard SDKs.
 
-From the repository root, with Node.js 22:
+From the repository root, with Node.js 24:
 
 ```sh
 env -u DEBUG npx --yes firebase-tools@15.34.1 dataconnect:sdk:generate \

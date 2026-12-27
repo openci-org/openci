@@ -140,7 +140,7 @@ void main() {
     expect(event.webhook.commitSha, sha);
     expect(event.webhook.pullRequestNumber, 7);
   });
-  test('PR repository provenance fails closed for forks and unknown IDs', () {
+  test('PR triggers use repository IDs instead of fork flags', () {
     Map<String, Object?> pullRequest(Object? headRepo, Object? baseRepo) => {
       'installation': {'id': 30},
       'repository': repository,
@@ -156,7 +156,6 @@ void main() {
     for (final invalid in <Object?>[
       null,
       {},
-      {'id': 99, 'fork': false},
       {'id': '10'},
       {'id': 0},
       {'id': -10},
@@ -173,16 +172,30 @@ void main() {
         );
       }
     }
-    // A repository can itself be a fork while hosting a trusted local PR.
+    final external = {'id': 99, 'fork': false};
+    expect(
+      () => PlanningEvent.parse(
+        'pull_request',
+        jsonEncode(pullRequest(repository, external)),
+      ),
+      throwsA(isA<InvalidPlanningInput>()),
+    );
+
+    // A repository can itself be a fork while hosting a local PR.
     final ownFork = {...repository, 'fork': true};
     for (final action in ['opened', 'synchronize', 'reopened']) {
-      expect(
-        PlanningEvent.parse(
+      for (final (head, expected) in [
+        (ownFork, 'pull_request'),
+        (external, 'fork_pull_request'),
+      ]) {
+        final event = PlanningEvent.parse(
           'pull_request',
-          jsonEncode({...pullRequest(ownFork, ownFork), 'action': action}),
-        ),
-        isNotNull,
-      );
+          jsonEncode({...pullRequest(head, ownFork), 'action': action}),
+        )!;
+        expect(event.webhook.eventType, 'pull_request');
+        expect(event.webhook.triggerType, expected);
+        expect(event.webhook.triggerBranch, 'develop');
+      }
     }
   });
   test('base retargets are replanned but unrelated PR edits are ignored', () {

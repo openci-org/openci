@@ -9,6 +9,7 @@ Future<String> buildSignedIpa({
   required String ipaDirectory,
   required List<String> arguments,
   String? dir,
+  Future<bool> Function()? tryRunner,
 }) async {
   final temporary = await Directory.systemTemp.createTemp('openci-ipa-build-');
   final started = File.fromUri(temporary.uri.resolve('started'));
@@ -16,15 +17,17 @@ Future<String> buildSignedIpa({
   try {
     await started.writeAsString('');
 
-    await run(
-      [
-        'flutter build ipa',
-        ...arguments.map(quoteShellArgument),
-        '--release --codesign',
-        '--export-options-plist ${quoteShellArgument(exportOptionsPlistPath)}',
-      ].join(' '),
-      workingDirectory: dir,
-    );
+    if (tryRunner == null || !await tryRunner()) {
+      await run(
+        [
+          'flutter build ipa',
+          ...arguments.map(quoteShellArgument),
+          '--release --codesign',
+          '--export-options-plist ${quoteShellArgument(exportOptionsPlistPath)}',
+        ].join(' '),
+        workingDirectory: dir,
+      );
+    }
     // Flutter can exit successfully after archiving even when IPA export fails.
     await run(
       '''

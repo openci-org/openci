@@ -240,7 +240,7 @@ export async function deployFunctions({
   const configuration = {
     dataconnect: { source: base.dataconnect.source },
     functions: [
-      deploymentCodebase(base.functions, "openci", ".", "nodejs22"),
+      deploymentCodebase(base.functions, "openci", ".", "nodejs24"),
       deploymentCodebase(base.functions, "openci-planner", "dart_functions", "dart3"),
     ],
   };
