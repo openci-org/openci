@@ -155,6 +155,7 @@ function pushJob(commitSha: string): Job {
     workflowFileName: "ci.dart",
     commitSha,
     pullRequestNumber: null,
+    isForkPullRequest: false,
     branch: "main",
   };
 }

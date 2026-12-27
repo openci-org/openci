@@ -70,6 +70,7 @@ function fixture(apiBaseUrl = "https://api.github.com", baseUrl = "https://githu
     workflowFileName: "ci.dart",
     commitSha: headSha,
     pullRequestNumber: "7",
+    isForkPullRequest: false,
   };
   vi.stubGlobal(
     "fetch",
