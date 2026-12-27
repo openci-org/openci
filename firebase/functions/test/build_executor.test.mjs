@@ -4,6 +4,8 @@ import { Agent, createServer } from "node:http";
 import { generateKeyPairSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { WebSocketServer } from "ws";
+import { GoogleAuth } from "google-auth-library";
+import { runtime } from "../../lib/functions/executor/runtime.js";
 import { ExecutionLogs, StreamingRedactor } from "../../lib/functions/executor/logs.js";
 import { checkoutScript, workflowScript, validateJob } from "../../lib/functions/executor/model.js";
 import { OrchardExecutor } from "../../lib/functions/executor/orchard.js";
@@ -473,6 +475,43 @@ test("monthly subscriptions cannot authorize a build without a confirmed card", 
     billing.period(team, "other-team", false, async () => "cs_wrong"),
     /team mismatch/,
   );
+});
+
+test("fork PRs skip both team secret lookup and Secret Manager access", async (t) => {
+  const deps = runtime(
+    {
+      GCLOUD_PROJECT: "demo-openci",
+      BILLING_STRIPE_LIVEMODE: "false",
+      GITHUB_APP_ID: "1",
+      GITHUB_APP_PRIVATE_KEY: "fixture",
+      ORCHARD_API_URL: "https://orchard.test",
+      ORCHARD_SERVICE_ACCOUNT_NAME: "test",
+      ORCHARD_SERVICE_ACCOUNT_TOKEN: "fixture",
+    },
+    assert.fail,
+  );
+  const references = [
+    { name: "TOKEN", secretVersionPath: "projects/demo-openci/secrets/key/versions/1" },
+  ];
+  const lookup = t.mock.method(deps.store, "secrets", async () => references);
+  const request = t.mock.method(GoogleAuth.prototype, "request", async () => ({
+    data: { payload: { data: Buffer.from("fixture").toString("base64") } },
+  }));
+  const pr = { ...job, pullRequestNumber: "7" };
+  const checkout = { event: "pull_request" };
+  const result = await deps.secrets({ ...pr, isForkPullRequest: true }, checkout);
+  assert.deepEqual(result, { values: {}, references: [] });
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.equal(request.mock.callCount(), 0);
+
+  for (const [source, resolved] of [
+    [job, pushCheckout],
+    [pr, checkout],
+  ]) {
+    const secrets = await deps.secrets({ ...source, isForkPullRequest: false }, resolved);
+    assert.deepEqual(secrets.references, references);
+    assert.equal(secrets.values.TOKEN, "fixture");
+  }
 });
 
 test("Secret Manager only reads pinned versions in the configured project", async () => {
