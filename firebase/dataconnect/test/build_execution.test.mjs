@@ -1725,6 +1725,29 @@ test("a guest cannot declare its own push branch to be the default", async (t) =
   await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 });
 });
 
+test("fork PRs receive no cache session and cannot use signed cache requests", async (t) => {
+  const { f, send } = await runningGuest(t, "linux-medium", async (fixture) => {
+    await alterJob(fixture.jobId, {
+      repositoryId: "101",
+      pullRequestNumber: "7",
+      isForkPullRequest: true,
+    });
+    fixture.dependencies.cache = guestCache;
+  });
+  const reply = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body.cache, undefined);
+
+  const { dispatch, job } = await f.state();
+  const scope = "a".repeat(64);
+  const token = guestCache.token(dispatch, job, scope);
+  for (const operation of ["restore", "save"]) {
+    const request = { operation, key: "apk-v1", size: 100, sha256: "b".repeat(64) };
+    assert.equal((await send("cache", { scope, request }, token)).status, 403);
+  }
+  await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 });
+});
+
 test("only an active PR workflow can request file cache transfers for its scope", async (t) => {
   const { f, config, send } = await runningGuest(t, "linux-medium", async (fixture) => {
     await alterJob(fixture.jobId, { repositoryId: "101", pullRequestNumber: "7" });

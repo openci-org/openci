@@ -93,7 +93,8 @@ export function workflowCache(project: string, raw?: string) {
       !job.installationId ||
       !job.repositoryId ||
       !/^[1-9][0-9]*$/.test(job.repositoryId) ||
-      job.goldenSourceHash
+      job.goldenSourceHash ||
+      job.isForkPullRequest
     )
       return;
     // Use the exact versions loaded for this workflow. A concurrent rotation
