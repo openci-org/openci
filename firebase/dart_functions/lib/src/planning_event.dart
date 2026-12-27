@@ -113,6 +113,7 @@ class PlanningEvent {
         );
       }
       final String sha;
+      var isFork = false;
       if (eventType == 'pull_request') {
         final pr = _object(raw['pull_request']);
         final head = _object(pr['head']);
@@ -120,11 +121,9 @@ class PlanningEvent {
         if (_positiveId(_object(base['repo'])['id']) != repositoryId) {
           _invalid();
         }
-        // The workflow runs with team secrets. Only a head in the same
-        // repository is trusted; missing/deleted repositories fail closed too.
-        if (raw['action'] != 'closed' &&
-            _positiveId(_object(head['repo'])['id']) != repositoryId) {
-          throw const InvalidPlanningInput('untrusted_pull_request');
+        // Closed PRs only need cleanup, even when the head was deleted.
+        if (raw['action'] != 'closed') {
+          isFork = _positiveId(_object(head['repo'])['id']) != repositoryId;
         }
         sha = _nonempty(head['sha']);
         _nonempty(head['ref']);
@@ -152,8 +151,12 @@ class PlanningEvent {
           ? _optionalSha(_object(_object(raw['pull_request'])['base'])['sha'])
           : null;
       if (revalidate && !isCommitSha(baseSha)) _invalid();
+      final webhook = GitHubWebhookPayload.fromRawJson(
+        eventType: eventType,
+        rawJson: raw,
+      );
       return PlanningEvent(
-        GitHubWebhookPayload.fromRawJson(eventType: eventType, rawJson: raw),
+        isFork ? webhook.copyWith(triggerType: 'fork_pull_request') : webhook,
         repositoryId,
         ownerId,
         baseSha: baseSha,

@@ -13,6 +13,7 @@ class _Store implements PlanningStore {
   bool loseResponse = false;
   bool failCommit = false;
   bool pullRequest = false;
+  int headRepoId = 10;
   bool release = false;
   bool connected = true;
   int conflictsRemaining = 0;
@@ -50,7 +51,7 @@ class _Store implements PlanningStore {
           'head': {
             'sha': 'a' * 40,
             'ref': 'feature',
-            'repo': {'id': 10},
+            'repo': {'id': headRepoId},
           },
           'base': {
             'sha': 'b' * 40,
@@ -98,11 +99,27 @@ class _Store implements PlanningStore {
 
   @override
   Future<void> reject(String id, String reason) async {
+    this.reason = reason;
     status = 'failed';
   }
 }
 
 void main() {
+  test('rejects fork PRs before planning or fetching workflows', () async {
+    final store = _Store()
+      ..pullRequest = true
+      ..headRepoId = 99;
+    final planner = BuildJobPlanner(
+      store: store,
+      fetchWorkflows: (_) => fail('Unexpected fork workflow fetch'),
+    );
+
+    expect(await planner.process('task'), 'failed');
+    expect(store.reason, 'untrusted_pull_request');
+    expect(store.fences, isEmpty);
+    expect(store.published, isEmpty);
+  });
+
   test(
     'release publication resolves its tag before reading and planning CD',
     () async {
