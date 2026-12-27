@@ -16,6 +16,7 @@ void main() {
         ciTriggers: const [ForkCITrigger.pullRequest(branch: 'main')],
       );
       expect(ci.ciTriggers.single, isA<ForkCITrigger>());
+      expect(ci.ciTriggers.single.type, CITriggerType.forkPullRequest);
     });
 
     test('accepts a target branch and triggerPaths', () {
