@@ -1232,7 +1232,7 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
     head: { repo: repository, sha: job.commitSha, ref: "feature/context" },
     base: { repo: repository, sha: "b".repeat(40), ref: "develop" },
   };
-  const prJob = { ...job, pullRequestNumber: "7" };
+  const prJob = { ...job, pullRequestNumber: "7", isForkPullRequest: false };
   let pullRequest = trusted;
   let repo = repository;
   let apiStatus = 200;
@@ -1291,8 +1291,19 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
   assert.equal(calls.length, 0, "Invalid/missing PR metadata must not mint tokens");
   assert.equal((await github.resolveCheckout(prJob, "10")).checkoutSha, trusted.merge_commit_sha);
   assert.equal(calls.at(-1), "/installation/token");
+  const forkJob = { ...prJob, isForkPullRequest: true };
+  await assert.rejects(github.resolveCheckout(forkJob, "10"), /Untrusted pull request source/);
+  pullRequest = {
+    ...trusted,
+    head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } },
+  };
+  await assert.rejects(github.resolveCheckout(prJob, "10"), /Untrusted pull request source/);
+  await assert.rejects(
+    github.resolveCheckout(forkJob, "10"),
+    /Fork pull request checkout is not supported/,
+  );
+  assert.equal(calls.at(-1), "/installation/token");
   for (const badPr of [
-    { ...trusted, head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } } },
     { ...trusted, head: { ...trusted.head, ref: undefined } },
     { ...trusted, head: { ...trusted.head, ref: "" } },
     { ...trusted, head: { ...trusted.head, repo: null } },

@@ -38,6 +38,7 @@ function fixture(t) {
       repositoryId: "10",
       installationId: "2",
       pullRequestNumber: String(number),
+      isForkPullRequest: false,
       commitSha: head,
       workflowName: "CI",
       workflowFileName: "ci.dart",

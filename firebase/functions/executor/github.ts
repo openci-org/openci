@@ -49,6 +49,7 @@ type CheckoutJob = Pick<
   | "owner"
   | "repo"
   | "pullRequestNumber"
+  | "isForkPullRequest"
   | "commitSha"
   | "branch"
 >;
@@ -455,6 +456,7 @@ export class ExecutionGitHub {
         installationId: connection.installationId,
         repositoryId: connection.repositoryId,
         pullRequestNumber: String(number),
+        isForkPullRequest: false,
       };
       target = await this.checkTarget(job, connection.accountId, {
         expectedBase: { baseSha: check.comparisonBaseSha, baseBranch },
@@ -593,10 +595,12 @@ export class ExecutionGitHub {
             request: { signal: readinessSignal },
           },
         );
+        const headRepoId = pr.head?.repo?.id ?? 0;
         if (
           pr.number !== number ||
           pr.base?.repo?.id !== repo.id ||
-          pr.head?.repo?.id !== repo.id ||
+          !Number.isSafeInteger(headRepoId) ||
+          headRepoId <= 0 ||
           typeof pr.head?.ref !== "string" ||
           !pr.head.ref ||
           typeof pr.base?.ref !== "string" ||
@@ -604,6 +608,9 @@ export class ExecutionGitHub {
           !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(pr.base?.sha ?? "")
         )
           throw new Error("Untrusted pull request source");
+        const isFork = headRepoId !== repo.id;
+        if (isFork !== job.isForkPullRequest) throw new Error("Untrusted pull request source");
+        if (isFork) throw new Error("Fork pull request checkout is not supported");
         if (pr.head?.sha !== job.commitSha!.toLowerCase())
           throw new PullRequestCheckoutError("head_changed");
         if (pr.state !== "open" || pr.merged) throw new PullRequestCheckoutError("closed");
