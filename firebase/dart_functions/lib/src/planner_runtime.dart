@@ -65,6 +65,8 @@ Future<String> runPlanner(
       fetchChangedFiles: workflows.fetchChangedFiles,
       observePullRequest: workflows.observePullRequest,
       resolveReleaseCommit: workflows.resolveReleaseCommit,
+      resolveCheckRunIds: (event) =>
+          workflows.resolveCheckRunIds(event, githubAppId),
     );
     return await planner.process(taskId);
   } finally {

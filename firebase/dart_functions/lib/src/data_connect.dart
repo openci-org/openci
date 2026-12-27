@@ -229,6 +229,8 @@ class DataConnectPlanningStore implements PlanningStore {
     await _execute('webhooks', 'CompleteWebhookTask', {
       'id': id,
       'jobCount': plan.jobs.length,
+      if (plan.retryCheckRunIds.isNotEmpty)
+        'retryCheckRunIdsJson': jsonEncode(plan.retryCheckRunIds),
       'jobsJson': jsonEncode([
         for (final job in plan.jobs)
           {
