@@ -117,7 +117,8 @@ export async function guestEvent(
   if (event === "logs") expected = dispatch?.guestLogHash;
   if (event === "comment") expected = dispatch?.guestCommentHash;
   if (event === "cache") {
-    if (!dispatch || !job || !deps.cache || !validCacheScope(input.scope)) return { status: 403 };
+    if (!dispatch || !job || job.isForkPullRequest || !deps.cache || !validCacheScope(input.scope))
+      return { status: 403 };
     expected = tokenHash(deps.cache.token(dispatch, job, input.scope));
   }
   if (
