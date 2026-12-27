@@ -75,6 +75,7 @@ export async function bootGuest(
               credential.token,
               plan?.checkoutSha === null ? plan.baseSha : undefined,
               dispatch.runsOn,
+              job.forkWorkflowSha,
             )
           : undefined,
     };

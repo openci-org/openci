@@ -157,6 +157,31 @@ test("scripts quote secrets, pin the commit, and reject unsafe workflow paths", 
   );
 });
 
+test("fork jobs require a pinned workflow and cannot receive secrets", () => {
+  const fork = {
+    ...job,
+    pullRequestNumber: "7",
+    repositoryId: "101",
+    isForkPullRequest: true,
+    forkWorkflowSha: "b".repeat(40),
+  };
+  validateJob(fork, dispatch);
+  for (const invalid of [
+    { pullRequestNumber: null },
+    { repositoryId: null },
+    { isForkPullRequest: false },
+    { forkWorkflowSha: null },
+    { forkWorkflowSha: "0".repeat(40) },
+    { forkWorkflowSha: "develop" },
+  ]) {
+    assert.throws(() => validateJob({ ...fork, ...invalid }, dispatch), /Invalid persisted/);
+  }
+  assert.throws(
+    () => workflowScript(fork, dispatch, 7, { TOKEN: "secret" }, { event: "pull_request" }),
+    /cannot receive secrets/,
+  );
+});
+
 test("workflow context rejects invalid run numbers", () => {
   for (const runNumber of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
     assert.throws(
@@ -1298,11 +1323,11 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
     head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } },
   };
   await assert.rejects(github.resolveCheckout(prJob, "10"), /Untrusted pull request source/);
-  await assert.rejects(
-    github.resolveCheckout(forkJob, "10"),
-    /Fork pull request checkout is not supported/,
-  );
+  assert.equal((await github.resolveCheckout(forkJob, "10")).checkoutSha, trusted.merge_commit_sha);
   assert.equal(calls.at(-1), "/installation/token");
+  await assert.rejects(github.postPullRequestQrCodes(forkJob), /cannot publish/);
+  await assert.rejects(github.postPullRequestComment(forkJob), /cannot publish/);
+  await assert.rejects(github.postPullRequestResult(forkJob), /cannot publish/);
   for (const badPr of [
     { ...trusted, head: { ...trusted.head, ref: undefined } },
     { ...trusted, head: { ...trusted.head, ref: "" } },

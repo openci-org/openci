@@ -292,7 +292,10 @@ async function fixture(t, queuedCheck = false, team, backend) {
       },
     },
     logs: (dispatch, sequence) => new ExecutionLogs(logsDc, teamId, dispatch.runId, sequence),
-    secrets: async () => ({ values: { TOKEN: "workflow-secret" }, references: [] }),
+    secrets: async (job) => ({
+      values: job.isForkPullRequest ? {} : { TOKEN: "workflow-secret" },
+      references: [],
+    }),
     stopExecution: async () => {
       calls.push("stop-cloud-run");
     },
@@ -1725,13 +1728,16 @@ test("a guest cannot declare its own push branch to be the default", async (t) =
   await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 });
 });
 
+const forkJob = {
+  repositoryId: "101",
+  pullRequestNumber: "7",
+  isForkPullRequest: true,
+  forkWorkflowSha: "d".repeat(40),
+};
+
 test("fork PRs receive no cache session and cannot use signed cache requests", async (t) => {
   const { f, send } = await runningGuest(t, "linux-medium", async (fixture) => {
-    await alterJob(fixture.jobId, {
-      repositoryId: "101",
-      pullRequestNumber: "7",
-      isForkPullRequest: true,
-    });
+    await alterJob(fixture.jobId, forkJob);
     fixture.dependencies.cache = guestCache;
   });
   const reply = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
@@ -1799,20 +1805,47 @@ test("a lost workflow-script response can be abandoned without a second checkout
   assert.equal(f.scripts.length, 1);
 });
 
-test("fork PR guests cannot post comments even with a previously issued token", async (t) => {
+test("fork PR guests cannot post comments, publish QR previews or upload goldens", async (t) => {
   const { f, config, send } = await runningGuest(t, "macos-latest", async (fixture) => {
-    await alterJob(fixture.jobId, { pullRequestNumber: "7", isForkPullRequest: true });
+    await alterJob(fixture.jobId, forkJob);
   });
+  assert.ok(config.checkout.includes(`git restore --source='${forkJob.forkWorkflowSha}'`));
   assert.equal(config.commentToken, undefined);
   assert.equal(config.commentUrl, undefined);
   assert.equal((await f.state()).dispatch.guestCommentHash, null);
 
   const workflow = await send("workflow", { checkoutSha: "c".repeat(40), durationMs: 100 });
   assert.equal(workflow.status, 200);
+  assert.deepEqual(workflow.body.masks, []);
+  assert.doesNotMatch(workflow.body.script, /workflow-secret/);
+  assert.match(workflow.body.script, /export OPENCI_PR_QR_OUTPUT=''/);
+  assert.match(workflow.body.script, /export OPENCI_FAD_PR_OUTPUT=''/);
+  assert.equal((await send("golden-input")).status, 403);
+  assert.equal((await send("golden-upload", { size: 20 })).status, 403);
   const token = "a".repeat(64);
   await alterDispatch(f.id, { guestCommentHash: createHash("sha256").update(token).digest("hex") });
   assert.equal((await send("comment", { body: "hello" }, token)).status, 403);
-  await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 0 });
+  assert.equal(
+    (await send("finish", { step: "run_workflow", durationMs: 100, exitCode: 78 })).status,
+    200,
+  );
+  assert.equal((await f.state()).job.status, "FAILURE");
+  assert.equal(f.scripts.length, 1, "no preview read from the VM");
+});
+
+test("a fork PR cannot request preview publication from the Cloud Run executor", async (t) => {
+  const f = await fixture(t);
+  await alterJob(f.jobId, forkJob);
+  const exec = f.dependencies.orchard.exec;
+  f.dependencies.orchard.exec = async (...args) => {
+    const code = await exec(...args);
+    return f.scripts.length === 2 ? 78 : code;
+  };
+  await f.run();
+  assert.equal((await f.state()).job.status, "FAILURE");
+  assert.ok(f.scripts[0].includes(`git restore --source='${forkJob.forkWorkflowSha}'`));
+  assert.doesNotMatch(f.scripts[1], /workflow-secret/);
+  assert.equal(f.scripts.length, 2, "no preview read from the VM");
 });
 
 test("guest local merge pins the first SHA and keeps PR publishing in the control plane", async (t) => {

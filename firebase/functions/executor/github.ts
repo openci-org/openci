@@ -200,10 +200,14 @@ export class ExecutionGitHub {
   }
 
   private async client(
-    job: Pick<Job, "githubBaseUrl" | "installationId" | "repo" | "repositoryId">,
+    job: Pick<Job, "githubBaseUrl" | "installationId" | "repo" | "repositoryId"> & {
+      isForkPullRequest?: boolean;
+    },
     purpose: keyof typeof installationPermissions,
     signal?: AbortSignal,
   ): Promise<{ request: (typeof import("@octokit/request"))["request"]; token: string }> {
+    if (job.isForkPullRequest && (purpose === "pr_comment" || purpose === "pr_qr"))
+      throw new Error("Fork pull requests cannot publish comments or previews");
     if (
       (job.githubBaseUrl ?? "https://github.com") !== this.options.baseUrl ||
       !/^[1-9][0-9]*$/.test(job.installationId ?? "")
@@ -444,9 +448,13 @@ export class ExecutionGitHub {
       const payload = JSON.parse(event.payload);
       const number = payload.number;
       const baseBranch = payload.pull_request?.base?.ref;
+      const headRepoId = payload.pull_request?.head?.repo?.id;
       if (
         !Number.isSafeInteger(number) ||
         number < 1 ||
+        !Number.isSafeInteger(headRepoId) ||
+        headRepoId < 1 ||
+        payload.pull_request?.base?.repo?.id !== repo.id ||
         typeof baseBranch !== "string" ||
         !baseBranch
       )
@@ -456,7 +464,7 @@ export class ExecutionGitHub {
         installationId: connection.installationId,
         repositoryId: connection.repositoryId,
         pullRequestNumber: String(number),
-        isForkPullRequest: false,
+        isForkPullRequest: headRepoId !== repo.id,
       };
       target = await this.checkTarget(job, connection.accountId, {
         expectedBase: { baseSha: check.comparisonBaseSha, baseBranch },
@@ -713,7 +721,6 @@ export class ExecutionGitHub {
         }
       }
       checkDeadline();
-      if (job.isForkPullRequest) throw new Error("Fork pull request checkout is not supported");
       return candidate;
     } catch (error) {
       signal?.throwIfAborted();
@@ -761,6 +768,7 @@ export class ExecutionGitHub {
     if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
     return {
       number,
+      isForkPullRequest: job.isForkPullRequest,
       headSha: job.commitSha!.toLowerCase(),
       pullsUrl: `${this.options.baseUrl}/${encodeURIComponent(job.owner)}/${encodeURIComponent(job.repo)}/pulls`,
     };
