@@ -24,6 +24,7 @@ class PlanningEvent {
     this.isForced = false,
     this.isPullRequestClosed = false,
     this.revalidationTeamId,
+    this.checkRerun,
   });
 
   final GitHubWebhookPayload webhook;
@@ -35,6 +36,7 @@ class PlanningEvent {
   final bool isForced;
   final bool isPullRequestClosed;
   final String? revalidationTeamId;
+  final ({int id, int appId, DateTime? requestedAt})? checkRerun;
   bool get isBaseRevalidation => revalidationTeamId != null;
 
   void verifyHeadRepository(Object? repo) {
@@ -73,7 +75,12 @@ class PlanningEvent {
     try {
       final raw = _object(jsonDecode(payload));
       if (eventType == 'push' && raw['deleted'] == true) return null;
-      if (!['push', 'pull_request', 'release'].contains(eventType)) _invalid();
+      final isCheck = eventType == 'check_run' || eventType == 'check_suite';
+      if (!isCheck &&
+          !['push', 'pull_request', 'release'].contains(eventType)) {
+        _invalid();
+      }
+      if (isCheck && raw['action'] != 'rerequested') return null;
       if (eventType == 'release' && raw['action'] != 'published') return null;
       if (eventType == 'pull_request' &&
           ![
@@ -88,7 +95,7 @@ class PlanningEvent {
               (raw['changes'] as Map<String, dynamic>)['base'] is Map)) {
         return null;
       }
-      _positiveId(_object(raw['installation'])['id']);
+      final installationId = _positiveId(_object(raw['installation'])['id']);
       final repository = _object(raw['repository']);
       final repositoryId = _positiveId(repository['id']);
       final owner = _object(repository['owner']);
@@ -97,6 +104,36 @@ class PlanningEvent {
         if (!RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(_nonempty(name))) {
           _invalid();
         }
+      }
+      if (isCheck) {
+        final check = _object(raw[eventType]);
+        final sha = _nonempty(check['head_sha']);
+        if (!isCommitSha(sha)) _invalid();
+        DateTime? requestedAt;
+        if (eventType == 'check_suite') {
+          requestedAt = DateTime.parse(_nonempty(check['updated_at']));
+        } else if (!isCompletedBuildCheck(check)) {
+          return null;
+        }
+        return PlanningEvent(
+          GitHubWebhookPayload(
+            installationId: installationId,
+            eventType: eventType,
+            owner: owner['login'] as String,
+            repo: repository['name'] as String,
+            commitSha: sha,
+            branch: '',
+            triggerBranch: '',
+            triggerType: eventType,
+          ),
+          repositoryId,
+          ownerId,
+          checkRerun: (
+            id: _positiveId(check['id']),
+            appId: _positiveId(_object(check['app'])['id']),
+            requestedAt: requestedAt,
+          ),
+        );
       }
       if (eventType == 'release') {
         final release = _object(raw['release']);
@@ -107,7 +144,7 @@ class PlanningEvent {
         if (!_validTag(tag)) _invalid();
         return PlanningEvent(
           GitHubWebhookPayload(
-            installationId: _positiveId(_object(raw['installation'])['id']),
+            installationId: installationId,
             eventType: 'release',
             owner: owner['login'] as String,
             repo: repository['name'] as String,
@@ -189,6 +226,15 @@ class PlanningEvent {
       _invalid();
     }
   }
+}
+
+// A shared PR notice can replace a job's check in place, keeping its numeric ID.
+bool isCompletedBuildCheck(Map<Object?, Object?> run) {
+  final externalId = run['external_id'];
+  return run['status'] == 'completed' &&
+      run['conclusion'] != 'skipped' &&
+      externalId is String &&
+      !externalId.startsWith('shared-pr-');
 }
 
 bool isCommitSha(Object? sha) =>

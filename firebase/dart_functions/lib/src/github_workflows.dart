@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:http/http.dart' as http;
@@ -82,19 +83,15 @@ class GitHubWorkflows {
     return jsonDecode(response.body);
   }
 
-  /// Resolve the release tag once; all workflow reads and the checkout use the
-  /// resulting commit SHA, never the release's mutable target_commitish.
-  Future<String> resolveReleaseCommit(PlanningEvent event) async {
-    if (!event.isRelease) throw StateError('Expected a release');
-    final webhook = event.webhook;
+  Future<String> _readToken(PlanningEvent event, String permission) async {
     final auth = _json(
       await _request(
         'POST',
-        'app/installations/${webhook.installationId}/access_tokens',
+        'app/installations/${event.webhook.installationId}/access_tokens',
         appJwt(),
         body: {
           'repository_ids': [event.repositoryId],
-          'permissions': {'contents': 'read'},
+          'permissions': {permission: 'read'},
         },
       ),
     );
@@ -103,7 +100,80 @@ class GitHubWorkflows {
         (auth['token'] as String).isEmpty) {
       throw StateError('GitHub token is unavailable');
     }
-    final token = auth['token'] as String;
+    return auth['token'] as String;
+  }
+
+  Future<List<String>> resolveCheckRunIds(
+    PlanningEvent event,
+    String githubAppId,
+  ) async {
+    final check = event.checkRerun!;
+    if (check.appId.toString() != githubAppId) return [];
+    final webhook = event.webhook;
+    if (webhook.eventType == 'check_run') return [check.id.toString()];
+
+    // Use the configured API origin, never a URL supplied by the webhook.
+    final path =
+        'repos/${webhook.owner}/${webhook.repo}/check-suites/${check.id}/check-runs';
+    final token = await _readToken(event, 'checks');
+    final ids = <String>{};
+    int? expectedTotal;
+    try {
+      for (var page = 1; ; page++) {
+        final response = await _request(
+          'GET',
+          path,
+          token,
+          query: {'filter': 'latest', 'per_page': '100', 'page': '$page'},
+        );
+        if (page == 1 && response.statusCode == 404) return [];
+        final data = _json(response);
+        if (data case {
+          'total_count': final int total,
+          'check_runs': final List<Object?> runs,
+        }) {
+          expectedTotal ??= total;
+          if (total != expectedTotal ||
+              runs.length != min(100, total - (page - 1) * 100)) {
+            throw StateError('Incomplete GitHub check suite');
+          }
+          for (final run in runs) {
+            if (run
+                case {
+                  'id': final int id,
+                  'app': {'id': final int appId},
+                  'check_suite': {'id': final int suiteId},
+                  'head_sha': final String sha,
+                  'completed_at': final String completedAt,
+                }
+                when appId == check.appId &&
+                    suiteId == check.id &&
+                    sha == webhook.commitSha &&
+                    isCompletedBuildCheck(run) &&
+                    // A delayed request must not pick up a later attempt.
+                    !DateTime.parse(completedAt).isAfter(check.requestedAt!)) {
+              ids.add(id.toString());
+            }
+          }
+          if (page * 100 >= total) return ids.toList();
+        } else {
+          throw StateError('Invalid GitHub check suite');
+        }
+      }
+    } finally {
+      final revoked = await _request('DELETE', 'installation/token', token);
+      if (revoked.statusCode != 204) {
+        throw StateError('GitHub token revocation failed');
+      }
+    }
+  }
+
+  /// Resolve the release tag once; all workflow reads and the checkout use the
+  /// resulting commit SHA, never the release's mutable target_commitish.
+  Future<String> resolveReleaseCommit(PlanningEvent event) async {
+    if (!event.isRelease) throw StateError('Expected a release');
+    final webhook = event.webhook;
+    final token = await _readToken(event, 'contents');
     final repoPath =
         'repos/${Uri.encodeComponent(webhook.owner)}/${Uri.encodeComponent(webhook.repo)}';
     try {
