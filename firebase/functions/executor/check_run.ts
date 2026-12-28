@@ -4,6 +4,7 @@ export type CheckTarget = {
   sha: string;
   pullRequest?: {
     number: number;
+    isForkPullRequest: boolean;
     headSha: string;
     baseSha: string;
     baseBranch: string;
@@ -52,7 +53,10 @@ async function pullRequestScopes(
       if (other.state !== "open" || other.head.sha !== pr.headSha) continue;
       if (other.number === pr.number) {
         baseBranch = other.base.ref;
-        includesSource = other.head.repo?.id != null && other.head.repo.id === other.base.repo?.id;
+        const headId = other.head.repo?.id;
+        const baseId = other.base.repo?.id;
+        includesSource =
+          headId != null && baseId != null && (headId !== baseId) === pr.isForkPullRequest;
         continue;
       }
       sharedHead = true;

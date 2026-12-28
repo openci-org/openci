@@ -130,6 +130,65 @@ final event = PlanningEvent.parse(
 }
 
 void main() {
+  group('pull request workflow source', () {
+    final otherSha = 'e' * 40;
+    PlanningEvent pullRequest({required bool fork, String? baseSha}) =>
+        PlanningEvent.parse(
+          'pull_request',
+          jsonEncode({
+            'installation': {'id': 30},
+            'repository': {
+              'id': 10,
+              'name': 'app',
+              'owner': {'id': 20, 'login': 'org'},
+            },
+            'action': 'opened',
+            'number': 7,
+            'pull_request': {
+              'title': 'PR',
+              'head': {
+                'repo': {'id': fork ? 99 : 10},
+                'ref': 'feature',
+                'sha': fork ? otherSha : sha,
+              },
+              'base': {
+                'repo': {'id': 10},
+                'ref': 'develop',
+                'sha': ?baseSha,
+              },
+            },
+          }),
+        )!;
+
+    test('reads the fork workflow tree and files at the base SHA', () async {
+      final github = fakeGitHub();
+      final pr = pullRequest(fork: true, baseSha: sha);
+      expect(await github.source.fetch(pr), hasLength(2));
+      expect(pr.webhook.commitSha, otherSha);
+    });
+
+    test('keeps same-repository workflows on the head SHA', () async {
+      final github = fakeGitHub();
+      final pr = pullRequest(fork: false, baseSha: otherSha);
+      expect(await github.source.fetch(pr), hasLength(2));
+    });
+
+    for (final baseSha in [null, '0' * 40]) {
+      test(
+        'rejects a fork with base SHA $baseSha before authentication',
+        () async {
+          final github = fakeGitHub();
+          final pr = pullRequest(fork: true, baseSha: baseSha);
+          await expectLater(
+            github.source.fetch(pr),
+            throwsA(isA<InvalidPlanningInput>()),
+          );
+          expect(github.requests, isEmpty);
+        },
+      );
+    }
+  });
+
   for (final truncated in [false, true]) {
     test(
       'reads workflows under apps but skips top-level test files (truncated: $truncated)',

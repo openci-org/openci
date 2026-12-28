@@ -49,6 +49,7 @@ type CheckoutJob = Pick<
   | "owner"
   | "repo"
   | "pullRequestNumber"
+  | "isForkPullRequest"
   | "commitSha"
   | "branch"
 >;
@@ -199,10 +200,14 @@ export class ExecutionGitHub {
   }
 
   private async client(
-    job: Pick<Job, "githubBaseUrl" | "installationId" | "repo" | "repositoryId">,
+    job: Pick<Job, "githubBaseUrl" | "installationId" | "repo" | "repositoryId"> & {
+      isForkPullRequest?: boolean;
+    },
     purpose: keyof typeof installationPermissions,
     signal?: AbortSignal,
   ): Promise<{ request: (typeof import("@octokit/request"))["request"]; token: string }> {
+    if (job.isForkPullRequest && (purpose === "pr_comment" || purpose === "pr_qr"))
+      throw new Error("Fork pull requests cannot publish comments or previews");
     if (
       (job.githubBaseUrl ?? "https://github.com") !== this.options.baseUrl ||
       !/^[1-9][0-9]*$/.test(job.installationId ?? "")
@@ -443,9 +448,13 @@ export class ExecutionGitHub {
       const payload = JSON.parse(event.payload);
       const number = payload.number;
       const baseBranch = payload.pull_request?.base?.ref;
+      const headRepoId = payload.pull_request?.head?.repo?.id;
       if (
         !Number.isSafeInteger(number) ||
         number < 1 ||
+        !Number.isSafeInteger(headRepoId) ||
+        headRepoId < 1 ||
+        payload.pull_request?.base?.repo?.id !== repo.id ||
         typeof baseBranch !== "string" ||
         !baseBranch
       )
@@ -455,6 +464,7 @@ export class ExecutionGitHub {
         installationId: connection.installationId,
         repositoryId: connection.repositoryId,
         pullRequestNumber: String(number),
+        isForkPullRequest: headRepoId !== repo.id,
       };
       target = await this.checkTarget(job, connection.accountId, {
         expectedBase: { baseSha: check.comparisonBaseSha, baseBranch },
@@ -593,10 +603,12 @@ export class ExecutionGitHub {
             request: { signal: readinessSignal },
           },
         );
+        const headRepoId = pr.head?.repo?.id ?? 0;
         if (
           pr.number !== number ||
           pr.base?.repo?.id !== repo.id ||
-          pr.head?.repo?.id !== repo.id ||
+          !Number.isSafeInteger(headRepoId) ||
+          headRepoId <= 0 ||
           typeof pr.head?.ref !== "string" ||
           !pr.head.ref ||
           typeof pr.base?.ref !== "string" ||
@@ -604,6 +616,8 @@ export class ExecutionGitHub {
           !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(pr.base?.sha ?? "")
         )
           throw new Error("Untrusted pull request source");
+        const isFork = headRepoId !== repo.id;
+        if (isFork !== job.isForkPullRequest) throw new Error("Untrusted pull request source");
         if (pr.head?.sha !== job.commitSha!.toLowerCase())
           throw new PullRequestCheckoutError("head_changed");
         if (pr.state !== "open" || pr.merged) throw new PullRequestCheckoutError("closed");
@@ -690,13 +704,16 @@ export class ExecutionGitHub {
         checkDeadline();
         if (candidate.checkoutSha === null) {
           // The VM determines conflicts from the pinned head and base even if GitHub has no test merge.
+          const ref = job.isForkPullRequest
+            ? `pull/${number}/head`
+            : `heads/${candidate.headBranch}`;
           const { data: head } = await client.request("GET /repos/{owner}/{repo}/git/ref/{ref}", {
             owner: job.owner,
             repo: job.repo,
-            ref: `heads/${candidate.headBranch}`,
+            ref,
             request: { signal: readinessSignal },
           });
-          if (head.ref !== `refs/heads/${candidate.headBranch}` || head.object?.type !== "commit")
+          if (head.ref !== `refs/${ref}` || head.object?.type !== "commit")
             throw new Error("Untrusted pull request head ref");
           if (head.object.sha !== candidate.headSha)
             throw new PullRequestCheckoutError("head_changed");
@@ -751,6 +768,7 @@ export class ExecutionGitHub {
     if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
     return {
       number,
+      isForkPullRequest: job.isForkPullRequest,
       headSha: job.commitSha!.toLowerCase(),
       pullsUrl: `${this.options.baseUrl}/${encodeURIComponent(job.owner)}/${encodeURIComponent(job.repo)}/pulls`,
     };

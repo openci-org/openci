@@ -12,6 +12,7 @@ class SkippedWorkflow {
 class WorkflowPlan {
   const WorkflowPlan({
     this.jobs = const [],
+    this.retryCheckRunIds = const [],
     this.skipped = const [],
     this.pathFilterReason,
     this.comparisonBaseSha,
@@ -19,6 +20,7 @@ class WorkflowPlan {
     this.cancelClosedPullRequest = false,
   });
   final List<BuildJobPlan> jobs;
+  final List<String> retryCheckRunIds;
   final List<SkippedWorkflow> skipped;
   final String? pathFilterReason;
   final String? comparisonBaseSha;

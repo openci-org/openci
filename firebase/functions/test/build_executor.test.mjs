@@ -4,6 +4,8 @@ import { Agent, createServer } from "node:http";
 import { generateKeyPairSync } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { WebSocketServer } from "ws";
+import { GoogleAuth } from "google-auth-library";
+import { runtime } from "../../lib/functions/executor/runtime.js";
 import { ExecutionLogs, StreamingRedactor } from "../../lib/functions/executor/logs.js";
 import { checkoutScript, workflowScript, validateJob } from "../../lib/functions/executor/model.js";
 import { OrchardExecutor } from "../../lib/functions/executor/orchard.js";
@@ -152,6 +154,31 @@ test("scripts quote secrets, pin the commit, and reject unsafe workflow paths", 
   assert.throws(() => checkoutScript("main", "https://github.com/org/app.git", token));
   assert.throws(() =>
     checkoutScript(job.commitSha, "https://github.com/org/app.git", token, "main; echo token"),
+  );
+});
+
+test("fork jobs require a pinned workflow and cannot receive secrets", () => {
+  const fork = {
+    ...job,
+    pullRequestNumber: "7",
+    repositoryId: "101",
+    isForkPullRequest: true,
+    forkWorkflowSha: "b".repeat(40),
+  };
+  validateJob(fork, dispatch);
+  for (const invalid of [
+    { pullRequestNumber: null },
+    { repositoryId: null },
+    { isForkPullRequest: false },
+    { forkWorkflowSha: null },
+    { forkWorkflowSha: "0".repeat(40) },
+    { forkWorkflowSha: "develop" },
+  ]) {
+    assert.throws(() => validateJob({ ...fork, ...invalid }, dispatch), /Invalid persisted/);
+  }
+  assert.throws(
+    () => workflowScript(fork, dispatch, 7, { TOKEN: "secret" }, { event: "pull_request" }),
+    /cannot receive secrets/,
   );
 });
 
@@ -473,6 +500,43 @@ test("monthly subscriptions cannot authorize a build without a confirmed card", 
     billing.period(team, "other-team", false, async () => "cs_wrong"),
     /team mismatch/,
   );
+});
+
+test("fork PRs skip both team secret lookup and Secret Manager access", async (t) => {
+  const deps = runtime(
+    {
+      GCLOUD_PROJECT: "demo-openci",
+      BILLING_STRIPE_LIVEMODE: "false",
+      GITHUB_APP_ID: "1",
+      GITHUB_APP_PRIVATE_KEY: "fixture",
+      ORCHARD_API_URL: "https://orchard.test",
+      ORCHARD_SERVICE_ACCOUNT_NAME: "test",
+      ORCHARD_SERVICE_ACCOUNT_TOKEN: "fixture",
+    },
+    assert.fail,
+  );
+  const references = [
+    { name: "TOKEN", secretVersionPath: "projects/demo-openci/secrets/key/versions/1" },
+  ];
+  const lookup = t.mock.method(deps.store, "secrets", async () => references);
+  const request = t.mock.method(GoogleAuth.prototype, "request", async () => ({
+    data: { payload: { data: Buffer.from("fixture").toString("base64") } },
+  }));
+  const pr = { ...job, pullRequestNumber: "7" };
+  const checkout = { event: "pull_request" };
+  const result = await deps.secrets({ ...pr, isForkPullRequest: true }, checkout);
+  assert.deepEqual(result, { values: {}, references: [] });
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.equal(request.mock.callCount(), 0);
+
+  for (const [source, resolved] of [
+    [job, pushCheckout],
+    [pr, checkout],
+  ]) {
+    const secrets = await deps.secrets({ ...source, isForkPullRequest: false }, resolved);
+    assert.deepEqual(secrets.references, references);
+    assert.equal(secrets.values.TOKEN, "fixture");
+  }
 });
 
 test("Secret Manager only reads pinned versions in the configured project", async () => {
@@ -1193,7 +1257,7 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
     head: { repo: repository, sha: job.commitSha, ref: "feature/context" },
     base: { repo: repository, sha: "b".repeat(40), ref: "develop" },
   };
-  const prJob = { ...job, pullRequestNumber: "7" };
+  const prJob = { ...job, pullRequestNumber: "7", isForkPullRequest: false };
   let pullRequest = trusted;
   let repo = repository;
   let apiStatus = 200;
@@ -1252,8 +1316,19 @@ test("PR execution revalidates repository IDs and pinned SHA with a separate rev
   assert.equal(calls.length, 0, "Invalid/missing PR metadata must not mint tokens");
   assert.equal((await github.resolveCheckout(prJob, "10")).checkoutSha, trusted.merge_commit_sha);
   assert.equal(calls.at(-1), "/installation/token");
+  const forkJob = { ...prJob, isForkPullRequest: true };
+  await assert.rejects(github.resolveCheckout(forkJob, "10"), /Untrusted pull request source/);
+  pullRequest = {
+    ...trusted,
+    head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } },
+  };
+  await assert.rejects(github.resolveCheckout(prJob, "10"), /Untrusted pull request source/);
+  assert.equal((await github.resolveCheckout(forkJob, "10")).checkoutSha, trusted.merge_commit_sha);
+  assert.equal(calls.at(-1), "/installation/token");
+  await assert.rejects(github.postPullRequestQrCodes(forkJob), /cannot publish/);
+  await assert.rejects(github.postPullRequestComment(forkJob), /cannot publish/);
+  await assert.rejects(github.postPullRequestResult(forkJob), /cannot publish/);
   for (const badPr of [
-    { ...trusted, head: { ...trusted.head, repo: { ...repository, id: 999, fork: false } } },
     { ...trusted, head: { ...trusted.head, ref: undefined } },
     { ...trusted, head: { ...trusted.head, ref: "" } },
     { ...trusted, head: { ...trusted.head, repo: null } },

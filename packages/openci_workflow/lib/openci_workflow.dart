@@ -1,7 +1,9 @@
 export 'src/android_emulator.dart' show AndroidEmulator, AndroidEmulatorBle;
 export 'src/app_store_connect_keys.dart';
 export 'src/cache/cache_ci.dart' show CacheCI;
-export 'src/ci_trigger.dart';
+export 'src/ci_trigger/ci_trigger.dart';
+export 'src/ci_trigger/ci_trigger_type.dart';
+export 'src/ci_trigger/fork_ci_trigger.dart';
 export 'src/command_runner.dart';
 export 'src/dart/dart_ci.dart';
 export 'src/dart/pub_publish_result.dart';

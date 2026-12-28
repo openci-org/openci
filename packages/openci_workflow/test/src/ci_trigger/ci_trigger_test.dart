@@ -3,27 +3,29 @@ import 'package:test/test.dart';
 
 void main() {
   group('CITrigger', () {
-    test('release triggers have a separate tag filter and union identity', () {
+    test('release triggers filter by tag and have no branch filters', () {
       const all = CITrigger.release();
       const filtered = CITrigger.release(tag: 'v*');
-      expect(all, const CITrigger.release(tag: '*'));
-      expect(filtered, isNot(const CITrigger.push(branch: 'v*')));
+      expect(all.tag, '*');
+      expect(filtered.tag, 'v*');
+      expect(filtered.type, CITriggerType.release);
       expect(filtered.branch, isNull);
       expect(filtered.triggerPaths, isNull);
       expect(filtered.pathsIgnore, isNull);
     });
+
     test('CITrigger.push creates push trigger with branch', () {
       const trigger = CITrigger.push(branch: 'develop');
       expect(trigger.branch, 'develop');
       expect(trigger.triggerPaths, isNull);
-      expect(trigger, isA<CITrigger>());
+      expect(trigger.type, CITriggerType.push);
     });
 
     test('CITrigger.pullRequest creates pullRequest trigger with branch', () {
       const trigger = CITrigger.pullRequest(branch: 'main');
       expect(trigger.branch, 'main');
       expect(trigger.triggerPaths, isNull);
-      expect(trigger, isA<CITrigger>());
+      expect(trigger.type, CITriggerType.pullRequest);
     });
 
     test('changed-file conditions support const triggers', () {
@@ -46,34 +48,6 @@ void main() {
 
       expect(push.pathsIgnore, ['docs/**']);
       expect(pullRequest.pathsIgnore, ['README.md']);
-      expect(push.mapOrNull(push: (trigger) => trigger.pathsIgnore), [
-        'docs/**',
-      ]);
-    });
-
-    test('pattern callbacks keep their existing argument lists', () {
-      const trigger = CITrigger.push(branch: 'main', triggerPaths: ['apps/**']);
-
-      expect(
-        CITriggerPatterns(trigger).when(
-          push: (branch, triggerPaths) => triggerPaths?.single,
-          pullRequest: (branch, triggerPaths) => triggerPaths?.single,
-          release: (tag) => tag,
-        ),
-        'apps/**',
-      );
-      expect(
-        trigger.whenOrNull(push: (branch, triggerPaths) => branch),
-        'main',
-      );
-      expect(
-        trigger.maybeWhen<String?>(
-          push: (branch, triggerPaths) => null,
-          orElse: () => 'fallback',
-        ),
-        isNull,
-      );
-      expect(trigger.maybeWhen(orElse: () => 'fallback'), 'fallback');
     });
   });
 }

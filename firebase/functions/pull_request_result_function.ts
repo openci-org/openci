@@ -54,18 +54,18 @@ export async function reportCompletedPullRequest(
   );
   if (!connection) return;
   const signal = AbortSignal.timeout(90_000);
-  let baseAdvanced = false;
-  if (latest.runId && latest.pullRequestBaseBranch && latest.pullRequestBaseSha) {
+  let skipComment = job.isForkPullRequest;
+  if (!skipComment && latest.runId && latest.pullRequestBaseBranch && latest.pullRequestBaseSha) {
     const revision = await github.currentPullRequestRevision(job, connection.accountId, signal);
     if (!revision || revision.base.ref !== latest.pullRequestBaseBranch) return;
-    baseAdvanced = revision.base.sha !== latest.pullRequestBaseSha;
+    skipComment = revision.base.sha !== latest.pullRequestBaseSha;
   }
   // Reservations also have an ordering before a numbered run (e.g. a checkout failure).
   const micros = (latest.createdAt.match(/\.(\d+)/u)?.[1] ?? "").padEnd(6, "0").slice(3, 6);
   const order = BigInt(Date.parse(latest.createdAt)) * 1000n + BigInt(micros);
   // A changed base suppresses the result comment. A late check can still
   // report the tested revision on the PR head without starting another build.
-  const comment = baseAdvanced
+  const comment = skipComment
     ? undefined
     : github.postPullRequestResult(
         job,

@@ -19,21 +19,33 @@ class PlanningEvent {
     this.repositoryId,
     this.ownerId, {
     this.baseSha,
+    this.forkRepositoryId,
     this.beforeSha,
     this.isForced = false,
     this.isPullRequestClosed = false,
     this.revalidationTeamId,
+    this.checkRerun,
   });
 
   final GitHubWebhookPayload webhook;
   final int repositoryId;
   final int ownerId;
   final String? baseSha;
+  final int? forkRepositoryId;
   final String? beforeSha;
   final bool isForced;
   final bool isPullRequestClosed;
   final String? revalidationTeamId;
+  final ({int id, int appId, DateTime? requestedAt})? checkRerun;
   bool get isBaseRevalidation => revalidationTeamId != null;
+
+  void verifyHeadRepository(Object? repo) {
+    if (repo is! Map<String, dynamic> ||
+        repo['id'] is! int ||
+        repo['id'] != (forkRepositoryId ?? repositoryId)) {
+      throw const InvalidPlanningInput('untrusted_pull_request');
+    }
+  }
 
   PlanningEvent withRevalidationBase(String sha) {
     if (!isBaseRevalidation || !isCommitSha(sha)) _invalid();
@@ -42,6 +54,7 @@ class PlanningEvent {
       repositoryId,
       ownerId,
       baseSha: sha,
+      forkRepositoryId: forkRepositoryId,
       revalidationTeamId: revalidationTeamId,
     );
   }
@@ -62,7 +75,12 @@ class PlanningEvent {
     try {
       final raw = _object(jsonDecode(payload));
       if (eventType == 'push' && raw['deleted'] == true) return null;
-      if (!['push', 'pull_request', 'release'].contains(eventType)) _invalid();
+      final isCheck = eventType == 'check_run' || eventType == 'check_suite';
+      if (!isCheck &&
+          !['push', 'pull_request', 'release'].contains(eventType)) {
+        _invalid();
+      }
+      if (isCheck && raw['action'] != 'rerequested') return null;
       if (eventType == 'release' && raw['action'] != 'published') return null;
       if (eventType == 'pull_request' &&
           ![
@@ -77,7 +95,7 @@ class PlanningEvent {
               (raw['changes'] as Map<String, dynamic>)['base'] is Map)) {
         return null;
       }
-      _positiveId(_object(raw['installation'])['id']);
+      final installationId = _positiveId(_object(raw['installation'])['id']);
       final repository = _object(raw['repository']);
       final repositoryId = _positiveId(repository['id']);
       final owner = _object(repository['owner']);
@@ -86,6 +104,36 @@ class PlanningEvent {
         if (!RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(_nonempty(name))) {
           _invalid();
         }
+      }
+      if (isCheck) {
+        final check = _object(raw[eventType]);
+        final sha = _nonempty(check['head_sha']);
+        if (!isCommitSha(sha)) _invalid();
+        DateTime? requestedAt;
+        if (eventType == 'check_suite') {
+          requestedAt = DateTime.parse(_nonempty(check['updated_at']));
+        } else if (!isCompletedBuildCheck(check)) {
+          return null;
+        }
+        return PlanningEvent(
+          GitHubWebhookPayload(
+            installationId: installationId,
+            eventType: eventType,
+            owner: owner['login'] as String,
+            repo: repository['name'] as String,
+            commitSha: sha,
+            branch: '',
+            triggerBranch: '',
+            triggerType: eventType,
+          ),
+          repositoryId,
+          ownerId,
+          checkRerun: (
+            id: _positiveId(check['id']),
+            appId: _positiveId(_object(check['app'])['id']),
+            requestedAt: requestedAt,
+          ),
+        );
       }
       if (eventType == 'release') {
         final release = _object(raw['release']);
@@ -96,7 +144,7 @@ class PlanningEvent {
         if (!_validTag(tag)) _invalid();
         return PlanningEvent(
           GitHubWebhookPayload(
-            installationId: _positiveId(_object(raw['installation'])['id']),
+            installationId: installationId,
             eventType: 'release',
             owner: owner['login'] as String,
             repo: repository['name'] as String,
@@ -113,6 +161,7 @@ class PlanningEvent {
         );
       }
       final String sha;
+      int? forkRepositoryId;
       if (eventType == 'pull_request') {
         final pr = _object(raw['pull_request']);
         final head = _object(pr['head']);
@@ -120,11 +169,10 @@ class PlanningEvent {
         if (_positiveId(_object(base['repo'])['id']) != repositoryId) {
           _invalid();
         }
-        // The workflow runs with team secrets. Only a head in the same
-        // repository is trusted; missing/deleted repositories fail closed too.
-        if (raw['action'] != 'closed' &&
-            _positiveId(_object(head['repo'])['id']) != repositoryId) {
-          throw const InvalidPlanningInput('untrusted_pull_request');
+        // Closed PRs only need cleanup, even when the head was deleted.
+        if (raw['action'] != 'closed') {
+          final headId = _positiveId(_object(head['repo'])['id']);
+          if (headId != repositoryId) forkRepositoryId = headId;
         }
         sha = _nonempty(head['sha']);
         _nonempty(head['ref']);
@@ -152,11 +200,18 @@ class PlanningEvent {
           ? _optionalSha(_object(_object(raw['pull_request'])['base'])['sha'])
           : null;
       if (revalidate && !isCommitSha(baseSha)) _invalid();
+      final webhook = GitHubWebhookPayload.fromRawJson(
+        eventType: eventType,
+        rawJson: raw,
+      );
       return PlanningEvent(
-        GitHubWebhookPayload.fromRawJson(eventType: eventType, rawJson: raw),
+        forkRepositoryId != null
+            ? webhook.copyWith(triggerType: 'fork_pull_request')
+            : webhook,
         repositoryId,
         ownerId,
         baseSha: baseSha,
+        forkRepositoryId: forkRepositoryId,
         revalidationTeamId: revalidate
             ? _nonempty(raw['openci_team_id'])
             : null,
@@ -171,6 +226,15 @@ class PlanningEvent {
       _invalid();
     }
   }
+}
+
+// A shared PR notice can replace a job's check in place, keeping its numeric ID.
+bool isCompletedBuildCheck(Map<Object?, Object?> run) {
+  final externalId = run['external_id'];
+  return run['status'] == 'completed' &&
+      run['conclusion'] != 'skipped' &&
+      externalId is String &&
+      !externalId.startsWith('shared-pr-');
 }
 
 bool isCommitSha(Object? sha) =>

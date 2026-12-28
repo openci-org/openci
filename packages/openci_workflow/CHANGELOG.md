@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking** `CITrigger` now uses Dart object identity and keeps the supplied path lists directly. Use `type` and `tag` to inspect triggers. Custom implementations must provide both getters.
+- **Breaking** Removed the `CITriggerPatterns` extension and its `map`, `maybeMap`, `mapOrNull`, `when`, `maybeWhen` and `whenOrNull` methods.
+
 ## 0.27.5
 
 - Add `isLightning` to `ci.flutter.buildIpa()` and add `ci.flutter.buildIosArchive()` for unsigned iOS validation. Compatible macOS PR jobs can reuse a native archive and rebuild Flutter code and assets.

@@ -4,7 +4,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:glob/glob.dart';
 import 'package:openci_workflow/openci_workflow.dart'
-    show FlutterVersion, MachineType, OpenCI;
+    show CITriggerType, FlutterVersion, MachineType, OpenCI;
 import 'package:path/path.dart' as p;
 
 part 'open_ci_parser.freezed.dart';
@@ -50,6 +50,7 @@ abstract class ParsedCITrigger with _$ParsedCITrigger {
     final expectedEventType = switch (type) {
       'push' => 'push',
       'pullRequest' => 'pull_request',
+      'forkPullRequest' => 'fork_pull_request',
       'release' => 'release',
       _ => null,
     };
@@ -256,6 +257,13 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
       if (trigger == null) return null;
       triggers.add(trigger);
     }
+    final forkType = CITriggerType.forkPullRequest.name;
+    if (triggers.any((t) => t.type == forkType) &&
+        triggers.any((t) => t.type != forkType)) {
+      throw WorkflowConfigurationException(
+        '$fileName: ForkCITrigger.pullRequest requires a separate workflow',
+      );
+    }
     return triggers;
   }
 
@@ -286,13 +294,16 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
       argumentList = expression.argumentList;
     }
 
-    if (className != 'CITrigger' ||
-        !['push', 'pullRequest', 'release'].contains(triggerType) ||
-        argumentList == null) {
-      return null;
-    }
+    final type = switch ((className, triggerType)) {
+      ('CITrigger', 'push') => CITriggerType.push,
+      ('CITrigger', 'pullRequest') => CITriggerType.pullRequest,
+      ('CITrigger', 'release') => CITriggerType.release,
+      ('ForkCITrigger', 'pullRequest') => CITriggerType.forkPullRequest,
+      _ => null,
+    };
+    if (type == null || argumentList == null) return null;
 
-    if (triggerType == 'release') {
+    if (type == CITriggerType.release) {
       var tag = '*';
       for (final argument in argumentList.arguments) {
         if (argument is! NamedArgument || argument.name.lexeme != 'tag') {
@@ -308,47 +319,65 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
         }
         tag = value;
       }
-      return ParsedCITrigger(type: 'release', branch: tag);
+      return ParsedCITrigger(type: type.name, branch: tag);
     }
 
-    String? branch;
+    final isFork = type == CITriggerType.forkPullRequest;
+    final constructor = '$className.$triggerType';
+    final remainingFilters = isFork
+        ? {'branch', 'triggerPaths', 'pathsIgnore'}
+        : null;
+    String? branch = isFork ? '*' : null;
     List<String>? triggerPaths;
     String? triggerPathsArgument;
     List<String>? pathsIgnore;
     for (final argument in argumentList.arguments) {
+      if (remainingFilters != null &&
+          (argument is! NamedArgument ||
+              !remainingFilters.remove(argument.name.lexeme))) {
+        throw WorkflowConfigurationException(
+          '$fileName: $constructor expects unique named filters: branch, triggerPaths, pathsIgnore',
+        );
+      }
       if (argument is! NamedArgument) continue;
       final name = argument.name.lexeme;
       switch (name) {
         case 'branch':
           branch = _extractStringValue(argument.argumentExpression);
+          if (isFork &&
+              (branch == null || branch.isEmpty || branch.trim() != branch)) {
+            throw WorkflowConfigurationException(
+              '$fileName: $constructor.branch must be a nonempty literal string',
+            );
+          }
         // Older workflow SDKs call the inclusion filter 'paths'.
         case 'triggerPaths' || 'paths':
           if (triggerPathsArgument != null) {
             throw WorkflowConfigurationException(
-              '$fileName: CITrigger.$triggerType has multiple inclusion filters: '
+              '$fileName: $constructor has multiple inclusion filters: '
               '$triggerPathsArgument, $name',
             );
           }
           triggerPathsArgument = name;
           triggerPaths = _extractPaths(
             argument.argumentExpression,
-            '$triggerType.$name',
+            '$constructor.$name',
           );
         case 'pathsIgnore':
           pathsIgnore = _extractPaths(
             argument.argumentExpression,
-            '$triggerType.pathsIgnore',
+            '$constructor.pathsIgnore',
           );
       }
     }
     if (triggerPaths != null && pathsIgnore != null) {
       throw WorkflowConfigurationException(
-        '$fileName: CITrigger.$triggerType accepts either $triggerPathsArgument or pathsIgnore',
+        '$fileName: $constructor accepts either $triggerPathsArgument or pathsIgnore',
       );
     }
     if (branch == null) return null;
     return ParsedCITrigger(
-      type: triggerType!,
+      type: type.name,
       branch: branch,
       triggerPaths: triggerPaths,
       pathsIgnore: pathsIgnore,
@@ -357,7 +386,7 @@ class _OpenCIInitVisitor extends RecursiveAstVisitor<void> {
 
   List<String>? _extractPaths(Expression expression, String triggerFilter) {
     Never invalid(String reason) => throw WorkflowConfigurationException(
-      '$fileName: CITrigger.$triggerFilter $reason',
+      '$fileName: $triggerFilter $reason',
     );
 
     if (expression is NullLiteral) return null;

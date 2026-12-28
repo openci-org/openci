@@ -207,6 +207,39 @@ test("empty or failed mutations enqueue nothing and non-admin events are rejecte
   );
 });
 
+test("GitHub reruns use the same attempt IDs as manual retries after a partial queue failure", async (t) => {
+  const tasks = new Map();
+  t.mock.method(logger, "error", () => {});
+  let unavailable = true;
+  mockQueue(t, async (data, options) => {
+    if (tasks.has(options.id)) throw { code: "functions/task-already-exists" };
+    if (data.jobId === "second" && unavailable) throw new Error("queue unavailable");
+    tasks.set(options.id, data);
+  });
+  const retried = [
+    { id: "first", status: "QUEUED", retryCount: 2 },
+    { id: "second", status: "QUEUED", retryCount: 1 },
+  ];
+  const input = event({ jobs: [], retried });
+  await queueBuildJobs.run(event({ jobs: [], retried }, [{ message: "rolled back" }]));
+  await assert.rejects(queueBuildJobs.run({ ...input, authType: "app_user" }));
+  await assert.rejects(
+    queueBuildJobs.run(event({ jobs: [], retried: [{ ...retried[0], retryCount: 0 }] })),
+  );
+  assert.equal(tasks.size, 0);
+  await assert.rejects(queueBuildJobs.run(input), /retry required/);
+  unavailable = false;
+  await queueBuildJobs.run(input);
+  await queueBuildJobs.run(input);
+  assert.deepEqual(
+    [...tasks],
+    [
+      [dispatchRetryTaskId("first", 2), { jobId: "first" }],
+      [dispatchRetryTaskId("second", 1), { jobId: "second" }],
+    ],
+  );
+});
+
 test("superseded jobs are paged and reliably notified even after a partial enqueue failure", async (t) => {
   const jobs = Array.from({ length: 103 }, (_, i) => ({ id: `old-${String(i).padStart(3, "0")}` }));
   const pages = [];
