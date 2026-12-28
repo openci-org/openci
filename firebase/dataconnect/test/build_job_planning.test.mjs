@@ -992,7 +992,7 @@ test("unknown PR sources and forks without a base SHA fail before fetching workf
   }
 });
 
-async function forkFixture(t) {
+async function forkFixture(t, baseBranch = "develop") {
   const f = await fixture(
     t,
     {
@@ -1001,7 +1001,7 @@ async function forkFixture(t) {
       pull_request: {
         title: "External contribution",
         head: { sha, ref: "feature", repo: { id: 99 } },
-        base: { sha: beforeSha, ref: "develop", repo: { id: 10 } },
+        base: { sha: beforeSha, ref: baseBranch, repo: { id: 10 } },
       },
     },
     "pull_request",
@@ -1133,6 +1133,32 @@ async function configurePathWorkflows(f, workflowFiles) {
     })),
   );
 }
+
+test("fork PRs to develop run only the Dashboard check for relevant changes", async (t) => {
+  const dashboard = "apps/dashboard/fork_ci.dart";
+  for (const [base, filename, expected] of [
+    ["develop", "apps/dashboard/lib/app_strings.dart", [dashboard]],
+    ["develop", "packages/openci_shared/lib/openci_shared.dart", [dashboard]],
+    ["develop", "pubspec.lock", [dashboard]],
+    ["develop", "README.md", []],
+    ["main", "pubspec.lock", []],
+  ]) {
+    const f = await forkFixture(t, base);
+    await configurePathWorkflows(f);
+    f.github.changedFiles = [{ filename, status: "modified" }];
+    assert.equal(await invoke(f.taskId), "created");
+    const { buildJobs } = await f.state();
+    assert.deepEqual(
+      buildJobs.map((job) => job.workflowFileName),
+      expected,
+      `${base} ${filename}`,
+    );
+    for (const job of buildJobs) {
+      assert.equal(job.isForkPullRequest, true);
+      assert.equal(job.runsOn, "linux-medium");
+    }
+  }
+});
 
 const skippedCheckFields =
   "id status workflowName workflowFileName commitSha comparisonBaseSha leaseOwner lastError checkRunId";
