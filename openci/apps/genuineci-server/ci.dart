@@ -20,17 +20,20 @@ Future<void> main() async {
 
   await ci.run(r'''
 set -eu
-if ! command -v go >/dev/null; then
+go_version=go1.27.5
+unset GOROOT
+export GOTOOLCHAIN=local
+if ! command -v go >/dev/null || [ "$(go env GOVERSION)" != "$go_version" ]; then
   tools=$(mktemp -d)
   trap 'rm -r "$tools"' EXIT
-  curl -fsSL https://go.dev/dl/go1.27.3.linux-amd64.tar.gz -o "$tools/go.tar.gz"
-  echo "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40  $tools/go.tar.gz" | sha256sum -c -
+  curl -fsSL "https://go.dev/dl/$go_version.linux-amd64.tar.gz" -o "$tools/go.tar.gz"
+  echo "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  $tools/go.tar.gz" | sha256sum -c -
   tar -C "$tools" -xzf "$tools/go.tar.gz"
   export PATH="$tools/go/bin:$PATH"
 fi
 
 go version
-unformatted=$(gofmt -l .)
+unformatted=$("$(go env GOROOT)/bin/gofmt" -l .)
 if [ -n "$unformatted" ]; then
   echo "Run gofmt on these files:"
   echo "$unformatted"
