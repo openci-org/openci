@@ -1,10 +1,12 @@
 # Changed-path workflow selection
 
-`CITrigger.push` and `CITrigger.pullRequest` accept `triggerPaths`, a nonempty
-literal list of repository-root-relative, case-sensitive glob patterns. Omit it
-(or use `null`) to run whenever event and branch match. Patterns within one
-trigger are ORed; event, branch and paths are ANDed. Applicable triggers are ORed
-and produce at most one job per workflow. An unfiltered matching trigger runs
+`CITrigger.push` and `CITrigger.pullRequest` accept either `triggerPaths` or
+`pathsIgnore`. Each takes a nonempty literal list of case-sensitive glob patterns
+relative to the repository root. With `triggerPaths`, at least one changed file
+must match a pattern. With `pathsIgnore`, at least one changed file must fall
+outside all ignored patterns. Omit both to run whenever the event and branch
+match. Multiple matching triggers produce at most one job per workflow.
+An unfiltered matching trigger runs
 without fetching changed files. Negative patterns, absolute paths, parent-path
 segments, computed lists and empty lists are configuration errors.
 
@@ -90,8 +92,9 @@ Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
 tests with the `golden` tag excluded. The PR workflow
 `apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
 
-Every PR also builds the Dashboard Android release APK on Linux and the
-unsigned iOS release archive on macOS, even for a root README change.
+The Dashboard Android release APK and unsigned iOS archive skip PRs that
+only change files under `apps/genuineci-server/` or `openci/apps/genuineci-server/`.
+If any other file changes, even the root README, both builds still run.
 Both workflows request Lightning. TestFlight distribution runs only on release.
 
 `ci/cd: website` covers `apps/website/`. The Node.js Functions check covers

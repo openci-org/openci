@@ -12,11 +12,14 @@ func main() {
 		port = "8080"
 	}
 
+	err := http.ListenAndServe(":"+port, newMux())
+	log.Fatal(err)
+}
+
+func newMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
-
-	err := http.ListenAndServe(":"+port, mux)
-	log.Fatal(err)
+	return mux
 }
 
 func health(w http.ResponseWriter, r *http.Request) {
