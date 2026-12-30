@@ -5,3 +5,6 @@ auto_expose_new_tables = false
 
 [db]
 major_version = 17
+
+[functions.health]
+verify_jwt = false
