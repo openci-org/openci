@@ -1,0 +1,42 @@
+import 'package:openci_workflow/openci_workflow.dart';
+
+Future<void> main() async {
+  final ci = await OpenCI.init(
+    workflowName: 'ci: Supabase Edge Functions',
+    flutterVersion: FlutterVersion.v3_50_3,
+    machine: MachineType.linuxMedium,
+    cancelPreviousRuns: true,
+    ciTriggers: const [
+      CITrigger.pullRequest(
+        branch: '*',
+        triggerPaths: [
+          'supabase/functions/**',
+          'supabase/tests/**',
+          'supabase/migrations/**',
+          'supabase/config.toml',
+          'supabase/deno.json',
+          'supabase/deno.lock',
+          'openci/supabase/**',
+        ],
+      ),
+    ],
+  );
+
+  const deno = 'npm exec --yes --package=deno@2.9.10 -- deno';
+  const supabase = 'npm exec --yes --package=supabase@3.8.0 -- supabase';
+
+  await ci.run('$deno fmt --check', workingDirectory: 'supabase');
+  await ci.run('$deno lint', workingDirectory: 'supabase');
+  await ci.run('$deno check functions tests', workingDirectory: 'supabase');
+  await ci.run('docker info >/dev/null');
+
+  // ci.run exits on failure, so keep the cleanup trap in the test process.
+  await ci.run('''
+set -e
+if ! $supabase status >/dev/null 2>&1; then
+  trap '$supabase stop' EXIT
+  $supabase start -x studio,postgres-meta,logflare,vector,mailpit,imgproxy,realtime,storage-api,supavisor >/dev/null
+fi
+(cd supabase && $deno task test)
+''');
+}
