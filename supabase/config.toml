@@ -8,3 +8,16 @@ major_version = 17
 
 [functions.health]
 verify_jwt = false
+
+[auth.email]
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 600
+
+[auth.email.template.confirmation]
+subject = "Your OpenCI sign-in code"
+content_path = "./supabase/templates/sign_in.html"
+
+[auth.email.template.magic_link]
+subject = "Your OpenCI sign-in code"
+content_path = "./supabase/templates/sign_in.html"
