@@ -1,0 +1,7 @@
+project_id = "genuineci-local"
+
+[api]
+auto_expose_new_tables = false
+
+[db]
+major_version = 17
