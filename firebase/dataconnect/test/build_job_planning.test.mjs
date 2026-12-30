@@ -1117,7 +1117,6 @@ const pushWorkflowFiles = [...commonWorkflowFiles].sort();
 const pathFilteredPrWorkflowFiles = [
   ...commonWorkflowFiles,
   "apps/dashboard/test/goldens.dart",
-  "apps/genuineci-server/ci.dart",
 ].sort();
 
 async function configurePathWorkflows(f, workflowFiles) {
@@ -1282,39 +1281,6 @@ for (const event of ["push", "pull_request"]) {
     }
   });
 }
-
-test("a genuineci-server-only PR skips both Dashboard release builds", async (t) => {
-  const f = await autoCancelFixture(t, { action: "opened" });
-  await configurePathWorkflows(f);
-  f.github.changedFiles = [
-    { filename: "apps/genuineci-server/main.go", status: "modified" },
-    { filename: "openci/apps/genuineci-server/ci.dart", status: "modified" },
-  ];
-  await invoke(f.taskId);
-  const { buildJobs } = await f.state();
-  assert.deepEqual(
-    buildJobs.map((job) => job.workflowFileName),
-    ["apps/genuineci-server/ci.dart"],
-  );
-  const { skippedWorkflowChecks } = await skippedState(f);
-  const skipped = skippedWorkflowChecks.map((check) => check.workflowFileName);
-  assert.ok(skipped.includes("apps/dashboard/android/apk.dart"));
-  assert.ok(skipped.includes("apps/dashboard/ios/archive.dart"));
-});
-
-test("a mixed Dashboard and genuineci-server PR keeps both release builds", async (t) => {
-  const f = await autoCancelFixture(t, { action: "opened" });
-  await configurePathWorkflows(f);
-  f.github.changedFiles = [
-    { filename: "apps/genuineci-server/main.go", status: "modified" },
-    { filename: "apps/dashboard/lib/main.dart", status: "modified" },
-  ];
-  await invoke(f.taskId);
-  const { buildJobs } = await f.state();
-  const files = buildJobs.map((job) => job.workflowFileName);
-  assert.ok(files.includes("apps/dashboard/android/apk.dart"));
-  assert.ok(files.includes("apps/dashboard/ios/archive.dart"));
-});
 
 test("a docs-only PR queues the Dashboard Android and iOS release builds", async (t) => {
   const f = await autoCancelFixture(t, { action: "opened" });

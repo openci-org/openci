@@ -13,15 +13,7 @@ Future<void> main() async {
     flutterVersion: FlutterVersion.v3_50_3,
     currentWorkingDirectory: dashboard,
     cancelPreviousRuns: true,
-    ciTriggers: [
-      CITrigger.pullRequest(
-        branch: '*',
-        pathsIgnore: [
-          'apps/genuineci-server/**',
-          'openci/apps/genuineci-server/**',
-        ],
-      ),
-    ],
+    ciTriggers: [CITrigger.pullRequest(branch: '*')],
   );
 
   await ci.placeFileFromBase64(
