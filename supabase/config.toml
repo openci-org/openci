@@ -15,9 +15,9 @@ otp_length = 6
 otp_expiry = 600
 
 [auth.email.template.confirmation]
-subject = "Your OpenCI sign-in code"
+subject = "Your GenuineCI sign-in code"
 content_path = "./supabase/templates/sign_in.html"
 
 [auth.email.template.magic_link]
-subject = "Your OpenCI sign-in code"
+subject = "Your GenuineCI sign-in code"
 content_path = "./supabase/templates/sign_in.html"
