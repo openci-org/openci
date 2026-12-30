@@ -92,9 +92,8 @@ Dashboard CI restores `firebase_options.dart` before analysis and runs Flutter
 tests with the `golden` tag excluded. The PR workflow
 `apps/dashboard/test/goldens.dart` runs those tests separately on Linux.
 
-The Dashboard Android release APK and unsigned iOS archive skip PRs that
-only change files under `apps/genuineci-server/` or `openci/apps/genuineci-server/`.
-If any other file changes, even the root README, both builds still run.
+The Dashboard Android release APK and unsigned iOS archive run on PRs
+regardless of which files changed.
 Both workflows request Lightning. TestFlight distribution runs only on release.
 
 `ci/cd: website` covers `apps/website/`. The Node.js Functions check covers
