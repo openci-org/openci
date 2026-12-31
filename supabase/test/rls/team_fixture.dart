@@ -70,17 +70,17 @@ class TeamFixture {
   Future<SupabaseClient> newUser() async {
     final client = _client();
     final id = await _createUser(client);
-    _cleanUpTeam(id);
+    deleteTeamOnTearDown(id);
     return client;
   }
 
   String temporaryTeamId() {
     final id = uuid.v4();
-    _cleanUpTeam(id);
+    deleteTeamOnTearDown(id);
     return id;
   }
 
-  void _cleanUpTeam(String id) {
+  void deleteTeamOnTearDown(String id) {
     addTearDown(() async {
       await _db.execute(
         r'delete from public.teams where id = $1',

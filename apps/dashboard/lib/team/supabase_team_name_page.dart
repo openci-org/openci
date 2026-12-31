@@ -4,25 +4,30 @@ import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
-class EditSupabaseTeamNamePage extends HookWidget {
-  const EditSupabaseTeamNamePage({
+class SupabaseTeamNamePage extends HookWidget {
+  const SupabaseTeamNamePage({
     super.key,
     required this.client,
-    required this.team,
+    this.team,
   });
 
   final SupabaseClient client;
-  final SupabaseTeam team;
+  final SupabaseTeam? team;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t.team;
     final theme = Theme.of(context);
-    final controller = useTextEditingController(text: team.name);
+    final editing = team;
+    final creating = editing == null;
+    final requestId = useMemoized(() => const Uuid().v4());
+    final controller = useTextEditingController(text: editing?.name);
     final focus = useFocusNode();
     final form = useMemoized(() => GlobalKey<FormState>());
     final saving = useState(false);
+    final failed = useState(false);
     final focused = useListenable(focus).hasFocus;
     final showClear = useListenable(controller).text.isNotEmpty && focused;
 
@@ -31,20 +36,35 @@ class EditSupabaseTeamNamePage extends HookWidget {
       focus.unfocus();
       if (!form.currentState!.validate()) return;
       saving.value = true;
+      failed.value = false;
       try {
+        if (editing == null) {
+          final id = await createSupabaseTeam(
+            client,
+            requestId,
+            controller.text,
+          );
+          if (context.mounted) Navigator.pop(context, id);
+          return;
+        }
         final updated = await renameSupabaseTeam(
           client,
-          team.id,
+          editing.id,
           controller.text,
         );
         if (!context.mounted) return;
         if (updated) {
-          Navigator.pop(context, true);
+          Navigator.pop(context, editing.id);
         } else {
           context.showSnackBarMessage(t.accessDenied);
         }
       } catch (_) {
-        if (context.mounted) context.showSnackBarMessage(t.operationFailed);
+        if (!context.mounted) return;
+        if (creating) {
+          failed.value = true;
+        } else {
+          context.showSnackBarMessage(t.operationFailed);
+        }
       } finally {
         if (context.mounted) saving.value = false;
       }
@@ -57,7 +77,9 @@ class EditSupabaseTeamNamePage extends HookWidget {
       decoration: InputDecoration(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         labelText: t.teamName,
-        prefixIcon: const Icon(Icons.groups_outlined),
+        prefixIcon: Icon(
+          creating ? Icons.group_add_outlined : Icons.groups_outlined,
+        ),
         prefixIconConstraints: const BoxConstraints(minWidth: 56),
         suffixIcon: showClear
             ? IconButton(
@@ -77,7 +99,10 @@ class EditSupabaseTeamNamePage extends HookWidget {
       canPop: !saving.value,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(t.editName),
+          title: Text(creating ? t.newTeamTitle : t.editName),
+          leading: saving.value
+              ? const IconButton(onPressed: null, icon: BackButtonIcon())
+              : null,
           centerTitle: false,
           titleSpacing: 8,
           toolbarHeight: 64,
@@ -95,22 +120,51 @@ class EditSupabaseTeamNamePage extends HookWidget {
                   ),
                   children: [
                     Text(
-                      t.editNameHint,
+                      creating ? t.newTeamHint : t.editNameHint,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 24),
                     field,
+                    if (failed.value) ...[
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 20,
+                            color: theme.colorScheme.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              t.creationFailed,
+                              style: TextStyle(color: theme.colorScheme.error),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 24),
-                    FilledButton(
+                    FilledButton.icon(
                       onPressed: saving.value ? null : save,
-                      child: saving.value
+                      icon: saving.value
                           ? const SizedBox.square(
-                              dimension: 20,
+                              dimension: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(t.saveChanges),
+                          : null,
+                      label: Text(switch ((
+                        creating,
+                        saving.value,
+                        failed.value,
+                      )) {
+                        (false, _, _) => t.saveChanges,
+                        (_, true, _) => t.creating,
+                        (_, _, true) => t.tryAgain,
+                        _ => t.create,
+                      }),
                     ),
                   ],
                 ),

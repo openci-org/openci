@@ -49,6 +49,7 @@ void main() {
     WidgetTester tester,
     Future<http.Response> Function(http.Request) teams, {
     String host = 'first.example.test',
+    String userId = 'alice',
     bool signedIn = true,
   }) async {
     // Start the SDK's JSON isolate outside the fake test clock.
@@ -69,9 +70,10 @@ void main() {
               'access_token': 'test-session',
               'refresh_token': 'test-refresh',
               'token_type': 'bearer',
-              'user': {'id': 'alice', 'email': _email},
+              'user': {'id': userId, 'email': _email},
             }),
             '/rest/v1/teams' ||
+            '/rest/v1/rpc/create_team' ||
             '/rest/v1/rpc/ensure_initial_team' => teams(request),
             _ => throw StateError('Unexpected request to ${request.url.path}'),
           };
@@ -271,6 +273,108 @@ void main() {
       expect(find.text(t.team.nameChanged), findsOneWidget);
       expect(find.text('Mobile Lab'), findsNWidgets(2));
       expect(requests.where((r) => r.method == 'POST'), hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'Creating a team validates, retries once and selects the new ID',
+    (tester) async {
+      final attempts = <http.Request>[];
+      final firstAttempt = Completer<void>();
+      Future<http.Response> respond(http.Request request) async {
+        if (request.method == 'POST') {
+          attempts.add(request);
+          if (attempts.length == 1) {
+            await firstAttempt.future;
+            throw http.ClientException('response lost');
+          }
+          return request.json('b');
+        }
+        final teams = [
+          {'id': 'a', 'name': 'First'},
+          if (attempts.isNotEmpty) {'id': 'b', 'name': 'Mobile Lab'},
+        ];
+        return request.json(
+          teams,
+          range: '0-${teams.length - 1}/${teams.length}',
+        );
+      }
+
+      await pumpApp(tester, respond);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.team.newTeam));
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.newTeamHint), findsOneWidget);
+      final field = find.byType(TextFormField);
+      await tester.enterText(field, '　');
+      await tester.tap(find.text(t.team.create));
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.enterTeamName), findsOneWidget);
+      expect(attempts, isEmpty);
+
+      await tester.enterText(field, ' Mobile Lab ');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.team.create));
+      await tester.tap(find.text(t.team.create));
+      await tester.pump();
+      expect(attempts, hasLength(1));
+      expect(find.text(t.team.creating), findsOneWidget);
+      firstAttempt.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.creationFailed), findsOneWidget);
+      expect(find.text(' Mobile Lab '), findsOneWidget);
+      await tester.tap(find.text(t.team.tryAgain));
+      await tester.pumpAndSettle();
+      expect(attempts, hasLength(2));
+      expect(attempts.first.url.path, '/rest/v1/rpc/create_team');
+      expect(attempts.last.body, attempts.first.body);
+      expect(jsonDecode(attempts.last.body), {
+        'team_name': 'Mobile Lab',
+        'request_id': isNotEmpty,
+      });
+      expect(find.text(t.team.created), findsOneWidget);
+      expect(find.text('Mobile Lab'), findsNWidgets(2));
+      await pumpApp(tester, respond);
+      await tester.pumpAndSettle();
+      expect(find.text('Mobile Lab'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'Team selection is scoped to the user and server and follows membership changes',
+    (tester) async {
+      var includeSecond = true;
+      Future<http.Response> respond(http.Request request) async =>
+          request.json([
+            {'id': 'a', 'name': 'First'},
+            if (includeSecond) {'id': 'b', 'name': 'Second'},
+          ], range: includeSecond ? '0-1/2' : '0-0/1');
+
+      await pumpApp(tester, respond);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Second'));
+      await tester.pumpAndSettle();
+      expect(find.text('Second'), findsNWidgets(2));
+
+      await pumpApp(tester, respond, userId: 'bob');
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsNWidgets(2));
+      await pumpApp(tester, respond, host: 'second.example.test');
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsNWidgets(2));
+      await pumpApp(tester, respond);
+      await tester.pumpAndSettle();
+      expect(find.text('Second'), findsNWidgets(2));
+
+      includeSecond = false;
+      await tester.tap(find.byTooltip(t.common.reload));
+      await tester.pumpAndSettle();
+      expect(find.text('Second'), findsNothing);
+      expect(find.text('First'), findsNWidgets(2));
+      includeSecond = true;
+      await pumpApp(tester, respond);
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsNWidgets(2));
     },
   );
 

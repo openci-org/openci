@@ -36,6 +36,15 @@ Future<List<SupabaseTeam>> fetchSupabaseTeams(
   return fetchSupabaseTeams(client);
 }
 
+Future<String> createSupabaseTeam(
+  SupabaseClient client,
+  String requestId,
+  String name,
+) => client.rpc<String>(
+  'create_team',
+  params: {'team_name': name.trim(), 'request_id': requestId},
+);
+
 Future<bool> renameSupabaseTeam(
   SupabaseClient client,
   String teamId,

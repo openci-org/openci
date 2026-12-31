@@ -377,6 +377,24 @@ class _Translations$team$ja extends Translations$team$en {
   @override
   String get nameChanged => 'チーム名を変更しました';
   @override
+  String get newTeam => '新規作成';
+  @override
+  String get newTeamTitle => 'チームを新規作成';
+  @override
+  String get newTeamHint => '作成後、新しいチームに切り替わります。';
+  @override
+  String get create => 'チームを作成';
+  @override
+  String get creating => '作成中…';
+  @override
+  String get creationFailed => 'チームを作成できませんでした。';
+  @override
+  String get tryAgain => 'もう一度試す';
+  @override
+  String get created => 'チームを作成しました';
+  @override
+  String get selectionSaveFailed => '選択したチームをこの端末に保存できませんでした。';
+  @override
   String get noTeams => 'まだチームに所属していません。';
   @override
   String get editTeam => 'チーム編集';
@@ -974,6 +992,15 @@ extension on TranslationsJa {
       'team.editNameHint' => '変更後の名前はメンバー全員に表示されます。',
       'team.saveChanges' => '変更を保存',
       'team.nameChanged' => 'チーム名を変更しました',
+      'team.newTeam' => '新規作成',
+      'team.newTeamTitle' => 'チームを新規作成',
+      'team.newTeamHint' => '作成後、新しいチームに切り替わります。',
+      'team.create' => 'チームを作成',
+      'team.creating' => '作成中…',
+      'team.creationFailed' => 'チームを作成できませんでした。',
+      'team.tryAgain' => 'もう一度試す',
+      'team.created' => 'チームを作成しました',
+      'team.selectionSaveFailed' => '選択したチームをこの端末に保存できませんでした。',
       'team.noTeams' => 'まだチームに所属していません。',
       'team.editTeam' => 'チーム編集',
       'team.createTeam' => 'チーム作成',
