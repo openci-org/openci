@@ -7,10 +7,21 @@ Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
   final ci = await OpenCI.init(
     workflowName: 'ci: dashboard macos release checks',
+    machine: MachineType.macOsLatest,
     flutterVersion: FlutterVersion.v3_50_3,
     cancelPreviousRuns: true,
     currentWorkingDirectory: dashboard,
-    ciTriggers: [],
+    ciTriggers: [
+      CITrigger.pullRequest(
+        branch: '*',
+        triggerPaths: [
+          'apps/dashboard/macos/**',
+          'openci/apps/dashboard/macos/ci.dart',
+          'supabase/functions/_shared/orchard*.ts',
+          'supabase/functions/build-worker/orchard_step.dart',
+        ],
+      ),
+    ],
   );
 
   await ci.placeFileFromBase64(

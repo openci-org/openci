@@ -33,9 +33,9 @@ Deleting a key or team deletes its Vault entry.
 
 ## Which jobs receive secrets?
 
-[Enabled Linux CI workflows](GITHUB.md) on every repository in the team receive
-all team secrets automatically on branch pushes and same-repository pull
-requests. This includes unprotected branches. Fork pull requests and manual
+[Enabled Linux and macOS CI workflows](GITHUB.md) on every repository in the
+team receive all team secrets automatically on branch pushes and same-repository
+pull requests. This includes unprotected branches. Fork pull requests and manual
 commands never receive them.
 
 Treat everyone who can push code to any enabled repository as having access to

@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'package:openci_dart_functions/src/github_workflows.dart';
 import 'package:openci_dart_functions/src/open_ci_parser.dart';
 import 'package:openci_dart_functions/src/plan_jobs.dart';
-import 'package:openci_workflow/openci_workflow.dart' show MachineType;
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf;
 
@@ -99,10 +98,7 @@ void _parse((Uint8List, SendPort) input) {
           return;
         }
         final workflow = parseOpenCIWorkflow(source, path);
-        const linux = {MachineType.linuxMedium, MachineType.linuxLarge};
-        if (workflow == null || !linux.contains(workflow.machine)) {
-          continue;
-        }
+        if (workflow == null) continue;
         final match = matchWorkflow(
           workflow,
           eventType: event,

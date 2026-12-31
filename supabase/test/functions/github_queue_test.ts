@@ -8,13 +8,15 @@ import { workflowSteps } from "../../functions/build-worker/workflow.ts";
 import { sync } from "../../functions/github-builds/index.ts";
 import { handle } from "../../functions/github-webhook/index.ts";
 
-Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", async () => {
+Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", async () => {
   equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");
   const sql = database(),
+    worker = database(undefined, "genuineci_build_worker"),
     team = crypto.randomUUID(),
     member = crypto.randomUUID();
   const host = team + ".example.test",
     delivery = crypto.randomUUID(),
+    macDelivery = crypto.randomUUID(),
     removal = crypto.randomUUID(),
     fork = crypto.randomUUID();
   const settings = {
@@ -33,8 +35,12 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     checkoutSha = "c".repeat(40);
   const repository = { id: 42, full_name: "org/app" };
   const path = "openci/supabase/ci.dart", name = "ci: Supabase";
-  const workflows = [{ path, source: "void main() {}" }],
-    changedFiles = ["supabase/config.toml"];
+  const macPath = "openci/macos.dart";
+  const workflows = [path, macPath].map((path) => ({
+    path,
+    source: "void main() {}",
+  }));
+  const changedFiles = ["supabase/config.toml"];
   const token = "test-checkout-token", basic = btoa("x-access-token:" + token);
   let revoked = false, probes = 0;
   globalThis.fetch = (input, init) => {
@@ -51,6 +57,14 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
           workflows: [{
             path,
             name,
+            machine: "linux-large",
+            flutterVersion: "3.50.3",
+            cancelPreviousRuns: true,
+            skipped: false,
+          }, {
+            path: macPath,
+            name: "macOS",
+            machine: "macos-latest",
             flutterVersion: "3.50.3",
             cancelPreviousRuns: true,
             skipped: false,
@@ -108,9 +122,10 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     equal(response.status, 204);
   }
   const checks: Check[] = [];
-  const flush = () =>
-    sync(sql, (_repo, source) => {
+  const flush = (expected: string[] | null = null) =>
+    sync(sql, (_repo, source, enabled) => {
       equal(source.headSha, headSha);
+      deepStrictEqual(enabled, expected);
       return Promise.resolve({ workflows, changedFiles, checkoutSha, baseSha });
     }, (_repo, check) => {
       checks.push(check);
@@ -134,6 +149,13 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
       const [row] = await tx`select public.retry_build(${job}) id`;
       return row.id;
     });
+  async function cancel(row: Claim) {
+    await sql`update public.build_jobs set cancel_requested_at=now() where id=${row.job_id}`;
+    await runBuild(worker, row, () => ({
+      run: () => Promise.reject(Error("cancelled")),
+      recover: () => Promise.reject(Error("unexpected recovery")),
+    }), []);
+  }
 
   try {
     const [state] = await sql`select worker_url is null and wake_token is null
@@ -156,9 +178,15 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     equal(event, undefined);
     await send();
     await flush();
+    await rejects(
+      sql`select private.schedule_workflow(${delivery},${path},'CI',null,
+        ${checkoutSha},${baseSha},false,'macos-latest')`,
+      { code: "P0002" },
+    );
     await send();
     await flush();
     const run = await claim();
+    equal(run.machine, "linux-large");
     await flush();
     const commands: string[][] = [];
     const exec: Exec = (argv, output, options) => {
@@ -238,6 +266,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     const id = await retry(member, run.job_id);
     const next = await claim();
     equal(next.job_id, id);
+    equal(next.machine, run.machine);
     const steps = await workflowSteps(sql, next);
     equal(steps[3].argv.at(-1), checkoutSha);
     equal(steps.at(-1)?.environment?.OPENCI_RUN_NUMBER, "2");
@@ -247,6 +276,51 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     equal(secret, undefined);
     await rejects(workflowSteps(sql, next), /expired/);
     await rejects(retry(member, run.job_id), { code: "42501" });
+
+    // A null Linux filter did not opt into macOS. Approve one macOS path,
+    // then verify that switching platforms cannot reuse the other's grant.
+    await cancel(next);
+    await sql`update public.github_repositories set needs_authorization=false,
+      linux_workflows='{}',macos_workflows=array[${macPath}] where team_id=${team}`;
+    await send(macDelivery);
+    await flush([macPath]);
+    const mac = await claim();
+    equal(mac.machine, "macos-latest");
+    const secretCount = async () =>
+      (await worker`select name from private.build_secrets(${mac.job_id},${mac.run_id},${mac.owner})`)
+        .length;
+    equal(await secretCount(), 1);
+    const last = (await workflowSteps(worker, mac)).at(-1)!;
+    deepStrictEqual(last.argv, [
+      "/Users/admin/fvm/versions/3.50.3/bin/dart",
+      "run",
+      macPath,
+    ]);
+    equal(last.cwd, "/Users/admin/openci-build");
+    equal(last.environment?.JAVA_HOME, undefined);
+    equal(last.environment?.HOME, "/Users/admin");
+    await sql`update public.github_repositories set macos_workflows='{}',
+      linux_workflows=null where team_id=${team}`;
+    equal(await secretCount(), 0);
+    await rejects(workflowSteps(worker, mac), /expired/);
+    await cancel(mac);
+    await rejects(retry(member, mac.job_id), { code: "42501" });
+    await sql`update public.github_repositories set macos_workflows=array[${macPath}] where team_id=${team}`;
+    const macRetryId = await retry(member, mac.job_id);
+    const macRetry = await claim();
+    equal(macRetry.job_id, macRetryId);
+    equal(macRetry.machine, mac.machine);
+    const uid = crypto.randomUUID();
+    await worker`update private.build_requests set orchard_uid=${uid}
+      where run_id=${macRetry.run_id} and not recovering`;
+    await sql`delete from public.teams where id=${team}`;
+    await sql`update private.build_requests set heartbeat_at=now()-interval '3 minutes'
+      where job_id=${macRetryId}`;
+    const orphan = await claim();
+    ok(orphan.recovering);
+    equal(orphan.machine, mac.machine);
+    equal(orphan.orchard_uid, uid);
+    equal(orphan.run_id, macRetry.run_id);
   } finally {
     globalThis.fetch = original;
     for (const [k, v] of saved) {
@@ -257,9 +331,9 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
       (select message_id from private.build_requests where team_id=${team})`;
     await sql`delete from private.build_requests where team_id=${team}`;
     await sql`delete from public.teams where id=${team}`;
-    await sql`delete from private.github_deliveries where delivery_id in (${delivery},${removal},${fork})`;
+    await sql`delete from private.github_deliveries where delivery_id in (${delivery},${macDelivery},${removal},${fork})`;
     await sql`delete from auth.users where id=${member}`;
-    await sql.end();
+    await Promise.all([sql.end(), worker.end()]);
   }
 });
 
@@ -302,6 +376,7 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
       workflows: paths.map((path) => ({
         name: path,
         path,
+        machine: "linux-medium",
         skipped: true,
         cancelPreviousRuns: true,
         flutterVersion: null,

@@ -1,6 +1,45 @@
 import { database, env } from "../_shared/database.ts";
 import { incusVm } from "../_shared/incus.ts";
-import { type Claim, runBuild } from "./build.ts";
+import { orchardVm } from "../_shared/orchard.ts";
+import { type Claim, runBuild, type Sql } from "./build.ts";
+
+function machine(sql: Sql, claim: Claim, signal: AbortSignal) {
+  const { run_id, owner } = claim;
+  if (claim.machine === "macos-latest") {
+    return orchardVm(
+      {
+        origin: env("ORCHARD_ORIGIN"),
+        account: env("ORCHARD_ACCOUNT"),
+        token: env("ORCHARD_TOKEN"),
+        image: env("ORCHARD_IMAGE"),
+        stepSource: env("ORCHARD_STEP_SOURCE"),
+        uid: claim.orchard_uid,
+        async remember(uid) {
+          const saved =
+            await sql`update private.build_requests set orchard_uid=${uid}
+          where run_id=${run_id} and not recovering`;
+          if (!saved.count) throw new Error("Lost build lease");
+        },
+      },
+      run_id,
+      owner,
+      signal,
+    );
+  }
+  return incusVm(
+    {
+      origin: env("INCUS_ORIGIN"),
+      project: env("INCUS_PROJECT"),
+      token: env("INCUS_TOKEN"),
+      pool: env("INCUS_POOL"),
+      profile: env("INCUS_PROFILE"),
+      fingerprint: env("INCUS_IMAGE_FINGERPRINT"),
+    },
+    run_id,
+    owner,
+    signal,
+  );
+}
 
 export async function handle(request: Request) {
   if (request.method !== "POST") return new Response(null, { status: 405 });
@@ -13,14 +52,6 @@ export async function handle(request: Request) {
     "genuineci_build_worker",
   );
   try {
-    const config = {
-      origin: env("INCUS_ORIGIN"),
-      project: env("INCUS_PROJECT"),
-      token: env("INCUS_TOKEN"),
-      pool: env("INCUS_POOL"),
-      profile: env("INCUS_PROFILE"),
-      fingerprint: env("INCUS_IMAGE_FINGERPRINT"),
-    };
     const masks = JSON.parse(Deno.env.get("BUILD_LOG_SECRETS") ?? "[]");
     if (
       !Array.isArray(masks) ||
@@ -35,7 +66,7 @@ export async function handle(request: Request) {
       await runBuild(
         sql,
         claim,
-        (signal) => incusVm(config, claim.run_id, claim.owner, signal),
+        (signal) => machine(sql, claim, signal),
         masks,
       );
     }
