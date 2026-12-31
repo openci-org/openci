@@ -1,0 +1,9 @@
+**
+!pubspec.lock
+!firebase/dart_functions/pubspec.yaml
+!firebase/dart_functions/lib/**
+!firebase/dart_functions/bin/planner.dart
+!packages/openci_shared/pubspec.yaml
+!packages/openci_shared/lib/**
+!packages/openci_workflow/pubspec.yaml
+!packages/openci_workflow/lib/**
