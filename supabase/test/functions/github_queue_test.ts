@@ -26,6 +26,9 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
       .privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
     GITHUB_WEBHOOK_SECRET: "fixture",
     PLANNER_URL: "http://planner.test/plan",
+    BUILD_CACHE_URL: "https://ci.example.test/functions/v1/build-cache",
+    LIGHTNING_WORKFLOWS: "openci/supabase/ci.dart",
+    LIGHTNING_APK_SHA256: "f".repeat(64),
   };
   const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
   for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
@@ -187,6 +190,7 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     await flush();
     const run = await claim();
     equal(run.machine, "linux-large");
+    await sql`update public.github_repositories set linux_workflows=array[${path}] where team_id=${team}`;
     await flush();
     const commands: string[][] = [];
     const exec: Exec = (argv, output, options) => {
@@ -215,7 +219,13 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
       }
       if (argv.includes("checkout")) ok(revoked);
       equal(env?.DEPLOY_TOKEN, argv.includes(path) ? "sample" : undefined);
+      if (!argv.includes(path)) equal(env?.OPENCI_CACHE_TOKEN, undefined);
       if (argv.includes(path)) {
+        equal(env?.OPENCI_CACHE_BACKEND, "supabase");
+        equal(env?.OPENCI_CACHE_URL, settings.BUILD_CACHE_URL);
+        equal(env?.OPENCI_LIGHTNING_SHA256, settings.LIGHTNING_APK_SHA256);
+        ok(/^[0-9a-f]{64}$/.test(env!.OPENCI_CACHE_TOKEN));
+        output("stdout", new TextEncoder().encode(env!.OPENCI_CACHE_TOKEN));
         equal(env?.JAVA_HOME, "/usr/lib/jvm/java-17-openjdk-amd64");
         ok(env?.PATH.split(":").includes(env.JAVA_HOME + "/bin"));
         equal(env?.GRADLE_OPTS, "-Dorg.gradle.jvmargs=-Xmx3g");
@@ -260,11 +270,12 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
       "run",
       path,
     ]);
-    const [log] =
-      await sql`select entries from public.build_log_chunks where run_id=${run.run_id}`;
-    equal(log.entries[0].text, "*** ***");
+    const logs =
+      await sql`select c.entries from public.build_log_chunks c join public.build_steps s
+        on s.id=c.step_id where c.run_id=${run.run_id} order by s.position`;
+    deepStrictEqual(logs.map((log) => log.entries[0].text), ["*** ***", "***"]);
 
-    await sql`update public.github_repositories set linux_ci=true where team_id=${team}`;
+    await sql`update public.github_repositories set linux_ci=true,linux_workflows=null where team_id=${team}`;
     await rejects(retry(crypto.randomUUID(), run.job_id), { code: "42501" });
     const id = await retry(member, run.job_id);
     const next = await claim();

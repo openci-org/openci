@@ -8,6 +8,7 @@ declare const EdgeRuntime: {
 
 const github = "/functions/v1/github-app";
 const secrets = "/functions/v1/team-secrets";
+const cache = "/functions/v1/build-cache";
 const redirects = [
   github + "/authorize",
   github + "/callback",
@@ -27,7 +28,16 @@ const githubEnv = [
 
 export async function route(request: Request, runtime = EdgeRuntime) {
   const path = new URL(request.url).pathname;
-  if (redirects.includes(path)) {
+  if (path === cache) {
+    if (request.method !== "GET" && request.method !== "PUT") {
+      return new Response(null, { status: 405 });
+    }
+    if (
+      !/^Bearer [a-f0-9]{64}$/.test(request.headers.get("authorization") ?? "")
+    ) {
+      return new Response(null, { status: 401 });
+    }
+  } else if (redirects.includes(path)) {
     if (request.method !== "GET") return new Response(null, { status: 405 });
   } else if (path === github || path === secrets) {
     if (request.method === "POST") {
@@ -43,23 +53,30 @@ export async function route(request: Request, runtime = EdgeRuntime) {
   }
 
   const secretWriter = path === secrets;
-  const envVars = [
-    "SUPABASE_URL",
-    "SUPABASE_ANON_KEY",
-    ...(secretWriter ? ["TEAM_SECRETS_DB_URL"] : githubEnv),
-  ].flatMap((key) => {
+  const variables = path === cache
+    ? ["BUILD_CACHE_DB_URL", "BUILD_CACHE_SERVICE_KEY"]
+    : [
+      "SUPABASE_URL",
+      "SUPABASE_ANON_KEY",
+      ...(secretWriter ? ["TEAM_SECRETS_DB_URL"] : githubEnv),
+    ];
+  const envVars = variables.flatMap((key) => {
     const value = Deno.env.get(key);
     return value ? [[key, value]] : [];
   });
   try {
     const worker = await runtime.userWorkers.create({
       servicePath: "/srv/supabase/functions/" +
-        (secretWriter ? "team-secrets" : "github-app"),
+        (path === cache
+          ? "build-cache"
+          : secretWriter
+          ? "team-secrets"
+          : "github-app"),
       importMapPath: "/srv/supabase/deno.json",
       memoryLimitMb: 128,
-      workerTimeoutMs: 60000,
-      cpuTimeSoftLimitMs: 1000,
-      cpuTimeHardLimitMs: 2000,
+      workerTimeoutMs: path === cache ? 190000 : 60000,
+      cpuTimeSoftLimitMs: path === cache ? 10000 : 1000,
+      cpuTimeHardLimitMs: path === cache ? 20000 : 2000,
       envVars,
     });
     return await worker.fetch(request);

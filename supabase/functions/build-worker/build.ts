@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { type Secret, stepEnvironment, workflowSteps } from "./workflow.ts";
+import { workflowEnvironment, workflowSteps } from "./workflow.ts";
 import { githubApp } from "../_shared/github.ts";
 import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
@@ -105,11 +105,11 @@ async function steps(
         and r.deadline > clock_timestamp() for update of r returning id`;
     if (!step) return false;
     // Only the final Dart invocation is eligible, after acquiring its lease.
-    const rows = command.useSecrets
-      ? await sql<Secret[]>`select * from private.build_secrets(
-          ${claim.job_id}, ${run_id}, ${claim.owner})`
-      : [];
-    const { environment, masks } = stepEnvironment(command, rows);
+    const { environment, masks } = await workflowEnvironment(
+      sql,
+      claim,
+      command,
+    );
     abort.signal.throwIfAborted();
     let code = command.fetch
       ? await resolveGitHost(exec, abort.signal, mac)

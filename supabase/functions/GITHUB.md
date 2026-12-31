@@ -182,9 +182,10 @@ where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
 
 Open a same-repository PR changing a Dashboard source file. Check both logs for
 a fresh test-signed `app-release.apk` and an unsigned `Runner.xcarchive`. The
-worker supplies no Lightning cache credentials, so Flutter runs Gradle and
-Xcode. The workflows report build time and file size (the Runner executable for
-iOS). Both outputs are discarded with their VMs.
+default setup runs Gradle and Xcode. To reuse native builds across trusted PRs,
+enable [Lightning with Supabase Storage](LIGHTNING.md). The workflows report
+build time and file size (the Runner executable for iOS). Both outputs are
+discarded with their VMs.
 
 ### Diagnose delivery problems
 

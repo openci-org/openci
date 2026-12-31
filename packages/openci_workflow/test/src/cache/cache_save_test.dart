@@ -34,13 +34,14 @@ void main() {
   });
 
   Future<bool> save({
+    CacheClient? backend,
     String key = _key,
     int guestStatus = 200,
     Future<void> Function()? beforeSigning,
     Duration timeout = const Duration(seconds: 5),
   }) => http.runWithClient(
     () => saveCacheFile(
-      client: client,
+      client: backend ?? client,
       key: key,
       source: source,
       timeout: timeout,
@@ -63,6 +64,39 @@ void main() {
         guestStatus,
       );
     }),
+  );
+
+  test(
+    'uploads a create-only Supabase PUT without a signing request',
+    () async {
+      const url = 'https://guest.example/functions/v1/build-cache';
+      final edge = CacheClient.fromEnvironment(
+        environment: const {
+          'OPENCI_CACHE_BACKEND': 'supabase',
+          'OPENCI_CACHE_URL': url,
+          'OPENCI_CACHE_TOKEN': 'test-token',
+        },
+      );
+      final key = 'release-apk-v1-${'a' * 64}';
+      const bytes = [0, 255, 2, 3];
+      await source.writeAsBytes(bytes);
+      expect(await save(backend: edge, key: key), isTrue);
+      final put = requests.single;
+      expect(put.url.toString(), url);
+      expect(put.method, 'PUT');
+      expect(put.followRedirects, isFalse);
+      expect(put.headers, {
+        'authorization': 'Bearer test-token',
+        'x-openci-cache-key': key,
+        'content-type': 'application/octet-stream',
+        'content-length': '4',
+        'if-none-match': '*',
+        'x-amz-meta-sha256': sha256.convert(bytes).toString(),
+      });
+      expect(put.bodyBytes, bytes);
+      upload = (_) async => http.Response('', 412);
+      expect(await save(backend: edge, key: key), isFalse);
+    },
   );
 
   test('signs and uploads the same bytes even if the source changes', () async {

@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:openci_workflow/openci_workflow.dart';
 import 'package:openci_workflow/src/flutter/build_release_apk.dart';
 import 'package:test/test.dart';
@@ -169,6 +172,36 @@ exit "${FLUTTER_STATUS:-0}"
     await runner.delete();
     await build(arm64Only: false, flavor: null, number: null, defines: {});
     expect(await commands.readAsLines(), ['build', 'apk', '--release']);
+  });
+
+  test('runs a verified helper even on images without Lightning', () async {
+    final bytes = await runner.readAsBytes();
+    await runner.delete();
+    final digest = sha256.convert(bytes).toString();
+    env['OPENCI_CACHE_BACKEND'] = 'supabase';
+    env['OPENCI_CACHE_URL'] = 'https://ci.example/functions/v1/build-cache';
+    env['OPENCI_LIGHTNING_SHA256'] = digest;
+    await http.runWithClient(
+      () => build(),
+      () => MockClient((get) async {
+        expect(get.method, 'GET');
+        expect(
+          get.headers['x-openci-cache-key'],
+          'lightning-helper-v1-$digest',
+        );
+        expect(get.followRedirects, isFalse);
+        return http.Response.bytes(
+          bytes,
+          200,
+          headers: {
+            'x-openci-cache-size': bytes.length.toString(),
+            'x-amz-meta-sha256': digest,
+          },
+        );
+      }),
+    );
+    expect(await request.exists(), isTrue);
+    expect(await commands.exists(), isFalse);
   });
 
   test('runner errors or missing output never run a second build', () async {

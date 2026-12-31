@@ -66,6 +66,50 @@ void main() {
     }
   });
 
+  test(
+    'accepts only the configured Supabase endpoint and mobile bases',
+    () async {
+      const url = 'https://guest.example/functions/v1/build-cache';
+      const environment = {
+        'OPENCI_CACHE_TOKEN': 'test-token',
+        'OPENCI_CACHE_BACKEND': 'supabase',
+        'OPENCI_CACHE_URL': url,
+      };
+      for (final invalid in [
+        {...environment, 'OPENCI_CACHE_BACKEND': 'unknown'},
+        {...environment, 'OPENCI_CACHE_URL': '$url?bad'},
+        {...environment, 'OPENCI_CACHE_URL': '$url/extra'},
+        {
+          ...environment,
+          'OPENCI_CACHE_URL': url.replaceFirst('https:', 'http:'),
+        },
+      ]) {
+        expect(CacheClient.fromEnvironment(environment: invalid), isNull);
+      }
+      final edge = CacheClient.fromEnvironment(environment: environment)!;
+      await mock(() async {
+        for (final key in [
+          _key,
+          'release-apk-v1-bad',
+          'ios-archive-v1-$_digest/',
+        ]) {
+          expect(await edge.requestRestore(key), isNull);
+          expect(await edge.requestSave(key, size: 1, sha256: _digest), isNull);
+        }
+        final key = 'release-apk-v1-$_digest';
+        expect(await edge.requestSave(key, size: 0, sha256: _digest), isNull);
+        expect(await edge.requestSave(key, size: 1, sha256: 'bad'), isNull);
+        final helper = 'lightning-helper-v1-$_digest';
+        expect((await edge.requestRestore(helper))?.method, 'GET');
+        expect(
+          await edge.requestSave(helper, size: 1, sha256: _digest),
+          isNull,
+        );
+      });
+      expect(requests, isEmpty);
+    },
+  );
+
   test('requests a signed GET without sending credentials to R2', () async {
     respond = (_) async => _reply();
     final transfer = await mock(() => client.requestRestore(_key));

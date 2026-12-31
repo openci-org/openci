@@ -104,6 +104,29 @@ services:
       - ./dashboard.conf:/etc/nginx/conf.d/default.conf:ro
     networks: [supabase]
 
+  # Only build-cache can issue requests on behalf of a running workflow.
+  # Storage has no public route, published port or access to guest networks.
+  storage:
+    profiles: [lightning]
+    image: public.ecr.aws/supabase/storage-api:v1.112.34
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: ../.env.storage
+    environment:
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      FILE_SIZE_LIMIT: 268435456
+      TENANT_ID: genuineci
+      GLOBAL_S3_BUCKET: genuineci
+      REGION: local
+      S3_PROTOCOL_ENABLED: "false"
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+      POSTGREST_URL: http://rest:3000
+    volumes:
+      - lightning_data:/var/lib/storage
+    networks: [supabase]
+
   kong:
     profiles: [dashboard]
     image: kong/kong:3.9.5
@@ -152,6 +175,7 @@ services:
       - ../deno.json:/srv/supabase/deno.json:ro
       - ../functions/github-app:/srv/supabase/functions/github-app:ro
       - ../functions/team-secrets:/srv/supabase/functions/team-secrets:ro
+      - ../functions/build-cache:/srv/supabase/functions/build-cache:ro
       - ../functions/_shared:/srv/supabase/functions/_shared:ro
     networks: [supabase]
 
@@ -216,6 +240,7 @@ networks:
     name: ${SUPABASE_NETWORK:?Set SUPABASE_NETWORK}
 
 volumes:
+  lightning_data:
   postgres_data:
     name: ${POSTGRES_DATA_VOLUME:-genuineci_postgres_data}
     external: true

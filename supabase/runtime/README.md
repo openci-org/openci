@@ -6,6 +6,9 @@ the build runtime. It assumes an existing
 [Supabase Postgres 17 installation](https://supabase.com/docs/guides/self-hosting/docker)
 with the [repository migrations](../migrations) applied.
 
+The optional [Lightning profile](../functions/LIGHTNING.md) adds private,
+file-backed Supabase Storage for Android release and iOS archive bases.
+
 ## Prepare the existing database
 
 1. Drain active builds. Back up the data and the Vault key separately. Set

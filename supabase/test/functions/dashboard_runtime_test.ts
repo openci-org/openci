@@ -76,16 +76,36 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
     "GITHUB_OAUTH_REDIRECT_URI",
   ];
   const secrets = ["TEAM_SECRETS_DB_URL"];
+  const cache = ["BUILD_CACHE_DB_URL", "BUILD_CACHE_SERVICE_KEY"];
   const keys = [
     ...auth,
     ...github,
     ...secrets,
+    ...cache,
     "GITHUB_WEBHOOK_SECRET",
     "INCUS_TOKEN",
   ];
   const previous = keys.map((key) => Deno.env.get(key));
   try {
     for (const key of keys) Deno.env.set(key, "test");
+    const url = base + "build-cache";
+    equal(
+      (await route(new Request(url, { headers: session }), runtime)).status,
+      401,
+    );
+    for (const method of ["GET", "PUT", "POST"]) {
+      const request = new Request(url, {
+        method,
+        headers: { authorization: "Bearer " + "a".repeat(64) },
+      });
+      const response = await route(request, runtime);
+      if (method === "POST") equal(response.status, 405);
+      else {
+        const result = await response.json();
+        equal(result.path, "/srv/supabase/functions/build-cache");
+        deepStrictEqual(result.env, cache);
+      }
+    }
     for (
       const [path, allowed] of Object.entries({
         "github-app": github,

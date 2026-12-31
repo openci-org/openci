@@ -36,6 +36,8 @@ void main() {
   });
 
   Future<bool> restore({
+    CacheClient? backend,
+    String key = 'base-v1',
     int status = 200,
     int guestStatus = 200,
     Map<String, String>? headers,
@@ -43,8 +45,8 @@ void main() {
     Duration timeout = const Duration(seconds: 5),
   }) => http.runWithClient(
     () => restoreCacheFile(
-      client: client,
-      key: 'base-v1',
+      client: backend ?? client,
+      key: key,
       destination: destination,
       timeout: timeout,
     ),
@@ -63,6 +65,40 @@ void main() {
         headers: headers ?? _headers,
       );
     }),
+  );
+
+  test(
+    'verifies a chunked Supabase GET from the configured endpoint',
+    () async {
+      const url = 'https://guest.example/functions/v1/build-cache';
+      final edge = CacheClient.fromEnvironment(
+        environment: const {
+          'OPENCI_CACHE_BACKEND': 'supabase',
+          'OPENCI_CACHE_URL': url,
+          'OPENCI_CACHE_TOKEN': 'test-token',
+        },
+      );
+      final key = 'ios-archive-v1-${'a' * 64}';
+      final headers = {..._headers, 'x-openci-cache-size': '4'}
+        ..remove('content-length');
+      Future<bool> get() => restore(backend: edge, key: key, headers: headers);
+      expect(await get(), isTrue);
+      expect(await destination.readAsBytes(), _bytes);
+      final request = requests.single;
+      expect(request.url.toString(), url);
+      expect(request.method, 'GET');
+      expect(request.followRedirects, isFalse);
+      expect(request.headers['authorization'], 'Bearer test-token');
+      expect(request.headers['x-openci-cache-key'], key);
+      // R2 still requires content-length.
+      expect(await restore(headers: headers), isFalse);
+      headers['x-openci-cache-size'] = '3';
+      expect(await get(), isFalse);
+      headers['x-openci-cache-size'] = '4';
+      headers['x-amz-meta-sha256'] = 'b' * 64;
+      expect(await get(), isFalse);
+      expect(await destination.readAsBytes(), _bytes);
+    },
   );
 
   test(
