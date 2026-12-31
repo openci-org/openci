@@ -13,8 +13,18 @@ void main() {
   Future<void> ensureTeam(SupabaseClient client) =>
       client.rpc('ensure_initial_team', params: {'team_name': 'Haru のチーム'});
 
+  Future<String> createTeam(
+    SupabaseClient client,
+    String requestId, {
+    String name = ' Mobile Lab ',
+  }) => client.rpc<String>(
+    'create_team',
+    params: {'team_name': name, 'request_id': requestId},
+  );
+
   test('Anonymous users cannot create or rename a team', () async {
     await expectLater(ensureTeam(fixture.anon), denied);
+    await expectLater(createTeam(fixture.anon, TeamFixture.uuid.v4()), denied);
     await expectLater(
       fixture.anon
           .from('teams')
@@ -22,6 +32,66 @@ void main() {
           .eq('id', fixture.aliceTeam),
       denied,
     );
+  });
+
+  test('Concurrent retries add just one team to the creator’s teams', () async {
+    final client = await fixture.newUser();
+    await ensureTeam(client);
+    final requestId = TeamFixture.uuid.v4();
+    final ids = await Future.wait([
+      createTeam(client, requestId),
+      createTeam(client, requestId),
+    ]);
+    for (final id in ids.toSet()) {
+      fixture.deleteTeamOnTearDown(id);
+    }
+    expect(ids.first, ids.last);
+    final teams = await client.from('teams').select('name');
+    expect(
+      teams.map((t) => t['name']),
+      unorderedEquals(['Haru のチーム', 'Mobile Lab']),
+    );
+    expect(
+      await fixture.bob.from('teams').select().eq('id', ids.first),
+      isEmpty,
+    );
+    await client.from('teams').update({'name': 'Renamed'}).eq('id', ids.first);
+    expect(await createTeam(client, requestId), ids.first);
+    expect(
+      await client.from('teams').select('name').eq('id', ids.first).single(),
+      {'name': 'Renamed'},
+    );
+  });
+
+  test(
+    'Request IDs are scoped to the caller and cannot restore access',
+    () async {
+      final a = await fixture.newUser();
+      final b = await fixture.newUser();
+      final requestId = TeamFixture.uuid.v4();
+      final first = await createTeam(a, requestId);
+      fixture.deleteTeamOnTearDown(first);
+      final other = await createTeam(b, requestId);
+      fixture.deleteTeamOnTearDown(other);
+      expect(first, isNot(other));
+      expect(await b.from('team_members').select('team_id').single(), {
+        'team_id': other,
+      });
+      await fixture.removeMemberships(a.auth.currentUser!.id);
+      await expectLater(createTeam(a, requestId), denied);
+      expect(await a.from('teams').select(), isEmpty);
+    },
+  );
+
+  test('A blank team name leaves no membership', () async {
+    final client = await fixture.newUser();
+    await expectLater(
+      createTeam(client, TeamFixture.uuid.v4(), name: ' 　'),
+      throwsA(
+        isA<PostgrestException>().having((e) => e.code, 'SQLSTATE', '23514'),
+      ),
+    );
+    expect(await client.from('team_members').select(), isEmpty);
   });
 
   test(

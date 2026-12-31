@@ -2,15 +2,17 @@ import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/settings/language_selector.dart';
-import 'package:dashboard/team/edit_supabase_team_name_page.dart';
+import 'package:dashboard/team/supabase_team_name_page.dart';
 import 'package:dashboard/team/supabase_teams.dart';
+import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class SupabaseTeamsPage extends HookWidget {
+class SupabaseTeamsPage extends HookConsumerWidget {
   const SupabaseTeamsPage({
     super.key,
     required this.client,
@@ -30,15 +32,34 @@ class SupabaseTeamsPage extends HookWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final displayName = _displayName;
-    final selectedId = useState<String?>(null);
+    final preferences = ref.watch(sharedPreferencesProvider);
+    final selectionKey = 'genuineci.selectedTeam.${client.rest.url}.${user.id}';
+    final selectedId = useState(preferences.getString(selectionKey));
     final setup = useRef(true);
     final refresh = useState(0);
     final signingOut = useState(false);
+
+    Future<void> selectTeam(String? id) async {
+      if (selectedId.value == id) return;
+      selectedId.value = id;
+      try {
+        final saved = id == null
+            ? await preferences.remove(selectionKey)
+            : await preferences.setString(selectionKey, id);
+        if (saved) return;
+      } catch (_) {
+        // The selection still works for this session.
+      }
+      if (context.mounted && selectedId.value == id) {
+        context.showSnackBarMessage(t.team.selectionSaveFailed);
+      }
+    }
+
     final request = useMemoized(
       () async {
         final result = await fetchSupabaseTeams(
@@ -47,6 +68,10 @@ class SupabaseTeamsPage extends HookWidget {
               ? t.team.initialName(name: displayName)
               : null,
         );
+        if (context.mounted &&
+            !result.any((team) => team.id == selectedId.value)) {
+          await selectTeam(result.firstOrNull?.id);
+        }
         setup.value = false;
         return result;
       },
@@ -76,16 +101,18 @@ class SupabaseTeamsPage extends HookWidget {
         visible.where((team) => team.id == selectedId.value).firstOrNull ??
         visible.firstOrNull;
 
-    Future<void> editName(SupabaseTeam team) async {
-      final saved = await Navigator.of(context).push<bool>(
+    Future<void> openTeamForm([SupabaseTeam? team]) async {
+      final id = await Navigator.of(context).push<String>(
         MaterialPageRoute(
-          builder: (_) => EditSupabaseTeamNamePage(client: client, team: team),
+          builder: (_) => SupabaseTeamNamePage(client: client, team: team),
         ),
       );
-      if (saved == true && context.mounted) {
-        reload();
-        context.showSnackBarMessage(t.team.nameChanged);
-      }
+      if (id == null || !context.mounted) return;
+      unawaited(selectTeam(id));
+      reload();
+      context.showSnackBarMessage(
+        team == null ? t.team.created : t.team.nameChanged,
+      );
     }
 
     final content = CustomScrollView(
@@ -101,10 +128,12 @@ class SupabaseTeamsPage extends HookWidget {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                IconButton(
-                  tooltip: t.common.reload,
-                  onPressed: loading ? null : reload,
-                  icon: const Icon(Icons.refresh),
+                TextButton.icon(
+                  onPressed: loading || teams.hasError || signingOut.value
+                      ? null
+                      : () => openTeamForm(),
+                  icon: const Icon(Icons.add),
+                  label: Text(t.team.newTeam),
                 ),
               ],
             ),
@@ -154,7 +183,7 @@ class SupabaseTeamsPage extends HookWidget {
                   trailing: team.id == selected.id
                       ? Icon(Icons.check, color: colors.primary)
                       : null,
-                  onTap: () => selectedId.value = team.id,
+                  onTap: () => selectTeam(team.id),
                 ),
               );
             },
@@ -218,9 +247,9 @@ class SupabaseTeamsPage extends HookWidget {
                   trailing: IconButton(
                     tooltip: t.team.editName,
                     icon: Icon(Icons.edit_outlined, color: colors.primary),
-                    onPressed: () => editName(selected),
+                    onPressed: () => openTeamForm(selected),
                   ),
-                  onTap: () => editName(selected),
+                  onTap: () => openTeamForm(selected),
                 ),
               ),
             ],
@@ -241,6 +270,11 @@ class SupabaseTeamsPage extends HookWidget {
         centerTitle: false,
         toolbarHeight: 64,
         actions: [
+          IconButton(
+            tooltip: t.common.reload,
+            onPressed: loading ? null : reload,
+            icon: const Icon(Icons.refresh),
+          ),
           TextButton(
             onPressed: signingOut.value ? null : signOut,
             child: Text(t.settings.logout),
