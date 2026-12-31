@@ -45,7 +45,7 @@ void main() {
     );
   });
 
-  Future<void> pumpApp(
+  Future<SupabaseClient> pumpApp(
     WidgetTester tester,
     Future<http.Response> Function(http.Request) teams, {
     String host = 'first.example.test',
@@ -71,7 +71,8 @@ void main() {
               'token_type': 'bearer',
               'user': {'id': 'alice', 'email': _email},
             }),
-            '/rest/v1/teams' => teams(request),
+            '/rest/v1/teams' ||
+            '/rest/v1/rpc/ensure_initial_team' => teams(request),
             _ => throw StateError('Unexpected request to ${request.url.path}'),
           };
         }),
@@ -92,6 +93,7 @@ void main() {
       ),
     );
     await tester.pump();
+    return client;
   }
 
   testWidgets(
@@ -136,13 +138,14 @@ void main() {
       expect(requests.last.url.queryParameters['id'], 'gt.a');
       expect(find.text(_email), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Zebra')).dy,
+        tester.getTopLeft(find.text('Zebra').first).dy,
         lessThan(tester.getTopLeft(find.text('Alpha')).dy),
       );
 
       await tester.tap(find.byTooltip(t.common.reload));
       await tester.pumpAndSettle();
       expect(find.text(t.team.noTeams), findsOneWidget);
+      expect(requests, hasLength(3));
       expect(find.text('Zebra'), findsNothing);
       await tester.tap(find.text(t.settings.logout));
       await tester.pumpAndSettle();
@@ -163,6 +166,7 @@ void main() {
             'message': 'internal details',
           }, status: 403),
           2 => throw http.ClientException('internal details'),
+          4 => http.Response('', 204, request: request),
           _ => request.json([], range: '*/0'),
         },
       );
@@ -203,7 +207,120 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Old team'), findsNothing);
-    expect(find.text('Current team'), findsOneWidget);
+    expect(find.text('Current team'), findsNWidgets(2));
     expect(container.read(firebaseAuthProvider.exists), isFalse);
+  });
+
+  testWidgets(
+    'First login creates a team and a validated rename updates both rows',
+    (tester) async {
+      final requests = <http.Request>[];
+      final pendingSave = Completer<void>();
+      String? name;
+      await pumpApp(tester, (request) async {
+        requests.add(request);
+        if (request.method == 'POST') {
+          name = jsonDecode(request.body)['team_name'] as String;
+          return http.Response('', 204, request: request);
+        }
+        if (request.method == 'PATCH') {
+          await pendingSave.future;
+          name = jsonDecode(request.body)['name'] as String;
+          return request.json([
+            {'id': 'alice'},
+          ]);
+        }
+        return name == null
+            ? request.json([], range: '*/0')
+            : request.json([
+                {'id': 'alice', 'name': name},
+              ], range: '0-0/1');
+      });
+      await tester.pumpAndSettle();
+      expect(requests.map((r) => r.method), ['GET', 'POST', 'GET']);
+      expect(requests[1].url.path, '/rest/v1/rpc/ensure_initial_team');
+      expect(jsonDecode(requests[1].body), {'team_name': 'Alice のチーム'});
+      expect(find.text('Alice のチーム'), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip(t.team.editName));
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.editNameHint), findsOneWidget);
+      final field = find.byType(TextFormField);
+      expect(find.text('Alice のチーム'), findsOneWidget);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, '  ');
+      await tester.tap(find.text(t.team.saveChanges));
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.enterTeamName), findsOneWidget);
+      expect(requests, hasLength(3));
+
+      await tester.enterText(field, '  Mobile Lab  ');
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.enterTeamName), findsNothing);
+      await tester.tap(find.text(t.team.saveChanges));
+      await tester.tap(find.text(t.team.saveChanges));
+      await tester.pump();
+      expect(requests, hasLength(4));
+      expect(requests.last.url.queryParameters['id'], 'eq.alice');
+      expect(jsonDecode(requests.last.body), {'name': 'Mobile Lab'});
+      pendingSave.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(t.team.nameChanged), findsOneWidget);
+      expect(find.text('Mobile Lab'), findsNWidgets(2));
+      expect(requests.where((r) => r.method == 'POST'), hasLength(1));
+    },
+  );
+
+  testWidgets('Editing targets the selected team and reports lost access', (
+    tester,
+  ) async {
+    late http.Request update;
+    await pumpApp(tester, (request) async {
+      if (request.method == 'PATCH') {
+        update = request;
+        return request.json([]);
+      }
+      return request.json([
+        {'id': 'a', 'name': 'First'},
+        {'id': 'b', 'name': 'Second'},
+      ], range: '0-1/2');
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.team.teamName));
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'New name');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(update.url.queryParameters['id'], 'eq.b');
+    expect(find.text(t.team.accessDenied), findsOneWidget);
+    expect(find.text(t.team.nameChanged), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsNWidgets(2));
+  });
+
+  testWidgets('Signing out closes the editor and discards its draft', (
+    tester,
+  ) async {
+    final client = await pumpApp(
+      tester,
+      (request) async => request.json([
+        {'id': 'a', 'name': 'First'},
+      ], range: '0-0/1'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.team.editName));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Private draft');
+    await client.auth.signOut();
+    await tester.pumpAndSettle();
+    expect(find.text('Private draft'), findsNothing);
+    expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
   });
 }

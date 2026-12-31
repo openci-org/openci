@@ -89,7 +89,8 @@ class EmailOtpPage extends HookWidget {
         if (verifying) ...[
           Text(t.settings.verificationEmailSent),
           Text(email.value!, style: Theme.of(context).textTheme.titleSmall),
-        ],
+        ] else
+          Text(t.auth.otpTeamHint),
         AutofillGroup(
           key: ValueKey(verifying),
           onDisposeAction: AutofillContextAction.cancel,

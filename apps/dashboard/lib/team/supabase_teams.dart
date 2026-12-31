@@ -2,7 +2,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef SupabaseTeam = ({String id, String name});
 
-Future<List<SupabaseTeam>> fetchSupabaseTeams(SupabaseClient client) async {
+Future<List<SupabaseTeam>> fetchSupabaseTeams(
+  SupabaseClient client, {
+  String? initialTeamName,
+}) async {
   final userId = client.auth.currentUser?.id;
   if (userId == null) throw AuthSessionMissingException();
 
@@ -18,6 +21,31 @@ Future<List<SupabaseTeam>> fetchSupabaseTeams(SupabaseClient client) async {
     for (final row in page.data) {
       teams.add((id: row['id'] as String, name: row['name'] as String));
     }
-    if (page.data.isEmpty || page.data.length >= page.count) return teams;
+    if (page.data.isEmpty || page.data.length >= page.count) break;
   }
+  if (teams.isNotEmpty || initialTeamName == null) return teams;
+
+  await client.rpc<void>(
+    'ensure_initial_team',
+    params: {'team_name': initialTeamName},
+  );
+  if (client.auth.currentUser?.id != userId) {
+    throw AuthSessionMissingException();
+  }
+  // A concurrent login may have created the team with a different name.
+  return fetchSupabaseTeams(client);
+}
+
+Future<bool> renameSupabaseTeam(
+  SupabaseClient client,
+  String teamId,
+  String name,
+) async {
+  final updated = await client
+      .from('teams')
+      .update({'name': name.trim()})
+      .eq('id', teamId)
+      .select('id');
+  // RLS filters out the update if membership was revoked during editing.
+  return updated.isNotEmpty;
 }

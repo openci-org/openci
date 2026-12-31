@@ -22,26 +22,26 @@ class Root extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = TranslationProvider.of(context).flutterLocale;
     if (supabase case final client?) {
-      return MaterialApp(
+      return StreamBuilder<AuthState>(
         key: ObjectKey(client),
-        debugShowCheckedModeBanner: false,
-        locale: locale,
-        supportedLocales: AppLocaleUtils.supportedLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: StreamBuilder<AuthState>(
-          stream: client.auth.onAuthStateChange,
-          builder: (context, state) {
-            final session = state.data?.session ?? client.auth.currentSession;
-            if (session == null || session.isExpired) {
-              return EmailOtpPage(auth: client.auth);
-            }
-            return SupabaseTeamsPage(
-              key: ValueKey(session.user.id),
-              client: client,
-              user: session.user,
-            );
-          },
-        ),
+        stream: client.auth.onAuthStateChange,
+        builder: (context, state) {
+          final session = state.data?.session ?? client.auth.currentSession;
+          final user = session == null || session.isExpired
+              ? null
+              : session.user;
+          return MaterialApp(
+            // Discard the editor and its navigation history on account changes.
+            key: ValueKey(user?.id),
+            debugShowCheckedModeBanner: false,
+            locale: locale,
+            supportedLocales: AppLocaleUtils.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: user == null
+                ? EmailOtpPage(auth: client.auth)
+                : SupabaseTeamsPage(client: client, user: user),
+          );
+        },
       );
     }
 

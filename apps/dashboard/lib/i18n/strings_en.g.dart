@@ -134,6 +134,10 @@ class Translations$auth$en {
   /// en: 'Sign in to your account'
   String get signInSubtitle => 'Sign in to your account';
 
+  /// en: 'We’ll email you a six-digit code. We’ll create your team the first time you sign in.'
+  String get otpTeamHint =>
+      'We’ll email you a six-digit code.\nWe’ll create your team the first time you sign in.';
+
   /// en: 'Email address'
   String get email => 'Email address';
 
@@ -460,6 +464,27 @@ class Translations$team$en {
 
   /// en: 'My teams'
   String get myTeams => 'My teams';
+
+  /// en: 'Manage teams'
+  String get management => 'Manage teams';
+
+  /// en: 'Team settings'
+  String get settings => 'Team settings';
+
+  /// en: '${name}’s team'
+  String initialName({required Object name}) => '${name}’s team';
+
+  /// en: 'Edit team name'
+  String get editName => 'Edit team name';
+
+  /// en: 'All members will see the new name.'
+  String get editNameHint => 'All members will see the new name.';
+
+  /// en: 'Save changes'
+  String get saveChanges => 'Save changes';
+
+  /// en: 'Team name changed'
+  String get nameChanged => 'Team name changed';
 
   /// en: 'You haven’t joined any teams yet.'
   String get noTeams => 'You haven’t joined any teams yet.';
@@ -1086,6 +1111,8 @@ extension on Translations {
       'common.operationFailed' =>
         'Could not complete the operation. Please try again.',
       'auth.signInSubtitle' => 'Sign in to your account',
+      'auth.otpTeamHint' =>
+        'We’ll email you a six-digit code.\nWe’ll create your team the first time you sign in.',
       'auth.email' => 'Email address',
       'auth.password' => 'Password',
       'auth.login' => 'Sign in',
@@ -1254,6 +1281,13 @@ extension on Translations {
       'settings.logoutDescription' => 'Sign out of your current account',
       'settings.teamLoadFailed' => 'Could not load team details',
       'team.myTeams' => 'My teams',
+      'team.management' => 'Manage teams',
+      'team.settings' => 'Team settings',
+      'team.initialName' => ({required Object name}) => '${name}’s team',
+      'team.editName' => 'Edit team name',
+      'team.editNameHint' => 'All members will see the new name.',
+      'team.saveChanges' => 'Save changes',
+      'team.nameChanged' => 'Team name changed',
       'team.noTeams' => 'You haven’t joined any teams yet.',
       'team.editTeam' => 'Edit team',
       'team.createTeam' => 'Create team',

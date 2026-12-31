@@ -47,7 +47,7 @@ class TeamFixture {
     bob = _client();
     bobId = await _createUser(bob);
 
-    // Fixture writes need DB access. Keep the API roles read-only.
+    // Prepare unrelated teams and memberships outside the client API.
     _db = await Connection.openFromUrl('${_config['DB_URL']}?sslmode=disable');
     addTearDown(() => _db.close());
     final ids = [sharedTeam, aliceTeam, bobTeam];
@@ -67,22 +67,37 @@ class TeamFixture {
     );
   }
 
+  Future<SupabaseClient> newUser() async {
+    final client = _client();
+    final id = await _createUser(client);
+    _cleanUpTeam(id);
+    return client;
+  }
+
   String temporaryTeamId() {
     final id = uuid.v4();
+    _cleanUpTeam(id);
+    return id;
+  }
+
+  void _cleanUpTeam(String id) {
     addTearDown(() async {
       await _db.execute(
         r'delete from public.teams where id = $1',
         parameters: [id],
       );
     });
-    return id;
+  }
+
+  Future<void> removeMemberships(String userId) async {
+    await _db.execute(
+      r'delete from public.team_members where user_id = $1',
+      parameters: [userId],
+    );
   }
 
   Future<void> revokeBobMemberships() async {
-    await _db.execute(
-      r'delete from public.team_members where user_id = $1',
-      parameters: [bobId],
-    );
+    await removeMemberships(bobId);
     addTearDown(() async {
       await _db.execute(
         r'insert into public.team_members (team_id, user_id) values ($1, $3), ($2, $3)',

@@ -136,6 +136,8 @@ class _Translations$auth$ja extends Translations$auth$en {
   @override
   String get signInSubtitle => 'アカウントにサインイン';
   @override
+  String get otpTeamHint => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。';
+  @override
   String get email => 'メールアドレス';
   @override
   String get password => 'パスワード';
@@ -360,6 +362,20 @@ class _Translations$team$ja extends Translations$team$en {
   // Translations
   @override
   String get myTeams => '所属チーム';
+  @override
+  String get management => 'チーム管理';
+  @override
+  String get settings => 'チーム設定';
+  @override
+  String initialName({required Object name}) => '${name} のチーム';
+  @override
+  String get editName => 'チーム名を編集';
+  @override
+  String get editNameHint => '変更後の名前はメンバー全員に表示されます。';
+  @override
+  String get saveChanges => '変更を保存';
+  @override
+  String get nameChanged => 'チーム名を変更しました';
   @override
   String get noTeams => 'まだチームに所属していません。';
   @override
@@ -806,6 +822,7 @@ extension on TranslationsJa {
       'common.networkFailed' => '接続できませんでした。ネットワークを確認して、もう一度お試しください。',
       'common.operationFailed' => '操作を完了できませんでした。もう一度お試しください。',
       'auth.signInSubtitle' => 'アカウントにサインイン',
+      'auth.otpTeamHint' => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。',
       'auth.email' => 'メールアドレス',
       'auth.password' => 'パスワード',
       'auth.login' => 'ログイン',
@@ -950,6 +967,13 @@ extension on TranslationsJa {
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
       'settings.teamLoadFailed' => 'チーム情報を読み込めませんでした',
       'team.myTeams' => '所属チーム',
+      'team.management' => 'チーム管理',
+      'team.settings' => 'チーム設定',
+      'team.initialName' => ({required Object name}) => '${name} のチーム',
+      'team.editName' => 'チーム名を編集',
+      'team.editNameHint' => '変更後の名前はメンバー全員に表示されます。',
+      'team.saveChanges' => '変更を保存',
+      'team.nameChanged' => 'チーム名を変更しました',
       'team.noTeams' => 'まだチームに所属していません。',
       'team.editTeam' => 'チーム編集',
       'team.createTeam' => 'チーム作成',
