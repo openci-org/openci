@@ -111,6 +111,15 @@ class TeamFixture {
     });
   }
 
+  Future<void> connectRepository(String teamId) async {
+    await _db.execute(
+      r"""insert into public.github_repositories
+        (team_id, host, app_id, installation_id, repository_id, owner_id, full_name, default_branch)
+        values ($1, $2, 1, 2, 3, 4, 'org/app', 'main')""",
+      parameters: [teamId, '$teamId.example.test'],
+    );
+  }
+
   Future<void> removeMemberships(String userId) async {
     await _db.execute(
       r'delete from public.team_members where user_id = $1',

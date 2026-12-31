@@ -21,3 +21,13 @@ content_path = "./supabase/templates/sign_in.html"
 [auth.email.template.magic_link]
 subject = "Your GenuineCI sign-in code"
 content_path = "./supabase/templates/sign_in.html"
+
+# OAuth redirects and signed GitHub deliveries arrive without a Supabase JWT.
+# The app function verifies the user's access token on every POST.
+[functions.github-app]
+import_map = "./deno.json"
+verify_jwt = false
+
+[functions.github-webhook]
+import_map = "./deno.json"
+verify_jwt = false

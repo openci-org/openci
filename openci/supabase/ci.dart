@@ -11,6 +11,7 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           'supabase/functions/**',
+          'supabase/migrations/**',
           'supabase/test/functions/**',
           'supabase/pubspec.yaml',
           'pubspec.yaml',
@@ -46,5 +47,7 @@ if ! $supabase status >/dev/null 2>&1; then
   $supabase start -x studio,postgres-meta,logflare,vector,mailpit,imgproxy,realtime,storage-api,supavisor >/dev/null
 fi
 (cd supabase && dart test test/functions)
+export SUPABASE_DB_URL=\$($supabase status -o json | node -p "JSON.parse(require('fs').readFileSync(0)).DB_URL")
+(cd supabase && $deno test --allow-env --allow-net=127.0.0.1 test/functions)
 ''');
 }

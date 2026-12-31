@@ -1,3 +1,4 @@
 {
+  "imports": { "postgres": "npm:postgres@3.4.9" },
   "exclude": [".branches", ".temp", ".vscode", ".dart_tool"]
 }
