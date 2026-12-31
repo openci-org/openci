@@ -141,7 +141,7 @@ async function syncCheck(
     if (!row) return;
     try {
       const checkId = await publish(repository(row), {
-        name: row.workflow_name,
+        name: `GenuineCI / ${row.workflow_name}`,
         headSha: row.head_sha,
         jobId,
         checkId: row.check_id ? Number(row.check_id) : null,

@@ -215,7 +215,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     deepStrictEqual(
       checks,
       ["queued", "running", "succeeded"].map((status, i) => ({
-        name,
+        name: `GenuineCI / ${name}`,
         headSha,
         jobId: run.job_id,
         checkId: i ? 15 : null,

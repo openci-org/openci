@@ -1,5 +1,25 @@
 # Join the private network of the self-hosted Supabase stack.
 services:
+  # For installations without a public Supabase Functions gateway.
+  github-webhook:
+    profiles: [webhook]
+    image: public.ecr.aws/supabase/edge-runtime:v1.83.0
+    restart: unless-stopped
+    command:
+      - start
+      - --main-service=/srv/supabase/runtime/webhook
+      - --policy=per_request
+      - --max-parallelism=4
+    env_file: ../.env.webhook
+    ports:
+      - "${WEBHOOK_BIND:-127.0.0.1}:9840:9000"
+    volumes:
+      - ./webhook:/srv/supabase/runtime/webhook:ro
+      - ../deno.json:/srv/supabase/deno.json:ro
+      - ../functions/github-webhook:/srv/supabase/functions/github-webhook:ro
+      - ../functions/_shared:/srv/supabase/functions/_shared:ro
+    networks: [supabase]
+
   build-runtime:
     image: public.ecr.aws/supabase/edge-runtime:v1.83.0
     restart: unless-stopped

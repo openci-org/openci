@@ -52,6 +52,35 @@ a member also removes that member's unfinished sessions. A signed
 `installation_repositories.removed` delivery marks affected repositories for
 reauthorization. The delivery ID and update are committed together.
 
+## Standalone CI webhook
+
+If the CI host has no public Supabase gateway, enable the optional `webhook`
+profile in [the worker Compose file](../runtime/compose.yaml). Create
+`supabase/.env.webhook` with `GITHUB_APP_ID`, `GITHUB_WEBHOOK_SECRET`, a
+dedicated `SUPABASE_DB_URL` for the receiver and, for Enterprise, the same
+`GITHUB_API_BASE_URL` as the worker. Keep the App private key, Incus token and
+worker credentials in the private runtime only.
+
+With the [worker environment](INCUS.md) configured, run from the repository
+root:
+
+```sh
+docker compose -p genuineci-build -f supabase/runtime/compose.yaml --profile webhook up -d --build
+```
+
+Forward HTTPS requests to `127.0.0.1:9840/functions/v1/github-webhook`, keeping
+the path, body and GitHub headers intact. If the proxy runs outside the VM, set
+`WEBHOOK_BIND` to its private interface address and restrict access to the
+proxy. Keep the database, planner, build runtime and Incus API private. This
+endpoint serves only GitHub deliveries. Dashboard OAuth still needs the gateway
+above.
+
+For a PR-only rollout, subscribe the separate App to Pull requests and install
+it only on the target repository. Verify the signed ping returns 204, an invalid
+signature returns 401 and `/build-worker` returns 404. Open a same-repository PR
+matching an enabled workflow and look for `GenuineCI / <workflow name>` on the
+head commit alongside the existing Firebase Check.
+
 ## Run OpenCI's Linux CI
 
 1. Complete [the Incus setup](INCUS.md), including the migrations and private
