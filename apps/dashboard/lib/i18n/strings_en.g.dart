@@ -486,6 +486,34 @@ class Translations$team$en {
   /// en: 'Team name changed'
   String get nameChanged => 'Team name changed';
 
+  /// en: 'New team'
+  String get newTeam => 'New team';
+
+  /// en: 'Create a new team'
+  String get newTeamTitle => 'Create a new team';
+
+  /// en: 'You’ll switch to the new team once it’s created.'
+  String get newTeamHint => 'You’ll switch to the new team once it’s created.';
+
+  /// en: 'Create team'
+  String get create => 'Create team';
+
+  /// en: 'Creating…'
+  String get creating => 'Creating…';
+
+  /// en: 'Couldn’t create the team.'
+  String get creationFailed => 'Couldn’t create the team.';
+
+  /// en: 'Try again'
+  String get tryAgain => 'Try again';
+
+  /// en: 'Team created'
+  String get created => 'Team created';
+
+  /// en: 'Couldn’t save your team selection on this device.'
+  String get selectionSaveFailed =>
+      'Couldn’t save your team selection on this device.';
+
   /// en: 'You haven’t joined any teams yet.'
   String get noTeams => 'You haven’t joined any teams yet.';
 
@@ -1288,6 +1316,16 @@ extension on Translations {
       'team.editNameHint' => 'All members will see the new name.',
       'team.saveChanges' => 'Save changes',
       'team.nameChanged' => 'Team name changed',
+      'team.newTeam' => 'New team',
+      'team.newTeamTitle' => 'Create a new team',
+      'team.newTeamHint' => 'You’ll switch to the new team once it’s created.',
+      'team.create' => 'Create team',
+      'team.creating' => 'Creating…',
+      'team.creationFailed' => 'Couldn’t create the team.',
+      'team.tryAgain' => 'Try again',
+      'team.created' => 'Team created',
+      'team.selectionSaveFailed' =>
+        'Couldn’t save your team selection on this device.',
       'team.noTeams' => 'You haven’t joined any teams yet.',
       'team.editTeam' => 'Edit team',
       'team.createTeam' => 'Create team',
