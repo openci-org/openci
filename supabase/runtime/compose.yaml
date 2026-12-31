@@ -1,8 +1,139 @@
 # Join the private network of the self-hosted Supabase stack.
 services:
-  # For installations without a public Supabase Functions gateway.
+  db:
+    profiles: [dashboard]
+    image: public.ecr.aws/supabase/postgres:17.12.0.012
+    restart: unless-stopped
+    env_file: ../.env.db
+    shm_size: 256m
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - postgres_config:/etc/postgresql-custom
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [supabase]
+
+  auth:
+    profiles: [dashboard]
+    image: public.ecr.aws/supabase/gotrue:v2.200.0
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: ../.env.auth
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${DASHBOARD_ORIGIN:-}/auth/v1
+      GOTRUE_SITE_URL: ${DASHBOARD_ORIGIN:-}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_ISSUER: ${DASHBOARD_ORIGIN:-}/auth/v1
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_MAILER_OTP_LENGTH: 6
+      GOTRUE_MAILER_OTP_EXP: 600
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://dashboard:8080/sign_in.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://dashboard:8080/sign_in.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Your GenuineCI sign-in code
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Your GenuineCI sign-in code
+    networks: [supabase]
+
+  rest:
+    profiles: [dashboard]
+    image: public.ecr.aws/supabase/postgrest:v16.8
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: ../.env.rest
+    environment:
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_OPENAPI_MODE: disabled
+    networks: [supabase]
+
+  realtime:
+    profiles: [dashboard]
+    image: public.ecr.aws/supabase/realtime:v2.194.4
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: ../.env.realtime
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: postgres
+      DB_USER: supabase_admin
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      ERL_AFLAGS: "-proto_dist inet_tcp +S 2:2"
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ""
+      RLIMIT_NOFILE: "10000"
+    networks:
+      supabase:
+        aliases: [realtime-dev.supabase-realtime]
+
+  # Optional internal-only mailbox for OTP tests. No published port.
+  mailpit:
+    profiles: [test-inbox]
+    image: public.ecr.aws/supabase/mailpit:v1.31.3
+    restart: unless-stopped
+    environment:
+      MP_MAX_AGE: 1h
+      MP_MAX_MESSAGES: 20
+    networks: [supabase]
+
+  dashboard:
+    profiles: [dashboard]
+    image: nginx:1.29.6-alpine
+    restart: unless-stopped
+    volumes:
+      - ${DASHBOARD_WEB_ROOT:-../../apps/dashboard/build/web}:/usr/share/nginx/html:ro
+      - ../templates/sign_in.html:/etc/nginx/sign_in.html:ro
+      - ./dashboard.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [supabase]
+
+  kong:
+    profiles: [dashboard]
+    image: kong/kong:3.9.5
+    restart: unless-stopped
+    depends_on: [auth, rest, realtime, dashboard, github-webhook]
+    env_file: ../.env.kong
+    ports:
+      - "127.0.0.1:${KONG_HTTP_PORT:-8000}:8000"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_PROXY_ACCESS_LOG: "off"
+      KONG_NGINX_WORKER_PROCESSES: 2
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_DNS_NOT_FOUND_TTL: 1
+      KONG_DNS_VALID_TTL: 5
+      KONG_PLUGINS: request-transformer,cors,key-auth,request-termination
+    volumes:
+      - ./kong.yml:/etc/kong/routes.yml:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+          sed -e "s|@PUBLISHABLE_KEY@|$${SUPABASE_PUBLISHABLE_KEY:?}|g" -e "s|@ANON_KEY@|$${ANON_KEY:?}|g" /etc/kong/routes.yml > "$${KONG_DECLARATIVE_CONFIG}"
+          exec /entrypoint.sh kong docker-start
+    networks: [supabase]
+
   github-webhook:
-    profiles: [webhook]
+    profiles: [webhook, dashboard]
     image: public.ecr.aws/supabase/edge-runtime:v1.83.0
     restart: unless-stopped
     command:
@@ -31,6 +162,7 @@ services:
     env_file: ../.env.build
     environment:
       DENO_TLS_CA_STORE: mozilla,system
+      GITHUB_DASHBOARD_URL: ${DASHBOARD_ORIGIN:-}
       PLANNER_URL: http://planner:8080/plan
       SSL_CERT_FILE: /run/incus-ca.pem
     volumes:
@@ -59,3 +191,11 @@ networks:
   supabase:
     external: true
     name: ${SUPABASE_NETWORK:?Set SUPABASE_NETWORK}
+
+volumes:
+  postgres_data:
+    name: ${POSTGRES_DATA_VOLUME:-genuineci_postgres_data}
+    external: true
+  postgres_config:
+    name: ${POSTGRES_CONFIG_VOLUME:-genuineci_postgres_config}
+    external: true

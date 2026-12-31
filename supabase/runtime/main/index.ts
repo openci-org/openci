@@ -15,6 +15,7 @@ const envVars = [
   "GITHUB_APP_ID",
   "GITHUB_APP_PRIVATE_KEY",
   "GITHUB_API_BASE_URL",
+  "GITHUB_DASHBOARD_URL",
   "PLANNER_URL",
   "INCUS_ORIGIN",
   "INCUS_PROJECT",
@@ -51,7 +52,7 @@ Deno.serve(async (request) => {
         k !== "BUILD_WORKER_DB_URL"
       )
       : envVars.filter(([k]) =>
-        k !== "PLANNER_URL" &&
+        k !== "PLANNER_URL" && k !== "GITHUB_DASHBOARD_URL" &&
         (k !== "SUPABASE_DB_URL" || !Deno.env.get("BUILD_WORKER_DB_URL"))
       ),
   });

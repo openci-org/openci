@@ -1,0 +1,66 @@
+_format_version: "3.0"
+_transform: true
+
+# Only a public API key is accepted. Keep the session JWT on authenticated calls.
+consumers:
+  - username: dashboard
+    keyauth_credentials:
+      - key: "@PUBLISHABLE_KEY@"
+
+services:
+  - name: auth
+    url: http://auth:9999/
+    routes:
+      - name: auth
+        paths: ["/auth/v1/"]
+        strip_path: true
+    plugins: &api
+      - name: cors
+      - name: key-auth
+      - name: request-transformer
+        config:
+          add:
+            headers: &session
+              - "Authorization:$((headers.authorization and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or 'Bearer @ANON_KEY@')"
+          replace:
+            headers: *session
+
+  - name: rest
+    url: http://rest:3000/
+    routes:
+      - name: rest
+        paths: ["/rest/v1/"]
+        strip_path: true
+    plugins: *api
+
+  # Use Realtime's self-host tenant and expose only its WebSocket endpoint.
+  - name: realtime
+    url: http://realtime-dev.supabase-realtime:4000/socket/websocket
+    protocol: ws
+    routes:
+      - name: realtime
+        paths: ["~/realtime/v1/websocket$"]
+        strip_path: true
+    plugins:
+      - name: key-auth
+      - name: request-transformer
+        config:
+          add:
+            headers: ["x-api-key:@ANON_KEY@"]
+          replace:
+            headers: ["x-api-key:@ANON_KEY@"]
+            querystring: ["apikey:@ANON_KEY@"]
+
+  - name: github-webhook
+    url: http://github-webhook:9000
+    routes:
+      - name: github-webhook
+        paths: ["~/functions/v1/github-webhook$"]
+        strip_path: false
+
+  - name: dashboard
+    url: http://dashboard:8080
+    routes:
+      - name: dashboard
+        paths: ["/"]
+        strip_path: false

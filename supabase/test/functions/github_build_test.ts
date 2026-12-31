@@ -34,6 +34,7 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
     GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: "pkcs1", format: "pem" })
       .toString().replaceAll("\n", "\\n"),
     GITHUB_API_BASE_URL: "https://github.example.test/api/v3",
+    GITHUB_DASHBOARD_URL: "https://dashboard.example.test",
     GITHUB_APP_ID: "77",
   };
   const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
@@ -207,6 +208,8 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
       "Checks reuse the job's external ID after a lost response",
       async () => {
         permissions = { checks: "write" };
+        const details_url =
+          `https://dashboard.example.test/?build=${check.jobId}`;
         const previous = {
           app: { id: 77 },
           head_sha: headSha,
@@ -222,11 +225,13 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
           name: check.name,
           head_sha: headSha,
           external_id: check.jobId,
+          details_url,
           status: "queued",
         }]);
         runs.push(previous);
         equal(await publishCheck(repo, { ...check, status: "running" }), 88);
         deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+          details_url,
           status: "in_progress",
         }]);
         const results = {
@@ -239,12 +244,41 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
         for (const status of Object.keys(results) as (keyof typeof results)[]) {
           await publishCheck(repo, { ...check, status, checkId: 88 });
           deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+            details_url,
             status: "completed",
             conclusion: results[status],
           }]);
         }
       },
     );
+    await t.step("Check links require a trusted Dashboard origin", async () => {
+      permissions = { checks: "write" };
+      const running = { ...check, checkId: 88, status: "running" } as const;
+      Deno.env.delete("GITHUB_DASHBOARD_URL");
+      await publishCheck(repo, running);
+      deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+        status: "in_progress",
+      }]);
+      Deno.env.set("GITHUB_DASHBOARD_URL", "http://localhost:8080/");
+      await publishCheck(repo, running);
+      deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+        details_url: `http://localhost:8080/?build=${check.jobId}`,
+        status: "in_progress",
+      }]);
+      for (
+        const origin of [
+          "http://dashboard.example.test",
+          "https://user:pass@dashboard.example.test",
+          "https://dashboard.example.test/?token=private",
+          "https://dashboard.example.test/path",
+          "not a URL",
+        ]
+      ) {
+        Deno.env.set("GITHUB_DASHBOARD_URL", origin);
+        await rejects(publishCheck(repo, running), /GITHUB_DASHBOARD_URL/);
+      }
+      equal(writes.length, 0);
+    });
     equal(issued, revoked);
   } finally {
     globalThis.fetch = original;
