@@ -48,9 +48,13 @@ async function planNext(sql: Sql, read: typeof discover) {
   if (!event) return;
   const { source, delivery_id: id, attempts } = event;
   try {
+    const [settings] =
+      await sql`select linux_workflows from private.active_events where delivery_id=${id}`;
+    if (!settings) return;
     const { workflows, changedFiles, checkoutSha, baseSha } = await read(
       repository(event),
       source,
+      settings.linux_workflows,
     );
     const response = await fetch(env("PLANNER_URL"), {
       method: "POST",
@@ -132,7 +136,7 @@ async function syncCheck(
       })[]
     >`
       select e.*,j.workflow_name,j.head_sha,j.status,b.check_id from private.github_builds b
-      join private.active_events e using(delivery_id) join public.build_jobs j on j.id=b.job_id
+      join private.linked_events e using(delivery_id) join public.build_jobs j on j.id=b.job_id
       where b.job_id=${jobId} and b.due<=now() and b.attempts<8 and e.host=${host} and e.app_id=${appId}`;
     if (!row) return;
     try {
@@ -159,7 +163,7 @@ export async function sync(sql: Sql, read = discover, publish = publishCheck) {
   await planNext(sql, read);
   const { appId, host } = githubApp();
   const jobs =
-    await sql`select job_id from private.github_builds b join private.active_events e using(delivery_id)
+    await sql`select job_id from private.github_builds b join private.linked_events e using(delivery_id)
     where b.due<=now() and b.attempts<8 and e.host=${host} and e.app_id=${appId}
     order by b.due limit 5`;
   for (const row of jobs) await syncCheck(sql, row.job_id, publish);

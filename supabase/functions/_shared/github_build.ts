@@ -147,7 +147,7 @@ type TreeEntry = {
   path: string;
   size: number;
 };
-async function workflows(read: Read, root: string) {
+async function workflows(read: Read, root: string, enabled: string[] | null) {
   async function tree(id: string, recursive = false): Promise<TreeEntry[]> {
     const result = await read(
       "/git/trees/" + sha(id) + (recursive ? "?recursive=1" : ""),
@@ -163,6 +163,7 @@ async function workflows(read: Read, root: string) {
   if (!directory) return [];
   // Same workflow layout as the Dart planner. Never follow symlinks.
   const files = (await tree(directory.sha, true)).filter((entry) =>
+    (!enabled || enabled.includes("openci/" + entry.path)) &&
     entry.type === "blob" && ["100644", "100755"].includes(entry.mode) &&
     /^(?!(?:generated|lib|test|tool)\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.dart$/
       .test(entry.path)
@@ -202,7 +203,11 @@ async function workflows(read: Read, root: string) {
   return sources;
 }
 
-export async function discover(repo: Repo, source: Source) {
+export async function discover(
+  repo: Repo,
+  source: Source,
+  enabled: string[] | null = null,
+) {
   const { pullNumber, branch, headBranch } = source;
   let checkoutSha = sha(source.headSha), baseSha = source.beforeSha;
   let count: number | undefined;
@@ -235,7 +240,7 @@ export async function discover(repo: Repo, source: Source) {
     ) throw new Error("Unexpected checkout revision");
 
     return {
-      workflows: await workflows(read, commit.tree.sha),
+      workflows: await workflows(read, commit.tree.sha, enabled),
       changedFiles: await changedFiles(read, source, baseSha, count),
       checkoutSha,
       baseSha,

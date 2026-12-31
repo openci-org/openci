@@ -31,10 +31,13 @@ create table private.github_events (
 );
 create index github_event_due on private.github_events(due) where due is not null;
 
-create view private.active_events as
-  select e.*, r.linux_workflows from private.github_events e
+-- Draining a repository must still publish the final Check. Revocation stops both.
+create view private.linked_events as
+  select e.*, r.linux_workflows, r.linux_ci from private.github_events e
   join public.github_repositories r using(team_id, host, app_id, installation_id, repository_id, full_name)
-  where r.linux_ci and not r.needs_authorization;
+  where not r.needs_authorization;
+
+create view private.active_events as select * from private.linked_events where linux_ci;
 
 create table private.github_builds (
   job_id uuid primary key references public.build_jobs on delete cascade,
@@ -57,7 +60,7 @@ create table private.github_dispatch (
   wake_until timestamptz
 );
 insert into private.github_dispatch default values;
-revoke all on private.github_events, private.active_events, private.github_builds,
+revoke all on private.github_events, private.linked_events, private.active_events, private.github_builds,
   private.github_dispatch from public, anon, authenticated;
 alter table private.github_events enable row level security;
 alter table private.github_builds enable row level security;
@@ -136,7 +139,7 @@ begin
     set wake_token = gen_random_uuid(), wake_until = now() + interval '30 seconds'
     where worker_url is not null and (wake_until is null or wake_until <= now())
       and (exists (select from private.active_events where due <= now() and attempts < 8)
-        or exists (select from private.github_builds b join private.active_events e using(delivery_id)
+        or exists (select from private.github_builds b join private.linked_events e using(delivery_id)
                     where b.due <= now() and b.attempts < 8))
     returning * into target;
   if found then

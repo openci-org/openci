@@ -174,6 +174,15 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
       async () => {
         permissions = { contents: "read" };
         const result = await discover(repo, push);
+        routes.delete("/git/blobs/" + file);
+        deepStrictEqual(
+          (await discover(repo, push, ["openci/other.dart"])).workflows,
+          [],
+        );
+        routes.set("/git/blobs/" + file, {
+          encoding: "base64",
+          content: btoa(source),
+        });
         equal(result.checkoutSha, headSha);
         deepStrictEqual(result.changedFiles, ["new", "old"]);
         routes.set(compare, {

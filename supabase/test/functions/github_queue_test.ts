@@ -181,6 +181,9 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
       }),
       [],
     );
+    // Turning off new builds must still let pending Check updates drain.
+    await sql`update public.github_repositories set linux_ci=false where team_id=${team}`;
+    await rejects(retry(member, run.job_id), { code: "42501" });
     await flush();
     deepStrictEqual(
       checks,
@@ -203,6 +206,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
       await sql`select entries from public.build_log_chunks where run_id=${run.run_id}`;
     equal(log.entries[0].text, "*** ***");
 
+    await sql`update public.github_repositories set linux_ci=true where team_id=${team}`;
     await rejects(retry(crypto.randomUUID(), run.job_id), { code: "42501" });
     const id = await retry(member, run.job_id);
     const next = await claim();
@@ -297,13 +301,15 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
       head,
     ], [null, head]]);
     for (let n = 0; n < 2; n++) {
-      await sync(sql, () =>
-        Promise.resolve({
-          workflows: paths.map((path) => ({ path, source: "" })),
+      await sync(sql, (_repo, _source, enabled) => {
+        deepStrictEqual(enabled, [paths[0]]);
+        return Promise.resolve({
+          workflows: [{ path: paths[0], source: "" }],
           changedFiles: [],
           checkoutSha: head,
           baseSha: null,
-        }), () => Promise.resolve(91));
+        });
+      }, () => Promise.resolve(91));
     }
     const jobs =
       await sql`select workflow_name,status from public.build_jobs where team_id=${team}`;
