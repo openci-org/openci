@@ -15,7 +15,8 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     member = crypto.randomUUID();
   const host = team + ".example.test",
     delivery = crypto.randomUUID(),
-    removal = crypto.randomUUID();
+    removal = crypto.randomUUID(),
+    fork = crypto.randomUUID();
   const settings = {
     GITHUB_APP_ID: "77",
     GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
@@ -71,7 +72,11 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     revoked = true;
     return Promise.resolve(new Response(null, { status: 204 }));
   };
-  async function send(remove = false) {
+  async function send(id = delivery) {
+    const remove = id === removal;
+    const head = id === fork
+      ? { id: 43, full_name: "outside/app" }
+      : repository;
     const body = JSON.stringify({
       installation: { id: 9 },
       repository,
@@ -79,7 +84,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
         action: "opened",
         number: 3,
         pull_request: {
-          head: { repo: repository, ref: "feature", sha: headSha },
+          head: { repo: head, ref: "feature", sha: headSha },
           base: { repo: repository, ref: "develop" },
         },
       }),
@@ -89,7 +94,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
         method: "POST",
         body,
         headers: {
-          "x-github-delivery": remove ? removal : delivery,
+          "x-github-delivery": id,
           "x-github-event": remove
             ? "installation_repositories"
             : "pull_request",
@@ -143,6 +148,11 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     await sql`insert into public.github_repositories
       (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_ci)
       values (${team},${host},77,9,42,1,'org/app','develop',true)`;
+    await sql`select private.manage_team_secret(${member},${team},'create',null,'DEPLOY_TOKEN','sample')`;
+    await send(fork);
+    const [event] =
+      await sql`select 1 from private.github_events where delivery_id=${fork}`;
+    equal(event, undefined);
     await send();
     await flush();
     await send();
@@ -160,6 +170,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
         equal(env?.GIT_AUTH_HEADER, undefined);
       }
       if (argv.includes("checkout")) ok(revoked);
+      equal(env?.DEPLOY_TOKEN, argv.includes(path) ? "sample" : undefined);
       if (argv.includes(path)) {
         const context = JSON.parse(env!.OPENCI_CONTEXT);
         deepStrictEqual([
@@ -214,7 +225,10 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     const steps = await workflowSteps(sql, next);
     equal(steps[3].argv.at(-1), checkoutSha);
     equal(steps.at(-1)?.environment?.OPENCI_RUN_NUMBER, "2");
-    await send(true);
+    await send(removal);
+    const [secret] =
+      await sql`select name from private.build_secrets(${next.job_id},${next.run_id},${next.owner})`;
+    equal(secret, undefined);
     await rejects(workflowSteps(sql, next), /expired/);
     await rejects(retry(member, run.job_id), { code: "42501" });
   } finally {
@@ -227,7 +241,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
       (select message_id from private.build_requests where team_id=${team})`;
     await sql`delete from private.build_requests where team_id=${team}`;
     await sql`delete from public.teams where id=${team}`;
-    await sql`delete from private.github_deliveries where delivery_id in (${delivery},${removal})`;
+    await sql`delete from private.github_deliveries where delivery_id in (${delivery},${removal},${fork})`;
     await sql`delete from auth.users where id=${member}`;
     await sql.end();
   }

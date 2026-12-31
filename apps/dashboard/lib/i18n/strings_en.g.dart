@@ -238,6 +238,108 @@ class Translations$secrets$en {
 
   // Translations
 
+  /// en: 'Manage secrets'
+  String get management => 'Manage secrets';
+
+  /// en: 'Add, edit and delete keys and values'
+  String get managementHint => 'Add, edit and delete keys and values';
+
+  /// en: 'No secrets yet'
+  String get emptyTitle => 'No secrets yet';
+
+  /// en: 'Save API keys and tokens for team workflows to reference by key.'
+  String get emptyHint =>
+      'Save API keys and tokens for team workflows to reference by key.';
+
+  /// en: 'Updated today'
+  String get today => 'Updated today';
+
+  /// en: 'Updated yesterday'
+  String get yesterday => 'Updated yesterday';
+
+  /// en: 'Updated ${days} days ago'
+  String daysAgo({required Object days}) => 'Updated ${days} days ago';
+
+  /// en: 'Add a secret'
+  String get addTitle => 'Add a secret';
+
+  /// en: 'Edit secret'
+  String get editTitle => 'Edit secret';
+
+  /// en: 'Add'
+  String get add => 'Add';
+
+  /// en: 'Save changes'
+  String get save => 'Save changes';
+
+  /// en: 'Enter key'
+  String get enterKey => 'Enter key';
+
+  /// en: 'Use a unique key in this team, e.g. DEPLOY_TOKEN.'
+  String get keyHint => 'Use a unique key in this team, e.g. DEPLOY_TOKEN.';
+
+  /// en: 'The key your workflows reference.'
+  String get editKeyHint => 'The key your workflows reference.';
+
+  /// en: 'Update your workflows to reference the new key.'
+  String get renameHint => 'Update your workflows to reference the new key.';
+
+  /// en: 'Workflows in all team repositories receive this value on pushes and same-repository PRs. PRs from forks are excluded.'
+  String get teamAccessHint =>
+      'Workflows in all team repositories receive this value on pushes and same-repository PRs. PRs from forks are excluded.';
+
+  /// en: 'For multiline values, use the paste button on the right.'
+  String get pasteHint =>
+      'For multiline values, use the paste button on the right.';
+
+  /// en: 'Multiline value pasted. Clear to replace it.'
+  String get pasted => 'Multiline value pasted. Clear to replace it.';
+
+  /// en: 'Suggested keys'
+  String get keySuggestions => 'Suggested keys';
+
+  /// en: 'This key is already in use.'
+  String get duplicateKey => 'This key is already in use.';
+
+  /// en: 'This exceeds the team’s secret limits. Reduce the number of keys, total size or line count.'
+  String get teamLimit =>
+      'This exceeds the team’s secret limits. Reduce the number of keys, total size or line count.';
+
+  /// en: 'Start with a letter or _. Use up to 255 letters, digits, _, - or . and avoid reserved names.'
+  String get invalidKey =>
+      'Start with a letter or _. Use up to 255 letters, digits, _, - or . and avoid reserved names.';
+
+  /// en: 'Clear all'
+  String get clear => 'Clear all';
+
+  /// en: 'Done'
+  String get done => 'Done';
+
+  /// en: 'You cannot view the value after saving.'
+  String get valueHint => 'You cannot view the value after saving.';
+
+  /// en: 'New value (optional)'
+  String get newValue => 'New value (optional)';
+
+  /// en: 'Leave blank to keep the current value.'
+  String get keepValue => 'Leave blank to keep the current value.';
+
+  /// en: 'Saving will replace the current value.'
+  String get replaceValue => 'Saving will replace the current value.';
+
+  /// en: 'Enter a value between 1 and 65,536 bytes.'
+  String get invalidValue => 'Enter a value between 1 and 65,536 bytes.';
+
+  /// en: 'Delete secret'
+  String get deleteSecret => 'Delete secret';
+
+  /// en: 'Delete secret?'
+  String get deleteTitle => 'Delete secret?';
+
+  /// en: 'Deleting “${name}” may cause workflows that use this key to fail. This cannot be undone.'
+  String deleteWarning({required Object name}) =>
+      'Deleting “${name}” may cause workflows that use this key to fail. This cannot be undone.';
+
   /// en: 'No secrets found'
   String get noSecrets => 'No secrets found';
 
@@ -1617,6 +1719,46 @@ extension on Translations {
         'This email is already registered. Use your original sign-in method.',
       'auth.googlePopupBlocked' =>
         'Allow pop-ups for this site, then try Google sign-in again.',
+      'secrets.management' => 'Manage secrets',
+      'secrets.managementHint' => 'Add, edit and delete keys and values',
+      'secrets.emptyTitle' => 'No secrets yet',
+      'secrets.emptyHint' =>
+        'Save API keys and tokens for team workflows to reference by key.',
+      'secrets.today' => 'Updated today',
+      'secrets.yesterday' => 'Updated yesterday',
+      'secrets.daysAgo' =>
+        ({required Object days}) => 'Updated ${days} days ago',
+      'secrets.addTitle' => 'Add a secret',
+      'secrets.editTitle' => 'Edit secret',
+      'secrets.add' => 'Add',
+      'secrets.save' => 'Save changes',
+      'secrets.enterKey' => 'Enter key',
+      'secrets.keyHint' => 'Use a unique key in this team, e.g. DEPLOY_TOKEN.',
+      'secrets.editKeyHint' => 'The key your workflows reference.',
+      'secrets.renameHint' => 'Update your workflows to reference the new key.',
+      'secrets.teamAccessHint' =>
+        'Workflows in all team repositories receive this value on pushes and same-repository PRs. PRs from forks are excluded.',
+      'secrets.pasteHint' =>
+        'For multiline values, use the paste button on the right.',
+      'secrets.pasted' => 'Multiline value pasted. Clear to replace it.',
+      'secrets.keySuggestions' => 'Suggested keys',
+      'secrets.duplicateKey' => 'This key is already in use.',
+      'secrets.teamLimit' =>
+        'This exceeds the team’s secret limits. Reduce the number of keys, total size or line count.',
+      'secrets.invalidKey' =>
+        'Start with a letter or _. Use up to 255 letters, digits, _, - or . and avoid reserved names.',
+      'secrets.clear' => 'Clear all',
+      'secrets.done' => 'Done',
+      'secrets.valueHint' => 'You cannot view the value after saving.',
+      'secrets.newValue' => 'New value (optional)',
+      'secrets.keepValue' => 'Leave blank to keep the current value.',
+      'secrets.replaceValue' => 'Saving will replace the current value.',
+      'secrets.invalidValue' => 'Enter a value between 1 and 65,536 bytes.',
+      'secrets.deleteSecret' => 'Delete secret',
+      'secrets.deleteTitle' => 'Delete secret?',
+      'secrets.deleteWarning' =>
+        ({required Object name}) =>
+            'Deleting “${name}” may cause workflows that use this key to fail. This cannot be undone.',
       'secrets.noSecrets' => 'No secrets found',
       'secrets.addSecret' => 'Add secret',
       'secrets.editSecret' => 'Edit secret',

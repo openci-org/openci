@@ -11,6 +11,7 @@ declare const EdgeRuntime: {
 
 const envVars = [
   "SUPABASE_DB_URL",
+  "BUILD_WORKER_DB_URL",
   "GITHUB_APP_ID",
   "GITHUB_APP_PRIVATE_KEY",
   "GITHUB_API_BASE_URL",
@@ -46,9 +47,13 @@ Deno.serve(async (request) => {
     cpuTimeHardLimitMs: 120000,
     envVars: path === "/github-builds"
       ? envVars.filter(([k]) =>
-        !k.startsWith("INCUS_") && k !== "BUILD_LOG_SECRETS"
+        !k.startsWith("INCUS_") && k !== "BUILD_LOG_SECRETS" &&
+        k !== "BUILD_WORKER_DB_URL"
       )
-      : envVars,
+      : envVars.filter(([k]) =>
+        k !== "PLANNER_URL" &&
+        (k !== "SUPABASE_DB_URL" || !Deno.env.get("BUILD_WORKER_DB_URL"))
+      ),
   });
   // pg_net needs a fast acknowledgement. Detach the worker request from
   // the caller's socket and keep its response pending until cleanup finishes.

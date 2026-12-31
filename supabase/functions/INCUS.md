@@ -25,6 +25,7 @@ by ID. It cannot supply a command, revision, credential or VM setting. See
 | Variable                  | Value                                                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `SUPABASE_DB_URL`         | Direct database URL for the scheduler with access to the private tables, queue and build tables. Use a hostname resolvable inside the container. |
+| `BUILD_WORKER_DB_URL`     | Separate direct database URL with the [worker role](SECRETS.md).                                                                                 |
 | `INCUS_ORIGIN`            | HTTPS origin without a trailing slash                                                                                                            |
 | `INCUS_PROJECT`           | Dedicated project name                                                                                                                           |
 | `INCUS_TOKEN`             | Project-restricted Incus bearer token with access to the pool, profile, image, operations and instances, valid through execution and recovery    |

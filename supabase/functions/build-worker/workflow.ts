@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { githubApp } from "../_shared/github.ts";
 import type { Repo, Source } from "../_shared/github_build.ts";
 import type { Claim, Sql } from "./build.ts";
@@ -7,7 +8,43 @@ export type Step = {
   cwd?: string;
   environment?: Record<string, string>;
   fetch?: Repo;
+  useSecrets?: true;
 };
+
+export type Secret = { name: string; value: string };
+
+// The SDK reads these values from Platform.environment. Do not modify the
+// shared environment used by pub get or put credentials in the step list.
+export function stepEnvironment(step: Step, rows: Secret[]) {
+  const masks = new Set<string>();
+  if (!rows.length) return { environment: step.environment, masks };
+  if (!step.useSecrets) throw new Error("Unexpected workflow secrets");
+
+  // Bound the work per log frame. Never run with a partial set of masks.
+  function addMask(value: string) {
+    if (masks.add(value).size > 1024) {
+      throw new Error("Too many workflow secret masks");
+    }
+  }
+
+  const environment: Record<string, string> = Object.create(null);
+  Object.assign(environment, step.environment);
+  for (const { name, value } of rows) {
+    if (Object.hasOwn(environment, name) || !value) {
+      throw new Error("Invalid workflow secret");
+    }
+    environment[name] = value;
+    addMask(value);
+    // Commands may escape or encode credentials, or prefix each output line.
+    addMask(JSON.stringify(value).slice(1, -1));
+    addMask(encodeURIComponent(value));
+    const bytes = Buffer.from(value, "utf8");
+    addMask(bytes.toString("base64"));
+    addMask(bytes.toString("base64url"));
+    for (const [line] of value.matchAll(/[^\r\n]+/g)) addMask(line);
+  }
+  return { environment, masks };
+}
 
 // A manual build keeps its original argv. A GitHub build is runnable only
 // while this exact installation and repository are enabled for this team.
@@ -115,6 +152,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     {
       cwd,
       environment,
+      useSecrets: true,
       argv: [flutter + "/bin/dart", "run", job.workflow_path],
     },
   ];

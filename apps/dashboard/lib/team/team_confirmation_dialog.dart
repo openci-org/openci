@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 Future<bool?> showTeamConfirmationDialog(
   BuildContext context, {
-  required IconData icon,
+  IconData? icon,
   required String title,
   required String message,
   required String confirmLabel,
@@ -19,7 +19,9 @@ Future<bool?> showTeamConfirmationDialog(
       scrollable: true,
       constraints: const BoxConstraints(maxWidth: 336),
       insetPadding: const EdgeInsets.all(24),
-      icon: Icon(icon, color: destructive ? colors.error : colors.primary),
+      icon: icon == null
+          ? null
+          : Icon(icon, color: destructive ? colors.error : colors.primary),
       title: Text(title),
       titleTextStyle: theme.textTheme.titleLarge,
       content: Text(message),

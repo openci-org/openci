@@ -5,6 +5,7 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/root.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -48,13 +49,20 @@ void main() {
   Future<SupabaseClient> pumpApp(
     WidgetTester tester,
     Future<http.Response> Function(http.Request) teams, {
+    Size viewport = const Size(800, 900),
     String host = 'first.example.test',
     String userId = 'alice',
     Future<http.Response> Function(http.Request)? members,
     http.Response Function(http.Request)? repositories,
     http.Response Function(http.Request)? builds,
+    http.Response Function(http.Request)? secrets,
     bool signedIn = true,
   }) async {
+    // Keep both the selected team and its settings visible by default.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = viewport;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     // Start the SDK's JSON isolate outside the fake test clock.
     late SupabaseClient client;
     await tester.runAsync(() async {
@@ -75,6 +83,8 @@ void main() {
               'token_type': 'bearer',
               'user': {'id': userId, 'email': _email},
             }),
+            '/rest/v1/team_secrets' ||
+            '/functions/v1/team-secrets' => secrets!(request),
             '/rest/v1/build_jobs' ||
             '/rest/v1/build_log_chunks' ||
             '/rest/v1/rpc/retry_build' ||
@@ -118,23 +128,24 @@ void main() {
   testWidgets(
     'OTP loads all visible teams and reload reflects membership removal',
     (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 568);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
       final requests = <http.Request>[];
-      await pumpApp(tester, (request) async {
-        requests.add(request);
-        return switch (requests.length) {
-          1 => request.json([
-            {'id': 'a', 'name': 'Zebra'},
-          ], range: '0-0/2'),
-          2 => request.json([
-            {'id': 'b', 'name': 'Alpha'},
-          ], range: '0-0/1'),
-          _ => request.json([], range: '*/0'),
-        };
-      }, signedIn: false);
+      await pumpApp(
+        tester,
+        (request) async {
+          requests.add(request);
+          return switch (requests.length) {
+            1 => request.json([
+              {'id': 'a', 'name': 'Zebra'},
+            ], range: '0-0/2'),
+            2 => request.json([
+              {'id': 'b', 'name': 'Alpha'},
+            ], range: '0-0/1'),
+            _ => request.json([], range: '*/0'),
+          };
+        },
+        viewport: const Size(320, 568),
+        signedIn: false,
+      );
 
       expect(requests, isEmpty);
       final field = find.byType(TextField);
@@ -413,14 +424,228 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> submitSecret(WidgetTester tester, String action) async {
+    final target = find.text(action);
+    await tester.ensureVisible(target);
+    await tester.pump();
+    await tester.tap(target);
+    await tester.pump();
+    // Supabase Functions encodes requests and decodes responses in a real isolate.
+    for (var i = 0; i < 100; i++) {
+      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) break;
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Team secrets are write-only through add, rename, rotate and delete',
+    (tester) async {
+      addTearDown(tester.view.resetViewInsets);
+
+      final writes = <Map<String, dynamic>>[];
+      String? name;
+      await pumpApp(
+        tester,
+        twoTeams,
+        viewport: const Size(320, 568),
+        secrets: (request) {
+          expect(request.headers['Authorization'], 'Bearer test-session');
+          if (request.method == 'GET') {
+            final query = request.url.queryParameters;
+            expect(query['team_id'], 'eq.b');
+            expect(query['select'], 'id,team_id,name,created_at,updated_at');
+            expect(query['order'], startsWith('updated_at.desc'));
+            return request.json([
+              if (name != null)
+                {
+                  'id': 's',
+                  'name': name,
+                  'updated_at': DateTime.now().toIso8601String(),
+                },
+            ], range: name == null ? '*/0' : '0-0/1');
+          }
+          expect(request.url.path, '/functions/v1/team-secrets');
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          writes.add(body);
+          name = body['name'];
+          return request.json({'id': 's'});
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Second'));
+      await tap(tester, find.text(t.secrets.management));
+      expect(find.text(t.secrets.emptyTitle), findsOneWidget);
+      await tap(tester, find.text(t.secrets.addTitle));
+      expect(find.text(t.secrets.teamAccessHint), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, t.secrets.add),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tap(tester, find.text('Key'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('API_KEY'));
+      await tap(tester, find.text('_'));
+      await tap(tester, find.text(t.secrets.done));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.text('API_KEY_'), findsOneWidget);
+      final field = find.byType(TextField);
+      expect(tester.widget<TextField>(field).obscureText, isTrue);
+      await tester.enterText(field, 'fake');
+      await tester.pump();
+      await tap(tester, find.byTooltip(t.secrets.clear));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      await tester.enterText(field, '  fake  ');
+      await tester.pump();
+      await submitSecret(tester, t.secrets.add);
+      expect(writes.single, {
+        'action': 'create',
+        'team_id': 'b',
+        'name': 'API_KEY_',
+        'value': '  fake  ',
+      });
+      expect(find.text(t.secrets.today), findsOneWidget);
+
+      await tap(tester, find.text('API_KEY_'));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(find.text(t.secrets.keepValue), findsOneWidget);
+      expect(find.text(t.secrets.teamAccessHint), findsOneWidget);
+      await tap(tester, find.text('API_KEY_'));
+      await tap(tester, find.text('DEPLOY_TOKEN'));
+      await tap(tester, find.text(t.secrets.done));
+      expect(find.text(t.secrets.renameHint), findsOneWidget);
+      await submitSecret(tester, t.secrets.save);
+      expect(writes.last, {
+        'action': 'update',
+        'team_id': 'b',
+        'id': 's',
+        'name': 'DEPLOY_TOKEN',
+      });
+
+      await tap(tester, find.text('DEPLOY_TOKEN'));
+      await tester.enterText(field, 'replacement');
+      await tester.pump();
+      expect(find.text(t.secrets.replaceValue), findsOneWidget);
+      await tap(tester, find.byTooltip(t.secrets.clear));
+      const replacement = '  日本語\r\nsecond line\n';
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async =>
+            call.method == 'Clipboard.getData' ? {'text': replacement} : null,
+      );
+      await tester.showKeyboard(field);
+      await tester.pump();
+      await tap(tester, find.byIcon(Icons.content_paste));
+      expect(tester.widget<TextField>(field).readOnly, isTrue);
+      expect(tester.widget<TextField>(field).obscureText, isTrue);
+      await submitSecret(tester, t.secrets.save);
+      expect(writes.last, {
+        'action': 'update',
+        'team_id': 'b',
+        'id': 's',
+        'name': 'DEPLOY_TOKEN',
+        'value': replacement,
+      });
+
+      await tap(tester, find.text('DEPLOY_TOKEN'));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      await tap(tester, find.text(t.secrets.deleteSecret));
+      await tap(tester, find.text(t.common.cancel));
+      expect(writes, hasLength(3));
+      await tap(tester, find.text(t.secrets.deleteSecret));
+      await submitSecret(tester, t.team.confirmDeletion);
+      expect(writes.last, {'action': 'delete', 'team_id': 'b', 'id': 's'});
+      expect(find.text(t.secrets.emptyTitle), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'A team limit lets the member correct the value without renaming the key',
+    (tester) async {
+      await pumpApp(
+        tester,
+        twoTeams,
+        secrets: (request) => request.method == 'GET'
+            ? request.json([], range: '*/0')
+            : request.json({'error': 'team_limit'}, status: 409),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.secrets.management));
+      await tap(tester, find.text(t.secrets.addTitle));
+      await tap(tester, find.text('Key'));
+      await tap(tester, find.text('API_KEY'));
+      await tap(tester, find.text(t.secrets.done));
+      await tester.enterText(find.byType(TextField), 'test-only');
+      await tester.pump();
+      await submitSecret(tester, t.secrets.add);
+      expect(find.text(t.secrets.teamLimit), findsOneWidget);
+      expect(find.text(t.secrets.duplicateKey), findsNothing);
+      await tester.enterText(find.byType(TextField), 'short');
+      await tester.pump();
+      final save = find.widgetWithText(FilledButton, t.secrets.add);
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'Secret editor handles duplicate keys without exposing server details',
+    (tester) async {
+      var attempts = 0;
+      final client = await pumpApp(
+        tester,
+        twoTeams,
+        secrets: (request) {
+          if (request.method == 'GET') {
+            return request.json([
+              {
+                'id': 's',
+                'name': 'SENTRY_AUTH_TOKEN',
+                'updated_at': '2026-12-30T00:00:00Z',
+              },
+            ], range: '0-0/1');
+          }
+          attempts++;
+          return request.json({
+            'error': 'duplicate_name',
+            'details': 'sensitive details',
+          }, status: 409);
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.secrets.management));
+      await tap(tester, find.text(t.secrets.addTitle));
+      await tap(tester, find.text('Key'));
+      await tester.enterText(find.byType(TextField), 'SENTRY_AUTH_TOKEN');
+      await tester.pump();
+      expect(find.text(t.secrets.duplicateKey), findsOneWidget);
+      await tap(tester, find.text(t.secrets.done));
+      expect(find.text(t.secrets.enterKey), findsOneWidget);
+      expect(attempts, 0);
+      await tap(tester, find.text('DEPLOY_TOKEN'));
+      await tap(tester, find.text(t.secrets.done));
+      await tester.enterText(find.byType(TextField), 'fake');
+      await tester.pump();
+      await submitSecret(tester, t.secrets.add);
+      expect(attempts, 1);
+      expect(find.text(t.secrets.duplicateKey), findsOneWidget);
+      expect(find.textContaining('sensitive details'), findsNothing);
+      await client.auth.signOut();
+      await tester.pumpAndSettle();
+      expect(find.text(t.secrets.addTitle), findsNothing);
+      expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'Selected team can page step output, retry and cancel the new job',
     (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 568);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-
       var cancelled = false;
       final job = {
         'id': 'before',
@@ -444,6 +669,7 @@ void main() {
       await pumpApp(
         tester,
         twoTeams,
+        viewport: const Size(320, 568),
         builds: (request) {
           final query = request.url.queryParameters;
           final path = request.url.path;
@@ -726,15 +952,12 @@ void main() {
   testWidgets('Signing out dismisses member removal without sending a write', (
     tester,
   ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 568);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
     const email = 'long.address@members.example.test';
     final requests = <String>[];
     final client = await pumpApp(
       tester,
       twoTeams,
+      viewport: const Size(320, 568),
       members: (request) async {
         requests.add(request.url.path);
         return request.json([

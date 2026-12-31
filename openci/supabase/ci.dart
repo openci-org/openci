@@ -14,6 +14,8 @@ Future<void> main() async {
           'supabase/runtime/**',
           'supabase/migrations/**',
           'supabase/test/functions/**',
+          'supabase/test/rls/team_fixture.dart',
+          'supabase/test/rls/local_supabase.dart',
           'supabase/pubspec.yaml',
           'pubspec.yaml',
           'pubspec.lock',
@@ -27,7 +29,8 @@ Future<void> main() async {
   );
 
   const deno = 'npm exec --yes --package=deno@2.9.10 -- deno';
-  const supabase = 'npm exec --yes --package=supabase@3.8.0 -- supabase';
+  const tools = 'npm exec --yes --package=supabase@3.8.0 --';
+  const supabase = '$tools supabase';
 
   await ci.run('$deno fmt --check', workingDirectory: 'supabase');
   await ci.run('$deno lint', workingDirectory: 'supabase');
@@ -47,7 +50,7 @@ if ! $supabase status >/dev/null 2>&1; then
   trap '$supabase stop' EXIT
   $supabase start -x studio,postgres-meta,logflare,vector,mailpit,imgproxy,realtime,storage-api,supavisor >/dev/null
 fi
-(cd supabase && dart test test/functions)
+(cd supabase && $tools dart test test/functions)
 export SUPABASE_DB_URL=\$($supabase status -o json | node -p "JSON.parse(require('fs').readFileSync(0)).DB_URL")
 (cd supabase && $deno test --allow-env --allow-net=127.0.0.1 test/functions)
 ''');
