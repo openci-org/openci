@@ -210,6 +210,68 @@ class _Translations$secrets$ja extends Translations$secrets$en {
 
   // Translations
   @override
+  String get management => 'シークレット管理';
+  @override
+  String get managementHint => 'KeyとValueの追加・編集・削除';
+  @override
+  String get emptyTitle => 'まだシークレットがありません';
+  @override
+  String get emptyHint => 'APIキーやトークンを保存すると、チームのフローからKeyで参照できます。';
+  @override
+  String get today => '今日 更新';
+  @override
+  String get yesterday => '昨日 更新';
+  @override
+  String daysAgo({required Object days}) => '${days}日前に更新';
+  @override
+  String get addTitle => 'シークレットを追加';
+  @override
+  String get editTitle => 'シークレットを編集';
+  @override
+  String get add => '追加する';
+  @override
+  String get save => '変更を保存';
+  @override
+  String get enterKey => 'Keyを入力';
+  @override
+  String get keyHint => 'チーム内で重複しない名前（例：DEPLOY_TOKEN）';
+  @override
+  String get editKeyHint => 'フローから参照する名前です。';
+  @override
+  String get renameHint => 'Keyを変更すると、フローの利用権限を再設定する必要があります。';
+  @override
+  String get pasteHint => '複数行のValueは右の貼り付けボタンを使ってください。';
+  @override
+  String get pasted => '複数行のValueを貼り付けました。変更するにはクリアしてください。';
+  @override
+  String get keySuggestions => 'Keyの候補';
+  @override
+  String get duplicateKey => 'このKeyはすでに使われています。';
+  @override
+  String get invalidKey =>
+      '先頭は英字か _ にしてください。英数字と _ - . が使えます（最大255文字）。予約名は使えません。';
+  @override
+  String get clear => 'すべて消去';
+  @override
+  String get done => '完了';
+  @override
+  String get valueHint => '保存後はValueを再表示できません。';
+  @override
+  String get newValue => '新しいValue（任意）';
+  @override
+  String get keepValue => '空欄のままなら、現在のValueを維持します。';
+  @override
+  String get replaceValue => '保存すると、現在のValueを上書きします。';
+  @override
+  String get invalidValue => 'Valueは1〜65,536バイトで入力してください。';
+  @override
+  String get deleteSecret => 'シークレットを削除';
+  @override
+  String get deleteTitle => '削除しますか？';
+  @override
+  String deleteWarning({required Object name}) =>
+      '「${name}」を削除すると、このKeyを使うフローが失敗する可能性があります。削除は取り消せません。';
+  @override
   String get noSecrets => 'シークレットが見つかりません';
   @override
   String get addSecret => 'シークレット追加';
@@ -1172,6 +1234,39 @@ extension on TranslationsJa {
       'auth.existingEmailAccount' => 'メールアドレスとパスワードで登録済みの方',
       'auth.googleAccountConflict' => 'このメールアドレスは登録済みです。これまでと同じ方法でログインしてください。',
       'auth.googlePopupBlocked' => 'このサイトのポップアップを許可して、Google ログインをやり直してください。',
+      'secrets.management' => 'シークレット管理',
+      'secrets.managementHint' => 'KeyとValueの追加・編集・削除',
+      'secrets.emptyTitle' => 'まだシークレットがありません',
+      'secrets.emptyHint' => 'APIキーやトークンを保存すると、チームのフローからKeyで参照できます。',
+      'secrets.today' => '今日 更新',
+      'secrets.yesterday' => '昨日 更新',
+      'secrets.daysAgo' => ({required Object days}) => '${days}日前に更新',
+      'secrets.addTitle' => 'シークレットを追加',
+      'secrets.editTitle' => 'シークレットを編集',
+      'secrets.add' => '追加する',
+      'secrets.save' => '変更を保存',
+      'secrets.enterKey' => 'Keyを入力',
+      'secrets.keyHint' => 'チーム内で重複しない名前（例：DEPLOY_TOKEN）',
+      'secrets.editKeyHint' => 'フローから参照する名前です。',
+      'secrets.renameHint' => 'Keyを変更すると、フローの利用権限を再設定する必要があります。',
+      'secrets.pasteHint' => '複数行のValueは右の貼り付けボタンを使ってください。',
+      'secrets.pasted' => '複数行のValueを貼り付けました。変更するにはクリアしてください。',
+      'secrets.keySuggestions' => 'Keyの候補',
+      'secrets.duplicateKey' => 'このKeyはすでに使われています。',
+      'secrets.invalidKey' =>
+        '先頭は英字か _ にしてください。英数字と _ - . が使えます（最大255文字）。予約名は使えません。',
+      'secrets.clear' => 'すべて消去',
+      'secrets.done' => '完了',
+      'secrets.valueHint' => '保存後はValueを再表示できません。',
+      'secrets.newValue' => '新しいValue（任意）',
+      'secrets.keepValue' => '空欄のままなら、現在のValueを維持します。',
+      'secrets.replaceValue' => '保存すると、現在のValueを上書きします。',
+      'secrets.invalidValue' => 'Valueは1〜65,536バイトで入力してください。',
+      'secrets.deleteSecret' => 'シークレットを削除',
+      'secrets.deleteTitle' => '削除しますか？',
+      'secrets.deleteWarning' =>
+        ({required Object name}) =>
+            '「${name}」を削除すると、このKeyを使うフローが失敗する可能性があります。削除は取り消せません。',
       'secrets.noSecrets' => 'シークレットが見つかりません',
       'secrets.addSecret' => 'シークレット追加',
       'secrets.editSecret' => 'シークレット編集',

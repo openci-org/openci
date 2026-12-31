@@ -4,6 +4,7 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
 import 'package:dashboard/build_logs/supabase_builds_page.dart';
 import 'package:dashboard/github/github_team_section.dart';
+import 'package:dashboard/secret_manager/supabase_secrets_page.dart';
 import 'package:dashboard/settings/language_selector.dart';
 import 'package:dashboard/team/supabase_team_card.dart';
 import 'package:dashboard/team/supabase_team_members.dart';
@@ -277,6 +278,26 @@ class SupabaseTeamsPage extends HookConsumerWidget {
                 key: ValueKey(selected.id),
                 client: client,
                 team: selected,
+              ),
+              const SizedBox(height: 16),
+              SupabaseTeamCard(
+                child: ListTile(
+                  minTileHeight: 72,
+                  leading: Icon(Icons.lock_outline, color: colors.primary),
+                  title: Text(
+                    t.secrets.management,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  subtitle: Text(t.secrets.managementHint),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          SupabaseSecretsPage(client: client, team: selected),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               Text(t.team.settings, style: theme.textTheme.titleMedium),
