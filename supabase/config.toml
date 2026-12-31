@@ -36,3 +36,7 @@ verify_jwt = false
 [functions.build-worker]
 import_map = "./deno.json"
 verify_jwt = false
+
+[functions.github-builds]
+import_map = "./deno.json"
+verify_jwt = false

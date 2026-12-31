@@ -1,8 +1,9 @@
 # GitHub App connections
 
 Use a separate GitHub App for self-hosting while Firebase still runs builds.
-Leave the production App's Webhook URL unchanged. This receiver handles access
-changes only. It acknowledges other events without scheduling work.
+Leave the production App's Webhook URL unchanged. The receiver verifies
+signatures and records access changes. Linux builds require explicit repository
+opt-in.
 
 1. Apply the team migrations and `20261231085251_github_app.sql`. Keep `private`
    outside the schemas exposed by the Data API.
@@ -50,3 +51,77 @@ a member also removes that member's unfinished sessions. A signed
 `installation.deleted`, `installation.suspend` or
 `installation_repositories.removed` delivery marks affected repositories for
 reauthorization. The delivery ID and update are committed together.
+
+## Run OpenCI's Linux CI
+
+1. Complete [the Incus setup](INCUS.md), including the migrations and private
+   worker URL. Provision Git with `--config-env` support and the pinned SDKs
+   under `/home/admin/fvm/versions/<version>` in the clean image. OpenCI uses
+   Flutter 3.50.3. Unpinned workflows use `/home/admin/fvm/default`. Allow
+   outbound access to GitHub and dependency registries. The Supabase tests also
+   need Node, npm and Docker inside the guest. Never mount the host Docker
+   socket.
+2. Give the separate GitHub App Contents read, Pull requests read and Checks
+   write. Subscribe to Push and Pull request as well as the access events. Use
+   the same app ID and API base URL in the webhook and dedicated runtime. In
+   `supabase/.env.build` set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (PEM,
+   newlines may be escaped as `\n`) and optionally `GITHUB_API_BASE_URL`. Keep
+   the signing key off the public webhook and out of the image.
+3. Start the Compose services from the repository root as described in
+   [the worker setup](INCUS.md). The Dart service on the internal planning
+   network parses the workflow sources without running them. Only the Edge
+   Functions have database access. The same Incus profile serves Linux Medium
+   and Linux Large. Size it for the largest enabled workflow.
+4. Connect the repository in the Dashboard. From a trusted database session,
+   enable only the intended repository and workflows. This example exercises CI
+   without publishing artifacts or supplying deployment secrets.
+
+```sql
+update private.github_dispatch
+set worker_url = 'http://build-runtime:9000/github-builds';
+
+update public.github_repositories
+set linux_ci = true, linux_workflows = array[
+  'openci/firebase/dart_functions/ci.dart',
+  'openci/supabase/ci.dart',
+  'openci/supabase/rls.dart'
+]
+where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
+  and full_name = 'openci-org/openci' and not needs_authorization;
+```
+
+A null `linux_workflows` permits all matching Linux workflows. Leave a list in
+place for repositories containing CD or secret-dependent jobs. Disable new work
+with `linux_ci = false`. Drain jobs before stopping the runtime. The worker
+rechecks access before preparing a checkout.
+
+### Verify a push or pull request
+
+Change a file under `firebase/dart_functions/` in a same-repository PR. Check
+the team's Builds page for `ci: firebase functions dart`, open the last step and
+compare its output and exit code with the Check on the PR head. A change under
+`supabase/migrations/` should select both Supabase workflows on a PR. Push
+builds use the pushed SHA. PRs use the verified GitHub test merge with the
+current base and exact head as its parents. Forks, tags, releases and macOS jobs
+are outside this path. No repository secrets are injected.
+
+The credential used for Git fetch is scoped to one repository, masked in logs
+and revoked before checkout. The worker selects the SDK, runs `flutter pub get`
+and executes the selected Dart file with `OPENCI_CONTEXT`. A retry creates a new
+job for the same SHA and file. If GitHub no longer serves that commit, checkout
+fails. A closed PR cancels queued and running jobs.
+
+### Diagnose delivery problems
+
+Delivery, planning and Checks are separate from execution. Discovery retries
+with backoff and does not enqueue partial plans. Checks converge on the latest
+state, so short builds can move straight to completed. A failed Check update
+does not repeat a build. Inspect exhausted attempts before retrying operations.
+
+```sql
+select delivery_id, attempts, due from private.github_events where due is not null;
+select job_id, attempts, due from private.github_builds where due is not null;
+```
+
+After correcting the cause, reset `attempts = 0, due = now()` on the specific
+pending row with eight attempts. Keep the original delivery and job IDs.

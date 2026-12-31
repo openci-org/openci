@@ -11,6 +11,10 @@ declare const EdgeRuntime: {
 
 const envVars = [
   "SUPABASE_DB_URL",
+  "GITHUB_APP_ID",
+  "GITHUB_APP_PRIVATE_KEY",
+  "GITHUB_API_BASE_URL",
+  "PLANNER_URL",
   "INCUS_ORIGIN",
   "INCUS_PROJECT",
   "INCUS_TOKEN",
@@ -24,26 +28,31 @@ const envVars = [
 });
 
 Deno.serve(async (request) => {
+  const path = new URL(request.url).pathname;
   const authorization = request.headers.get("authorization");
   if (
     request.method !== "POST" ||
-    new URL(request.url).pathname !== "/build-worker" ||
+    (path !== "/github-builds" && path !== "/build-worker") ||
     !authorization?.match(/^Bearer [a-f0-9-]{36}$/)
   ) {
     return new Response(null, { status: 401 });
   }
   const worker = await EdgeRuntime.userWorkers.create({
-    servicePath: "/srv/supabase/functions/build-worker",
+    servicePath: "/srv/supabase/functions" + path,
     importMapPath: "/srv/supabase/deno.json",
     memoryLimitMb: 128,
     workerTimeoutMs: (24 * 60 + 5) * 60 * 1000,
     cpuTimeSoftLimitMs: 110000,
     cpuTimeHardLimitMs: 120000,
-    envVars,
+    envVars: path === "/github-builds"
+      ? envVars.filter(([k]) =>
+        !k.startsWith("INCUS_") && k !== "BUILD_LOG_SECRETS"
+      )
+      : envVars,
   });
   // pg_net needs a fast acknowledgement. Detach the worker request from
   // the caller's socket and keep its response pending until cleanup finishes.
-  const task = new Request("http://localhost/build-worker", {
+  const task = new Request("http://localhost" + path, {
     method: "POST",
     headers: { authorization },
   });

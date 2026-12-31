@@ -7,20 +7,35 @@ services:
       - start
       - --main-service=/srv/supabase/runtime/main
       - --policy=per_request
-      - --max-parallelism=${BUILD_WORKERS:-2}
+      - --max-parallelism=${BUILD_WORKERS:-4}
     env_file: ../.env.build
     environment:
       DENO_TLS_CA_STORE: mozilla,system
+      PLANNER_URL: http://planner:8080/plan
       SSL_CERT_FILE: /run/incus-ca.pem
     volumes:
       - ./main:/srv/supabase/runtime/main:ro
       - ../deno.json:/srv/supabase/deno.json:ro
       - ../functions/build-worker:/srv/supabase/functions/build-worker:ro
+      - ../functions/github-builds:/srv/supabase/functions/github-builds:ro
       - ../functions/_shared:/srv/supabase/functions/_shared:ro
       - ${INCUS_CA_FILE:?Set INCUS_CA_FILE}:/run/incus-ca.pem:ro
-    networks: [supabase]
+    networks: [supabase, planning]
+
+  planner:
+    build:
+      context: ../..
+      dockerfile: firebase/dart_functions/planner.Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    networks: [planning]
 
 networks:
+  planning:
+    internal: true
   supabase:
     external: true
     name: ${SUPABASE_NETWORK:?Set SUPABASE_NETWORK}
