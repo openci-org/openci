@@ -236,6 +236,12 @@
     "you": "あなた",
     "noEmail": "メールなし",
     "deleteTeam": "チーム削除",
+    "deleteSelectedTeam": "チームを削除",
+    "deleteTeamTitle": "チームを削除しますか？",
+    "deleteTeamWarning": "「${teamName}」を削除すると、メンバー全員がこのチームにアクセスできなくなります。この操作は取り消せません。",
+    "confirmDeletion": "削除する",
+    "teamDeleted": "チームを削除しました",
+    "lastTeamTitle": "最後のチームです",
     "deleteTeamConfirm": "本当に「${teamName}」を削除しますか？この操作は元に戻せません。このチームに関連するすべてのワークフロー、シークレット、環境変数が完全に削除されます。",
     "deletedSuccess": "チームが削除されました",
     "cannotDeleteLastTeam": "最後のチームは削除できません。先に別のチームを作成してください。"
