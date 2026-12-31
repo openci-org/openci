@@ -10,7 +10,7 @@ Future<bool> saveCacheFile({
   required CacheClient client,
   required String key,
   required File source,
-  Duration timeout = const Duration(seconds: 60),
+  Duration? timeout,
 }) async {
   if (!CacheClient.isValidKey(key)) return false;
   try {
@@ -30,7 +30,13 @@ Future<bool> saveCacheFile({
           sha256: digest,
         );
         if (signed == null) return false;
-        return _upload(_FileUpload(signed, file, size), timeout);
+        // Sending to the self-hosted proxy includes the full file transfer.
+        final limit =
+            timeout ??
+            (client.usesSupabase
+                ? const Duration(minutes: 3)
+                : const Duration(seconds: 60));
+        return _upload(_FileUpload(signed, file, size), limit);
       },
     );
   } on Exception {

@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../apk_builder.dart';
 import '../cache/cache_client.dart';
+import '../cache/lightning_helper.dart';
 import '../define_file.dart';
 import '../machine_type.dart';
 import '../open_ci.dart';
@@ -28,10 +29,11 @@ Future<void> buildReleaseApk(
       ? null
       : await createDefineFile(dartDefines);
   try {
+    final client = CacheClient.fromEnvironment(environment: env);
     if (ci.machine != MachineType.macOsLatest &&
         ci.flutterVersion == FlutterVersion.v3_50_3 &&
         env['ANDROID_HOME']?.isNotEmpty == true &&
-        CacheClient.fromEnvironment(environment: env) != null &&
+        client != null &&
         _isPullRequest(ci)) {
       final metadata = jsonEncode({
         'workspace': p.absolute(ci.workspacePath),
@@ -41,11 +43,16 @@ Future<void> buildReleaseApk(
         'arm64Only': arm64Only,
         'definesFile': defines?.absolute.path,
       });
-      final built = await runApkBuilder(
-        runnerBuilder,
-        ['release-v1', metadata],
-        project: project,
-        environment: environment,
+      final built = await withLightningHelper(
+        client: client,
+        installed: runnerBuilder,
+        sha256: env['OPENCI_LIGHTNING_SHA256'],
+        run: (path) => runApkBuilder(
+          path,
+          ['release-v1', metadata],
+          project: project,
+          environment: environment,
+        ),
       );
       if (built) {
         final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';

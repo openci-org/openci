@@ -71,6 +71,18 @@ services:
           - name: cors
           - name: key-auth
 
+  - name: build-cache
+    url: http://dashboard-api:9000
+    read_timeout: 190000
+    write_timeout: 190000
+    retries: 0
+    routes:
+      - name: build-cache
+        paths: ["~/functions/v1/build-cache$"]
+        strip_path: false
+        request_buffering: false
+        response_buffering: false
+
   - name: github-webhook
     url: http://github-webhook:9000
     routes:

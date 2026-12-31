@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:openci_workflow/openci_workflow.dart';
 import 'package:openci_workflow/src/flutter/build_signed_ipa.dart';
 import 'package:openci_workflow/src/flutter/ios_builder.dart';
@@ -117,6 +120,35 @@ exit "${STATUS:-0}"
       await helper.delete();
       expect(await invoke(), isFalse);
     });
+
+    test(
+      'declines unverified helpers without running the installed one',
+      () async {
+        final bytes = await helper.readAsBytes();
+        final pin = 'f' * 64;
+        env['OPENCI_CACHE_BACKEND'] = 'supabase';
+        env['OPENCI_CACHE_URL'] = 'https://ci.example/functions/v1/build-cache';
+        env['OPENCI_LIGHTNING_SHA256'] = pin;
+        // Reject both a forged checksum and a valid checksum for another binary.
+        for (final digest in [pin, sha256.convert(bytes).toString()]) {
+          final result = await http.runWithClient(
+            () => invoke(signed: false),
+            () => MockClient(
+              (_) async => http.Response.bytes(
+                bytes,
+                200,
+                headers: {
+                  'content-length': bytes.length.toString(),
+                  'x-amz-meta-sha256': digest,
+                },
+              ),
+            ),
+          );
+          expect(result, isFalse);
+        }
+        expect(await request.exists(), isFalse);
+      },
+    );
   });
 
   group('buildIosArchive', () {

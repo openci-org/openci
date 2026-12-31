@@ -28,6 +28,10 @@ const envVars = [
   "ORCHARD_TOKEN",
   "ORCHARD_IMAGE",
   "BUILD_LOG_SECRETS",
+  "BUILD_CACHE_URL",
+  "LIGHTNING_WORKFLOWS",
+  "LIGHTNING_APK_SHA256",
+  "LIGHTNING_IOS_SHA256",
 ].flatMap((key) => {
   const value = Deno.env.get(key);
   return value ? [[key, value]] : [];
@@ -63,6 +67,7 @@ Deno.serve(async (request) => {
       ? envVars.filter(([k]) =>
         !k.startsWith("INCUS_") && !k.startsWith("ORCHARD_") &&
         k !== "BUILD_LOG_SECRETS" &&
+        k !== "BUILD_CACHE_URL" && !k.startsWith("LIGHTNING_") &&
         k !== "BUILD_WORKER_DB_URL"
       )
       : envVars.filter(([k]) =>

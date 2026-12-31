@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { createHash, randomBytes } from "node:crypto";
 import { githubApp } from "../_shared/github.ts";
 import type { Repo, Source } from "../_shared/github_build.ts";
 import type { Claim, Sql } from "./build.ts";
@@ -9,9 +10,49 @@ export type Step = {
   environment?: Record<string, string>;
   fetch?: Repo;
   useSecrets?: true;
+  lightning?: true;
 };
 
 export type Secret = { name: string; value: string };
+
+// Fetch the Vault values and pin their versions in one database snapshot.
+// A bearer is independent of the worker's lease owner and never stored in PG.
+export async function workflowEnvironment(sql: Sql, claim: Claim, step: Step) {
+  if (!step.useSecrets) return stepEnvironment(step, []);
+  const { job_id, run_id, owner } = claim;
+  const url = Deno.env.get("BUILD_CACHE_URL");
+  if (!step.lightning || !url?.startsWith("https://")) {
+    return stepEnvironment(
+      step,
+      await sql<Secret[]>`select * from
+      private.build_secrets(${job_id},${run_id},${owner})`,
+    );
+  }
+  const token = randomBytes(32).toString("hex");
+  const hash = createHash("sha256").update(token).digest("hex");
+  const rows = await sql<(Secret & { issued: boolean })[]>`
+    select issued,s.name,s.value
+    from private.issue_build_cache(${job_id},${run_id},${owner},${hash}) as issued
+    left join private.build_secrets(${job_id},${run_id},${owner}) s on true`;
+  const result = stepEnvironment(step, rows.filter((row) => row.name != null));
+  if (rows[0].issued) {
+    const digest = Deno.env.get(
+      claim.machine === "macos-latest"
+        ? "LIGHTNING_IOS_SHA256"
+        : "LIGHTNING_APK_SHA256",
+    );
+    result.environment = {
+      ...result.environment,
+      OPENCI_CACHE_BACKEND: "supabase",
+      OPENCI_CACHE_URL: url,
+      OPENCI_CACHE_TOKEN: token,
+      ...(digest ? { OPENCI_LIGHTNING_SHA256: digest } : {}),
+    };
+    result.masks.add(token);
+    result.masks.add(Buffer.from(token).toString("base64"));
+  }
+  return result;
+}
 
 // The SDK reads these values from Platform.environment. Do not modify the
 // shared environment used by pub get or put credentials in the step list.
@@ -165,6 +206,12 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
       cwd,
       environment,
       useSecrets: true,
+      ...(source.pullNumber !== null &&
+          Deno.env.get("LIGHTNING_WORKFLOWS")?.split(",").includes(
+            job.workflow_path,
+          )
+        ? { lightning: true as const }
+        : {}),
       argv: [flutter + "/bin/dart", "run", job.workflow_path],
     },
   ];

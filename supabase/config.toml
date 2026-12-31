@@ -45,3 +45,8 @@ verify_jwt = false
 [functions.team-secrets]
 import_map = "./deno.json"
 verify_jwt = false
+
+# The cache checks its per-run bearer against the active build lease.
+[functions.build-cache]
+import_map = "./deno.json"
+verify_jwt = false
