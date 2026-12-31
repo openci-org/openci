@@ -16,6 +16,7 @@ export type Output = (stream: "stdout" | "stderr", bytes: Uint8Array) => void;
 export type Exec = (
   command: readonly string[],
   output: Output,
+  options?: { cwd?: string; environment?: Record<string, string> },
 ) => Promise<number>;
 type Operation = {
   id: string;
@@ -102,11 +103,12 @@ export function incusVm(
     return op.metadata;
   }
 
-  async function exec(command: readonly string[], output: Output) {
+  const exec: Exec = async (command, output, options) => {
     if (!command[0]) throw new Error("Missing Incus command");
     const op: Operation = await request(path + "/exec", "POST", {
       command,
-      cwd: "/home/admin",
+      cwd: options?.cwd ?? "/home/admin",
+      environment: options?.environment,
       interactive: false,
       "wait-for-websocket": true,
     });
@@ -133,7 +135,7 @@ export function incusVm(
       // A broken stream also cancels any outstanding HTTP operation wait.
       finished.abort();
     }
-  }
+  };
 
   async function run<T>(work: (exec: Exec) => Promise<T>): Promise<T> {
     const storage = await request("/storage-pools/" + pool);

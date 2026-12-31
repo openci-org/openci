@@ -1,0 +1,131 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:shelf/shelf.dart';
+import 'package:test/test.dart';
+
+import '../bin/planner.dart' show plan;
+
+Map<String, String> file(String path, [String? source]) => {
+  'path': path,
+  'source': source ?? File('../../$path').readAsStringSync(),
+};
+
+Future<Response> request(
+  List<Object> files, {
+  String event = 'pull_request',
+  String branch = 'develop',
+  List<Object>? changes,
+}) => plan(
+  Request(
+    'POST',
+    Uri.parse('http://localhost/plan'),
+    body: jsonEncode({
+      'event': event,
+      'branch': branch,
+      'workflows': files,
+      'changedFiles': changes,
+    }),
+  ),
+);
+
+void main() {
+  test('selects actual OpenCI Linux workflows and marks path skips', () async {
+    final response = await request(
+      [
+        file('openci/supabase/ci.dart'),
+        file('openci/supabase/rls.dart'),
+        file('openci/helper.dart', "void main() => throw 'never execute';"),
+      ],
+      changes: ['supabase/functions/github-webhook/index.ts'],
+    );
+    expect(response.statusCode, 200);
+    expect(jsonDecode(await response.readAsString()), {
+      'workflows': [
+        for (final (path, name, skipped) in [
+          ('ci', 'Edge Functions', false),
+          ('rls', 'RLS', true),
+        ])
+          {
+            'path': 'openci/supabase/$path.dart',
+            'name': 'ci: Supabase $name',
+            'machine': 'linux-medium',
+            'flutterVersion': '3.50.3',
+            'cancelPreviousRuns': true,
+            'skipped': skipped,
+          },
+      ],
+    });
+  });
+
+  test('honors branch, event and machine and runs on unknown diff', () async {
+    const source = """
+    void main() {
+      OpenCI.init(
+        workflowName: 'test',
+        machine: MachineType.linuxLarge,
+        cancelPreviousRuns: false,
+        ciTriggers: [CITrigger.push(branch: 'main', triggerPaths:['lib/**'])],
+      );
+      throw 'never execute';
+    }
+    """;
+    final files = [
+      file('openci/test.dart', source),
+      file('openci/mac.dart', source.replaceAll('linuxLarge', 'macOsLatest')),
+    ];
+    for (final result in [
+      await request(files),
+      await request(files, event: 'push'),
+    ]) {
+      expect(jsonDecode(await result.readAsString()), {
+        'workflows': <Object>[],
+      });
+    }
+    final result = await request(files, event: 'push', branch: 'main');
+    expect(jsonDecode(await result.readAsString()), {
+      'workflows': [
+        {
+          'path': 'openci/test.dart',
+          'name': 'test',
+          'machine': 'linux-large',
+          'flutterVersion': null,
+          'cancelPreviousRuns': false,
+          'skipped': false,
+        },
+      ],
+    });
+  });
+
+  test(
+    'rejects ambiguous paths, malformed contents and excessive sizes',
+    () async {
+      final ci = file('openci/ci.dart', 'void main() {}');
+      for (final files in [
+        [ci, ci],
+        [file('openci/../escape.dart', '')],
+        [file('openci/generated/paths.g.dart', '')],
+        [file('openci/ci.dart', 'x' * (256 * 1024 + 1))],
+        [
+          file(
+            'openci/ci.dart',
+            'void main() { OpenCI.init(machine: MachineType.unknown); }',
+          ),
+        ],
+        [
+          {'path': 'openci/ci.dart', 'source': 0},
+        ],
+      ]) {
+        final response = await request(files);
+        expect(response.statusCode, 400);
+        expect(await response.readAsString(), isEmpty);
+      }
+      expect((await request([ci], changes: [1])).statusCode, 400);
+      expect((await request([ci], event: 'fork_pull_request')).statusCode, 400);
+      final huge = await request([
+        file('openci/ci.dart', 'x' * (4 * 1024 * 1024)),
+      ]);
+      expect(huge.statusCode, 413);
+    },
+  );
+}

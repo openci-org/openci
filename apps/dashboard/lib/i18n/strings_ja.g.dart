@@ -750,6 +750,38 @@ class _Translations$logs$ja extends Translations$logs$en {
 
   // Translations
   @override
+  String get builds => 'ビルド';
+  @override
+  String get emptyBuilds => 'ビルドはまだありません';
+  @override
+  String get queued => '待機中';
+  @override
+  String get running => '実行中';
+  @override
+  String get succeeded => '成功';
+  @override
+  String get failed => '失敗';
+  @override
+  String get cancelled => 'キャンセル済み';
+  @override
+  String get skipped => 'スキップ';
+  @override
+  String get timedOut => 'タイムアウト';
+  @override
+  String get cancelBuild => 'ビルドをキャンセル';
+  @override
+  String get cancelling => 'キャンセル中…';
+  @override
+  String step({required Object number}) => 'ステップ ${number}';
+  @override
+  String exitCode({required Object code}) => '終了コード ${code}';
+  @override
+  String get older => '前のログ';
+  @override
+  String get newer => '次のログ';
+  @override
+  String get latest => '最新のログ';
+  @override
   String get title => 'CI/CDログ';
   @override
   String get empty => 'アクティブなCI/CDログはありません';
@@ -1404,6 +1436,22 @@ extension on TranslationsJa {
             '本当に「${teamName}」を削除しますか？この操作は元に戻せません。このチームに関連するすべてのワークフロー、シークレット、環境変数が完全に削除されます。',
       'team.deletedSuccess' => 'チームが削除されました',
       'team.cannotDeleteLastTeam' => '最後のチームは削除できません。先に別のチームを作成してください。',
+      'logs.builds' => 'ビルド',
+      'logs.emptyBuilds' => 'ビルドはまだありません',
+      'logs.queued' => '待機中',
+      'logs.running' => '実行中',
+      'logs.succeeded' => '成功',
+      'logs.failed' => '失敗',
+      'logs.cancelled' => 'キャンセル済み',
+      'logs.skipped' => 'スキップ',
+      'logs.timedOut' => 'タイムアウト',
+      'logs.cancelBuild' => 'ビルドをキャンセル',
+      'logs.cancelling' => 'キャンセル中…',
+      'logs.step' => ({required Object number}) => 'ステップ ${number}',
+      'logs.exitCode' => ({required Object code}) => '終了コード ${code}',
+      'logs.older' => '前のログ',
+      'logs.newer' => '次のログ',
+      'logs.latest' => '最新のログ',
       'logs.title' => 'CI/CDログ',
       'logs.empty' => 'アクティブなCI/CDログはありません',
       'logs.loadFailed' =>

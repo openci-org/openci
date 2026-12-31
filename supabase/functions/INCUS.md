@@ -1,9 +1,9 @@
 # Linux builds with self-hosted Supabase
 
 One Edge Function invocation owns a single disposable Incus VM. Only a trusted
-scheduler can submit commands. No endpoint accepts a command, job ID, Incus
-credential or VM configuration from the Dashboard. This is a manual build path.
-The GitHub webhook still only handles changes to repository access.
+scheduler can submit commands. The Dashboard can cancel or retry an existing job
+by ID. It cannot supply a command, revision, credential or VM setting. See
+[GitHub setup](GITHUB.md) to enable automatic builds.
 
 ## Host and database
 
@@ -36,18 +36,18 @@ The GitHub webhook still only handles changes to repository access.
 ## Start the worker
 
 From the checkout root run
-`docker compose -p genuineci-build -f supabase/runtime/compose.yaml up -d` with
-`SUPABASE_NETWORK` set to the private Docker network used by Postgres and
+`docker compose -p genuineci-build -f supabase/runtime/compose.yaml up -d --build`
+with `SUPABASE_NETWORK` set to the private Docker network used by Postgres and
 `INCUS_CA_FILE` set to the absolute path of the PEM CA bundle for Incus. The
 compose file sets `SSL_CERT_FILE` and `DENO_TLS_CA_STORE=mozilla,system` for
 both HTTPS and WSS. Keep port 9000 internal. Use a separate network alias if
 multiple stacks share the same Docker network.
 
-Use `per_request` and keep `BUILD_WORKERS` above the database capacity so
-recovery can run while all slots are occupied. The database defaults to one
-slot. The worker timeout allows five minutes beyond the maximum 24-hour build
-for startup and cleanup. The CPU and memory limits apply to the Edge worker,
-independently of the VM limits.
+Use `per_request` and keep `BUILD_WORKERS` at least two above database capacity
+for GitHub synchronization and recovery. The database defaults to one slot. The
+worker timeout allows five minutes beyond the maximum 24-hour build for startup
+and cleanup. The CPU and memory limits apply to the Edge worker, independently
+of the VM limits.
 
 Enable dispatch from a trusted database session after startup.
 

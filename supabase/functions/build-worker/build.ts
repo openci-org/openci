@@ -1,3 +1,5 @@
+import { workflowSteps } from "./workflow.ts";
+import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
 import { collectLogs } from "./logs.ts";
@@ -48,8 +50,9 @@ async function steps(
   secrets: string[],
   abort: AbortController,
 ) {
-  const { team_id, run_id, commands } = claim;
-  for (const [position, argv] of commands.entries()) {
+  const { team_id, run_id } = claim;
+  const steps = await workflowSteps(sql, claim);
+  for (const [position, command] of steps.entries()) {
     abort.signal.throwIfAborted();
     const [step] =
       await sql`insert into public.build_steps(team_id, run_id, position)
@@ -58,21 +61,36 @@ async function steps(
       where r.run_id=${run_id} and not r.recovering and j.cancel_requested_at is null
         and r.deadline > clock_timestamp() for update of r returning id`;
     if (!step) return false;
-    const logs = collectLogs(secrets, async (sequence, entries) => {
-      const inserted =
-        await sql`insert into public.build_log_chunks(team_id,run_id,step_id,sequence,entries)
+    const token = command.fetch ? await checkoutToken(command.fetch) : null;
+    const basic = token ? btoa("x-access-token:" + token) : null;
+    const logs = collectLogs(
+      token && basic ? [...secrets, token, basic] : secrets,
+      async (sequence, entries) => {
+        const inserted =
+          await sql`insert into public.build_log_chunks(team_id,run_id,step_id,sequence,entries)
         select ${team_id},${run_id},${step.id},${sequence},${sql.json(entries)}
         from private.build_requests where run_id=${run_id} and not recovering for update`;
-      if (!inserted.count) throw new Error("Lost build lease");
-    }, abort);
+        if (!inserted.count) throw new Error("Lost build lease");
+      },
+      abort,
+    );
     let code: number;
     try {
       code = await exec(
-        ["/usr/sbin/runuser", "-u", "admin", "--", ...argv],
+        ["/usr/sbin/runuser", "-u", "admin", "--", ...command.argv],
         logs.output,
+        {
+          cwd: command.cwd,
+          environment: basic
+            ? {
+              GIT_AUTH_HEADER: "Authorization: Basic " + basic,
+              GIT_TERMINAL_PROMPT: "0",
+            }
+            : command.environment,
+        },
       );
     } finally {
-      await logs.finish();
+      await Promise.all([logs.finish(), token && revokeToken(token)]);
     }
     abort.signal.throwIfAborted();
     await sql`update public.build_steps set exit_code=${code},finished_at=now(),

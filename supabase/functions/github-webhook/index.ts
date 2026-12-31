@@ -1,3 +1,4 @@
+import { receiveBuild } from "./build.ts";
 import { database, env, githubApp, positiveId } from "../_shared/github.ts";
 const sql = database();
 
@@ -29,6 +30,9 @@ export async function handle(request: Request) {
       return reply(401);
     }
     const payload = JSON.parse(new TextDecoder().decode(body));
+    if (event === "push" || event === "pull_request") {
+      return reply(await receiveBuild(sql, delivery, event, payload));
+    }
     const all = event === "installation" &&
       ["deleted", "suspend"].includes(payload.action);
     const removed = event === "installation_repositories" &&

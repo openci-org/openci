@@ -52,6 +52,7 @@ void main() {
     String userId = 'alice',
     Future<http.Response> Function(http.Request)? members,
     http.Response Function(http.Request)? repositories,
+    http.Response Function(http.Request)? builds,
     bool signedIn = true,
   }) async {
     // Start the SDK's JSON isolate outside the fake test clock.
@@ -74,6 +75,10 @@ void main() {
               'token_type': 'bearer',
               'user': {'id': userId, 'email': _email},
             }),
+            '/rest/v1/build_jobs' ||
+            '/rest/v1/build_log_chunks' ||
+            '/rest/v1/rpc/retry_build' ||
+            '/rest/v1/rpc/cancel_build' => builds!(request),
             '/rest/v1/github_repositories' =>
               repositories?.call(request) ?? request.json([]),
             '/rest/v1/rpc/list_team_members' when members == null =>
@@ -407,6 +412,137 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'Selected team can page step output, retry and cancel the new job',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      var cancelled = false;
+      final job = {
+        'id': 'before',
+        'run_number': 7,
+        'status': 'failed',
+        'repository_full_name': 'org/service',
+        'workflow_name': 'Linux test',
+        'pull_request_number': 40,
+        'head_sha': 'abcd1234' * 5,
+        'branch': 'develop',
+        'created_at': '2026-12-30T05:42:21Z',
+        'build_runs': [
+          {
+            'build_steps': [
+              {'id': 's', 'position': 1, 'status': 'failed', 'exit_code': 2},
+            ],
+          },
+        ],
+      };
+      final calls = <String>[];
+      await pumpApp(
+        tester,
+        twoTeams,
+        builds: (request) {
+          final query = request.url.queryParameters;
+          final path = request.url.path;
+          if (path.contains('/rpc/')) {
+            calls.add('$path ${jsonDecode(request.body)['p_job_id']}');
+            if (path.endsWith('retry_build')) return request.json('after');
+            cancelled = true;
+            return request.json(true);
+          }
+          if (query['team_id'] != 'eq.b') throw StateError('Wrong team');
+          if (path.endsWith('/build_jobs')) {
+            return switch (query['id']) {
+              null => request.json([job]),
+              'eq.before' => request.json(job),
+              'eq.after' => request.json({
+                ...job,
+                'id': 'after',
+                'run_number': 8,
+                'status': cancelled ? 'cancelled' : 'queued',
+                'build_runs': [],
+              }),
+              _ => throw StateError('Unexpected ID'),
+            };
+          }
+          if (query['step_id'] != 'eq.s') throw StateError('Wrong step');
+          final older = query['sequence'] == 'lt.17';
+          return request.json([
+            for (final number in older ? [2, 1] : [18, 17])
+              {
+                'sequence': number,
+                'entries': [
+                  {'stream': 'stdout', 'text': 'out$number '},
+                  {'stream': 'stderr', 'text': 'err$number '},
+                ],
+              },
+          ]);
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Second'));
+      await tap(tester, find.text(t.logs.builds));
+      expect(
+        find.textContaining('org/service · #40 · develop · abcd123'),
+        findsOneWidget,
+      );
+      await tap(tester, find.textContaining('Linux test'));
+      String logs() => tester
+          .widget<SelectableText>(find.byType(SelectableText))
+          .textSpan!
+          .toPlainText();
+      expect(logs(), 'out17 err17 out18 err18 ');
+      await tap(tester, find.text(t.logs.older));
+      expect(logs(), 'out1 err1 out2 err2 ');
+      await tap(tester, find.text(t.logs.newer));
+      expect(logs(), 'out17 err17 out18 err18 ');
+
+      await tap(tester, find.text(t.logs.retryJob));
+      expect(find.textContaining('#8'), findsOneWidget);
+      expect(find.byType(SelectableText), findsNothing);
+      await tap(tester, find.text(t.logs.cancelBuild));
+      expect(find.textContaining(t.logs.cancelled), findsOneWidget);
+      expect(calls, [
+        '/rest/v1/rpc/retry_build before',
+        '/rest/v1/rpc/cancel_build after',
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Skipped jobs cannot be retried and signing out closes history', (
+    tester,
+  ) async {
+    final client = await pumpApp(
+      tester,
+      twoTeams,
+      builds: (request) {
+        final job = {
+          'id': 'skip',
+          'status': 'skipped',
+          'repository_full_name': 'org/service',
+          'workflow_name': 'CLI',
+          'created_at': '2026-12-30T05:42:21Z',
+        };
+        return request.json(
+          request.url.queryParameters.containsKey('id') ? job : [job],
+        );
+      },
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(t.logs.builds));
+    await tap(tester, find.text('CLI'));
+    expect(find.textContaining(t.logs.skipped), findsOneWidget);
+    expect(find.text(t.logs.retryJob), findsNothing);
+    expect(find.text(t.logs.cancelBuild), findsNothing);
+    await client.auth.signOut();
+    await tester.pumpAndSettle();
+    expect(find.text('CLI'), findsNothing);
+    expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
+  });
 
   testWidgets(
     'GitHub uses the selected team and shows only its access warnings',

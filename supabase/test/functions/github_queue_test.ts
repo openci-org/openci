@@ -1,0 +1,332 @@
+import { deepStrictEqual, equal, ok, rejects } from "node:assert/strict";
+import { createHmac, generateKeyPairSync } from "node:crypto";
+import { database } from "../../functions/_shared/database.ts";
+import type { Check } from "../../functions/_shared/github_build.ts";
+import type { Exec } from "../../functions/_shared/incus.ts";
+import { type Claim, runBuild } from "../../functions/build-worker/build.ts";
+import { workflowSteps } from "../../functions/build-worker/workflow.ts";
+import { sync } from "../../functions/github-builds/index.ts";
+import { handle } from "../../functions/github-webhook/index.ts";
+
+Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", async () => {
+  equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");
+  const sql = database(),
+    team = crypto.randomUUID(),
+    member = crypto.randomUUID();
+  const host = team + ".example.test",
+    delivery = crypto.randomUUID(),
+    removal = crypto.randomUUID();
+  const settings = {
+    GITHUB_APP_ID: "77",
+    GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
+    GITHUB_APP_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 })
+      .privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    GITHUB_WEBHOOK_SECRET: "fixture",
+    PLANNER_URL: "http://planner.test/plan",
+  };
+  const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
+  for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
+  const original = globalThis.fetch;
+  const headSha = "a".repeat(40),
+    baseSha = "b".repeat(40),
+    checkoutSha = "c".repeat(40);
+  const repository = { id: 42, full_name: "org/app" };
+  const path = "openci/supabase/ci.dart", name = "ci: Supabase";
+  const workflows = [{ path, source: "void main() {}" }],
+    changedFiles = ["supabase/config.toml"];
+  const token = "test-checkout-token", basic = btoa("x-access-token:" + token);
+  let revoked = false;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(String(input));
+    if (url.href === settings.PLANNER_URL) {
+      deepStrictEqual(JSON.parse(init!.body as string), {
+        event: "pull_request",
+        branch: "develop",
+        workflows,
+        changedFiles,
+      });
+      return Promise.resolve(
+        Response.json({
+          workflows: [{
+            path,
+            name,
+            flutterVersion: "3.50.3",
+            cancelPreviousRuns: true,
+            skipped: false,
+          }],
+        }),
+      );
+    }
+    equal(url.host, host);
+    if (url.pathname === "/api/v3/app/installations/9/access_tokens") {
+      deepStrictEqual(JSON.parse(init!.body as string), {
+        repository_ids: [42],
+        permissions: { contents: "read" },
+      });
+      return Promise.resolve(Response.json({ token }));
+    }
+    equal(url.pathname, "/api/v3/installation/token");
+    equal(init?.method, "DELETE");
+    equal(new Headers(init.headers).get("authorization"), "Bearer " + token);
+    revoked = true;
+    return Promise.resolve(new Response(null, { status: 204 }));
+  };
+  async function send(remove = false) {
+    const body = JSON.stringify({
+      installation: { id: 9 },
+      repository,
+      ...(remove ? { action: "removed", repositories_removed: [repository] } : {
+        action: "opened",
+        number: 3,
+        pull_request: {
+          head: { repo: repository, ref: "feature", sha: headSha },
+          base: { repo: repository, ref: "develop" },
+        },
+      }),
+    });
+    const response = await handle(
+      new Request("http://localhost/github-webhook", {
+        method: "POST",
+        body,
+        headers: {
+          "x-github-delivery": remove ? removal : delivery,
+          "x-github-event": remove
+            ? "installation_repositories"
+            : "pull_request",
+          "x-hub-signature-256": "sha256=" +
+            createHmac("sha256", settings.GITHUB_WEBHOOK_SECRET).update(body)
+              .digest("hex"),
+        },
+      }),
+    );
+    equal(response.status, 204);
+  }
+  const checks: Check[] = [];
+  const flush = () =>
+    sync(sql, (_repo, source) => {
+      equal(source.headSha, headSha);
+      return Promise.resolve({ workflows, changedFiles, checkoutSha, baseSha });
+    }, (_repo, check) => {
+      checks.push(check);
+      return Promise.resolve(15);
+    });
+  const claim = () =>
+    sql.begin(async (tx) => {
+      const [wake] =
+        await tx`update private.build_dispatch set wake_token=gen_random_uuid(),
+      wake_until=now()+interval '30 seconds' where worker_url is null returning wake_token`;
+      const [row] = await tx<
+        Claim[]
+      >`select * from private.claim_build(${wake.wake_token})`;
+      equal(row.team_id, team);
+      return row;
+    });
+  const retry = (user: string, job: string) =>
+    sql.begin(async (tx) => {
+      await tx`set local role authenticated`;
+      await tx`select set_config('request.jwt.claim.sub',${user},true)`;
+      const [row] = await tx`select public.retry_build(${job}) id`;
+      return row.id;
+    });
+
+  try {
+    const [state] = await sql`select worker_url is null and wake_token is null
+      and (select worker_url is null from private.github_dispatch)
+      and not exists(select from private.build_requests) as idle from private.build_dispatch`;
+    ok(
+      state.idle,
+      "Use a fresh local Supabase instance with dispatch disabled",
+    );
+    await sql`insert into auth.users(id) values(${member})`;
+    await sql`insert into public.teams(id,name) values(${team},'GitHub queue test')`;
+    await sql`insert into public.team_members(team_id,user_id) values(${team},${member})`;
+    await sql`insert into public.github_repositories
+      (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_ci)
+      values (${team},${host},77,9,42,1,'org/app','develop',true)`;
+    await send();
+    await flush();
+    await send();
+    await flush();
+    const run = await claim();
+    await flush();
+    const commands: string[][] = [];
+    const exec: Exec = (argv, output, options) => {
+      commands.push(argv.slice(4));
+      const env = options?.environment;
+      if (argv.includes("fetch")) {
+        equal(env?.GIT_AUTH_HEADER, "Authorization: Basic " + basic);
+        output("stderr", new TextEncoder().encode(token + " " + basic));
+      } else {
+        equal(env?.GIT_AUTH_HEADER, undefined);
+      }
+      if (argv.includes("checkout")) ok(revoked);
+      if (argv.includes(path)) {
+        const context = JSON.parse(env!.OPENCI_CONTEXT);
+        deepStrictEqual([
+          context.event,
+          context.headSha,
+          context.baseSha,
+          context.checkoutSha,
+          context.runNumber,
+        ], ["pull_request", headSha, baseSha, checkoutSha, 1]);
+      }
+      return Promise.resolve(0);
+    };
+    await runBuild(
+      sql,
+      run,
+      () => ({
+        run: (work) => work(exec),
+        recover: () => Promise.reject(Error("unexpected recovery")),
+      }),
+      [],
+    );
+    // Turning off new builds must still let pending Check updates drain.
+    await sql`update public.github_repositories set linux_ci=false where team_id=${team}`;
+    await rejects(retry(member, run.job_id), { code: "42501" });
+    await flush();
+    deepStrictEqual(
+      checks,
+      ["queued", "running", "succeeded"].map((status, i) => ({
+        name,
+        headSha,
+        jobId: run.job_id,
+        checkId: i ? 15 : null,
+        status,
+      })),
+    );
+    equal(commands[2].at(-1), checkoutSha);
+    deepStrictEqual(commands[3], ["git", "checkout", "--detach", checkoutSha]);
+    deepStrictEqual(commands.at(-1), [
+      "/home/admin/fvm/versions/3.50.3/bin/dart",
+      "run",
+      path,
+    ]);
+    const [log] =
+      await sql`select entries from public.build_log_chunks where run_id=${run.run_id}`;
+    equal(log.entries[0].text, "*** ***");
+
+    await sql`update public.github_repositories set linux_ci=true where team_id=${team}`;
+    await rejects(retry(crypto.randomUUID(), run.job_id), { code: "42501" });
+    const id = await retry(member, run.job_id);
+    const next = await claim();
+    equal(next.job_id, id);
+    const steps = await workflowSteps(sql, next);
+    equal(steps[3].argv.at(-1), checkoutSha);
+    equal(steps.at(-1)?.environment?.OPENCI_RUN_NUMBER, "2");
+    await send(true);
+    await rejects(workflowSteps(sql, next), /expired/);
+    await rejects(retry(member, run.job_id), { code: "42501" });
+  } finally {
+    globalThis.fetch = original;
+    for (const [k, v] of saved) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+    await sql`delete from pgmq.q_genuineci_builds where msg_id in
+      (select message_id from private.build_requests where team_id=${team})`;
+    await sql`delete from private.build_requests where team_id=${team}`;
+    await sql`delete from public.teams where id=${team}`;
+    await sql`delete from private.github_deliveries where delivery_id in (${delivery},${removal})`;
+    await sql`delete from auth.users where id=${member}`;
+    await sql.end();
+  }
+});
+
+Deno.test("Only enabled workflows run, a late revision cannot supersede a newer PR", async () => {
+  equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");
+  const { receiveBuild } = await import(
+    "../../functions/github-webhook/build.ts"
+  );
+  const sql = database(), team = crypto.randomUUID(), host = team + ".test";
+  const old = "a".repeat(40),
+    head = "b".repeat(40),
+    repository = { id: 8, full_name: "owner/app" };
+  const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
+  const send = (i: number, kind: string, payload: object) =>
+    receiveBuild(sql, ids[i], kind, {
+      repository,
+      installation: { id: 9 },
+      ...payload,
+    });
+  const pr = (action: string, sha: string, repo = repository) => ({
+    action,
+    number: 1,
+    before: old,
+    pull_request: {
+      head: { sha, ref: "feature", repo },
+      base: { ref: "main", repo: repository },
+    },
+  });
+  const settings = {
+    GITHUB_APP_ID: "77",
+    GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
+    PLANNER_URL: "http://planner.test/plan",
+  };
+  const saved = Object.keys(settings).map((k) => [k, Deno.env.get(k)] as const);
+  for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
+  const original = globalThis.fetch;
+  const paths = ["openci/ci.dart", "openci/deploy.dart"];
+  globalThis.fetch = () =>
+    Promise.resolve(Response.json({
+      workflows: paths.map((path) => ({
+        name: path,
+        path,
+        skipped: true,
+        cancelPreviousRuns: true,
+        flutterVersion: null,
+      })),
+    }));
+  try {
+    await sql`insert into public.teams(id,name) values(${team},'CI filters')`;
+    await sql`insert into public.github_repositories
+      (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_workflows)
+      values (${team},${host},77,9,8,1,'owner/app','main',array['openci/ci.dart'])`;
+    const push = { ref: "refs/heads/main", after: head };
+    await send(0, "push", push);
+    await sql`update public.github_repositories set linux_ci=true where team_id=${team}`;
+    await send(
+      1,
+      "pull_request",
+      pr("opened", head, { ...repository, id: 66 }),
+    );
+    await send(2, "push", { ...push, deleted: true });
+    await send(3, "pull_request", pr("opened", old));
+    await send(4, "pull_request", pr("synchronize", head));
+    await send(5, "push", push);
+    const due =
+      await sql`select source from private.active_events where team_id=${team} and due is not null order by received_at`;
+    deepStrictEqual(due.map((r) => [r.source.pullNumber, r.source.headSha]), [[
+      1,
+      head,
+    ], [null, head]]);
+    for (let n = 0; n < 2; n++) {
+      await sync(sql, (_repo, _source, enabled) => {
+        deepStrictEqual(enabled, [paths[0]]);
+        return Promise.resolve({
+          workflows: [{ path: paths[0], source: "" }],
+          changedFiles: [],
+          checkoutSha: head,
+          baseSha: null,
+        });
+      }, () => Promise.resolve(91));
+    }
+    const jobs =
+      await sql`select workflow_name,status from public.build_jobs where team_id=${team}`;
+    equal(jobs.length, 2);
+    ok(
+      jobs.every((j) => j.workflow_name === paths[0] && j.status === "skipped"),
+    );
+  } finally {
+    globalThis.fetch = original;
+    for (const [k, v] of saved) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+    await sql`delete from public.teams where id=${team}`;
+    await sql`delete from private.github_deliveries where delivery_id in ${
+      sql(ids)
+    }`;
+    await sql.end();
+  }
+});

@@ -28,25 +28,42 @@ class WorkflowPlan {
   final bool cancelClosedPullRequest;
 }
 
-Iterable<ParsedCITrigger> matchingTriggers(
-  ParsedWorkflow workflow,
-  GitHubWebhookPayload event,
-) => workflow.ciTriggers.where(
-  (trigger) => trigger.matches(
-    eventType: event.triggerType,
-    branch: event.triggerBranch,
-  ),
-);
+enum TriggerMatch { none, run, skipped, needsChangedFiles }
+
+/// Both planners run a matching workflow if a complete diff is unavailable.
+TriggerMatch matchWorkflow(
+  ParsedWorkflow workflow, {
+  required String eventType,
+  required String branch,
+  required List<String>? changedFiles,
+}) {
+  final triggers = workflow.ciTriggers
+      .where((trigger) => trigger.matches(eventType: eventType, branch: branch))
+      .toList();
+  if (triggers.isEmpty) return TriggerMatch.none;
+  if (triggers.any((trigger) => !trigger.hasPathFilter)) {
+    return TriggerMatch.run;
+  }
+  if (changedFiles == null) return TriggerMatch.needsChangedFiles;
+  return triggers.any((trigger) => trigger.matchesChangedFiles(changedFiles))
+      ? TriggerMatch.run
+      : TriggerMatch.skipped;
+}
 
 /// An unfiltered matching trigger already runs its workflow without an API call.
 bool needsChangedFiles(
   Iterable<ParsedWorkflow> workflows,
   GitHubWebhookPayload event,
-) => workflows.any((workflow) {
-  final triggers = matchingTriggers(workflow, event).toList();
-  return triggers.isNotEmpty &&
-      triggers.every((trigger) => trigger.hasPathFilter);
-});
+) => workflows.any(
+  (workflow) =>
+      matchWorkflow(
+        workflow,
+        eventType: event.triggerType,
+        branch: event.triggerBranch,
+        changedFiles: null,
+      ) ==
+      TriggerMatch.needsChangedFiles,
+);
 
 WorkflowPlan planJobs({
   required GitHubWebhookPayload event,
@@ -63,20 +80,23 @@ WorkflowPlan planJobs({
       changedFiles?.baseSha != null &&
       changedFiles?.headSha == event.commitSha;
   for (final workflow in workflows) {
-    final triggers = matchingTriggers(workflow, event).toList();
-    if (triggers.isEmpty) continue;
-    final filtered = triggers.every((trigger) => trigger.hasPathFilter);
-    if (filtered && complete) {
-      if (!triggers.any(
-        (trigger) => trigger.matchesChangedFiles(changedFiles!.paths),
-      )) {
+    switch (matchWorkflow(
+      workflow,
+      eventType: event.triggerType,
+      branch: event.triggerBranch,
+      changedFiles: complete ? changedFiles!.paths : null,
+    )) {
+      case TriggerMatch.none:
+        continue;
+      case TriggerMatch.skipped:
         skipped.add(
           SkippedWorkflow(workflow.workflowName, workflow.workflowFileName),
         );
         continue;
-      }
-    } else if (filtered) {
-      fallback = changedFiles?.reason ?? 'changed_files_unavailable';
+      case TriggerMatch.needsChangedFiles:
+        fallback = changedFiles?.reason ?? 'changed_files_unavailable';
+      case TriggerMatch.run:
+        break;
     }
     if (event.pullRequestNumber != null && workflow.cancelPreviousRuns) {
       autoCancelWorkflowFiles.add(workflow.workflowFileName);
