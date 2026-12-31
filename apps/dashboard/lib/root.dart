@@ -2,6 +2,7 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/account_setup_provider.dart';
 import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/auth/email_otp_page.dart';
+import 'package:dashboard/build_logs/supabase_builds_page.dart';
 import 'package:dashboard/connections/active_connection_profile_provider.dart';
 import 'package:dashboard/connections/connection_firebase_auth.dart';
 import 'package:dashboard/deep_link/deep_link_listener.dart';
@@ -12,11 +13,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/validation.dart';
 
 class Root extends ConsumerWidget {
-  const Root({super.key, this.supabase});
+  const Root({super.key, this.supabase, this.initialUri});
 
   final SupabaseClient? supabase;
+  final Uri? initialUri;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,6 +33,13 @@ class Root extends ConsumerWidget {
           final user = session == null || session.isExpired
               ? null
               : session.user;
+          final home = user == null
+              ? EmailOtpPage(auth: client.auth)
+              : SupabaseTeamsPage(client: client, user: user);
+          final uri = initialUri ?? (kIsWeb ? Uri.base : null);
+          final id = uri?.queryParametersAll['build']?.singleOrNull;
+          final linked =
+              id != null && UuidValidation.isValidUUID(fromString: id);
           return MaterialApp(
             // Discard the editor and its navigation history on account changes.
             key: ValueKey(user?.id),
@@ -37,9 +47,24 @@ class Root extends ConsumerWidget {
             locale: locale,
             supportedLocales: AppLocaleUtils.supportedLocales,
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: user == null
-                ? EmailOtpPage(auth: client.auth)
-                : SupabaseTeamsPage(client: client, user: user),
+            routes: {'/': (_) => home},
+            initialRoute: '/',
+            // Preserve the GitHub target through OTP and on browser reload.
+            onGenerateInitialRoutes: !linked
+                ? null
+                : (_) => [
+                    if (user != null)
+                      MaterialPageRoute<void>(
+                        settings: const RouteSettings(name: '/'),
+                        builder: (_) => home,
+                      ),
+                    MaterialPageRoute<void>(
+                      settings: RouteSettings(name: '/?build=$id'),
+                      builder: (_) => user == null
+                          ? home
+                          : SupabaseBuildLink(client: client, jobId: id),
+                    ),
+                  ],
           );
         },
       );

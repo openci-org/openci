@@ -5,6 +5,37 @@ import 'package:dashboard/team/supabase_team_card.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class SupabaseBuildLink extends HookWidget {
+  const SupabaseBuildLink({
+    super.key,
+    required this.client,
+    required this.jobId,
+  });
+  final SupabaseClient client;
+  final String jobId;
+
+  @override
+  Widget build(BuildContext context) {
+    final revision = useState(0);
+    final team = useFuture(
+      useMemoized(() => SupabaseBuilds.forJob(client, jobId), [
+        client,
+        jobId,
+        revision.value,
+      ]),
+      preserveState: false,
+    );
+    if (team.data case final api?) return _Detail(api: api, jobId: jobId);
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t.logs.detailTitle)),
+      body: team.connectionState == ConnectionState.done && !team.hasError
+          ? Center(child: Text(context.t.logs.jobNotFound))
+          : _Waiting(error: team.hasError, retry: () => revision.value++),
+    );
+  }
+}
 
 class SupabaseBuildsPage extends HookWidget {
   const SupabaseBuildsPage({
@@ -127,9 +158,10 @@ class _Detail extends HookWidget {
                   ),
                 ),
               if (steps.isEmpty && !job.active) Text(t.logs.noSteps),
-              for (final step in steps)
+              // Keep the active step visible when the next command starts.
+              for (final step in steps.reversed)
                 ExpansionTile(
-                  key: ValueKey(step.id),
+                  key: ValueKey((step.id, step == steps.last)),
                   initiallyExpanded: step == steps.last,
                   title: Text(t.logs.step(number: step.position)),
                   subtitle: Text(

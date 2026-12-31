@@ -57,6 +57,7 @@ void main() {
     http.Response Function(http.Request)? builds,
     http.Response Function(http.Request)? secrets,
     bool signedIn = true,
+    Uri? initialUri,
   }) async {
     // Keep both the selected team and its settings visible by default.
     tester.view.devicePixelRatio = 1;
@@ -118,7 +119,9 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TranslationProvider(child: Root(supabase: client)),
+        child: TranslationProvider(
+          child: Root(supabase: client, initialUri: initialUri),
+        ),
       ),
     );
     await tester.pump();
@@ -642,6 +645,113 @@ void main() {
       expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
     },
   );
+
+  const linkedJob = 'dfda7c5b-64ef-4043-b966-d883ddbb4309';
+  final checkUrl = Uri.parse(
+    'https://dashboard.example.test/?build=$linkedJob',
+  );
+  testWidgets(
+    'GitHub Check survives OTP and follows the newest step on mobile',
+    (tester) async {
+      var count = 1;
+      final calls = <http.Request>[];
+      final client = await pumpApp(
+        tester,
+        twoTeams,
+        initialUri: checkUrl,
+        signedIn: false,
+        viewport: const Size(320, 568),
+        builds: (request) {
+          calls.add(request);
+          final query = request.url.queryParameters;
+          if (query['select'] == 'team_id') {
+            return request.json([
+              {'team_id': 'b'},
+            ]);
+          }
+          if (request.url.path.endsWith('/build_jobs')) {
+            return request.json({
+              'id': linkedJob,
+              'workflow_name': 'Linux',
+              'status': count == 1 ? 'running' : 'succeeded',
+              'created_at': '2026-12-30T05:42:21Z',
+              'build_runs': {
+                'build_steps': [
+                  for (var i = 1; i <= count; i++)
+                    {
+                      'id': 's$i',
+                      'position': i,
+                      'status': 'succeeded',
+                      'exit_code': 0,
+                    },
+                ],
+              },
+            });
+          }
+          return request.json([
+            {
+              'sequence': 1,
+              'entries': [
+                {'stream': 'stdout', 'text': query['step_id']},
+              ],
+            },
+          ]);
+        },
+      );
+      expect(calls, isEmpty);
+      await tester.enterText(find.byType(TextField), _email);
+      await tap(tester, find.text(t.settings.sendVerificationEmail));
+      await tester.enterText(find.byType(TextField), '012345');
+      await tap(tester, find.text(t.auth.login));
+      expect(calls.first.url.queryParameters['id'], 'eq.$linkedJob');
+      expect(calls.first.headers['Authorization'], 'Bearer test-session');
+      expect(
+        calls.skip(1).map((r) => r.url.queryParameters['team_id']),
+        everyElement('eq.b'),
+      );
+      String logs() => tester
+          .widget<SelectableText>(find.byType(SelectableText))
+          .textSpan!
+          .toPlainText();
+      expect(logs(), 'eq.s1');
+      count = 6;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(logs(), 'eq.s6');
+      expect(find.byType(SelectableText).hitTestable(), findsOneWidget);
+      await client.auth.signOut();
+      await tester.pumpAndSettle();
+      expect(find.byType(SelectableText), findsNothing);
+      expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
+    },
+  );
+
+  testWidgets('A hidden build never requests steps or logs', (tester) async {
+    var calls = 0;
+    await pumpApp(
+      tester,
+      twoTeams,
+      initialUri: checkUrl,
+      builds: (request) {
+        calls++;
+        return request.json([]);
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.text(t.logs.jobNotFound), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(t.team.myTeams), findsOneWidget);
+  });
+
+  testWidgets('Invalid GitHub links open teams without querying a job', (
+    tester,
+  ) async {
+    await pumpApp(tester, twoTeams, initialUri: Uri.parse('/?build=not-a-job'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.team.myTeams), findsOneWidget);
+  });
 
   testWidgets(
     'Selected team can page step output, retry and cancel the new job',

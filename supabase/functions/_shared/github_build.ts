@@ -274,8 +274,23 @@ async function existingCheck(read: Read, check: Check) {
   throw new Error("Incomplete check history");
 }
 
+function dashboardLink(jobId: string) {
+  const origin = Deno.env.get("GITHUB_DASHBOARD_URL");
+  if (!origin) return undefined;
+  const url = URL.parse(origin);
+  if (
+    !url || url.href !== url.origin + "/" ||
+    (url.protocol !== "https:" &&
+      !(url.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
+  ) throw new Error("Invalid GITHUB_DASHBOARD_URL");
+  url.searchParams.set("build", jobId);
+  return url.href;
+}
+
 export async function publishCheck(repo: Repo, check: Check): Promise<number> {
   const head_sha = sha(check.headSha);
+  const details_url = dashboardLink(check.jobId);
   if (check.checkId !== null && !positiveId(check.checkId)) {
     throw new Error("Invalid check ID");
   }
@@ -300,6 +315,7 @@ export async function publishCheck(repo: Repo, check: Check): Promise<number> {
       id ? "PATCH" : "POST",
       {
         ...(id ? {} : { name: check.name, head_sha, external_id: check.jobId }),
+        details_url,
         status,
         ...(status === "completed" ? { conclusion } : {}),
       },

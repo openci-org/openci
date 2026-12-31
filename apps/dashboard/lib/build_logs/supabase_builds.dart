@@ -30,6 +30,22 @@ typedef LogPage = ({int? before, List<Map<String, dynamic>> entries});
 
 class SupabaseBuilds {
   SupabaseBuilds(this._client, this._teamId);
+
+  // GitHub links contain only the job ID. RLS resolves its team for members.
+  static Future<SupabaseBuilds?> forJob(
+    SupabaseClient client,
+    String id,
+  ) async {
+    final row = await client
+        .from('build_jobs')
+        .select('team_id')
+        .eq('id', id)
+        .maybeSingle();
+    return row == null
+        ? null
+        : SupabaseBuilds(client, row['team_id'] as String);
+  }
+
   final SupabaseClient _client;
   final String _teamId;
   static const _fields =
