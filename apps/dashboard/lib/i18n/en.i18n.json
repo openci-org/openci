@@ -15,6 +15,7 @@
   },
   "auth": {
     "signInSubtitle": "Sign in to your account",
+    "otpTeamHint": "We’ll email you a six-digit code.\nWe’ll create your team the first time you sign in.",
     "email": "Email address",
     "password": "Password",
     "login": "Sign in",
@@ -154,6 +155,13 @@
   },
   "team": {
     "myTeams": "My teams",
+    "management": "Manage teams",
+    "settings": "Team settings",
+    "initialName": "${name}’s team",
+    "editName": "Edit team name",
+    "editNameHint": "All members will see the new name.",
+    "saveChanges": "Save changes",
+    "nameChanged": "Team name changed",
     "noTeams": "You haven’t joined any teams yet.",
     "editTeam": "Edit team",
     "createTeam": "Create team",

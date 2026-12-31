@@ -15,6 +15,7 @@
   },
   "auth": {
     "signInSubtitle": "アカウントにサインイン",
+    "otpTeamHint": "6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。",
     "email": "メールアドレス",
     "password": "パスワード",
     "login": "ログイン",
@@ -154,6 +155,13 @@
   },
   "team": {
     "myTeams": "所属チーム",
+    "management": "チーム管理",
+    "settings": "チーム設定",
+    "initialName": "${name} のチーム",
+    "editName": "チーム名を編集",
+    "editNameHint": "変更後の名前はメンバー全員に表示されます。",
+    "saveChanges": "変更を保存",
+    "nameChanged": "チーム名を変更しました",
     "noTeams": "まだチームに所属していません。",
     "editTeam": "チーム編集",
     "createTeam": "チーム作成",
