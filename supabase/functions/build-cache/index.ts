@@ -105,8 +105,50 @@ export async function transfer(
       "x-upsert": "false",
     },
   });
+  // Storage REST reports duplicate objects as a 400 with statusCode "409".
+  if (upload.status === 400) {
+    const problem = await upload.json().catch(() => null);
+    return statusOnly(problem?.code === "KeyAlreadyExists" ? 412 : 503);
+  }
   await upload.body?.cancel();
   return statusOnly(upload.ok ? 200 : upload.status === 409 ? 412 : 503);
+}
+
+// Bound maintenance to one batch per successful save. Keep pinned tools and
+// unfamiliar object names out of the deletion set, even on a shared server.
+export async function prune(serviceKey: string, now = Date.now()) {
+  const options = {
+    headers: {
+      authorization: "Bearer " + serviceKey,
+      "content-type": "application/json",
+    },
+    redirect: "error" as const,
+    signal: AbortSignal.timeout(5000),
+  };
+  const list = await fetch(root + "list/" + bucket, {
+    ...options,
+    method: "POST",
+    body: JSON.stringify({
+      prefix: "bases/",
+      limit: 32,
+      sortBy: { column: "created_at", order: "asc" },
+    }),
+  });
+  if (!list.ok) return list.body?.cancel();
+  const prefixes: string[] = [];
+  for (const { name, created_at } of await list.json()) {
+    if (
+      /^[a-f0-9]{64}-(?:release-apk|ios-archive)-v1-[a-f0-9]{64}$/.test(name) &&
+      Date.parse(created_at) < now - 7 * 86400000
+    ) prefixes.push("bases/" + name);
+  }
+  if (!prefixes.length) return;
+  const response = await fetch(root + bucket, {
+    ...options,
+    method: "DELETE",
+    body: JSON.stringify({ prefixes }),
+  });
+  await response.body?.cancel();
 }
 
 if (import.meta.main) {
@@ -117,9 +159,16 @@ if (import.meta.main) {
     >`select * from private.lookup_build_cache(${hash})`;
     return lease;
   };
-  Deno.serve((request) =>
-    transfer(request, lookup, env("BUILD_CACHE_SERVICE_KEY")).catch(() =>
+  const serviceKey = env("BUILD_CACHE_SERVICE_KEY");
+  Deno.serve(async (request) => {
+    const response = await transfer(request, lookup, serviceKey).catch(() =>
       statusOnly(503)
-    )
-  );
+    );
+    if (request.method === "PUT" && response.ok) {
+      await prune(serviceKey).catch(() =>
+        console.error("Cache cleanup failed")
+      );
+    }
+    return response;
+  });
 }

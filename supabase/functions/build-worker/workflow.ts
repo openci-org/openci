@@ -21,21 +21,33 @@ export async function workflowEnvironment(sql: Sql, claim: Claim, step: Step) {
   if (!step.useSecrets) return stepEnvironment(step, []);
   const { job_id, run_id, owner } = claim;
   const url = Deno.env.get("BUILD_CACHE_URL");
-  if (!step.lightning || !url?.startsWith("https://")) {
+  async function withoutCache() {
     return stepEnvironment(
       step,
       await sql<Secret[]>`select * from
       private.build_secrets(${job_id},${run_id},${owner})`,
     );
   }
+  if (!step.lightning || !url?.startsWith("https://")) return withoutCache();
   const token = randomBytes(32).toString("hex");
   const hash = createHash("sha256").update(token).digest("hex");
-  const rows = await sql<(Secret & { issued: boolean })[]>`
-    select issued,s.name,s.value
-    from private.issue_build_cache(${job_id},${run_id},${owner},${hash}) as issued
-    left join private.build_secrets(${job_id},${run_id},${owner}) s on true`;
-  const result = stepEnvironment(step, rows.filter((row) => row.name != null));
-  if (rows[0].issued) {
+  const session = await sql.begin(
+    "isolation level repeatable read",
+    async (tx) => {
+      const [grant] = await tx`select private.issue_build_cache(
+      ${job_id},${run_id},${owner},${hash}) as issued`;
+      const rows = await tx<Secret[]>`select * from
+      private.build_secrets(${job_id},${run_id},${owner})`;
+      return { issued: grant.issued, rows };
+    },
+  ).catch((error) => {
+    // A heartbeat can update the same lease after the snapshot was taken.
+    if (error.code === "40001") return null;
+    throw error;
+  });
+  if (!session) return withoutCache();
+  const result = stepEnvironment(step, session.rows);
+  if (session.issued) {
     const digest = Deno.env.get(
       claim.machine === "macos-latest"
         ? "LIGHTNING_IOS_SHA256"

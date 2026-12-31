@@ -1,6 +1,6 @@
 import { deepStrictEqual, equal, rejects } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { transfer } from "../../functions/build-cache/index.ts";
+import { prune, transfer } from "../../functions/build-cache/index.ts";
 
 const token = "a".repeat(64), scope = "b".repeat(64);
 const apk = "release-apk-v1-" + "c".repeat(64);
@@ -150,9 +150,11 @@ Deno.test("Save streams verified bytes to a create-only POST and rejects corrupt
     const headers = new Headers(init?.headers);
     equal(headers.get("x-upsert"), "false");
     deepStrictEqual(JSON.parse(atob(headers.get("x-metadata")!)), { sha256 });
-    return new Response(service, { status: ++published === 1 ? 200 : 409 });
+    if (++published === 1) return new Response(service);
+    if (published === 2) return new Response(null, { status: 409 });
+    return Response.json({ code: "KeyAlreadyExists" }, { status: 400 });
   }, async () => {
-    for (const status of [200, 412]) {
+    for (const status of [200, 412, 412]) {
       const result = await submit(request(apk, true));
       equal(result.status, status);
       equal(await result.text(), "");
@@ -168,6 +170,30 @@ Deno.test("Save streams verified bytes to a create-only POST and rejects corrupt
       req.headers.set(name, value);
       await rejects(submit(req), /Invalid cache (size|file)/);
     }
-    equal(published, 2);
+    equal(published, 3);
   });
+});
+
+Deno.test("Pruning removes only expired mobile bases through the Storage API", async () => {
+  const old = "2026-12-01T00:00:00Z";
+  const now = "2026-12-12T00:00:00Z";
+  let deleted = false;
+  await storage((url, init) => {
+    const body = JSON.parse(String(init?.body));
+    if (init?.method === "POST") {
+      equal(String(url), root + "list/genuineci-lightning");
+      equal(body.prefix, "bases/");
+      return Promise.resolve(Response.json([
+        { name: scope + "-" + apk, created_at: old },
+        { name: scope + "-" + archive, created_at: now },
+        { name: "../tools/android-" + sha256, created_at: old },
+      ]));
+    }
+    equal(init?.method, "DELETE");
+    equal(String(url), root + "genuineci-lightning");
+    deepStrictEqual(body.prefixes, ["bases/" + scope + "-" + apk]);
+    deleted = true;
+    return Promise.resolve(new Response(null));
+  }, () => prune(service, Date.parse(now)));
+  equal(deleted, true);
 });
