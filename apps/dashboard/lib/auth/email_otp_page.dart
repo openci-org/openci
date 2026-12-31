@@ -20,10 +20,6 @@ class EmailOtpPage extends HookWidget {
     final busy = useState(false);
     final agreed = useState(true);
     final verifying = email.value != null;
-    final changes = useMemoized(() => auth.onAuthStateChange, [auth]);
-    final state = useStream(changes);
-    final session = state.data?.session ?? auth.currentSession;
-    final signedIn = session != null && !session.isExpired;
 
     Future<void> sendCode() async {
       final address = email.value ?? input.text.trim();
@@ -49,7 +45,6 @@ class EmailOtpPage extends HookWidget {
         type: OtpType.email,
       );
       if (result.session == null) throw AuthSessionMissingException();
-      if (context.mounted) email.value = null;
     }
 
     Future<void> run(Future<void> Function() action) async {
@@ -73,15 +68,11 @@ class EmailOtpPage extends HookWidget {
       }
     }
 
-    final (label, action) = switch ((signedIn, verifying)) {
-      (true, _) => (t.settings.logout, auth.signOut),
-      (_, true) => (t.auth.login, verifyCode),
-      _ => (t.settings.sendVerificationEmail, sendCode),
-    };
+    final label = verifying ? t.auth.login : t.settings.sendVerificationEmail;
+    final action = verifying ? verifyCode : sendCode;
 
     bool canSubmit() {
       if (busy.value) return false;
-      if (signedIn) return true;
       if (verifying) return input.text.length == 6;
       return agreed.value && input.text.trim().isNotEmpty;
     }
@@ -95,66 +86,62 @@ class EmailOtpPage extends HookWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        if (signedIn)
-          Text(session.user.email ?? '')
-        else ...[
-          if (verifying) ...[
-            Text(t.settings.verificationEmailSent),
-            Text(email.value!, style: Theme.of(context).textTheme.titleSmall),
-          ],
-          AutofillGroup(
-            key: ValueKey(verifying),
-            onDisposeAction: AutofillContextAction.cancel,
-            child: TextField(
-              controller: input,
-              enabled: !busy.value,
-              autofocus: verifying,
-              decoration: InputDecoration(
-                labelText: verifying ? 'OTP' : t.auth.email,
-              ),
-              keyboardType: verifying
-                  ? TextInputType.number
-                  : TextInputType.emailAddress,
-              autofillHints: [
-                verifying ? AutofillHints.oneTimeCode : AutofillHints.email,
-              ],
-              obscureText: verifying,
-              maxLength: verifying ? 6 : null,
-              inputFormatters: verifying
-                  ? [FilteringTextInputFormatter.digitsOnly]
-                  : null,
-              textInputAction: verifying
-                  ? TextInputAction.done
-                  : TextInputAction.send,
-              onSubmitted: (_) async {
-                if (canSubmit()) await run(action);
-              },
-            ),
-          ),
-          if (!verifying)
-            Row(
-              children: [
-                Checkbox(
-                  semanticLabel: t.auth.termsOfService,
-                  value: agreed.value,
-                  onChanged: busy.value ? null : (v) => agreed.value = v!,
-                ),
-                Flexible(
-                  child: TextButton(
-                    onPressed: () => launchUrl(
-                      Uri.parse('https://openci.org/terms-of-service'),
-                    ),
-                    child: Text(t.auth.termsOfService),
-                  ),
-                ),
-              ],
-            ),
+        if (verifying) ...[
+          Text(t.settings.verificationEmailSent),
+          Text(email.value!, style: Theme.of(context).textTheme.titleSmall),
         ],
+        AutofillGroup(
+          key: ValueKey(verifying),
+          onDisposeAction: AutofillContextAction.cancel,
+          child: TextField(
+            controller: input,
+            enabled: !busy.value,
+            autofocus: verifying,
+            decoration: InputDecoration(
+              labelText: verifying ? 'OTP' : t.auth.email,
+            ),
+            keyboardType: verifying
+                ? TextInputType.number
+                : TextInputType.emailAddress,
+            autofillHints: [
+              verifying ? AutofillHints.oneTimeCode : AutofillHints.email,
+            ],
+            obscureText: verifying,
+            maxLength: verifying ? 6 : null,
+            inputFormatters: verifying
+                ? [FilteringTextInputFormatter.digitsOnly]
+                : null,
+            textInputAction: verifying
+                ? TextInputAction.done
+                : TextInputAction.send,
+            onSubmitted: (_) async {
+              if (canSubmit()) await run(action);
+            },
+          ),
+        ),
+        if (!verifying)
+          Row(
+            children: [
+              Checkbox(
+                semanticLabel: t.auth.termsOfService,
+                value: agreed.value,
+                onChanged: busy.value ? null : (v) => agreed.value = v!,
+              ),
+              Flexible(
+                child: TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse('https://openci.org/terms-of-service'),
+                  ),
+                  child: Text(t.auth.termsOfService),
+                ),
+              ),
+            ],
+          ),
         FilledButton(
           onPressed: canSubmit() ? () => run(action) : null,
           child: Text(busy.value ? t.common.loading : label),
         ),
-        if (verifying && !signedIn)
+        if (verifying)
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             children: [

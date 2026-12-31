@@ -153,6 +153,8 @@
     "teamLoadFailed": "チーム情報を読み込めませんでした"
   },
   "team": {
+    "myTeams": "所属チーム",
+    "noTeams": "まだチームに所属していません。",
     "editTeam": "チーム編集",
     "createTeam": "チーム作成",
     "teamName": "チーム名",

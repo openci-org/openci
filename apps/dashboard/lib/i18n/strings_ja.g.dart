@@ -359,6 +359,10 @@ class _Translations$team$ja extends Translations$team$en {
 
   // Translations
   @override
+  String get myTeams => '所属チーム';
+  @override
+  String get noTeams => 'まだチームに所属していません。';
+  @override
   String get editTeam => 'チーム編集';
   @override
   String get createTeam => 'チーム作成';
@@ -945,6 +949,8 @@ extension on TranslationsJa {
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
       'settings.teamLoadFailed' => 'チーム情報を読み込めませんでした',
+      'team.myTeams' => '所属チーム',
+      'team.noTeams' => 'まだチームに所属していません。',
       'team.editTeam' => 'チーム編集',
       'team.createTeam' => 'チーム作成',
       'team.teamName' => 'チーム名',

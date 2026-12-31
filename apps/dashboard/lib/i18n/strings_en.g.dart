@@ -458,6 +458,12 @@ class Translations$team$en {
 
   // Translations
 
+  /// en: 'My teams'
+  String get myTeams => 'My teams';
+
+  /// en: 'You haven’t joined any teams yet.'
+  String get noTeams => 'You haven’t joined any teams yet.';
+
   /// en: 'Edit team'
   String get editTeam => 'Edit team';
 
@@ -1247,6 +1253,8 @@ extension on Translations {
       'settings.account' => 'Account',
       'settings.logoutDescription' => 'Sign out of your current account',
       'settings.teamLoadFailed' => 'Could not load team details',
+      'team.myTeams' => 'My teams',
+      'team.noTeams' => 'You haven’t joined any teams yet.',
       'team.editTeam' => 'Edit team',
       'team.createTeam' => 'Create team',
       'team.teamName' => 'Team name',

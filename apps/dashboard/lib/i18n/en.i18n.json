@@ -153,6 +153,8 @@
     "teamLoadFailed": "Could not load team details"
   },
   "team": {
+    "myTeams": "My teams",
+    "noTeams": "You haven’t joined any teams yet.",
     "editTeam": "Edit team",
     "createTeam": "Create team",
     "teamName": "Team name",
