@@ -26,16 +26,30 @@ class TeamFixture {
     return client;
   }
 
-  Future<String> _createUser(SupabaseClient client) async {
+  Future<User> createAccount({
+    String? password,
+    bool verified = true,
+    bool banned = false,
+  }) async {
     final email = '${uuid.v4()}@example.test';
-    final password = uuid.v4();
     final response = await _admin.auth.admin.createUser(
-      AdminUserAttributes(email: email, password: password, emailConfirm: true),
+      AdminUserAttributes(
+        email: email,
+        password: password ?? uuid.v4(),
+        emailConfirm: verified,
+        banDuration: banned ? '1h' : null,
+      ),
     );
-    final id = response.user!.id;
-    addTearDown(() => _admin.auth.admin.deleteUser(id));
-    await client.auth.signInWithPassword(email: email, password: password);
-    return id;
+    final user = response.user!;
+    addTearDown(() => _admin.auth.admin.deleteUser(user.id));
+    return user;
+  }
+
+  Future<String> _createUser(SupabaseClient client) async {
+    final password = uuid.v4();
+    final user = await createAccount(password: password);
+    await client.auth.signInWithPassword(email: user.email, password: password);
+    return user.id;
   }
 
   Future<void> setUp() async {
