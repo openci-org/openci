@@ -1,0 +1,247 @@
+import { deepStrictEqual, equal, rejects } from "node:assert/strict";
+import { Buffer } from "node:buffer";
+import { generateKeyPairSync, verify } from "node:crypto";
+import {
+  checkoutToken,
+  discover,
+  publishCheck,
+  revokeToken,
+} from "../../functions/_shared/github_build.ts";
+
+const repo = { fullName: "org/app", repositoryId: 7, installationId: 42 };
+const headSha = "a".repeat(40), base = "b".repeat(40), merge = "c".repeat(40);
+const root = "d".repeat(40), directory = "e".repeat(40), file = "f".repeat(40);
+const pull = {
+  headSha,
+  branch: "main",
+  headBranch: "ci",
+  pullNumber: 5,
+  beforeSha: null,
+};
+const push = { headSha, branch: "main", pullNumber: null, beforeSha: base };
+const check = {
+  headSha,
+  name: "ci: dart",
+  jobId: crypto.randomUUID(),
+  checkId: null,
+};
+
+Deno.test("GitHub build requests use pinned revisions and separate installation tokens", async (t) => {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const settings = {
+    GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: "pkcs1", format: "pem" })
+      .toString().replaceAll("\n", "\\n"),
+    GITHUB_API_BASE_URL: "https://github.example.test/api/v3",
+    GITHUB_APP_ID: "77",
+  };
+  const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
+  for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
+  const original = globalThis.fetch;
+  const pr = {
+    number: 5,
+    state: "open",
+    mergeable: true,
+    merge_commit_sha: merge,
+    changed_files: 1,
+    head: { repo: { id: 7 }, sha: headSha, ref: "ci" },
+    base: { repo: { id: 7 }, sha: base, ref: "main" },
+  };
+  const parents = [{ sha: base }, { sha: headSha }];
+  const source = 'print("CI");';
+  const blob = {
+    type: "blob",
+    mode: "100644",
+    path: "supabase/ci.dart",
+    size: source.length,
+    sha: file,
+  };
+  const routes = new Map<string, unknown>([
+    ["/pulls/5", pr],
+    ["/git/commits/" + merge, { sha: merge, parents, tree: { sha: root } }],
+    ["/git/commits/" + headSha, { sha: headSha, tree: { sha: root } }],
+    ["/git/trees/" + root, {
+      truncated: false,
+      tree: [{ path: "openci", type: "tree", sha: directory }],
+    }],
+    ["/git/trees/" + directory + "?recursive=1", {
+      truncated: false,
+      tree: [blob, { ...blob, path: "test/ci.dart" }, {
+        ...blob,
+        path: "alias.dart",
+        mode: "120000",
+      }, { ...blob, path: "../bad.dart" }],
+    }],
+    ["/git/blobs/" + file, { encoding: "base64", content: btoa(source) }],
+  ]);
+  const compare = `/compare/${base}...${headSha}?per_page=1`;
+  const diff = {
+    base_commit: { sha: base },
+    merge_base_commit: { sha: base },
+    status: "ahead",
+    files: [{ filename: "new", previous_filename: "old", status: "renamed" }],
+  };
+  routes.set(compare, diff);
+  const writes: unknown[] = [];
+  let permissions: unknown;
+  let issued = 0, revoked = 0;
+  let runs: object[] = [];
+  globalThis.fetch = (input, init) => {
+    const url = new URL(String(input));
+    equal(url.origin, "https://github.example.test");
+    equal(init?.redirect, "error");
+    const auth = new Headers(init?.headers).get("authorization")!;
+    const body = init?.body && JSON.parse(init.body as string);
+    const json = (data: unknown) => Promise.resolve(Response.json(data));
+    if (url.pathname === "/api/v3/app/installations/42/access_tokens") {
+      equal(init?.method, "POST");
+      const [header, data, sig] = auth.slice("Bearer ".length).split(".");
+      equal(
+        verify(
+          "sha256",
+          Buffer.from(header + "." + data),
+          publicKey,
+          Buffer.from(sig, "base64url"),
+        ),
+        true,
+      );
+      equal(JSON.parse(Buffer.from(data, "base64url").toString()).iss, "77");
+      deepStrictEqual(body, { repository_ids: [7], permissions });
+      return json({ token: "token-" + ++issued });
+    }
+    equal(auth, "Bearer token-" + issued);
+    if (url.pathname === "/api/v3/installation/token") {
+      equal(init?.method, "DELETE");
+      revoked++;
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    const repository = "/api/v3/repos/org/app";
+    equal(url.pathname.startsWith(repository + "/"), true);
+    const path = url.pathname.slice(repository.length);
+    if (path === "/commits/" + headSha + "/check-runs") {
+      equal(url.searchParams.get("filter"), "all");
+      equal(url.searchParams.get("app_id"), "77");
+      equal(url.searchParams.get("check_name"), check.name);
+      return json({ total_count: runs.length, check_runs: runs });
+    }
+    if (path.startsWith("/check-runs")) {
+      writes.push([init?.method, path, body]);
+      return json({ id: 88 });
+    }
+    const key = path + url.search;
+    if (!routes.has(key)) throw Error("Unexpected GitHub request " + key);
+    return json(routes.get(key));
+  };
+  try {
+    await t.step("checkout can only read this repository", async () => {
+      permissions = { contents: "read" };
+      const token = await checkoutToken(repo);
+      equal(token, "token-1");
+      await revokeToken(token);
+      await rejects(
+        checkoutToken({ ...repo, fullName: "org/../other" }),
+        /repository/,
+      );
+    });
+    await t.step(
+      "PR workflow blobs come from the verified test merge",
+      async () => {
+        permissions = { contents: "read", pull_requests: "read" };
+        deepStrictEqual(await discover(repo, pull), {
+          checkoutSha: merge,
+          baseSha: base,
+          changedFiles: ["new", "old"],
+          workflows: [{ path: "openci/supabase/ci.dart", source }],
+        });
+        await rejects(discover(repo, { ...pull, branch: "other" }), /Stale/);
+        await rejects(discover(repo, { ...pull, headSha: base }), /Stale/);
+        pr.changed_files = 2;
+        equal((await discover(repo, pull)).changedFiles, null);
+        pr.changed_files = 1;
+        pr.head.repo.id = 44;
+        await rejects(discover(repo, pull), /untrusted/);
+        pr.head.repo.id = 7;
+        parents.reverse();
+        await rejects(discover(repo, pull), /checkout revision/);
+        parents.reverse();
+        pr.mergeable = false;
+        await rejects(discover(repo, pull), /test merge/);
+      },
+    );
+    await t.step(
+      "push uses a pinned SHA and cannot skip workflows based on incomplete diffs",
+      async () => {
+        permissions = { contents: "read" };
+        const result = await discover(repo, push);
+        equal(result.checkoutSha, headSha);
+        deepStrictEqual(result.changedFiles, ["new", "old"]);
+        routes.set(compare, {
+          ...diff,
+          files: Array.from(
+            { length: 300 },
+            (_, i) => ({ filename: "file" + i }),
+          ),
+        });
+        equal((await discover(repo, push)).changedFiles, null);
+        routes.set(compare, { ...diff, status: "diverged" });
+        equal((await discover(repo, push)).changedFiles, null);
+        equal(
+          (await discover(repo, { ...push, beforeSha: null })).changedFiles,
+          null,
+        );
+        routes.set("/git/trees/" + root, { truncated: true, tree: [] });
+        await rejects(discover(repo, push), /Incomplete/);
+      },
+    );
+    await t.step(
+      "Checks reuse the job's external ID after a lost response",
+      async () => {
+        permissions = { checks: "write" };
+        const previous = {
+          app: { id: 77 },
+          head_sha: headSha,
+          id: 88,
+          external_id: check.jobId,
+        };
+        runs = [{ ...previous, app: { id: 78 } }, {
+          ...previous,
+          external_id: "other",
+        }];
+        equal(await publishCheck(repo, { ...check, status: "queued" }), 88);
+        deepStrictEqual(writes.pop(), ["POST", "/check-runs", {
+          name: check.name,
+          head_sha: headSha,
+          external_id: check.jobId,
+          status: "queued",
+        }]);
+        runs.push(previous);
+        equal(await publishCheck(repo, { ...check, status: "running" }), 88);
+        deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+          status: "in_progress",
+        }]);
+        const results = {
+          succeeded: "success",
+          failed: "failure",
+          cancelled: "cancelled",
+          timed_out: "timed_out",
+          skipped: "skipped",
+        };
+        for (const status of Object.keys(results) as (keyof typeof results)[]) {
+          await publishCheck(repo, { ...check, status, checkId: 88 });
+          deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+            status: "completed",
+            conclusion: results[status],
+          }]);
+        }
+      },
+    );
+    equal(issued, revoked);
+  } finally {
+    globalThis.fetch = original;
+    for (const [k, v] of saved) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
+});
