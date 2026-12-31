@@ -8,6 +8,8 @@ import { collectLogs } from "./logs.ts";
 
 export type Sql = ReturnType<typeof database>;
 export type Claim = {
+  machine: "linux-medium" | "linux-large" | "macos-latest";
+  orchard_uid: string | null;
   job_id: string;
   team_id: string;
   run_id: string;
@@ -18,7 +20,7 @@ export type Claim = {
 };
 
 // The transition to recovering fences out a late worker. Never acknowledge
-// the message or free its slot before Incus has confirmed removal.
+// the message or free its slot before the VM backend has confirmed removal.
 async function finish(
   sql: Sql,
   claim: Claim,
@@ -49,8 +51,24 @@ const asAdmin = ["/usr/sbin/runuser", "-u", "admin", "--"];
 
 // incus-agent can accept commands before guest DNS is ready. Probe the Git
 // host without credentials and never retry the actual fetch or user code.
-async function resolveGitHost(exec: Exec, signal: AbortSignal) {
+async function resolveGitHost(exec: Exec, signal: AbortSignal, mac: boolean) {
   const host = new URL(githubApp().web).hostname;
+  if (mac) {
+    for (let attempt = 1;; attempt++) {
+      signal.throwIfAborted();
+      // dscacheutil exits successfully even when the lookup returns no data.
+      let found = false;
+      const code = await exec(
+        ["/usr/bin/dscacheutil", "-q", "host", "-a", "name", host],
+        (_, data) => {
+          if (data.length) found = true;
+        },
+      );
+      if (code === 0 && found) return 0;
+      if (attempt === 8) return 2;
+      await delay(500, undefined, { signal });
+    }
+  }
   const probe = [
     ...asAdmin,
     "/usr/bin/timeout",
@@ -75,6 +93,7 @@ async function steps(
   abort: AbortController,
 ) {
   const { team_id, run_id } = claim;
+  const mac = claim.machine === "macos-latest";
   const steps = await workflowSteps(sql, claim);
   for (const [position, command] of steps.entries()) {
     abort.signal.throwIfAborted();
@@ -92,7 +111,9 @@ async function steps(
       : [];
     const { environment, masks } = stepEnvironment(command, rows);
     abort.signal.throwIfAborted();
-    let code = command.fetch ? await resolveGitHost(exec, abort.signal) : 0;
+    let code = command.fetch
+      ? await resolveGitHost(exec, abort.signal, mac)
+      : 0;
     abort.signal.throwIfAborted();
     const token = command.fetch && code === 0
       ? await checkoutToken(command.fetch)
@@ -119,7 +140,7 @@ async function steps(
         );
       } else {
         code = await exec(
-          [...asAdmin, ...command.argv],
+          mac ? command.argv : [...asAdmin, ...command.argv],
           logs.output,
           {
             cwd: command.cwd,
@@ -152,9 +173,8 @@ export async function runBuild(
   secrets: string[],
 ) {
   const abort = new AbortController();
-  const vm = machine(abort.signal);
   if (claim.recovering) {
-    await vm.recover();
+    await machine(abort.signal).recover();
     await finish(sql, claim, false, new Date());
     return;
   }
@@ -181,7 +201,7 @@ export async function runBuild(
   try {
     await heartbeat();
     abort.signal.throwIfAborted();
-    success = await vm.run(async (exec) => {
+    success = await machine(abort.signal).run(async (exec) => {
       const result = await steps(sql, claim, exec, secrets, abort);
       completed = new Date();
       clearTimeout(deadline);

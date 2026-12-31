@@ -2,10 +2,10 @@
 
 Use a separate GitHub App for self-hosting while Firebase still runs builds.
 Leave the production App's Webhook URL unchanged. The receiver verifies
-signatures and records access changes. Linux builds require explicit repository
+signatures and records access changes. Builds require explicit repository
 opt-in.
 
-1. Apply the migrations through `20261231141444_github_connector.sql`. Keep
+1. Apply the migrations through `20261231143009_orchard_builds.sql`. Keep
    `private` outside the schemas exposed by the Data API. Give the dedicated
    GitHub connection login only `genuineci_github_connector` membership with
    `inherit false`. See the [Dashboard deployment](../runtime/README.md) for the
@@ -148,8 +148,8 @@ the team's Builds page for `ci: firebase functions dart`, open the last step and
 compare its output and exit code with the Check on the PR head. A change under
 `supabase/migrations/` should select both Supabase workflows on a PR. Push
 builds use the pushed SHA. PRs use the verified GitHub test merge with the
-current base and exact head as its parents. Forks, tags, releases and macOS jobs
-are outside this path.
+current base and exact head as its parents. Forks, tags and releases are outside
+this path. See [Orchard](ORCHARD.md) to enable macOS jobs separately.
 
 The credential used for Git fetch is scoped to one repository, masked in logs
 and revoked before checkout. The worker selects the SDK, runs `flutter pub get`

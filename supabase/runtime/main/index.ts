@@ -23,11 +23,24 @@ const envVars = [
   "INCUS_POOL",
   "INCUS_PROFILE",
   "INCUS_IMAGE_FINGERPRINT",
+  "ORCHARD_ORIGIN",
+  "ORCHARD_ACCOUNT",
+  "ORCHARD_TOKEN",
+  "ORCHARD_IMAGE",
   "BUILD_LOG_SECRETS",
 ].flatMap((key) => {
   const value = Deno.env.get(key);
   return value ? [[key, value]] : [];
 });
+
+if (Deno.env.get("ORCHARD_ORIGIN")) {
+  envVars.push([
+    "ORCHARD_STEP_SOURCE",
+    await Deno.readTextFile(
+      "/srv/supabase/functions/build-worker/orchard_step.dart",
+    ),
+  ]);
+}
 
 Deno.serve(async (request) => {
   const path = new URL(request.url).pathname;
@@ -48,7 +61,8 @@ Deno.serve(async (request) => {
     cpuTimeHardLimitMs: 120000,
     envVars: path === "/github-builds"
       ? envVars.filter(([k]) =>
-        !k.startsWith("INCUS_") && k !== "BUILD_LOG_SECRETS" &&
+        !k.startsWith("INCUS_") && !k.startsWith("ORCHARD_") &&
+        k !== "BUILD_LOG_SECRETS" &&
         k !== "BUILD_WORKER_DB_URL"
       )
       : envVars.filter(([k]) =>

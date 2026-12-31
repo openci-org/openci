@@ -90,6 +90,14 @@ Deno.test("Queue, leases, ordered steps, cancellation and crash recovery", async
         equal(await status(second), "succeeded");
       },
     );
+    await t.step("A missing VM configuration releases the slot", async () => {
+      const id = await enqueue();
+      await runBuild(sql, await claim(await token()), () => {
+        throw new Error("Missing VM configuration");
+      }, []);
+      equal(await status(id), "failed");
+      equal(await claim(await token()), undefined);
+    });
     await t.step("A cancel between steps prevents the next exec", async () => {
       const id = await enqueue(), current = await claim(await token());
       let calls = 0;

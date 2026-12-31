@@ -29,6 +29,7 @@ function repository(
 type Plan = {
   path: string;
   name: string;
+  machine: "linux-medium" | "linux-large" | "macos-latest";
   flutterVersion: string | null;
   cancelPreviousRuns: boolean;
   skipped: boolean;
@@ -48,13 +49,16 @@ async function planNext(sql: Sql, read: typeof discover) {
   if (!event) return;
   const { source, delivery_id: id, attempts } = event;
   try {
-    const [settings] =
-      await sql`select linux_workflows from private.active_events where delivery_id=${id}`;
+    // Discover both platforms before the planner identifies the machine.
+    // A null Linux list keeps discovery unrestricted, never macOS execution.
+    const [settings] = await sql`select case when linux_workflows is not null
+        then linux_workflows || macos_workflows end as paths
+        from private.active_events where delivery_id=${id}`;
     if (!settings) return;
     const { workflows, changedFiles, checkoutSha, baseSha } = await read(
       repository(event),
       source,
-      settings.linux_workflows,
+      settings.paths,
     );
     const response = await fetch(env("PLANNER_URL"), {
       method: "POST",
@@ -79,14 +83,26 @@ async function planNext(sql: Sql, read: typeof discover) {
         where delivery_id=${id} and attempts=${attempts} and due is not null returning 1`;
       if (!valid) return;
       const [repo] =
-        await tx`select linux_workflows from private.active_events where delivery_id=${id}`;
+        await tx`select linux_workflows,macos_workflows from private.active_events where delivery_id=${id}`;
       if (!repo) return;
       for (const workflow of result.workflows) {
-        const { path, name, flutterVersion, skipped, cancelPreviousRuns } =
-          workflow;
-        if (repo.linux_workflows && !repo.linux_workflows.includes(path)) {
-          continue;
+        const {
+          path,
+          name,
+          machine,
+          flutterVersion,
+          skipped,
+          cancelPreviousRuns,
+        } = workflow;
+        if (
+          !["linux-medium", "linux-large", "macos-latest"].includes(machine)
+        ) {
+          throw new Error("Invalid machine");
         }
+        const allowed = machine === "macos-latest"
+          ? repo.macos_workflows
+          : repo.linux_workflows;
+        if (allowed !== null && !allowed.includes(path)) continue;
         if (
           !paths.delete(path) || typeof skipped !== "boolean" ||
           typeof cancelPreviousRuns !== "boolean" ||
@@ -105,7 +121,7 @@ async function planNext(sql: Sql, read: typeof discover) {
               and j.head_sha<>${source.headSha} and j.status in ('queued','running')`;
         }
         await tx`select private.schedule_workflow(${id},${path},${name},${flutterVersion},
-          ${checkoutSha},${baseSha},${skipped})`;
+          ${checkoutSha},${baseSha},${skipped},${machine})`;
       }
     });
   } catch {

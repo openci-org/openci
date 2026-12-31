@@ -54,7 +54,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     b.base_sha,b.flutter_version,e.installation_id,e.repository_id,e.source,e.host,e.app_id
     from public.build_jobs j left join private.github_builds b on b.job_id=j.id
     left join private.active_events e on b.delivery_id=e.delivery_id and e.team_id=j.team_id
-      and (e.linux_workflows is null or b.workflow_path = any(e.linux_workflows))
+      and b.machine=${claim.machine} and private.workflow_enabled(e,b.workflow_path,b.machine)
     where j.id=${claim.job_id} and j.team_id=${claim.team_id}`;
   if (!job) throw new Error("Build no longer exists");
   if (!job.repository_full_name) {
@@ -90,7 +90,9 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
         baseSha: job.base_sha,
       }),
   };
-  const home = "/home/admin", cwd = home + "/openci-build";
+  const mac = claim.machine === "macos-latest";
+  const home = mac ? "/Users/admin" : "/home/admin";
+  const cwd = home + "/openci-build";
   const flutter = home + "/fvm/" +
     (job.flutter_version ? "versions/" + job.flutter_version : "default");
   const android = "/opt/android-sdk";
@@ -98,18 +100,24 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     CI: "true",
     FVM_CACHE_PATH: home + "/fvm",
     FLUTTER_ROOT: flutter,
-    ANDROID_HOME: android,
-    ANDROID_SDK_ROOT: android,
-    JAVA_HOME: "/usr/lib/jvm/java-17-openjdk-amd64",
+    HOME: home,
+    ...(mac ? { LANG: "en_US.UTF-8" } : {
+      ANDROID_HOME: android,
+      ANDROID_SDK_ROOT: android,
+      JAVA_HOME: "/usr/lib/jvm/java-17-openjdk-amd64",
+    }),
     PATH: [
       flutter + "/bin",
       home + "/.pub-cache/bin",
-      android + "/emulator",
-      android + "/platform-tools",
-      android + "/cmdline-tools/latest/bin",
+      ...(mac ? ["/opt/homebrew/bin"] : [
+        android + "/emulator",
+        android + "/platform-tools",
+        android + "/cmdline-tools/latest/bin",
+      ]),
       "/usr/local/bin",
       "/usr/bin",
       "/bin",
+      ...(mac ? ["/usr/sbin", "/sbin"] : []),
     ].join(":"),
     OPENCI_BUILD_JOB_ID: claim.job_id,
     OPENCI_RUN_ID: claim.run_id,

@@ -85,16 +85,74 @@ void main() {
     final result = await request(files, event: 'push', branch: 'main');
     expect(jsonDecode(await result.readAsString()), {
       'workflows': [
+        for (final (path, machine) in [
+          ('test', 'linux-large'),
+          ('mac', 'macos-latest'),
+        ])
+          {
+            'path': 'openci/$path.dart',
+            'name': 'test',
+            'machine': machine,
+            'flutterVersion': null,
+            'cancelPreviousRuns': false,
+            'skipped': false,
+          },
+      ],
+    });
+  });
+
+  test('selects the Dashboard macOS check for Orchard changes', () async {
+    const path = 'openci/apps/dashboard/macos/ci.dart';
+    final result = await request(
+      [file(path)],
+      changes: ['supabase/functions/_shared/orchard.ts'],
+    );
+    expect(jsonDecode(await result.readAsString()), {
+      'workflows': [
         {
-          'path': 'openci/test.dart',
-          'name': 'test',
-          'machine': 'linux-large',
-          'flutterVersion': null,
-          'cancelPreviousRuns': false,
+          'path': path,
+          'name': 'ci: dashboard macos release checks',
+          'machine': 'macos-latest',
+          'flutterVersion': '3.50.3',
+          'cancelPreviousRuns': true,
           'skipped': false,
         },
       ],
     });
+  });
+
+  test('default macOS respects PR paths and empty triggers', () async {
+    const trigger =
+        "CITrigger.pullRequest(branch: '*', triggerPaths: ['lib/**'])";
+    const source =
+        """
+    void main() {
+      OpenCI.init(workflowName: 'mac', ciTriggers: [$trigger]);
+      throw 'never execute';
+    }
+    """;
+    final files = [
+      file('openci/mac.dart', source),
+      file('openci/disabled.dart', source.replaceFirst(trigger, '')),
+    ];
+    for (final (change, skipped) in [
+      ('lib/app.dart', false),
+      ('README.md', true),
+    ]) {
+      final result = await request(files, changes: [change]);
+      expect(jsonDecode(await result.readAsString()), {
+        'workflows': [
+          {
+            'path': 'openci/mac.dart',
+            'name': 'mac',
+            'machine': 'macos-latest',
+            'flutterVersion': null,
+            'cancelPreviousRuns': true,
+            'skipped': skipped,
+          },
+        ],
+      });
+    }
   });
 
   test(
