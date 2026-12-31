@@ -8,7 +8,6 @@ export type Step = {
   cwd?: string;
   environment?: Record<string, string>;
   fetch?: Repo;
-  push?: { branch: string; headSha: string };
   useSecrets?: true;
 };
 
@@ -134,9 +133,6 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     {
       cwd,
       fetch: repo,
-      push: source.pullNumber === null
-        ? { branch: source.branch, headSha: source.headSha }
-        : undefined,
       argv: [
         "git",
         "-c",

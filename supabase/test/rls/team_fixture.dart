@@ -148,7 +148,7 @@ class TeamFixture {
     final rows = await _db.execute(
       r'''select
         has_function_privilege($1::name, 'private.manage_team_secret(uuid,uuid,text,uuid,text,text)', 'EXECUTE') as manage,
-        has_function_privilege($1::name, 'private.build_secrets(uuid,uuid,uuid,boolean)', 'EXECUTE') as resolve,
+        has_function_privilege($1::name, 'private.build_secrets(uuid,uuid,uuid)', 'EXECUTE') as resolve,
         has_any_column_privilege($1::name, 'private.team_secret_values', 'SELECT') as read_mapping,
         has_column_privilege($1::name, 'private.build_requests', 'owner', 'SELECT') as read_lease_owner,
         has_any_column_privilege($1::name, 'vault.decrypted_secrets', 'SELECT') as read_vault''',

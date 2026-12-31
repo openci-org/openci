@@ -478,6 +478,7 @@ void main() {
       await tap(tester, find.text(t.secrets.management));
       expect(find.text(t.secrets.emptyTitle), findsOneWidget);
       await tap(tester, find.text(t.secrets.addTitle));
+      expect(find.text(t.secrets.teamAccessHint), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(
@@ -515,6 +516,7 @@ void main() {
       await tap(tester, find.text('API_KEY_'));
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(find.text(t.secrets.keepValue), findsOneWidget);
+      expect(find.text(t.secrets.teamAccessHint), findsOneWidget);
       await tap(tester, find.text('API_KEY_'));
       await tap(tester, find.text('DEPLOY_TOKEN'));
       await tap(tester, find.text(t.secrets.done));
@@ -561,6 +563,34 @@ void main() {
       await submitSecret(tester, t.team.confirmDeletion);
       expect(writes.last, {'action': 'delete', 'team_id': 'b', 'id': 's'});
       expect(find.text(t.secrets.emptyTitle), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'A team limit lets the member correct the value without renaming the key',
+    (tester) async {
+      await pumpApp(
+        tester,
+        twoTeams,
+        secrets: (request) => request.method == 'GET'
+            ? request.json([], range: '*/0')
+            : request.json({'error': 'team_limit'}, status: 409),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.secrets.management));
+      await tap(tester, find.text(t.secrets.addTitle));
+      await tap(tester, find.text('Key'));
+      await tap(tester, find.text('API_KEY'));
+      await tap(tester, find.text(t.secrets.done));
+      await tester.enterText(find.byType(TextField), 'test-only');
+      await tester.pump();
+      await submitSecret(tester, t.secrets.add);
+      expect(find.text(t.secrets.teamLimit), findsOneWidget);
+      expect(find.text(t.secrets.duplicateKey), findsNothing);
+      await tester.enterText(find.byType(TextField), 'short');
+      await tester.pump();
+      final save = find.widgetWithText(FilledButton, t.secrets.add);
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
     },
   );
 

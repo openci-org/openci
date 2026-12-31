@@ -87,26 +87,6 @@ export function checkoutToken(repo: Repo) {
   return tokenFor(repo, { contents: "read" });
 }
 
-// A queued push or retry may now point at an old commit. Fail closed for
-// secrets while allowing ordinary secret-free CI to continue.
-export async function isProtectedHead(
-  repo: Repo,
-  token: string,
-  branch: string,
-  headSha: string,
-): Promise<boolean> {
-  try {
-    const current = await api(
-      token,
-      "/repos/" + repo.fullName + "/branches/" + encodeURIComponent(branch),
-    );
-    return current.protected === true && current.name === branch &&
-      current.commit?.sha === headSha;
-  } catch {
-    return false;
-  }
-}
-
 export async function revokeToken(token: string) {
   await api(token, "/installation/token", "DELETE");
 }

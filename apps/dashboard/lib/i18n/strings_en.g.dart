@@ -281,9 +281,12 @@ class Translations$secrets$en {
   /// en: 'The key your workflows reference.'
   String get editKeyHint => 'The key your workflows reference.';
 
-  /// en: 'Changing the key requires granting workflow access again.'
-  String get renameHint =>
-      'Changing the key requires granting workflow access again.';
+  /// en: 'Update your workflows to reference the new key.'
+  String get renameHint => 'Update your workflows to reference the new key.';
+
+  /// en: 'Workflows in all team repositories receive this value on pushes and same-repository PRs. PRs from forks are excluded.'
+  String get teamAccessHint =>
+      'Workflows in all team repositories receive this value on pushes and same-repository PRs. PRs from forks are excluded.';
 
   /// en: 'For multiline values, use the paste button on the right.'
   String get pasteHint =>
@@ -297,6 +300,10 @@ class Translations$secrets$en {
 
   /// en: 'This key is already in use.'
   String get duplicateKey => 'This key is already in use.';
+
+  /// en: 'This exceeds the team’s secret limits. Reduce the number of keys, total size or line count.'
+  String get teamLimit =>
+      'This exceeds the team’s secret limits. Reduce the number of keys, total size or line count.';
 
   /// en: 'Start with a letter or _. Use up to 255 letters, digits, _, - or . and avoid reserved names.'
   String get invalidKey =>
@@ -1728,13 +1735,16 @@ extension on Translations {
       'secrets.enterKey' => 'Enter key',
       'secrets.keyHint' => 'Use a unique key in this team, e.g. DEPLOY_TOKEN.',
       'secrets.editKeyHint' => 'The key your workflows reference.',
-      'secrets.renameHint' =>
-        'Changing the key requires granting workflow access again.',
+      'secrets.renameHint' => 'Update your workflows to reference the new key.',
+      'secrets.teamAccessHint' =>
+        'Workflows in all team repositories receive this value on pushes and same-repository PRs. PRs from forks are excluded.',
       'secrets.pasteHint' =>
         'For multiline values, use the paste button on the right.',
       'secrets.pasted' => 'Multiline value pasted. Clear to replace it.',
       'secrets.keySuggestions' => 'Suggested keys',
       'secrets.duplicateKey' => 'This key is already in use.',
+      'secrets.teamLimit' =>
+        'This exceeds the team’s secret limits. Reduce the number of keys, total size or line count.',
       'secrets.invalidKey' =>
         'Start with a letter or _. Use up to 255 letters, digits, _, - or . and avoid reserved names.',
       'secrets.clear' => 'Clear all',

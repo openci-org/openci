@@ -41,6 +41,7 @@ class SupabaseSecretEditor extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t.secrets;
+    final theme = Theme.of(context);
     final name = useState(secret?.name ?? '');
     final keyError = useState<String?>(null);
     final value = useTextEditingController();
@@ -128,6 +129,8 @@ class SupabaseSecretEditor extends HookWidget {
         switch (error) {
           case FunctionException(details: {'error': 'duplicate_name'}):
             keyError.value = t.duplicateKey;
+          case FunctionException(status: 409, details: {'error': 'team_limit'}):
+            context.showSnackBarMessage(t.teamLimit);
           case FunctionException(details: {'error': 'invalid_name'}):
             keyError.value = t.invalidKey;
           case FunctionException(details: {'error': 'invalid_value'}):
@@ -163,7 +166,7 @@ class SupabaseSecretEditor extends HookWidget {
           TextButton.icon(
             onPressed: busy.value ? null : () => submit(delete: true),
             style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: theme.colorScheme.error,
             ),
             icon: const Icon(Icons.delete_outline, size: 18),
             label: Text(t.deleteSecret),
@@ -251,6 +254,15 @@ class SupabaseSecretEditor extends HookWidget {
               autofillHints: null,
               decoration: null,
               onSubmitted: canSave ? (_) => submit() : null,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Text(
+            t.teamAccessHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ),

@@ -1,9 +1,5 @@
 import { type Secret, stepEnvironment, workflowSteps } from "./workflow.ts";
-import {
-  checkoutToken,
-  isProtectedHead,
-  revokeToken,
-} from "../_shared/github_build.ts";
+import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
 import { collectLogs } from "./logs.ts";
@@ -56,7 +52,6 @@ async function steps(
 ) {
   const { team_id, run_id } = claim;
   const steps = await workflowSteps(sql, claim);
-  let protectedHead = false;
   for (const [position, command] of steps.entries()) {
     abort.signal.throwIfAborted();
     const [step] =
@@ -69,7 +64,7 @@ async function steps(
     // Only the final Dart invocation is eligible, after acquiring its lease.
     const rows = command.useSecrets
       ? await sql<Secret[]>`select * from private.build_secrets(
-          ${claim.job_id}, ${run_id}, ${claim.owner}, ${protectedHead})`
+          ${claim.job_id}, ${run_id}, ${claim.owner})`
       : [];
     const { environment, masks } = stepEnvironment(command, rows);
     abort.signal.throwIfAborted();
@@ -101,14 +96,6 @@ async function steps(
             : environment,
         },
       );
-      if (code === 0 && token && command.fetch && command.push) {
-        protectedHead = await isProtectedHead(
-          command.fetch,
-          token,
-          command.push.branch,
-          command.push.headSha,
-        );
-      }
     } finally {
       await Promise.all([logs.finish(), token && revokeToken(token)]);
     }

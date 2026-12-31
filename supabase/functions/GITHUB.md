@@ -73,8 +73,9 @@ reauthorization. The delivery ID and update are committed together.
    Functions have database access. The same Incus profile serves Linux Medium
    and Linux Large. Size it for the largest enabled workflow.
 4. Connect the repository in the Dashboard. From a trusted database session,
-   enable only the intended repository and workflows. This example exercises CI
-   without publishing artifacts or supplying deployment secrets.
+   enable only the intended repository and workflows. These settings control
+   which jobs run during migration. Every enabled workflow receives
+   [team secrets](SECRETS.md).
 
 ```sql
 update private.github_dispatch
@@ -90,8 +91,8 @@ where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
   and full_name = 'openci-org/openci' and not needs_authorization;
 ```
 
-A null `linux_workflows` permits all matching Linux workflows. Leave a list in
-place for repositories containing CD or secret-dependent jobs. Disable new work
+A null `linux_workflows` permits all matching Linux workflows. Keep an explicit
+list to avoid starting deployment workflows during migration. Disable new work
 with `linux_ci = false`. Drain jobs before stopping the runtime. The worker
 rechecks access before preparing a checkout.
 
@@ -103,8 +104,7 @@ compare its output and exit code with the Check on the PR head. A change under
 `supabase/migrations/` should select both Supabase workflows on a PR. Push
 builds use the pushed SHA. PRs use the verified GitHub test merge with the
 current base and exact head as its parents. Forks, tags, releases and macOS jobs
-are outside this path. Secrets are disabled by default. See
-[Team secrets](SECRETS.md) for per-workflow access.
+are outside this path.
 
 The credential used for Git fetch is scoped to one repository, masked in logs
 and revoked before checkout. The worker selects the SDK, runs `flutter pub get`

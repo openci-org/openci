@@ -238,7 +238,10 @@ class _Translations$secrets$ja extends Translations$secrets$en {
   @override
   String get editKeyHint => 'フローから参照する名前です。';
   @override
-  String get renameHint => 'Keyを変更すると、フローの利用権限を再設定する必要があります。';
+  String get renameHint => 'Keyを変更したら、フローの参照名も更新してください。';
+  @override
+  String get teamAccessHint =>
+      'チームの全リポジトリで、プッシュやPRで実行するフローに値を渡します。フォークからのPRには渡しません。';
   @override
   String get pasteHint => '複数行のValueは右の貼り付けボタンを使ってください。';
   @override
@@ -247,6 +250,8 @@ class _Translations$secrets$ja extends Translations$secrets$en {
   String get keySuggestions => 'Keyの候補';
   @override
   String get duplicateKey => 'このKeyはすでに使われています。';
+  @override
+  String get teamLimit => 'チームのシークレットの上限を超えます。Keyの数、値の合計サイズ、行数のいずれかを減らしてください。';
   @override
   String get invalidKey =>
       '先頭は英字か _ にしてください。英数字と _ - . が使えます（最大255文字）。予約名は使えません。';
@@ -1248,11 +1253,15 @@ extension on TranslationsJa {
       'secrets.enterKey' => 'Keyを入力',
       'secrets.keyHint' => 'チーム内で重複しない名前（例：DEPLOY_TOKEN）',
       'secrets.editKeyHint' => 'フローから参照する名前です。',
-      'secrets.renameHint' => 'Keyを変更すると、フローの利用権限を再設定する必要があります。',
+      'secrets.renameHint' => 'Keyを変更したら、フローの参照名も更新してください。',
+      'secrets.teamAccessHint' =>
+        'チームの全リポジトリで、プッシュやPRで実行するフローに値を渡します。フォークからのPRには渡しません。',
       'secrets.pasteHint' => '複数行のValueは右の貼り付けボタンを使ってください。',
       'secrets.pasted' => '複数行のValueを貼り付けました。変更するにはクリアしてください。',
       'secrets.keySuggestions' => 'Keyの候補',
       'secrets.duplicateKey' => 'このKeyはすでに使われています。',
+      'secrets.teamLimit' =>
+        'チームのシークレットの上限を超えます。Keyの数、値の合計サイズ、行数のいずれかを減らしてください。',
       'secrets.invalidKey' =>
         '先頭は英字か _ にしてください。英数字と _ - . が使えます（最大255文字）。予約名は使えません。',
       'secrets.clear' => 'すべて消去',

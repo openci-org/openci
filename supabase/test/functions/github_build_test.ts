@@ -4,7 +4,6 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import {
   checkoutToken,
   discover,
-  isProtectedHead,
   publishCheck,
   revokeToken,
 } from "../../functions/_shared/github_build.ts";
@@ -139,21 +138,6 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
       permissions = { contents: "read" };
       const token = await checkoutToken(repo);
       equal(token, "token-1");
-      const allowed = () => isProtectedHead(repo, token, "main", headSha);
-      const tip = { name: "main", protected: true, commit: { sha: headSha } };
-      for (
-        const response of [{ ...tip, protected: false }, {
-          ...tip,
-          commit: { sha: base },
-        }, { ...tip, name: "other" }]
-      ) {
-        routes.set("/branches/main", response);
-        equal(await allowed(), false);
-      }
-      routes.delete("/branches/main");
-      equal(await allowed(), false);
-      routes.set("/branches/main", tip);
-      equal(await allowed(), true);
       await revokeToken(token);
       await rejects(
         checkoutToken({ ...repo, fullName: "org/../other" }),

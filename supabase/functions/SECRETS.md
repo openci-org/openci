@@ -1,9 +1,9 @@
 # Team secrets
 
 Open **Manage secrets** under the selected team in the Supabase Dashboard flow.
-Members can list keys, add, replace, rename or delete. They cannot retrieve a
-saved value. Leaving the new value blank preserves it. Renaming removes workflow
-grants. Deleting a key or team deletes its Vault entry.
+Members can list keys, add, replace, rename or delete them. The Dashboard and
+its API never return saved values. Leaving the new value blank preserves it.
+Deleting a key or team deletes its Vault entry.
 
 ## Configure the services
 
@@ -29,49 +29,35 @@ grants. Deleting a key or team deletes its Vault entry.
    guests. Use TLS and disable logging of request bodies, SQL parameters and
    Incus exec payloads.
 4. Use the Dashboard to save a test credential. Existing Firebase secrets stay
-   in their original store. No workflow has access by default.
+   in their original store.
 
-## Authorize a workflow
+## Which jobs receive secrets?
 
-After [enabling Linux CI](GITHUB.md), add the workflow to the repository's
-allowlist if necessary. From a trusted database session, bind one key to an
-exact installation, repository, path, event and branch. This example lets
-OpenCI's Dashboard workflow read `Secrets.firebaseOptionsDartBase64.value` on
-pushes to `develop`. Verify one inserted row.
+[Enabled Linux CI workflows](GITHUB.md) on every repository in the team receive
+all team secrets automatically on branch pushes and same-repository pull
+requests. This includes unprotected branches. Fork pull requests and manual
+commands never receive them.
 
-```sql
-insert into private.workflow_secret_grants
-  (secret_id, host, app_id, repository_id, installation_id, workflow_path, event, branch)
-select s.id, r.host, r.app_id, r.repository_id, r.installation_id,
-       'openci/apps/dashboard/ci.dart', 'push', 'develop'
-from public.team_secrets s join public.github_repositories r using (team_id)
-where s.team_id = '<team-uuid>' and s.name = 'FIREBASE_OPTIONS_DART_BASE64'
-  and r.host = 'github.com' and r.app_id = <app-id>
-  and r.full_name = 'openci-org/openci' and r.linux_ci and not r.needs_authorization
-returning secret_id;
-```
+Treat everyone who can push code to any enabled repository as having access to
+all team secrets. Workflow code, tests and dependencies can read or export the
+values. Use separate teams for repositories with different trust requirements.
 
-- A push requires GitHub to report the protected branch's exact head SHA after
-  fetch. A lookup failure withholds push secrets.
-- A separate `pull_request` grant matches the base branch of same-repository
-  PRs. Use disposable test credentials only. All code in the job, including
-  modified workflow code and dependencies, can read or export these values.
-  Forks and manual commands receive no team secrets.
-- The worker checks the live lease, repository access and grants again just
-  before the Dart command. The environment is scoped to that invocation and its
-  children. Neither checkout nor `flutter pub get` receives the values. A retry
-  of an older event cannot pick up a later grant or replacement.
-- Delete the corresponding row in `private.workflow_secret_grants` to revoke
-  future access. Cancel running jobs and rotate the credential at its source if
-  it may have been exposed.
+The worker checks the live lease and repository access immediately before it
+passes the values to the Dart command and its children. Checkout and
+`flutter pub get` do not receive them. A delivery or retry skips keys created,
+renamed or replaced after the original event was received.
+
+Deleting a key stops future access. If a credential may have been exposed,
+cancel running jobs and rotate it at the source.
 
 ## Limits and logs
 
 Keys are case-sensitive and match `[A-Za-z_][A-Za-z0-9_.-]{0,254}`. Runtime
 names such as `PATH`, `CI` and `OPENCI_CONTEXT` are reserved. A value must be 1
-to 65,536 UTF-8 bytes without NUL. A workflow can receive up to 64 keys, 256 KiB
-of values and 1,024 distinct automatic log masks. Exceeding a limit stops the
-workflow before the Dart invocation.
+to 65,536 UTF-8 bytes without NUL. Each team can store up to 64 keys and 256 KiB
+of values. When saving, the service reserves five log masks per value plus one
+for each distinct nonempty line that differs from the full value. It rejects
+writes that exceed 1,024 reserved masks across the team.
 
 The worker masks exact values, individual lines, JSON escapes, URI components
 and Base64 variants within each output stream before storing log chunks. Never

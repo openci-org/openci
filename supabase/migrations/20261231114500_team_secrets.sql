@@ -17,28 +17,12 @@ create policy member_read on public.team_secrets for select to authenticated
 
 create table private.team_secret_values (
   secret_id uuid primary key references public.team_secrets on delete cascade,
-  vault_id uuid not null unique references vault.secrets
-);
-
--- Operators grant each key to an exact workflow and branch. There is no
--- implicit grant for the rest of a team or for a replacement installation.
-create table private.workflow_secret_grants (
-  secret_id uuid not null references public.team_secrets on delete cascade,
-  host text not null,
-  app_id bigint not null,
-  repository_id bigint not null,
-  installation_id bigint not null,
-  workflow_path text not null,
-  branch text not null check (branch <> ''),
-  event text not null check (event in ('push','pull_request')),
-  granted_at timestamptz not null default clock_timestamp(),
-  foreign key (host, app_id, repository_id) references public.github_repositories on delete cascade,
-  primary key(secret_id, host, app_id, repository_id, installation_id, workflow_path, branch, event)
+  vault_id uuid not null unique references vault.secrets,
+  value_bytes integer not null,
+  mask_count integer not null
 );
 alter table private.team_secret_values enable row level security;
-alter table private.workflow_secret_grants enable row level security;
-revoke all on private.team_secret_values, private.workflow_secret_grants
-  from public, anon, authenticated, service_role;
+revoke all on private.team_secret_values from public, anon, authenticated, service_role;
 
 -- Also runs for cascades from team deletion. The reference has already gone.
 create function private.drop_vault_secret() returns trigger
@@ -58,6 +42,7 @@ create function private.manage_team_secret(
 ) returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   target uuid;
+  masks integer;
 begin
   perform 1 from public.teams where id = p_team for no key update;
   if not exists (select from public.team_members where team_id=p_team and user_id=p_user)
@@ -82,68 +67,64 @@ begin
 
   if p_action='create' then
     insert into public.team_secrets(team_id,name) values(p_team,p_name) returning id into p_id;
-    insert into private.team_secret_values(secret_id,vault_id)
-      values(p_id,vault.create_secret(p_value));
   else
-    -- Do not silently transfer an approved environment binding on a rename.
-    delete from private.workflow_secret_grants g using public.team_secrets s
-      where g.secret_id=s.id and s.team_id=p_team and s.id=p_id and s.name<>p_name;
     update public.team_secrets set name=p_name,updated_at=clock_timestamp()
       where team_id=p_team and id=p_id;
     if not found then raise insufficient_privilege; end if;
-    if coalesce(p_value,'')<>'' then
-      select vault_id into strict target from private.team_secret_values where secret_id=p_id;
-      perform vault.update_secret(target,p_value);
-    end if;
+    if coalesce(p_value,'')='' then return p_id; end if;
+  end if;
+
+  -- A single oversized team would break every workflow. Reserve up to five
+  -- representations per value plus each distinct line, under the team lock.
+  select 5 + count(distinct line) into masks
+    from regexp_split_to_table(p_value, E'[\r\n]+') as line
+    where line<>'' and line<>p_value;
+  if exists (
+    select from public.team_secrets s join private.team_secret_values v on s.id=v.secret_id
+    where s.team_id=p_team and s.id<>p_id
+    having count(*) >= 64 or coalesce(sum(v.value_bytes),0)+octet_length(p_value)>262144
+      or coalesce(sum(v.mask_count),0)+masks>1024
+  ) then raise exception 'team_limit' using errcode='54000'; end if;
+
+  if p_action='create' then
+    insert into private.team_secret_values(secret_id,vault_id,value_bytes,mask_count)
+      values(p_id,vault.create_secret(p_value),octet_length(p_value),masks);
+  else
+    update private.team_secret_values set value_bytes=octet_length(p_value),mask_count=masks
+      where secret_id=p_id returning vault_id into strict target;
+    perform vault.update_secret(target,p_value);
   end if;
   return p_id;
 end;
 $$;
 
--- Request IDs, team, source and grants must all agree with the live lease.
--- A stale retry cannot gain access to keys granted after its original delivery.
-create function private.build_secrets(
-  p_job uuid, p_run uuid, p_owner uuid, p_protected boolean default false
-) returns table(name text, value text)
-language plpgsql security definer set search_path = '' as $$
-declare
-  item record;
-  total integer := 0;
-  keys integer := 0;
-begin
-  for item in
-    select s.name, v.vault_id from private.build_requests r
-      join public.build_jobs j on j.id=r.job_id and j.team_id=r.team_id
-      join private.github_builds b on b.job_id=j.id
-      join private.active_events e on e.delivery_id=b.delivery_id and e.team_id=j.team_id
-      join private.workflow_secret_grants g on g.host=e.host and g.app_id=e.app_id
-        and g.repository_id=e.repository_id and g.installation_id=e.installation_id
-        and g.workflow_path=b.workflow_path and g.branch=e.source->>'branch'
-      join public.team_secrets s on s.id=g.secret_id and s.team_id=e.team_id
-      join private.team_secret_values v on v.secret_id=s.id
-    where r.job_id=p_job and r.run_id=p_run and r.owner=p_owner and not r.recovering
-      and r.deadline>clock_timestamp() and r.heartbeat_at>clock_timestamp()-interval '2 minutes'
-      and j.status='running' and j.cancel_requested_at is null
-      and (e.linux_workflows is null or b.workflow_path=any(e.linux_workflows))
-      and g.granted_at<=e.received_at and s.updated_at<=e.received_at
-      and j.head_sha=e.source->>'headSha'
-      and ((g.event='push' and p_protected and j.pull_request_number is null
-              and e.source->>'pullNumber' is null and b.checkout_sha=j.head_sha)
-        or (g.event='pull_request' and j.pull_request_number is not null
-              and j.pull_request_number::text=e.source->>'pullNumber' and b.base_sha is not null))
-  loop
-    name := item.name;
-    select decrypted_secret into strict value from vault.decrypted_secrets where id=item.vault_id;
-    total := total + octet_length(value);
-    keys := keys + 1;
-    if total > 262144 or keys > 64 then raise exception 'workflow secret limit exceeded'; end if;
-    return next;
-  end loop;
-end;
+-- Signed webhooks and GitHub discovery both exclude forks. Every linked
+-- repository shares its team's keys, but only the live worker can read them.
+create function private.build_secrets(p_job uuid, p_run uuid, p_owner uuid)
+returns table(name text, value text)
+language sql security definer set search_path = '' as $$
+  select s.name, v.decrypted_secret from private.build_requests r
+    join public.build_jobs j on j.id=r.job_id and j.team_id=r.team_id
+    join private.github_builds b on b.job_id=j.id
+    join private.active_events e on e.delivery_id=b.delivery_id and e.team_id=j.team_id
+    join public.team_secrets s on s.team_id=e.team_id
+    join private.team_secret_values sv on sv.secret_id=s.id
+    join vault.decrypted_secrets v on v.id=sv.vault_id
+  where r.job_id=p_job and r.run_id=p_run and r.owner=p_owner and not r.recovering
+    and r.deadline>clock_timestamp() and r.heartbeat_at>clock_timestamp()-interval '2 minutes'
+    and j.status='running' and j.cancel_requested_at is null
+    and (e.linux_workflows is null or b.workflow_path=any(e.linux_workflows))
+    -- A stale delivery or retry cannot acquire a newly added or rotated value.
+    and s.updated_at<=e.received_at
+    and j.repository_full_name=e.full_name and j.branch=e.source->>'branch'
+    and j.head_sha=e.source->>'headSha'
+    and ((j.pull_request_number is null and e.source->>'pullNumber' is null
+            and b.checkout_sha=j.head_sha)
+      or (j.pull_request_number::text=e.source->>'pullNumber' and b.base_sha is not null));
 $$;
 revoke execute on function private.drop_vault_secret(),
   private.manage_team_secret(uuid,uuid,text,uuid,text,text),
-  private.build_secrets(uuid,uuid,uuid,boolean) from public, anon, authenticated, service_role;
+  private.build_secrets(uuid,uuid,uuid) from public, anon, authenticated, service_role;
 
 -- Provision separate login credentials outside migrations. Neither group
 -- has direct Vault access, and the writer cannot call the resolver.
@@ -158,7 +139,7 @@ end $$;
 grant usage on schema private to genuineci_secret_writer, genuineci_build_worker;
 grant execute on function private.manage_team_secret(uuid,uuid,text,uuid,text,text)
   to genuineci_secret_writer;
-grant execute on function private.build_secrets(uuid,uuid,uuid,boolean)
+grant execute on function private.build_secrets(uuid,uuid,uuid)
   to genuineci_build_worker;
 
 -- The existing worker can claim via a one-use dispatch token and finalize

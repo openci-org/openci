@@ -133,6 +133,45 @@ void main() {
     },
   );
 
+  test(
+    'Team limits reject oversized writes without changing saved values',
+    () async {
+      final team = await fixture.alice.rpc<String>(
+        'create_team',
+        params: {'team_name': 'Limits', 'request_id': TeamFixture.uuid.v4()},
+      );
+      fixture.deleteTeamOnTearDown(team);
+      Future<String> save(String name, String value, {String? id}) => write(
+        fixture.alice,
+        team,
+        id == null ? 'create' : 'update',
+        id: id,
+        name: name,
+        value: value,
+      );
+      final limit = rejected(409, 'team_limit');
+      final large = 'é' * 32768;
+      for (var i = 0; i < 3; i++) {
+        await save('KEY_$i', large);
+      }
+      final fourth = await save('KEY_3', 'a' * 65535);
+      final fifth = await save('KEY_4', 'x');
+      await expectLater(save('KEY_4', 'xx', id: fifth), limit);
+      expect(await fixture.secretMatches(fifth, 'x'), isTrue);
+      await save('KEY_3', 'short', id: fourth);
+      await save('KEY_4', 'xx', id: fifth);
+
+      final lines = List.generate(1000, (i) => 'line$i').join('\n');
+      await expectLater(save('MULTILINE', lines), limit);
+      for (var i = 5; i < 64; i++) {
+        await fixture.createSecret(team, 'KEY_$i');
+      }
+      await expectLater(save('EXTRA', 'test'), limit);
+      await save('RENAMED', 'new', id: fifth);
+      expect(await fixture.secretMatches(fifth, 'new'), isTrue);
+    },
+  );
+
   test('Invalid keys, reserved keys and invalid values are rejected', () async {
     Future<String> create(String name, String value) => write(
       fixture.alice,

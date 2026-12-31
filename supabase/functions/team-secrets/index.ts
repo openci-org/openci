@@ -50,6 +50,9 @@ export async function handle(request: Request) {
     // Never forward a database error, its bound parameters or the request body.
     if (error instanceof Error && "code" in error) {
       if (error.code === "42501") return failure(403, "forbidden");
+      if (error.code === "54000" && error.message === "team_limit") {
+        return failure(409, "team_limit");
+      }
       if (error.code === "23505") return failure(409, "duplicate_name");
       if (
         error.code === "22023" &&
