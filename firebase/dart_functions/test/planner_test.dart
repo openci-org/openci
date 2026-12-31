@@ -121,6 +121,41 @@ void main() {
     });
   });
 
+  test('plans Dashboard APK and iOS Archive together only on PRs', () async {
+    const dashboard = 'openci/apps/dashboard';
+    const builds = [
+      ('$dashboard/android/apk.dart', 'android release apk', 'linux-medium'),
+      ('$dashboard/ios/archive.dart', 'ios release archive', 'macos-latest'),
+    ];
+    final files = [for (final (path, _, _) in builds) file(path)];
+    const ignored = [
+      'supabase/config.toml',
+      'openci/supabase/ci.dart',
+      '.vscode/settings.json',
+    ];
+    for (final (changes, skipped) in [
+      ([...ignored, 'apps/dashboard/lib/main.dart'], false),
+      (ignored, true),
+    ]) {
+      final result = await request(files, changes: changes);
+      expect(jsonDecode(await result.readAsString()), {
+        'workflows': [
+          for (final (path, name, machine) in builds)
+            {
+              'path': path,
+              'name': 'ci: dashboard $name',
+              'machine': machine,
+              'flutterVersion': '3.50.3',
+              'cancelPreviousRuns': true,
+              'skipped': skipped,
+            },
+        ],
+      });
+    }
+    final push = await request(files, event: 'push');
+    expect(jsonDecode(await push.readAsString()), {'workflows': <Object>[]});
+  });
+
   test('default macOS respects PR paths and empty triggers', () async {
     const trigger =
         "CITrigger.pullRequest(branch: '*', triggerPaths: ['lib/**'])";

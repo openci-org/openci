@@ -96,6 +96,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
   const flutter = home + "/fvm/" +
     (job.flutter_version ? "versions/" + job.flutter_version : "default");
   const android = "/opt/android-sdk";
+  const java = "/usr/lib/jvm/java-17-openjdk-amd64";
   const environment = {
     CI: "true",
     FVM_CACHE_PATH: home + "/fvm",
@@ -104,7 +105,9 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     ...(mac ? { LANG: "en_US.UTF-8" } : {
       ANDROID_HOME: android,
       ANDROID_SDK_ROOT: android,
-      JAVA_HOME: "/usr/lib/jvm/java-17-openjdk-amd64",
+      JAVA_HOME: java,
+      // Leave room for Flutter, Kotlin and the OS on an 8 GiB VM.
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g",
     }),
     PATH: [
       flutter + "/bin",
@@ -113,6 +116,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
         android + "/emulator",
         android + "/platform-tools",
         android + "/cmdline-tools/latest/bin",
+        java + "/bin",
       ]),
       "/usr/local/bin",
       "/usr/bin",

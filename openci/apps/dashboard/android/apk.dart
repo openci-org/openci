@@ -51,9 +51,24 @@ Future<void> main() async {
       'storePassword=android\n'
       'keyPassword=android\n',
     );
+    final apk = File(
+      '$dashboard/build/app/outputs/flutter-apk/app-release.apk',
+    );
+    final previous = await apk.stat();
+    final timer = Stopwatch()..start();
     await ci.flutter.buildApk(
       isLightning: true,
       buildNumber: ci.runNumber.toString(),
+    );
+    timer.stop();
+    final result = await apk.stat();
+    if (result.type != FileSystemEntityType.file ||
+        result.size == 0 ||
+        result.changed == previous.changed) {
+      throw StateError('Flutter did not produce a new release APK.');
+    }
+    stdout.writeln(
+      'APK ready in ${timer.elapsedMilliseconds} ms | ${apk.path} (${result.size} bytes)',
     );
   } finally {
     await properties.delete();

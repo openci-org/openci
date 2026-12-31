@@ -51,6 +51,11 @@ esac
         result.stdout,
         contains('flutter build ipa --release --no-codesign'),
       );
+      expect(result.stdout, contains('Archive ready in '));
+      expect(
+        result.stdout,
+        contains('Runner.xcarchive (Runner executable: 7 bytes)'),
+      );
     },
   );
 }

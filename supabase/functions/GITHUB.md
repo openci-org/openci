@@ -157,6 +157,35 @@ and executes the selected Dart file with `OPENCI_CONTEXT`. A retry creates a new
 job for the same SHA and file. If GitHub no longer serves that commit, checkout
 fails. A closed PR cancels queued and running jobs.
 
+### Dashboard mobile builds
+
+Install Flutter 3.50.3 on both images. The Incus image needs the Android SDK
+under `/opt/android-sdk` and JDK 17 under `/usr/lib/jvm/java-17-openjdk-amd64`.
+The worker limits the Gradle heap to 3 GiB. The Orchard image needs Xcode with
+the iOS SDK. Save `FIREBASE_OPTIONS_DART_BASE64`, `GOOGLE_SERVICES_JSON_BASE64`
+and `GOOGLE_SERVICE_INFO_PLIST_BASE64` as [team secrets](SECRETS.md) before
+opening the PR. Use Base64 without line breaks for each file.
+
+For an existing connection with explicit workflow lists, add both paths without
+replacing the other approvals.
+
+```sql
+update public.github_repositories
+set linux_workflows = array_append(array_remove(linux_workflows, 'openci/apps/dashboard/android/apk.dart'),
+    'openci/apps/dashboard/android/apk.dart'),
+    macos_workflows = array_append(array_remove(macos_workflows, 'openci/apps/dashboard/ios/archive.dart'),
+    'openci/apps/dashboard/ios/archive.dart')
+where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
+  and full_name = 'openci-org/openci' and linux_ci and not needs_authorization
+  and linux_workflows is not null;
+```
+
+Open a same-repository PR changing a Dashboard source file. Check both logs for
+a fresh test-signed `app-release.apk` and an unsigned `Runner.xcarchive`. The
+worker supplies no Lightning cache credentials, so Flutter runs Gradle and
+Xcode. The workflows report build time and file size (the Runner executable for
+iOS). Both outputs are discarded with their VMs.
+
 ### Diagnose delivery problems
 
 Delivery, planning and Checks are separate from execution. Discovery retries
