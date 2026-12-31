@@ -1,0 +1,93 @@
+import 'package:postgres/postgres.dart';
+import 'package:supabase/supabase.dart';
+import 'package:test/test.dart';
+import 'package:uuid/uuid.dart';
+
+import 'local_supabase.dart';
+
+class TeamFixture {
+  static const uuid = Uuid();
+  final sharedTeam = uuid.v4();
+  final aliceTeam = uuid.v4();
+  final bobTeam = uuid.v4();
+  late Connection _db;
+  late SupabaseClient _admin;
+  late SupabaseClient anon;
+  late SupabaseClient alice;
+  late String aliceId;
+  late SupabaseClient bob;
+  late String bobId;
+
+  late Map<String, dynamic> _config;
+
+  SupabaseClient _client([String key = 'ANON_KEY']) {
+    final client = SupabaseClient(_config['API_URL'], _config[key]);
+    addTearDown(client.dispose);
+    return client;
+  }
+
+  Future<String> _createUser(SupabaseClient client) async {
+    final email = '${uuid.v4()}@example.test';
+    final password = uuid.v4();
+    final response = await _admin.auth.admin.createUser(
+      AdminUserAttributes(email: email, password: password, emailConfirm: true),
+    );
+    final id = response.user!.id;
+    addTearDown(() => _admin.auth.admin.deleteUser(id));
+    await client.auth.signInWithPassword(email: email, password: password);
+    return id;
+  }
+
+  Future<void> setUp() async {
+    _config = await localConfig;
+    _admin = _client('SERVICE_ROLE_KEY');
+    anon = _client();
+    alice = _client();
+    aliceId = await _createUser(alice);
+    bob = _client();
+    bobId = await _createUser(bob);
+
+    // Fixture writes need DB access. Keep the API roles read-only.
+    _db = await Connection.openFromUrl('${_config['DB_URL']}?sslmode=disable');
+    addTearDown(() => _db.close());
+    final ids = [sharedTeam, aliceTeam, bobTeam];
+    await _db.execute(
+      r"insert into public.teams (id, name) values ($1, 'Shared'), ($2, 'Alice'), ($3, 'Bob')",
+      parameters: ids,
+    );
+    addTearDown(() async {
+      await _db.execute(
+        r'delete from public.teams where id in ($1, $2, $3)',
+        parameters: ids,
+      );
+    });
+    await _db.execute(
+      r'insert into public.team_members (team_id, user_id) values ($1, $4), ($1, $5), ($2, $4), ($3, $5)',
+      parameters: [...ids, aliceId, bobId],
+    );
+  }
+
+  String temporaryTeamId() {
+    final id = uuid.v4();
+    addTearDown(() async {
+      await _db.execute(
+        r'delete from public.teams where id = $1',
+        parameters: [id],
+      );
+    });
+    return id;
+  }
+
+  Future<void> revokeBobMemberships() async {
+    await _db.execute(
+      r'delete from public.team_members where user_id = $1',
+      parameters: [bobId],
+    );
+    addTearDown(() async {
+      await _db.execute(
+        r'insert into public.team_members (team_id, user_id) values ($1, $3), ($2, $3)',
+        parameters: [sharedTeam, bobTeam, bobId],
+      );
+    });
+  }
+}
