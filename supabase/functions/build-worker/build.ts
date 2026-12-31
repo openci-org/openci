@@ -1,4 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { type Secret, stepEnvironment, workflowSteps } from "./workflow.ts";
+import { githubApp } from "../_shared/github.ts";
 import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
@@ -43,6 +45,28 @@ async function finish(
   });
 }
 
+const asAdmin = ["/usr/sbin/runuser", "-u", "admin", "--"];
+
+// incus-agent can accept commands before guest DNS is ready. Probe the Git
+// host without credentials and never retry the actual fetch or user code.
+async function resolveGitHost(exec: Exec, signal: AbortSignal) {
+  const host = new URL(githubApp().web).hostname;
+  const probe = [
+    ...asAdmin,
+    "/usr/bin/timeout",
+    "3",
+    "/usr/bin/getent",
+    "ahosts",
+    host,
+  ];
+  for (let attempt = 1;; attempt++) {
+    signal.throwIfAborted();
+    const code = await exec(probe, () => {});
+    if (attempt === 8 || (code !== 2 && code !== 124)) return code;
+    await delay(500, undefined, { signal });
+  }
+}
+
 async function steps(
   sql: Sql,
   claim: Claim,
@@ -68,7 +92,11 @@ async function steps(
       : [];
     const { environment, masks } = stepEnvironment(command, rows);
     abort.signal.throwIfAborted();
-    const token = command.fetch ? await checkoutToken(command.fetch) : null;
+    let code = command.fetch ? await resolveGitHost(exec, abort.signal) : 0;
+    abort.signal.throwIfAborted();
+    const token = command.fetch && code === 0
+      ? await checkoutToken(command.fetch)
+      : null;
     const basic = token ? btoa("x-access-token:" + token) : null;
     const logs = collectLogs(
       token && basic ? [...secrets, token, basic] : [...secrets, ...masks],
@@ -81,21 +109,29 @@ async function steps(
       },
       abort,
     );
-    let code: number;
     try {
-      code = await exec(
-        ["/usr/sbin/runuser", "-u", "admin", "--", ...command.argv],
-        logs.output,
-        {
-          cwd: command.cwd,
-          environment: basic
-            ? {
-              GIT_AUTH_HEADER: "Authorization: Basic " + basic,
-              GIT_TERMINAL_PROMPT: "0",
-            }
-            : environment,
-        },
-      );
+      if (code !== 0) {
+        logs.output(
+          "stderr",
+          new TextEncoder().encode(
+            "Cannot resolve the GitHub host in the build VM.\n",
+          ),
+        );
+      } else {
+        code = await exec(
+          [...asAdmin, ...command.argv],
+          logs.output,
+          {
+            cwd: command.cwd,
+            environment: basic
+              ? {
+                GIT_AUTH_HEADER: "Authorization: Basic " + basic,
+                GIT_TERMINAL_PROMPT: "0",
+              }
+              : environment,
+          },
+        );
+      }
     } finally {
       await Promise.all([logs.finish(), token && revokeToken(token)]);
     }

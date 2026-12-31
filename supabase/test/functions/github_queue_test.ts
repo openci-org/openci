@@ -36,7 +36,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
   const workflows = [{ path, source: "void main() {}" }],
     changedFiles = ["supabase/config.toml"];
   const token = "test-checkout-token", basic = btoa("x-access-token:" + token);
-  let revoked = false;
+  let revoked = false, probes = 0;
   globalThis.fetch = (input, init) => {
     const url = new URL(String(input));
     if (url.href === settings.PLANNER_URL) {
@@ -60,6 +60,7 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     }
     equal(url.host, host);
     if (url.pathname === "/api/v3/app/installations/9/access_tokens") {
+      equal(probes, 3);
       deepStrictEqual(JSON.parse(init!.body as string), {
         repository_ids: [42],
         permissions: { contents: "read" },
@@ -161,6 +162,21 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     await flush();
     const commands: string[][] = [];
     const exec: Exec = (argv, output, options) => {
+      if (argv.includes("/usr/bin/getent")) {
+        deepStrictEqual(argv, [
+          "/usr/sbin/runuser",
+          "-u",
+          "admin",
+          "--",
+          "/usr/bin/timeout",
+          "3",
+          "/usr/bin/getent",
+          "ahosts",
+          host,
+        ]);
+        equal(options?.environment, undefined);
+        return Promise.resolve([2, 124, 0][probes++]);
+      }
       commands.push(argv.slice(4));
       const env = options?.environment;
       if (argv.includes("fetch")) {

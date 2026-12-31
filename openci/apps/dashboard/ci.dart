@@ -50,6 +50,8 @@ Future<void> main() async {
   );
 
   await ci.dart.checkFormat();
+  // For self-hosted CI verification, set FIREBASE_OPTIONS_DART_BASE64 to the
+  // Base64-encoded contents of apps/dashboard/test/firebase/fork_options.dart.
   await ci.placeFileFromBase64(
     dir: dashboard.lib,
     fileName: 'firebase_options.dart',
