@@ -1,6 +1,7 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/account_setup_provider.dart';
 import 'package:dashboard/auth/auth_provider.dart';
+import 'package:dashboard/auth/email_otp_page.dart';
 import 'package:dashboard/connections/active_connection_profile_provider.dart';
 import 'package:dashboard/connections/connection_firebase_auth.dart';
 import 'package:dashboard/deep_link/deep_link_listener.dart';
@@ -9,18 +10,32 @@ import 'package:dashboard/utilities/async_error_widget.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Root extends ConsumerWidget {
-  const Root({super.key});
+  const Root({super.key, this.supabase});
+
+  final SupabaseClient? supabase;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = TranslationProvider.of(context).flutterLocale;
+    if (supabase case final client?) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        locale: locale,
+        supportedLocales: AppLocaleUtils.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: EmailOtpPage(auth: client.auth),
+      );
+    }
+
     ref.watch(deepLinkListenerProvider);
     final authState = ref.watch(authStateChangesProvider);
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      locale: TranslationProvider.of(context).flutterLocale,
+      locale: locale,
       supportedLocales: AppLocaleUtils.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),

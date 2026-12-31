@@ -1,10 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-Future<void> initializeSupabase() async {
+Future<SupabaseClient?> initializeSupabase() async {
   final config = _readSupabaseConfig();
-  if (config == null) return;
+  if (config == null) return null;
 
-  await Supabase.initialize(
+  final supabase = await Supabase.initialize(
     url: config.url,
     publishableKey: config.publishableKey,
     authOptions: FlutterAuthClientOptions(
@@ -14,6 +14,7 @@ Future<void> initializeSupabase() async {
       ),
     ),
   );
+  return supabase.client;
 }
 
 ({String url, String publishableKey})? _readSupabaseConfig() {

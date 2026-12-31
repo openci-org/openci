@@ -26,7 +26,7 @@ Future<void> main() async {
 
     final localDevelopment = LocalDevelopmentConnection.fromEnvironment();
 
-    await initializeSupabase();
+    final supabase = await initializeSupabase();
 
     final sharedPreferences = await SharedPreferences.getInstance();
     initializeLocale(sharedPreferences);
@@ -42,7 +42,7 @@ Future<void> main() async {
           pendingGitHubReturn,
         ),
       ],
-      child: TranslationProvider(child: const Root()),
+      child: TranslationProvider(child: Root(supabase: supabase)),
     );
 
     if (kDebugMode) {
@@ -60,8 +60,8 @@ Future<void> main() async {
         options.profilesSampleRate = 1.0;
         options.replay.sessionSampleRate = 1.0;
         options.replay.onErrorSampleRate = 1.0;
-        options.attachScreenshot = true;
-        options.privacy.maskAllText = false;
+        options.attachScreenshot = supabase == null;
+        options.privacy.maskAllText = supabase != null;
         options.privacy.maskAllImages = false;
       },
       appRunner: () => runApp(
