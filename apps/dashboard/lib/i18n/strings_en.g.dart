@@ -62,6 +62,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   );
   late final Translations$settings$en settings =
       Translations$settings$en.internal(_root);
+  late final Translations$githubApp$en githubApp =
+      Translations$githubApp$en.internal(_root);
   late final Translations$team$en team = Translations$team$en.internal(_root);
   late final Translations$logs$en logs = Translations$logs$en.internal(_root);
   late final Translations$billing$en billing = Translations$billing$en.internal(
@@ -452,6 +454,276 @@ class Translations$settings$en {
 
   /// en: 'Could not load team details'
   String get teamLoadFailed => 'Could not load team details';
+}
+
+// Path: githubApp
+class Translations$githubApp$en {
+  Translations$githubApp$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'GitHub connection'
+  String get title => 'GitHub connection';
+
+  /// en: 'Connect GitHub'
+  String get connect => 'Connect GitHub';
+
+  /// en: 'Sign in with GitHub and choose a repository for builds and tests.'
+  String get intro =>
+      'Sign in with GitHub and choose a repository for builds and tests.';
+
+  /// en: 'Team'
+  String get team => 'Team';
+
+  /// en: 'Manage or switch teams'
+  String get switchTeam => 'Manage or switch teams';
+
+  /// en: 'Sign in with GitHub'
+  String get signIn => 'Sign in with GitHub';
+
+  /// en: 'Review required permissions'
+  String get seeAccess => 'Review required permissions';
+
+  /// en: 'First month free'
+  String get free => 'First month free';
+
+  /// en: '100 macOS minutes · 1,000 Linux minutes'
+  String get minutes => '100 macOS minutes · 1,000 Linux minutes';
+
+  /// en: 'The hosted service includes free minutes for each OS for one month after registration. Ask your administrator about limits for self-hosted runners.'
+  String get freeDetails =>
+      'The hosted service includes free minutes for each OS for one month after registration. Ask your administrator about limits for self-hosted runners.';
+
+  /// en: 'Initial setup'
+  String get setup => 'Initial setup';
+
+  /// en: 'Create a workflow'
+  String get flow => 'Create a workflow';
+
+  /// en: 'Connect and run your first test'
+  String get test => 'Connect and run your first test';
+
+  /// en: 'Required permissions'
+  String get required => 'Required permissions';
+
+  /// en: 'What you authorize on GitHub'
+  String get allow => 'What you authorize on GitHub';
+
+  /// en: 'Allow OpenCI to work with the code used for builds and tests.'
+  String get allowBody =>
+      'Allow OpenCI to work with the code used for builds and tests.';
+
+  /// en: 'Read code'
+  String get read => 'Read code';
+
+  /// en: 'Detect your app configuration and tests and run builds.'
+  String get readBody =>
+      'Detect your app configuration and tests and run builds.';
+
+  /// en: 'Write code'
+  String get write => 'Write code';
+
+  /// en: 'Create branches and pull requests for changes you approve.'
+  String get writeBody =>
+      'Create branches and pull requests for changes you approve.';
+
+  /// en: 'Choose which repositories the GitHub App can access in its settings.'
+  String get scope =>
+      'Choose which repositories the GitHub App can access in its settings.';
+
+  /// en: 'Back'
+  String get back => 'Back';
+
+  /// en: 'Signing in with GitHub'
+  String get waiting => 'Signing in with GitHub';
+
+  /// en: 'Reauthorizing with GitHub'
+  String get renewing => 'Reauthorizing with GitHub';
+
+  /// en: 'You’ll return to the app automatically after signing in.'
+  String get returnHint =>
+      'You’ll return to the app automatically after signing in.';
+
+  /// en: 'Cancel sign-in'
+  String get cancelAuth => 'Cancel sign-in';
+
+  /// en: 'Sign-in canceled'
+  String get cancelled => 'Sign-in canceled';
+
+  /// en: 'Your connections haven’t changed.'
+  String get noChange => 'Your connections haven’t changed.';
+
+  /// en: 'Sign in with GitHub again'
+  String get again => 'Sign in with GitHub again';
+
+  /// en: 'Go back'
+  String get goBack => 'Go back';
+
+  /// en: 'Choose a repository'
+  String get choose => 'Choose a repository';
+
+  /// en: 'Choose one repository for this team.'
+  String get chooseBody => 'Choose one repository for this team.';
+
+  /// en: 'Signed in with GitHub'
+  String get verified => 'Signed in with GitHub';
+
+  /// en: 'Branch · ${branch}'
+  String branch({required Object branch}) => 'Branch · ${branch}';
+
+  /// en: 'Can’t find a repository?'
+  String get missing => 'Can’t find a repository?';
+
+  /// en: 'App configuration can be detected after connecting.'
+  String get detect => 'App configuration can be detected after connecting.';
+
+  /// en: 'Connect this repository'
+  String get link => 'Connect this repository';
+
+  /// en: 'Repository access'
+  String get repoAccess => 'Repository access';
+
+  /// en: 'GitHub App settings'
+  String get settings => 'GitHub App settings';
+
+  /// en: 'Check that OpenCI has access to the repository.'
+  String get checkSettings => 'Check that OpenCI has access to the repository.';
+
+  /// en: 'Your permissions'
+  String get yourAccess => 'Your permissions';
+
+  /// en: 'Your GitHub account needs write access.'
+  String get checkWrite => 'Your GitHub account needs write access.';
+
+  /// en: 'Other teams'
+  String get otherTeam => 'Other teams';
+
+  /// en: 'Repositories connected to another team are unavailable.'
+  String get checkTeam =>
+      'Repositories connected to another team are unavailable.';
+
+  /// en: 'Open GitHub App settings'
+  String get openSettings => 'Open GitHub App settings';
+
+  /// en: 'Change allowed repositories'
+  String get changeAllowed => 'Change allowed repositories';
+
+  /// en: 'Refresh list'
+  String get reload => 'Refresh list';
+
+  /// en: 'Sign in with another account'
+  String get switchAccount => 'Sign in with another account';
+
+  /// en: 'Connected'
+  String get connected => 'Connected';
+
+  /// en: 'GitHub repository'
+  String get repository => 'GitHub repository';
+
+  /// en: 'Manage connection'
+  String get manage => 'Manage connection';
+
+  /// en: 'Update connection'
+  String get update => 'Update connection';
+
+  /// en: 'Sign in again to verify access'
+  String get updateHint => 'Sign in again to verify access';
+
+  /// en: 'Change permissions'
+  String get change => 'Change permissions';
+
+  /// en: 'Connect another repository'
+  String get another => 'Connect another repository';
+
+  /// en: 'Choose a repository for your team'
+  String get pick => 'Choose a repository for your team';
+
+  /// en: 'Can’t access the repository?'
+  String get noAccess => 'Can’t access the repository?';
+
+  /// en: 'Repository access lost'
+  String get denied => 'Repository access lost';
+
+  /// en: 'Trouble accessing your repository?'
+  String get accessHelp => 'Trouble accessing your repository?';
+
+  /// en: 'Check the repository permissions and team, then sign in again.'
+  String get accessBody =>
+      'Check the repository permissions and team, then sign in again.';
+
+  /// en: 'Reauthorize with GitHub'
+  String get renew => 'Reauthorize with GitHub';
+
+  /// en: 'Change permissions'
+  String get changeTitle => 'Change permissions';
+
+  /// en: 'Change permissions on GitHub'
+  String get onGitHub => 'Change permissions on GitHub';
+
+  /// en: 'Choose which repositories OpenCI can access in GitHub App settings.'
+  String get changeBody =>
+      'Choose which repositories OpenCI can access in GitHub App settings.';
+
+  /// en: 'Select the repositories and click Save.'
+  String get selectAndSave => 'Select the repositories and click Save.';
+
+  /// en: 'Return to OpenCI'
+  String get returnApp => 'Return to OpenCI';
+
+  /// en: 'Sign in with GitHub again to apply the changes.'
+  String get reauthorizeHint =>
+      'Sign in with GitHub again to apply the changes.';
+
+  /// en: 'Your organization may require administrator approval.'
+  String get approval =>
+      'Your organization may require administrator approval.';
+
+  /// en: 'Reauthorize to apply changes'
+  String get apply => 'Reauthorize to apply changes';
+
+  /// en: 'Update connection?'
+  String get confirm => 'Update connection?';
+
+  /// en: 'Reauthorized with GitHub'
+  String get authorized => 'Reauthorized with GitHub';
+
+  /// en: 'Access verified.'
+  String get checked => 'Access verified.';
+
+  /// en: 'The team and repository will stay the same.'
+  String get same => 'The team and repository will stay the same.';
+
+  /// en: 'Connection updated'
+  String get updated => 'Connection updated';
+
+  /// en: 'Repository connected'
+  String get linked => 'Repository connected';
+
+  /// en: 'You can configure builds and tests.'
+  String get ready => 'You can configure builds and tests.';
+
+  /// en: 'You can run builds and tests.'
+  String get run => 'You can run builds and tests.';
+
+  /// en: 'Manage connection'
+  String get open => 'Manage connection';
+
+  /// en: 'Back to connection settings'
+  String get returnManage => 'Back to connection settings';
+
+  /// en: 'Done'
+  String get done => 'Done';
+
+  /// en: 'Update connection or change permissions'
+  String get entry => 'Update connection or change permissions';
+
+  /// en: 'Couldn’t load GitHub connections.'
+  String get loadFailed => 'Couldn’t load GitHub connections.';
+
+  /// en: 'GitHub sign-in failed'
+  String get failed => 'GitHub sign-in failed';
 }
 
 // Path: team
@@ -1376,6 +1648,103 @@ extension on Translations {
       'settings.account' => 'Account',
       'settings.logoutDescription' => 'Sign out of your current account',
       'settings.teamLoadFailed' => 'Could not load team details',
+      'githubApp.title' => 'GitHub connection',
+      'githubApp.connect' => 'Connect GitHub',
+      'githubApp.intro' =>
+        'Sign in with GitHub and choose a repository for builds and tests.',
+      'githubApp.team' => 'Team',
+      'githubApp.switchTeam' => 'Manage or switch teams',
+      'githubApp.signIn' => 'Sign in with GitHub',
+      'githubApp.seeAccess' => 'Review required permissions',
+      'githubApp.free' => 'First month free',
+      'githubApp.minutes' => '100 macOS minutes · 1,000 Linux minutes',
+      'githubApp.freeDetails' =>
+        'The hosted service includes free minutes for each OS for one month after registration. Ask your administrator about limits for self-hosted runners.',
+      'githubApp.setup' => 'Initial setup',
+      'githubApp.flow' => 'Create a workflow',
+      'githubApp.test' => 'Connect and run your first test',
+      'githubApp.required' => 'Required permissions',
+      'githubApp.allow' => 'What you authorize on GitHub',
+      'githubApp.allowBody' =>
+        'Allow OpenCI to work with the code used for builds and tests.',
+      'githubApp.read' => 'Read code',
+      'githubApp.readBody' =>
+        'Detect your app configuration and tests and run builds.',
+      'githubApp.write' => 'Write code',
+      'githubApp.writeBody' =>
+        'Create branches and pull requests for changes you approve.',
+      'githubApp.scope' =>
+        'Choose which repositories the GitHub App can access in its settings.',
+      'githubApp.back' => 'Back',
+      'githubApp.waiting' => 'Signing in with GitHub',
+      'githubApp.renewing' => 'Reauthorizing with GitHub',
+      'githubApp.returnHint' =>
+        'You’ll return to the app automatically after signing in.',
+      'githubApp.cancelAuth' => 'Cancel sign-in',
+      'githubApp.cancelled' => 'Sign-in canceled',
+      'githubApp.noChange' => 'Your connections haven’t changed.',
+      'githubApp.again' => 'Sign in with GitHub again',
+      'githubApp.goBack' => 'Go back',
+      'githubApp.choose' => 'Choose a repository',
+      'githubApp.chooseBody' => 'Choose one repository for this team.',
+      'githubApp.verified' => 'Signed in with GitHub',
+      'githubApp.branch' => ({required Object branch}) => 'Branch · ${branch}',
+      'githubApp.missing' => 'Can’t find a repository?',
+      'githubApp.detect' =>
+        'App configuration can be detected after connecting.',
+      'githubApp.link' => 'Connect this repository',
+      'githubApp.repoAccess' => 'Repository access',
+      'githubApp.settings' => 'GitHub App settings',
+      'githubApp.checkSettings' =>
+        'Check that OpenCI has access to the repository.',
+      'githubApp.yourAccess' => 'Your permissions',
+      'githubApp.checkWrite' => 'Your GitHub account needs write access.',
+      'githubApp.otherTeam' => 'Other teams',
+      'githubApp.checkTeam' =>
+        'Repositories connected to another team are unavailable.',
+      'githubApp.openSettings' => 'Open GitHub App settings',
+      'githubApp.changeAllowed' => 'Change allowed repositories',
+      'githubApp.reload' => 'Refresh list',
+      'githubApp.switchAccount' => 'Sign in with another account',
+      'githubApp.connected' => 'Connected',
+      'githubApp.repository' => 'GitHub repository',
+      'githubApp.manage' => 'Manage connection',
+      'githubApp.update' => 'Update connection',
+      'githubApp.updateHint' => 'Sign in again to verify access',
+      'githubApp.change' => 'Change permissions',
+      'githubApp.another' => 'Connect another repository',
+      'githubApp.pick' => 'Choose a repository for your team',
+      'githubApp.noAccess' => 'Can’t access the repository?',
+      'githubApp.denied' => 'Repository access lost',
+      'githubApp.accessHelp' => 'Trouble accessing your repository?',
+      'githubApp.accessBody' =>
+        'Check the repository permissions and team, then sign in again.',
+      'githubApp.renew' => 'Reauthorize with GitHub',
+      'githubApp.changeTitle' => 'Change permissions',
+      'githubApp.onGitHub' => 'Change permissions on GitHub',
+      'githubApp.changeBody' =>
+        'Choose which repositories OpenCI can access in GitHub App settings.',
+      'githubApp.selectAndSave' => 'Select the repositories and click Save.',
+      'githubApp.returnApp' => 'Return to OpenCI',
+      'githubApp.reauthorizeHint' =>
+        'Sign in with GitHub again to apply the changes.',
+      'githubApp.approval' =>
+        'Your organization may require administrator approval.',
+      'githubApp.apply' => 'Reauthorize to apply changes',
+      'githubApp.confirm' => 'Update connection?',
+      'githubApp.authorized' => 'Reauthorized with GitHub',
+      'githubApp.checked' => 'Access verified.',
+      'githubApp.same' => 'The team and repository will stay the same.',
+      'githubApp.updated' => 'Connection updated',
+      'githubApp.linked' => 'Repository connected',
+      'githubApp.ready' => 'You can configure builds and tests.',
+      'githubApp.run' => 'You can run builds and tests.',
+      'githubApp.open' => 'Manage connection',
+      'githubApp.returnManage' => 'Back to connection settings',
+      'githubApp.done' => 'Done',
+      'githubApp.entry' => 'Update connection or change permissions',
+      'githubApp.loadFailed' => 'Couldn’t load GitHub connections.',
+      'githubApp.failed' => 'GitHub sign-in failed',
       'team.myTeams' => 'My teams',
       'team.management' => 'Manage teams',
       'team.settings' => 'Team settings',

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/github/github_team_section.dart';
 import 'package:dashboard/settings/language_selector.dart';
 import 'package:dashboard/team/supabase_team_card.dart';
 import 'package:dashboard/team/supabase_team_members.dart';
@@ -254,6 +255,11 @@ class SupabaseTeamsPage extends HookConsumerWidget {
           ),
           SliverList.list(
             children: [
+              GitHubTeamSection(
+                key: ValueKey(selected.id),
+                client: client,
+                team: selected,
+              ),
               const SizedBox(height: 16),
               Text(t.team.settings, style: theme.textTheme.titleMedium),
               const SizedBox(height: 12),

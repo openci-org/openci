@@ -71,6 +71,9 @@ class TranslationsJa extends Translations
     _root,
   );
   @override
+  late final _Translations$githubApp$ja githubApp =
+      _Translations$githubApp$ja._(_root);
+  @override
   late final _Translations$team$ja team = _Translations$team$ja._(_root);
   @override
   late final _Translations$logs$ja logs = _Translations$logs$ja._(_root);
@@ -349,6 +352,184 @@ class _Translations$settings$ja extends Translations$settings$en {
   String get logoutDescription => '現在のアカウントからサインアウト';
   @override
   String get teamLoadFailed => 'チーム情報を読み込めませんでした';
+}
+
+// Path: githubApp
+class _Translations$githubApp$ja extends Translations$githubApp$en {
+  _Translations$githubApp$ja._(TranslationsJa root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsJa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'GitHub連携';
+  @override
+  String get connect => 'GitHubと連携';
+  @override
+  String get intro => 'GitHubで認証し、ビルドやテストに使う\nリポジトリを1つ選びます。';
+  @override
+  String get team => '連携先のチーム';
+  @override
+  String get switchTeam => 'チームの管理・切り替え';
+  @override
+  String get signIn => 'GitHubで認証する';
+  @override
+  String get seeAccess => '必要なアクセス権を確認';
+  @override
+  String get free => '初月の無料枠';
+  @override
+  String get minutes => 'macOS 100分 ・ Linux 1,000分';
+  @override
+  String get freeDetails =>
+      'ホステッド版では登録日から1か月間、OSごとに無料枠が適用されます。セルフホスト環境の利用条件は管理者にご確認ください。';
+  @override
+  String get setup => '初回セットアップ';
+  @override
+  String get flow => 'フローを作成';
+  @override
+  String get test => '接続と初回テスト';
+  @override
+  String get required => '必要なアクセス権';
+  @override
+  String get allow => 'GitHubで許可すること';
+  @override
+  String get allowBody => 'ビルドやテストに使うコードを、OpenCI が扱えるようにします。';
+  @override
+  String get read => 'コードの読み取り';
+  @override
+  String get readBody => 'アプリの構成やテストを検出し、ビルドを実行します。';
+  @override
+  String get write => 'コードの書き込み';
+  @override
+  String get writeBody => '承認した修正のブランチやプルリクエストを作成します。';
+  @override
+  String get scope => 'GitHub App の設定で、アクセスを許可するリポジトリを指定できます。';
+  @override
+  String get back => '戻る';
+  @override
+  String get waiting => 'GitHubで認証中';
+  @override
+  String get renewing => 'GitHubで再認証中';
+  @override
+  String get returnHint => 'GitHubで認証が完了すると、\n自動でアプリに戻ります。';
+  @override
+  String get cancelAuth => '認証をキャンセル';
+  @override
+  String get cancelled => '認証をキャンセルしました';
+  @override
+  String get noChange => '連携内容は変更されていません。';
+  @override
+  String get again => 'もう一度GitHubで認証する';
+  @override
+  String get goBack => '元の画面に戻る';
+  @override
+  String get choose => 'リポジトリを選択';
+  @override
+  String get chooseBody => 'このチームで使うリポジトリを1つ選びます。';
+  @override
+  String get verified => 'GitHubで認証済み';
+  @override
+  String branch({required Object branch}) => 'ブランチ ・ ${branch}';
+  @override
+  String get missing => 'リポジトリが見つからないとき';
+  @override
+  String get detect => '連携後にアプリの構成を検出します。';
+  @override
+  String get link => 'このリポジトリを連携';
+  @override
+  String get repoAccess => 'リポジトリのアクセス権';
+  @override
+  String get settings => 'GitHub App の設定';
+  @override
+  String get checkSettings => 'OpenCI に対象のリポジトリへのアクセスが許可されているか確認します。';
+  @override
+  String get yourAccess => '自分の権限';
+  @override
+  String get checkWrite => '認証したアカウントに書き込み権限が必要です。';
+  @override
+  String get otherTeam => 'ほかのチームとの連携';
+  @override
+  String get checkTeam => '別のチームに連携済みのリポジトリは選べません。';
+  @override
+  String get openSettings => 'GitHub App の設定を開く';
+  @override
+  String get changeAllowed => '許可するリポジトリを変更';
+  @override
+  String get reload => '一覧を更新';
+  @override
+  String get switchAccount => '別のアカウントで認証';
+  @override
+  String get connected => '連携済み';
+  @override
+  String get repository => 'GitHub リポジトリ';
+  @override
+  String get manage => '連携の管理';
+  @override
+  String get update => '連携を更新';
+  @override
+  String get updateHint => 'GitHubで再認証して権限を確認';
+  @override
+  String get change => 'アクセス権を変更';
+  @override
+  String get another => '別のリポジトリを連携';
+  @override
+  String get pick => 'チームに連携するリポジトリを選択';
+  @override
+  String get noAccess => 'リポジトリにアクセスできないとき';
+  @override
+  String get denied => 'リポジトリにアクセスできません';
+  @override
+  String get accessHelp => 'アクセスできないとき';
+  @override
+  String get accessBody => 'リポジトリの権限や連携先を確認してから、もう一度認証してください。';
+  @override
+  String get renew => 'GitHubで再認証する';
+  @override
+  String get changeTitle => 'アクセス権の変更';
+  @override
+  String get onGitHub => 'GitHubでアクセス権を変更';
+  @override
+  String get changeBody => 'GitHub App の設定で、OpenCI にアクセスを許可するリポジトリを選びます。';
+  @override
+  String get selectAndSave => '対象のリポジトリを選択し、「Save」で保存します。';
+  @override
+  String get returnApp => 'OpenCI に戻る';
+  @override
+  String get reauthorizeHint => '変更を反映するため、GitHubでもう一度認証します。';
+  @override
+  String get approval => '組織の設定によっては、管理者の承認が必要です。';
+  @override
+  String get apply => '再認証して変更を反映';
+  @override
+  String get confirm => '連携を更新しますか？';
+  @override
+  String get authorized => 'GitHubで再認証しました';
+  @override
+  String get checked => 'アクセス権を確認しました。';
+  @override
+  String get same => '連携先のチームとリポジトリは変わりません。';
+  @override
+  String get updated => '連携を更新しました';
+  @override
+  String get linked => 'リポジトリを連携しました';
+  @override
+  String get ready => 'ビルドとテストを設定できます。';
+  @override
+  String get run => 'ビルドとテストを実行できます。';
+  @override
+  String get open => '連携の管理を開く';
+  @override
+  String get returnManage => '連携の管理に戻る';
+  @override
+  String get done => '完了';
+  @override
+  String get entry => '連携の更新・アクセス権の変更';
+  @override
+  String get loadFailed => 'GitHubの連携情報を取得できませんでした。';
+  @override
+  String get failed => 'GitHubの認証に失敗しました';
 }
 
 // Path: team
@@ -1028,6 +1209,90 @@ extension on TranslationsJa {
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
       'settings.teamLoadFailed' => 'チーム情報を読み込めませんでした',
+      'githubApp.title' => 'GitHub連携',
+      'githubApp.connect' => 'GitHubと連携',
+      'githubApp.intro' => 'GitHubで認証し、ビルドやテストに使う\nリポジトリを1つ選びます。',
+      'githubApp.team' => '連携先のチーム',
+      'githubApp.switchTeam' => 'チームの管理・切り替え',
+      'githubApp.signIn' => 'GitHubで認証する',
+      'githubApp.seeAccess' => '必要なアクセス権を確認',
+      'githubApp.free' => '初月の無料枠',
+      'githubApp.minutes' => 'macOS 100分 ・ Linux 1,000分',
+      'githubApp.freeDetails' =>
+        'ホステッド版では登録日から1か月間、OSごとに無料枠が適用されます。セルフホスト環境の利用条件は管理者にご確認ください。',
+      'githubApp.setup' => '初回セットアップ',
+      'githubApp.flow' => 'フローを作成',
+      'githubApp.test' => '接続と初回テスト',
+      'githubApp.required' => '必要なアクセス権',
+      'githubApp.allow' => 'GitHubで許可すること',
+      'githubApp.allowBody' => 'ビルドやテストに使うコードを、OpenCI が扱えるようにします。',
+      'githubApp.read' => 'コードの読み取り',
+      'githubApp.readBody' => 'アプリの構成やテストを検出し、ビルドを実行します。',
+      'githubApp.write' => 'コードの書き込み',
+      'githubApp.writeBody' => '承認した修正のブランチやプルリクエストを作成します。',
+      'githubApp.scope' => 'GitHub App の設定で、アクセスを許可するリポジトリを指定できます。',
+      'githubApp.back' => '戻る',
+      'githubApp.waiting' => 'GitHubで認証中',
+      'githubApp.renewing' => 'GitHubで再認証中',
+      'githubApp.returnHint' => 'GitHubで認証が完了すると、\n自動でアプリに戻ります。',
+      'githubApp.cancelAuth' => '認証をキャンセル',
+      'githubApp.cancelled' => '認証をキャンセルしました',
+      'githubApp.noChange' => '連携内容は変更されていません。',
+      'githubApp.again' => 'もう一度GitHubで認証する',
+      'githubApp.goBack' => '元の画面に戻る',
+      'githubApp.choose' => 'リポジトリを選択',
+      'githubApp.chooseBody' => 'このチームで使うリポジトリを1つ選びます。',
+      'githubApp.verified' => 'GitHubで認証済み',
+      'githubApp.branch' => ({required Object branch}) => 'ブランチ ・ ${branch}',
+      'githubApp.missing' => 'リポジトリが見つからないとき',
+      'githubApp.detect' => '連携後にアプリの構成を検出します。',
+      'githubApp.link' => 'このリポジトリを連携',
+      'githubApp.repoAccess' => 'リポジトリのアクセス権',
+      'githubApp.settings' => 'GitHub App の設定',
+      'githubApp.checkSettings' => 'OpenCI に対象のリポジトリへのアクセスが許可されているか確認します。',
+      'githubApp.yourAccess' => '自分の権限',
+      'githubApp.checkWrite' => '認証したアカウントに書き込み権限が必要です。',
+      'githubApp.otherTeam' => 'ほかのチームとの連携',
+      'githubApp.checkTeam' => '別のチームに連携済みのリポジトリは選べません。',
+      'githubApp.openSettings' => 'GitHub App の設定を開く',
+      'githubApp.changeAllowed' => '許可するリポジトリを変更',
+      'githubApp.reload' => '一覧を更新',
+      'githubApp.switchAccount' => '別のアカウントで認証',
+      'githubApp.connected' => '連携済み',
+      'githubApp.repository' => 'GitHub リポジトリ',
+      'githubApp.manage' => '連携の管理',
+      'githubApp.update' => '連携を更新',
+      'githubApp.updateHint' => 'GitHubで再認証して権限を確認',
+      'githubApp.change' => 'アクセス権を変更',
+      'githubApp.another' => '別のリポジトリを連携',
+      'githubApp.pick' => 'チームに連携するリポジトリを選択',
+      'githubApp.noAccess' => 'リポジトリにアクセスできないとき',
+      'githubApp.denied' => 'リポジトリにアクセスできません',
+      'githubApp.accessHelp' => 'アクセスできないとき',
+      'githubApp.accessBody' => 'リポジトリの権限や連携先を確認してから、もう一度認証してください。',
+      'githubApp.renew' => 'GitHubで再認証する',
+      'githubApp.changeTitle' => 'アクセス権の変更',
+      'githubApp.onGitHub' => 'GitHubでアクセス権を変更',
+      'githubApp.changeBody' => 'GitHub App の設定で、OpenCI にアクセスを許可するリポジトリを選びます。',
+      'githubApp.selectAndSave' => '対象のリポジトリを選択し、「Save」で保存します。',
+      'githubApp.returnApp' => 'OpenCI に戻る',
+      'githubApp.reauthorizeHint' => '変更を反映するため、GitHubでもう一度認証します。',
+      'githubApp.approval' => '組織の設定によっては、管理者の承認が必要です。',
+      'githubApp.apply' => '再認証して変更を反映',
+      'githubApp.confirm' => '連携を更新しますか？',
+      'githubApp.authorized' => 'GitHubで再認証しました',
+      'githubApp.checked' => 'アクセス権を確認しました。',
+      'githubApp.same' => '連携先のチームとリポジトリは変わりません。',
+      'githubApp.updated' => '連携を更新しました',
+      'githubApp.linked' => 'リポジトリを連携しました',
+      'githubApp.ready' => 'ビルドとテストを設定できます。',
+      'githubApp.run' => 'ビルドとテストを実行できます。',
+      'githubApp.open' => '連携の管理を開く',
+      'githubApp.returnManage' => '連携の管理に戻る',
+      'githubApp.done' => '完了',
+      'githubApp.entry' => '連携の更新・アクセス権の変更',
+      'githubApp.loadFailed' => 'GitHubの連携情報を取得できませんでした。',
+      'githubApp.failed' => 'GitHubの認証に失敗しました',
       'team.myTeams' => '所属チーム',
       'team.management' => 'チーム管理',
       'team.settings' => 'チーム設定',
