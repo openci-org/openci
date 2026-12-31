@@ -11,6 +11,7 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           'supabase/functions/**',
+          'supabase/runtime/**',
           'supabase/migrations/**',
           'supabase/test/functions/**',
           'supabase/pubspec.yaml',
@@ -30,7 +31,7 @@ Future<void> main() async {
 
   await ci.run('$deno fmt --check', workingDirectory: 'supabase');
   await ci.run('$deno lint', workingDirectory: 'supabase');
-  await ci.run('$deno check functions', workingDirectory: 'supabase');
+  await ci.run('$deno check functions runtime', workingDirectory: 'supabase');
   await ci.run('dart pub get --enforce-lockfile', workingDirectory: 'supabase');
   await ci.run(
     'dart format --output=none --set-exit-if-changed test/functions',

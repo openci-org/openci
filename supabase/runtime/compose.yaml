@@ -1,0 +1,26 @@
+# Join the private network of the self-hosted Supabase stack.
+services:
+  build-runtime:
+    image: public.ecr.aws/supabase/edge-runtime:v1.83.0
+    restart: unless-stopped
+    command:
+      - start
+      - --main-service=/srv/supabase/runtime/main
+      - --policy=per_request
+      - --max-parallelism=${BUILD_WORKERS:-2}
+    env_file: ../.env.build
+    environment:
+      DENO_TLS_CA_STORE: mozilla,system
+      SSL_CERT_FILE: /run/incus-ca.pem
+    volumes:
+      - ./main:/srv/supabase/runtime/main:ro
+      - ../deno.json:/srv/supabase/deno.json:ro
+      - ../functions/build-worker:/srv/supabase/functions/build-worker:ro
+      - ../functions/_shared:/srv/supabase/functions/_shared:ro
+      - ${INCUS_CA_FILE:?Set INCUS_CA_FILE}:/run/incus-ca.pem:ro
+    networks: [supabase]
+
+networks:
+  supabase:
+    external: true
+    name: ${SUPABASE_NETWORK:?Set SUPABASE_NETWORK}
