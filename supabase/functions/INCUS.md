@@ -12,8 +12,10 @@ by ID. It cannot supply a command, revision, credential or VM setting. See
    mounted at `/` on that pool. For the Direct Kernel Boot image use
    `size=80GB`, `io.bus=virtio-blk` and `security.secureboot=false`. Keep
    `incus-agent` and agent metrics enabled. Prepare a clean image with
-   `/home/admin`, `/usr/sbin/runuser` and no credentials or shared mounts.
-   Restrict access from the guest to private services and the management plane.
+   `/home/admin`, `/usr/sbin/runuser`, `/usr/bin/timeout`, `/usr/bin/getent` and
+   no credentials or shared mounts. Before requesting a checkout token, the
+   worker waits for the VM to resolve the GitHub host. Restrict access from the
+   guest to private services and the management plane.
 2. Apply the migrations to a Supabase Postgres instance with `pgmq`, `pg_cron`,
    `pg_net` and the `supabase_realtime` publication available. Keep `private`,
    `pgmq` and `net` outside exposed API schemas. Leave the worker URL unset
