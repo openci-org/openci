@@ -2,6 +2,7 @@ import 'package:dashboard/app_locale_provider.dart';
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/connections/local_development_connection.dart';
 import 'package:dashboard/root.dart';
+import 'package:dashboard/supabase/supabase_init.dart';
 import 'package:dashboard/team/capture_github_connection_return.dart';
 import 'package:dashboard/team/pending_github_connection_return_provider.dart';
 import 'package:dashboard/utilities/sentry_provider_observer.dart';
@@ -24,6 +25,8 @@ Future<void> main() async {
     }
 
     final localDevelopment = LocalDevelopmentConnection.fromEnvironment();
+
+    await initializeSupabase();
 
     final sharedPreferences = await SharedPreferences.getInstance();
     initializeLocale(sharedPreferences);
