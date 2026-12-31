@@ -1,6 +1,3 @@
 {
-  "tasks": {
-    "test": "deno test --allow-net=127.0.0.1:54321 tests"
-  },
-  "exclude": [".branches", ".temp", ".vscode"]
+  "exclude": [".branches", ".temp", ".vscode", ".dart_tool"]
 }

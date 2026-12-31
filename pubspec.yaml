@@ -12,3 +12,4 @@ workspace:
   - packages/openci_integration_test
   - packages/openci_workflow
   - packages/openci_shared
+  - supabase
