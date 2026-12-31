@@ -31,3 +31,8 @@ verify_jwt = false
 [functions.github-webhook]
 import_map = "./deno.json"
 verify_jwt = false
+
+# Internal cron wake-ups use a short-lived single-use token, verified in Postgres.
+[functions.build-worker]
+import_map = "./deno.json"
+verify_jwt = false

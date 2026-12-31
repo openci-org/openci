@@ -120,6 +120,30 @@ class TeamFixture {
     );
   }
 
+  // Seed only the member-visible data, without dispatching a real build.
+  Future<String> createBuild(String teamId, {bool queued = false}) async {
+    final job = uuid.v4();
+    await _db.execute(
+      r'insert into public.build_jobs (id, team_id, status) values ($1, $2, $3)',
+      parameters: [job, teamId, queued ? 'queued' : 'running'],
+    );
+    if (!queued) {
+      await _db.execute(
+        r'''with run as (
+          insert into public.build_runs (team_id, job_id) values ($1, $2)
+          returning id
+        ), step as (
+          insert into public.build_steps (team_id, run_id, position)
+          select $1, id, 1 from run returning id, run_id
+        )
+        insert into public.build_log_chunks (team_id, run_id, step_id, sequence, entries)
+        select $1, run_id, id, 1, '[{"stream":"stdout","text":"hello"}]' from step''',
+        parameters: [teamId, job],
+      );
+    }
+    return job;
+  }
+
   Future<void> removeMemberships(String userId) async {
     await _db.execute(
       r'delete from public.team_members where user_id = $1',
