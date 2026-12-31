@@ -615,6 +615,55 @@ class Translations$team$en {
   /// en: 'Invite a team member'
   String get inviteTitle => 'Invite a team member';
 
+  /// en: 'Invite a member'
+  String get inviteMember => 'Invite a member';
+
+  /// en: 'You can invite people who have verified their email with GenuineCI.'
+  String get inviteHint =>
+      'You can invite people who have verified their email with GenuineCI.';
+
+  /// en: 'Review invitation'
+  String get reviewInvite => 'Review invitation';
+
+  /// en: 'Add this member?'
+  String get confirmAdd => 'Add this member?';
+
+  /// en: 'They’ll have immediate access to “${teamName}”.'
+  String accessAfterAdd({required Object teamName}) =>
+      'They’ll have immediate access to “${teamName}”.';
+
+  /// en: 'Add member'
+  String get addMember => 'Add member';
+
+  /// en: 'Member added'
+  String get memberAdded => 'Member added';
+
+  /// en: 'Check the email address format.'
+  String get invalidAddress => 'Check the email address format.';
+
+  /// en: 'This user is already a member.'
+  String get alreadyMember => 'This user is already a member.';
+
+  /// en: 'Back to members'
+  String get backToMembers => 'Back to members';
+
+  /// en: 'This email address isn’t registered.'
+  String get unregisteredEmail => 'This email address isn’t registered.';
+
+  /// en: 'Ask them to sign up for GenuineCI, then invite them again.'
+  String get registrationHint =>
+      'Ask them to sign up for GenuineCI, then invite them again.';
+
+  /// en: 'This email address hasn’t been verified.'
+  String get unverifiedEmail => 'This email address hasn’t been verified.';
+
+  /// en: 'Ask them to verify their email, then invite them again.'
+  String get verificationHint =>
+      'Ask them to verify their email, then invite them again.';
+
+  /// en: 'Couldn’t load team members.'
+  String get memberLoadFailed => 'Couldn’t load team members.';
+
   /// en: 'Email address'
   String get inviteEmail => 'Email address';
 
@@ -1367,6 +1416,26 @@ extension on Translations {
       'team.updatedSuccess' => 'Team name updated',
       'team.selectedSuccess' => 'Team selected',
       'team.inviteTitle' => 'Invite a team member',
+      'team.inviteMember' => 'Invite a member',
+      'team.inviteHint' =>
+        'You can invite people who have verified their email with GenuineCI.',
+      'team.reviewInvite' => 'Review invitation',
+      'team.confirmAdd' => 'Add this member?',
+      'team.accessAfterAdd' =>
+        ({required Object teamName}) =>
+            'They’ll have immediate access to “${teamName}”.',
+      'team.addMember' => 'Add member',
+      'team.memberAdded' => 'Member added',
+      'team.invalidAddress' => 'Check the email address format.',
+      'team.alreadyMember' => 'This user is already a member.',
+      'team.backToMembers' => 'Back to members',
+      'team.unregisteredEmail' => 'This email address isn’t registered.',
+      'team.registrationHint' =>
+        'Ask them to sign up for GenuineCI, then invite them again.',
+      'team.unverifiedEmail' => 'This email address hasn’t been verified.',
+      'team.verificationHint' =>
+        'Ask them to verify their email, then invite them again.',
+      'team.memberLoadFailed' => 'Couldn’t load team members.',
       'team.inviteEmail' => 'Email address',
       'team.enterEmail' => 'Enter an email address',
       'team.addedSuccess' => 'Member added to the team',
