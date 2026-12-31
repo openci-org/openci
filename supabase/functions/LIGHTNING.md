@@ -1,9 +1,9 @@
 # Lightning on self-hosted CI
 
-This opt-in uses a private Supabase Storage bucket for Android release APK and
-unsigned iOS archive bases. The Firebase executor keeps its existing R2 protocol
-and namespace. Start with an empty bucket. Never copy bases between deployments
-or trust domains.
+This opt-in uses a private Supabase Storage bucket for Android release APKs,
+apksim x64 debug APKs and unsigned iOS archive bases. The Firebase executor
+keeps its existing R2 protocol and namespace. Start with an empty bucket. Never
+copy bases between deployments or trust domains.
 
 ## Before enabling reuse
 
@@ -35,7 +35,7 @@ credentials out of the team.
 
 ```dotenv
 BUILD_CACHE_URL=https://ci.example.org/functions/v1/build-cache
-LIGHTNING_WORKFLOWS=openci/apps/dashboard/android/apk.dart,openci/apps/dashboard/ios/archive.dart
+LIGHTNING_WORKFLOWS=openci/apps/dashboard/android/apk.dart,openci/apps/dashboard/integration_test/dashboard_e2e.dart,openci/apps/dashboard/ios/archive.dart
 ```
 
 ## Prepare both helpers
@@ -46,6 +46,12 @@ dependency override at this repository's `packages/openci_workflow`, run
 `dart pub get` and compile the standard `lib/src/build_apk.dart` (Linux x64) and
 `lib/src/build_ipa.dart` (macOS arm64) entry points. R2-only helpers cannot use
 this endpoint.
+
+Dashboard E2E uses the same Android helper as release builds. Recompile and
+update its pin when upgrading from release-only support. The embedded SDK must
+accept `apksim-android-x64-debug-v1-` keys. The debug base has its own workflow
+scope and key prefix. Each run builds a fresh Dart kernel for the current test
+suite and defines.
 
 Install the resulting executables as `/opt/openci/bin/build-apk` and
 `/opt/openci/bin/build-ipa` in the corresponding images. To keep existing images
@@ -73,8 +79,9 @@ the Funnel hostname through a public resolver on that bridge. Keep the tailnet
 and management network isolated.
 
 Open a same-repository PR, then push a change that leaves native inputs
-unchanged. Check both workflow logs for `miss` and `saved=true` on the first
-run, then `hit, skipped Gradle` and `hit, skipped Xcode archive` on fresh VMs.
+unchanged. Check each workflow log for `miss` and `saved=true` on the first run,
+then `hit, skipped Gradle` or `hit, skipped Xcode archive` on fresh VMs. For
+Dashboard E2E, verify both test targets run in apksim and finish successfully.
 Record the restore, rebuild and total times. A successful Check alone can also
 mean that Flutter performed a full build.
 

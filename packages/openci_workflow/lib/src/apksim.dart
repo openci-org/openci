@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import 'apk_builder.dart';
 import 'cache/cache_client.dart';
+import 'cache/lightning_helper.dart';
 import 'flutter/flutter_version.dart';
 import 'open_ci.dart';
 import 'workflow_context.dart';
@@ -84,12 +85,14 @@ Future<String> buildApk(
       ];
 
       final env = environment ?? Platform.environment;
+      final client = CacheClient.fromEnvironment(environment: env);
       if (cacheBaseApk &&
           ci.flutterVersion == FlutterVersion.v3_50_3 &&
           ci.context is CIContext &&
           env['ANDROID_HOME'] != null &&
-          CacheClient.fromEnvironment(environment: env) != null) {
-        // The executor issues push sessions only on the default branch.
+          client != null &&
+          (!client.usesSupabase || ci.context is PullRequestContext)) {
+        // The Firebase executor also issues sessions on default branch pushes.
         // Pass only metadata and the usual Flutter options. Secret values
         // stay in the existing define file for the lifetime of this build.
         final metadata = jsonEncode({
@@ -98,11 +101,16 @@ Future<String> buildApk(
           'targets': targets.map((entry) => entry.$1).toList(),
           'bundleRunnerCa': bundleRunnerCa,
         });
-        final built = await runApkBuilder(
-          runnerBuilder,
-          ['v1', metadata, ...options],
-          project: project,
-          environment: environment,
+        final built = await withLightningHelper(
+          client: client,
+          installed: runnerBuilder,
+          sha256: env['OPENCI_LIGHTNING_SHA256'],
+          run: (path) => runApkBuilder(
+            path,
+            ['v1', metadata, ...options],
+            project: project,
+            environment: environment,
+          ),
         );
         if (built) {
           if (!await File(apk).exists()) {

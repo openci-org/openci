@@ -91,6 +91,8 @@ void main() {
         for (final key in [
           _key,
           'release-apk-v1-bad',
+          'apksim-android-arm64-debug-v1-$_digest',
+          'apksim-android-x64-debug-v1-bad',
           'ios-archive-v1-$_digest/',
         ]) {
           expect(await edge.requestRestore(key), isNull);
@@ -99,6 +101,11 @@ void main() {
         final key = 'release-apk-v1-$_digest';
         expect(await edge.requestSave(key, size: 0, sha256: _digest), isNull);
         expect(await edge.requestSave(key, size: 1, sha256: 'bad'), isNull);
+        final debug = 'apksim-android-x64-debug-v1-$_digest';
+        expect((await edge.requestRestore(debug))?.method, 'GET');
+        final save = await edge.requestSave(debug, size: 1, sha256: _digest);
+        expect(save?.method, 'PUT');
+        expect(save?.headers['x-openci-cache-key'], debug);
         final helper = 'lightning-helper-v1-$_digest';
         expect((await edge.requestRestore(helper))?.method, 'GET');
         expect(

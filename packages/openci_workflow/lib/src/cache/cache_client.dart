@@ -16,7 +16,7 @@ final class CacheClient {
   static final _key = RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,255}$');
   static final _digest = RegExp(r'^[a-f0-9]{64}$');
   static final _mobileBase = RegExp(
-    r'^(?:release-apk|ios-archive)-v1-[a-f0-9]{64}$',
+    r'^(?:release-apk|apksim-android-x64-debug|ios-archive)-v1-[a-f0-9]{64}$',
   );
   static final _helper = RegExp(r'^lightning-helper-v1-[a-f0-9]{64}$');
 

@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:openci_workflow/openci_workflow.dart';
 import 'package:openci_workflow/src/apksim.dart';
 import 'package:test/test.dart';
@@ -108,6 +111,50 @@ echo built > build/app/outputs/flutter-apk/app-prod-debug.apk
     environment.remove('OPENCI_CACHE_TOKEN');
     await build(context: push);
     expect(await gradle.readAsLines(), ['build', 'build']);
+  });
+
+  test('only PRs download and run the pinned Supabase debug helper', () async {
+    await script(helper, r'''
+test "$1" = v1 && test "$3" = --debug && test "$5" = android-x64
+test "$OPENCI_CACHE_BACKEND" = supabase
+mkdir -p build/app/outputs/flutter-apk
+echo pinned > build/app/outputs/flutter-apk/app-debug.apk
+''');
+    final bytes = await helper.readAsBytes();
+    await script(helper, 'exit 1');
+    final digest = sha256.convert(bytes).toString();
+    environment['OPENCI_CACHE_BACKEND'] = 'supabase';
+    environment['OPENCI_CACHE_URL'] =
+        'https://ci.example/functions/v1/build-cache';
+    environment['OPENCI_LIGHTNING_SHA256'] = digest;
+    var requests = 0;
+    await http.runWithClient(
+      () async {
+        await build(context: push);
+        expect(requests, 0);
+        expect(await gradle.readAsLines(), ['build']);
+        final apk = await build();
+        expect(await File(apk).readAsString(), 'pinned\n');
+        expect(requests, 1);
+        expect(await gradle.readAsLines(), ['build']);
+      },
+      () => MockClient((get) async {
+        requests++;
+        expect(get.method, 'GET');
+        expect(
+          get.headers['x-openci-cache-key'],
+          'lightning-helper-v1-$digest',
+        );
+        return http.Response.bytes(
+          bytes,
+          200,
+          headers: {
+            'x-openci-cache-size': bytes.length.toString(),
+            'x-amz-meta-sha256': digest,
+          },
+        );
+      }),
+    );
   });
 
   test(

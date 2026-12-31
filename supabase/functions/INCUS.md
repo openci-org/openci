@@ -59,9 +59,10 @@ update private.build_dispatch
 set worker_url = 'http://build-runtime:9000/build-worker', capacity = 1;
 ```
 
-Cron wakes the runtime every five seconds when there is work. Each POST has a
-single-use, 30-second credential. The main service acknowledges dispatch and
-keeps a dedicated worker request open until cleanup. The database stores the
+To isolate Linux and macOS limits, see [VM concurrency](CAPACITY.md). Cron wakes
+the runtime every five seconds when there is work. Each POST has a single-use,
+30-second credential. The main service acknowledges dispatch and keeps a
+dedicated worker request open until cleanup. The database stores the
 authoritative outcome. To drain before maintenance, stop submitting work, wait
 for `private.build_requests` to empty, then clear `worker_url`. Clearing the URL
 also stops orphan recovery.

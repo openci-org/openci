@@ -28,7 +28,7 @@ export async function transfer(
   const helper = key.match(/^lightning-helper-v1-([a-f0-9]{64})$/)?.[1];
   const base = lease.platform === "ios"
     ? /^ios-archive-v1-[a-f0-9]{64}$/
-    : /^release-apk-v1-[a-f0-9]{64}$/;
+    : /^(?:release-apk|apksim-android-x64-debug)-v1-[a-f0-9]{64}$/;
   if (helper ? method !== "GET" : !base.test(key)) return statusOnly(403);
   const path = bucket +
     (helper
@@ -138,7 +138,8 @@ export async function prune(serviceKey: string, now = Date.now()) {
   const prefixes: string[] = [];
   for (const { name, created_at } of await list.json()) {
     if (
-      /^[a-f0-9]{64}-(?:release-apk|ios-archive)-v1-[a-f0-9]{64}$/.test(name) &&
+      /^[a-f0-9]{64}-(?:release-apk|apksim-android-x64-debug|ios-archive)-v1-[a-f0-9]{64}$/
+        .test(name) &&
       Date.parse(created_at) < now - 7 * 86400000
     ) prefixes.push("bases/" + name);
   }
