@@ -463,6 +463,37 @@ class _Translations$team$ja extends Translations$team$en {
   @override
   String get inviteTitle => 'チームメンバーを招待';
   @override
+  String get inviteMember => 'メンバーを招待';
+  @override
+  String get inviteHint => 'GenuineCIでメール認証済みの人を招待できます。';
+  @override
+  String get reviewInvite => '招待内容を確認';
+  @override
+  String get confirmAdd => 'メンバーを追加しますか？';
+  @override
+  String accessAfterAdd({required Object teamName}) =>
+      '追加後すぐに「${teamName}」にアクセスできます。';
+  @override
+  String get addMember => '追加する';
+  @override
+  String get memberAdded => 'メンバーを追加しました';
+  @override
+  String get invalidAddress => 'メールアドレスの形式を確認してください';
+  @override
+  String get alreadyMember => 'このユーザーはすでにメンバーです';
+  @override
+  String get backToMembers => 'メンバー一覧に戻る';
+  @override
+  String get unregisteredEmail => 'このアドレスは未登録です';
+  @override
+  String get registrationHint => '相手にGenuineCIへの登録を依頼し、登録後にもう一度招待してください。';
+  @override
+  String get unverifiedEmail => 'メール認証が完了していません';
+  @override
+  String get verificationHint => '相手にメール認証を依頼し、認証後にもう一度招待してください。';
+  @override
+  String get memberLoadFailed => 'メンバーを読み込めませんでした。';
+  @override
   String get inviteEmail => 'メールアドレス';
   @override
   String get enterEmail => 'メールアドレスを入力してください';
@@ -1040,6 +1071,22 @@ extension on TranslationsJa {
       'team.updatedSuccess' => 'チーム名が更新されました',
       'team.selectedSuccess' => 'チームが選択されました',
       'team.inviteTitle' => 'チームメンバーを招待',
+      'team.inviteMember' => 'メンバーを招待',
+      'team.inviteHint' => 'GenuineCIでメール認証済みの人を招待できます。',
+      'team.reviewInvite' => '招待内容を確認',
+      'team.confirmAdd' => 'メンバーを追加しますか？',
+      'team.accessAfterAdd' =>
+        ({required Object teamName}) => '追加後すぐに「${teamName}」にアクセスできます。',
+      'team.addMember' => '追加する',
+      'team.memberAdded' => 'メンバーを追加しました',
+      'team.invalidAddress' => 'メールアドレスの形式を確認してください',
+      'team.alreadyMember' => 'このユーザーはすでにメンバーです',
+      'team.backToMembers' => 'メンバー一覧に戻る',
+      'team.unregisteredEmail' => 'このアドレスは未登録です',
+      'team.registrationHint' => '相手にGenuineCIへの登録を依頼し、登録後にもう一度招待してください。',
+      'team.unverifiedEmail' => 'メール認証が完了していません',
+      'team.verificationHint' => '相手にメール認証を依頼し、認証後にもう一度招待してください。',
+      'team.memberLoadFailed' => 'メンバーを読み込めませんでした。',
       'team.inviteEmail' => 'メールアドレス',
       'team.enterEmail' => 'メールアドレスを入力してください',
       'team.addedSuccess' => 'メンバーをチームに追加しました',

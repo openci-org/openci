@@ -1,6 +1,44 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef SupabaseTeam = ({String id, String name});
+typedef SupabaseTeamMember = ({String userId, String? email});
+
+Future<List<SupabaseTeamMember>> fetchSupabaseTeamMembers(
+  SupabaseClient client,
+  String teamId,
+) async {
+  final userId = client.auth.currentUser?.id;
+  if (userId == null) throw AuthSessionMissingException();
+  final rows = await client.rpc<List>(
+    'list_team_members',
+    params: {'p_team_id': teamId},
+  );
+  if (client.auth.currentUser?.id != userId) {
+    throw AuthSessionMissingException();
+  }
+  return [
+    for (final row in rows)
+      (userId: row['user_id'] as String, email: row['email'] as String?),
+  ];
+}
+
+Future<void> addSupabaseTeamMember(
+  SupabaseClient client,
+  String teamId,
+  String email,
+) => client.rpc<void>(
+  'add_team_member',
+  params: {'p_team_id': teamId, 'p_email': email},
+);
+
+Future<void> removeSupabaseTeamMember(
+  SupabaseClient client,
+  String teamId,
+  String userId,
+) => client.rpc<void>(
+  'remove_team_member',
+  params: {'p_team_id': teamId, 'p_user_id': userId},
+);
 
 Future<List<SupabaseTeam>> fetchSupabaseTeams(
   SupabaseClient client, {

@@ -50,6 +50,7 @@ void main() {
     Future<http.Response> Function(http.Request) teams, {
     String host = 'first.example.test',
     String userId = 'alice',
+    Future<http.Response> Function(http.Request)? members,
     bool signedIn = true,
   }) async {
     // Start the SDK's JSON isolate outside the fake test clock.
@@ -72,6 +73,13 @@ void main() {
               'token_type': 'bearer',
               'user': {'id': userId, 'email': _email},
             }),
+            '/rest/v1/rpc/list_team_members' when members == null =>
+              request.json([
+                {'user_id': userId, 'email': _email},
+              ]),
+            '/rest/v1/rpc/list_team_members' ||
+            '/rest/v1/rpc/add_team_member' ||
+            '/rest/v1/rpc/remove_team_member' => members!(request),
             '/rest/v1/teams' ||
             '/rest/v1/rpc/create_team' ||
             '/rest/v1/rpc/ensure_initial_team' => teams(request),
@@ -377,6 +385,192 @@ void main() {
       expect(find.text('First'), findsNWidgets(2));
     },
   );
+
+  Future<http.Response> twoTeams(http.Request request) async => request.json([
+    {'id': 'a', 'name': 'First'},
+    {'id': 'b', 'name': 'Second'},
+  ], range: '0-1/2');
+
+  const self = {'user_id': 'alice', 'email': _email};
+  const guest = {'user_id': 'bob', 'email': 'bob@example.test'};
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Team changes discard late members and allow retrying a failed load',
+    (tester) async {
+      final first = Completer<void>();
+      var attempts = 0;
+      await pumpApp(
+        tester,
+        twoTeams,
+        members: (request) async {
+          if (jsonDecode(request.body)['p_team_id'] == 'a') {
+            await first.future;
+            return request.json([self, guest]);
+          }
+          if (attempts++ == 0) throw http.ClientException('offline');
+          return request.json([self]);
+        },
+      );
+      await tester.pump();
+      expect(find.text('Second'), findsOneWidget);
+      await tap(tester, find.text('Second'));
+      expect(find.text(t.team.memberLoadFailed), findsOneWidget);
+      await tap(tester, find.text(t.common.retry));
+      first.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_email), findsOneWidget);
+      expect(find.text(guest['email']!), findsNothing);
+      expect(find.byTooltip(t.team.removeMember), findsNothing);
+      await tap(tester, find.text('First'));
+      expect(find.text(guest['email']!), findsOneWidget);
+      await tap(tester, find.text('Second'));
+      expect(find.text(guest['email']!), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Confirm before granting or removing access to the selected team',
+    (tester) async {
+      final writes = <http.Request>[];
+      var joined = false;
+      await pumpApp(
+        tester,
+        twoTeams,
+        members: (request) async {
+          if (request.url.path.endsWith('/list_team_members')) {
+            return request.json([self, if (joined) guest]);
+          }
+          writes.add(request);
+          joined = request.url.path.endsWith('/add_team_member');
+          return http.Response('', 204, request: request);
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Second').first);
+      await tap(tester, find.text(t.common.invite));
+      expect(find.text('Second'), findsOneWidget);
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'bob@');
+      await tap(tester, find.text(t.team.reviewInvite));
+      expect(find.text(t.team.invalidAddress), findsOneWidget);
+      await tester.enterText(field, ' Bob@Example.Test ');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.team.reviewInvite));
+      expect(find.textContaining('bob@example.test\n'), findsOneWidget);
+      await tap(tester, find.text(t.common.cancel));
+      expect(writes, isEmpty);
+      await tap(tester, find.text(t.team.reviewInvite));
+      await tap(tester, find.text(t.team.addMember));
+      expect(jsonDecode(writes.single.body), {
+        'p_team_id': 'b',
+        'p_email': 'bob@example.test',
+      });
+      expect(find.text(t.team.memberAdded), findsOneWidget);
+      expect(find.text(guest['email']!), findsOneWidget);
+      final remove = find.byTooltip(t.team.removeMember);
+      await tap(tester, remove);
+      expect(
+        find.text(
+          t.team.removeMemberConfirm(name: guest['email']!, teamName: 'Second'),
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, find.text(t.common.cancel));
+      expect(writes, hasLength(1));
+      await tap(tester, remove);
+      await tap(tester, find.text(t.common.delete));
+      expect(writes, hasLength(2));
+      expect(writes.last.url.path, '/rest/v1/rpc/remove_team_member');
+      expect(jsonDecode(writes.last.body), {
+        'p_team_id': 'b',
+        'p_user_id': 'bob',
+      });
+      expect(find.text(t.team.removedSuccess), findsOneWidget);
+      expect(find.text(guest['email']!), findsNothing);
+      expect(remove, findsNothing);
+      expect(find.text(_email), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Invite preserves the address, explains verification and returns to the list for duplicates',
+    (tester) async {
+      final failures = [
+        'member_not_registered',
+        'member_email_not_verified',
+        'member_already_added',
+      ];
+      await pumpApp(
+        tester,
+        twoTeams,
+        members: (request) async {
+          if (request.url.path.endsWith('/list_team_members')) {
+            return request.json([self, if (failures.isEmpty) guest]);
+          }
+          return request.json({
+            'code': 'P0001',
+            'message': failures.removeAt(0),
+          }, status: 400);
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.common.invite));
+      await tester.enterText(find.byType(TextField), guest['email']!);
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.team.reviewInvite));
+      await tap(tester, find.text(t.team.addMember));
+      expect(find.text(t.team.unregisteredEmail), findsOneWidget);
+      expect(find.text(t.team.registrationHint), findsOneWidget);
+      expect(find.text(guest['email']!), findsOneWidget);
+      await tap(tester, find.text(t.team.tryAgain));
+      await tap(tester, find.text(t.team.addMember));
+      expect(find.text(t.team.unverifiedEmail), findsOneWidget);
+      expect(find.text(t.team.verificationHint), findsOneWidget);
+      await tap(tester, find.text(t.team.tryAgain));
+      await tap(tester, find.text(t.team.addMember));
+      expect(find.text(t.team.alreadyMember), findsOneWidget);
+      await tap(tester, find.text(t.team.backToMembers));
+      expect(find.text(t.team.memberAdded), findsNothing);
+      expect(find.text(guest['email']!), findsOneWidget);
+      expect(find.text(t.team.management), findsOneWidget);
+    },
+  );
+
+  testWidgets('Signing out dismisses member removal without sending a write', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const email = 'long.address@members.example.test';
+    final requests = <String>[];
+    final client = await pumpApp(
+      tester,
+      twoTeams,
+      members: (request) async {
+        requests.add(request.url.path);
+        return request.json([
+          self,
+          {'user_id': 'bob', 'email': email},
+        ]);
+      },
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip(t.team.removeMember));
+    expect(find.textContaining(email), findsNWidgets(2));
+    await client.auth.signOut();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(email), findsNothing);
+    expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
+    expect(requests, ['/rest/v1/rpc/list_team_members']);
+  });
 
   testWidgets('Editing targets the selected team and reports lost access', (
     tester,

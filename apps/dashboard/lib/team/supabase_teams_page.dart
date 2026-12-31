@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/settings/language_selector.dart';
+import 'package:dashboard/team/supabase_team_card.dart';
+import 'package:dashboard/team/supabase_team_members.dart';
 import 'package:dashboard/team/supabase_team_name_page.dart';
 import 'package:dashboard/team/supabase_teams.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
@@ -160,7 +162,7 @@ class SupabaseTeamsPage extends HookConsumerWidget {
             itemCount: visible.length,
             itemBuilder: (context, index) {
               final team = visible[index];
-              return _TeamCard(
+              return SupabaseTeamCard(
                 first: index == 0,
                 last: index == visible.length - 1,
                 child: ListTile(
@@ -188,43 +190,19 @@ class SupabaseTeamsPage extends HookConsumerWidget {
               );
             },
           ),
+          SupabaseTeamMembers(
+            key: ValueKey(selected.id),
+            client: client,
+            team: selected,
+            userId: user.id,
+            displayName: displayName,
+          ),
           SliverList.list(
             children: [
-              const SizedBox(height: 32),
-              Text(t.team.members, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 18),
-              _TeamCard(
-                child: ListTile(
-                  minTileHeight: 68,
-                  horizontalTitleGap: 12,
-                  leading: CircleAvatar(
-                    child: Text(displayName.characters.first),
-                  ),
-                  title: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          displayName,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '(${t.team.you})',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                  subtitle: Text(
-                    user.email ?? '',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
               const SizedBox(height: 16),
               Text(t.team.settings, style: theme.textTheme.titleMedium),
               const SizedBox(height: 12),
-              _TeamCard(
+              SupabaseTeamCard(
                 child: ListTile(
                   contentPadding: const EdgeInsets.only(left: 16, right: 8),
                   minTileHeight: 64,
@@ -305,23 +283,4 @@ class SupabaseTeamsPage extends HookConsumerWidget {
     ) => t.team.accessDenied,
     _ => t.settings.teamLoadFailed,
   };
-}
-
-class _TeamCard extends StatelessWidget {
-  const _TeamCard({required this.child, this.first = true, this.last = true});
-
-  final Widget child;
-  final bool first;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    borderRadius: BorderRadius.vertical(
-      top: first ? const Radius.circular(16) : Radius.zero,
-      bottom: last ? const Radius.circular(16) : Radius.zero,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: child,
-  );
 }
