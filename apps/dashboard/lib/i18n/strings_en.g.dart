@@ -1041,6 +1041,54 @@ class Translations$logs$en {
 
   // Translations
 
+  /// en: 'Builds'
+  String get builds => 'Builds';
+
+  /// en: 'No builds yet'
+  String get emptyBuilds => 'No builds yet';
+
+  /// en: 'Queued'
+  String get queued => 'Queued';
+
+  /// en: 'Running'
+  String get running => 'Running';
+
+  /// en: 'Succeeded'
+  String get succeeded => 'Succeeded';
+
+  /// en: 'Failed'
+  String get failed => 'Failed';
+
+  /// en: 'Canceled'
+  String get cancelled => 'Canceled';
+
+  /// en: 'Skipped'
+  String get skipped => 'Skipped';
+
+  /// en: 'Timed out'
+  String get timedOut => 'Timed out';
+
+  /// en: 'Cancel build'
+  String get cancelBuild => 'Cancel build';
+
+  /// en: 'Canceling…'
+  String get cancelling => 'Canceling…';
+
+  /// en: 'Step ${number}'
+  String step({required Object number}) => 'Step ${number}';
+
+  /// en: 'Exit code ${code}'
+  String exitCode({required Object code}) => 'Exit code ${code}';
+
+  /// en: 'Older logs'
+  String get older => 'Older logs';
+
+  /// en: 'Newer logs'
+  String get newer => 'Newer logs';
+
+  /// en: 'Latest logs'
+  String get latest => 'Latest logs';
+
   /// en: 'CI/CD logs'
   String get title => 'CI/CD logs';
 
@@ -1868,6 +1916,22 @@ extension on Translations {
       'team.deletedSuccess' => 'Team deleted',
       'team.cannotDeleteLastTeam' =>
         'Create another team before deleting your last team.',
+      'logs.builds' => 'Builds',
+      'logs.emptyBuilds' => 'No builds yet',
+      'logs.queued' => 'Queued',
+      'logs.running' => 'Running',
+      'logs.succeeded' => 'Succeeded',
+      'logs.failed' => 'Failed',
+      'logs.cancelled' => 'Canceled',
+      'logs.skipped' => 'Skipped',
+      'logs.timedOut' => 'Timed out',
+      'logs.cancelBuild' => 'Cancel build',
+      'logs.cancelling' => 'Canceling…',
+      'logs.step' => ({required Object number}) => 'Step ${number}',
+      'logs.exitCode' => ({required Object code}) => 'Exit code ${code}',
+      'logs.older' => 'Older logs',
+      'logs.newer' => 'Newer logs',
+      'logs.latest' => 'Latest logs',
       'logs.title' => 'CI/CD logs',
       'logs.empty' => 'No active CI/CD logs',
       'logs.loadFailed' =>

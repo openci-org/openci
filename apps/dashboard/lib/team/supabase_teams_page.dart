@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/build_logs/supabase_builds.dart';
+import 'package:dashboard/build_logs/supabase_builds_page.dart';
 import 'package:dashboard/github/github_team_section.dart';
 import 'package:dashboard/settings/language_selector.dart';
 import 'package:dashboard/team/supabase_team_card.dart';
@@ -239,7 +241,23 @@ class SupabaseTeamsPage extends HookConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: team.id == selected.id
-                      ? Icon(Icons.check, color: colors.primary)
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check, color: colors.primary),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => SupabaseBuildsPage(
+                                    api: SupabaseBuilds(client, team.id),
+                                    teamName: team.name,
+                                  ),
+                                ),
+                              ),
+                              child: Text(t.logs.builds),
+                            ),
+                          ],
+                        )
                       : null,
                   onTap: () => selectTeam(team.id),
                 ),
