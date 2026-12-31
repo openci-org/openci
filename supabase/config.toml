@@ -40,3 +40,8 @@ verify_jwt = false
 [functions.github-builds]
 import_map = "./deno.json"
 verify_jwt = false
+
+# Every POST is verified against Auth by the handler.
+[functions.team-secrets]
+import_map = "./deno.json"
+verify_jwt = false

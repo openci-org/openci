@@ -143,6 +143,18 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
     await sql`insert into public.github_repositories
       (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_ci)
       values (${team},${host},77,9,42,1,'org/app','develop',true)`;
+    // A same-repository PR only receives explicit test credentials.
+    for (
+      const [event, key] of [["push", "DEPLOY_TOKEN"], [
+        "pull_request",
+        "TEST_KEY",
+      ]]
+    ) {
+      await sql`insert into private.workflow_secret_grants
+        (secret_id,host,app_id,repository_id,installation_id,workflow_path,branch,event)
+        values (private.manage_team_secret(${member},${team},'create',null,${key},'sample'),
+          ${host},77,42,9,${path},'develop',${event})`;
+    }
     await send();
     await flush();
     await send();
@@ -160,6 +172,8 @@ Deno.test("Signed PR to Linux workflow, Checks, pinned retry and revocation", as
         equal(env?.GIT_AUTH_HEADER, undefined);
       }
       if (argv.includes("checkout")) ok(revoked);
+      equal(env?.DEPLOY_TOKEN, undefined);
+      equal(env?.TEST_KEY, argv.includes(path) ? "sample" : undefined);
       if (argv.includes(path)) {
         const context = JSON.parse(env!.OPENCI_CONTEXT);
         deepStrictEqual([

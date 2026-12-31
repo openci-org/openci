@@ -120,6 +120,56 @@ class TeamFixture {
     );
   }
 
+  Future<String> createSecret(String teamId, String name) async {
+    final result = await _db.execute(
+      r"select private.manage_team_secret($1, $2, 'create', null, $3, $4)",
+      parameters: [aliceId, teamId, name, uuid.v4()],
+    );
+    return result.single.first as String;
+  }
+
+  Future<String> vaultId(String secretId) async {
+    final rows = await _db.execute(
+      r'select vault_id from private.team_secret_values where secret_id = $1',
+      parameters: [secretId],
+    );
+    return rows.single.first as String;
+  }
+
+  Future<bool> vaultSecretExists(String vaultId) async {
+    final rows = await _db.execute(
+      r'select 1 from vault.secrets where id = $1',
+      parameters: [vaultId],
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<Map<String, dynamic>> secretPrivileges(String role) async {
+    final rows = await _db.execute(
+      r'''select
+        has_function_privilege($1::name, 'private.manage_team_secret(uuid,uuid,text,uuid,text,text)', 'EXECUTE') as manage,
+        has_function_privilege($1::name, 'private.build_secrets(uuid,uuid,uuid,boolean)', 'EXECUTE') as resolve,
+        has_any_column_privilege($1::name, 'private.team_secret_values', 'SELECT') as read_mapping,
+        has_column_privilege($1::name, 'private.build_requests', 'owner', 'SELECT') as read_lease_owner,
+        has_any_column_privilege($1::name, 'vault.decrypted_secrets', 'SELECT') as read_vault''',
+      parameters: [role],
+    );
+    return rows.single.toColumnMap();
+  }
+
+  // Compare in the fixture database. Never return decrypted text to tests.
+  Future<bool> secretMatches(String id, String value) async {
+    final result = await _db.execute(
+      r'''select exists (
+        select from private.team_secret_values s
+        join vault.decrypted_secrets v on v.id = s.vault_id
+        where s.secret_id = $1 and v.decrypted_secret = $2
+      )''',
+      parameters: [id, value],
+    );
+    return result.single.first as bool;
+  }
+
   // Seed only the member-visible data, without dispatching a real build.
   Future<String> createBuild(String teamId, {bool queued = false}) async {
     final job = uuid.v4();

@@ -103,7 +103,8 @@ compare its output and exit code with the Check on the PR head. A change under
 `supabase/migrations/` should select both Supabase workflows on a PR. Push
 builds use the pushed SHA. PRs use the verified GitHub test merge with the
 current base and exact head as its parents. Forks, tags, releases and macOS jobs
-are outside this path. No repository secrets are injected.
+are outside this path. Secrets are disabled by default. See
+[Team secrets](SECRETS.md) for per-workflow access.
 
 The credential used for Git fetch is scoped to one repository, masked in logs
 and revoked before checkout. The worker selects the SDK, runs `flutter pub get`

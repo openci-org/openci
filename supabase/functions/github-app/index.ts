@@ -1,32 +1,12 @@
-import { database, env, githubApp, positiveId } from "../_shared/github.ts";
+import { headers, userId } from "../_shared/auth.ts";
+import { database, githubApp, positiveId } from "../_shared/github.ts";
 import { authorize, candidates, exchange, Failure } from "./github.ts";
 
 const sql = database();
-const headers = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, apikey, x-client-info, content-type, x-region",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Cache-Control": "no-store",
-  "Referrer-Policy": "no-referrer",
-};
-
-async function userId(request: Request): Promise<string> {
-  const authorization = request.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) throw new Failure(401);
-  const response = await fetch(env("SUPABASE_URL") + "/auth/v1/user", {
-    headers: { Authorization: authorization, apikey: env("SUPABASE_ANON_KEY") },
-    redirect: "error",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new Failure(401);
-  const user = await response.json();
-  if (!user.id || user.is_anonymous) throw new Failure(401);
-  return user.id;
-}
 
 async function connect(request: Request) {
   const user = await userId(request);
+  if (!user) throw new Failure(401);
   const {
     action,
     teamId,

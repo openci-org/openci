@@ -8,7 +8,10 @@ export async function handle(request: Request) {
     /^Bearer ([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/,
   )?.[1];
   if (!token) return new Response(null, { status: 401 });
-  const sql = database();
+  const sql = database(
+    Deno.env.get("BUILD_WORKER_DB_URL"),
+    "genuineci_build_worker",
+  );
   try {
     const config = {
       origin: env("INCUS_ORIGIN"),

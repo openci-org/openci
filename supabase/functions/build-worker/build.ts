@@ -1,5 +1,9 @@
-import { workflowSteps } from "./workflow.ts";
-import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
+import { type Secret, stepEnvironment, workflowSteps } from "./workflow.ts";
+import {
+  checkoutToken,
+  isProtectedHead,
+  revokeToken,
+} from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
 import { collectLogs } from "./logs.ts";
@@ -52,6 +56,7 @@ async function steps(
 ) {
   const { team_id, run_id } = claim;
   const steps = await workflowSteps(sql, claim);
+  let protectedHead = false;
   for (const [position, command] of steps.entries()) {
     abort.signal.throwIfAborted();
     const [step] =
@@ -61,10 +66,17 @@ async function steps(
       where r.run_id=${run_id} and not r.recovering and j.cancel_requested_at is null
         and r.deadline > clock_timestamp() for update of r returning id`;
     if (!step) return false;
+    // Only the final Dart invocation is eligible, after acquiring its lease.
+    const rows = command.useSecrets
+      ? await sql<Secret[]>`select * from private.build_secrets(
+          ${claim.job_id}, ${run_id}, ${claim.owner}, ${protectedHead})`
+      : [];
+    const { environment, masks } = stepEnvironment(command, rows);
+    abort.signal.throwIfAborted();
     const token = command.fetch ? await checkoutToken(command.fetch) : null;
     const basic = token ? btoa("x-access-token:" + token) : null;
     const logs = collectLogs(
-      token && basic ? [...secrets, token, basic] : secrets,
+      token && basic ? [...secrets, token, basic] : [...secrets, ...masks],
       async (sequence, entries) => {
         const inserted =
           await sql`insert into public.build_log_chunks(team_id,run_id,step_id,sequence,entries)
@@ -86,9 +98,17 @@ async function steps(
               GIT_AUTH_HEADER: "Authorization: Basic " + basic,
               GIT_TERMINAL_PROMPT: "0",
             }
-            : command.environment,
+            : environment,
         },
       );
+      if (code === 0 && token && command.fetch && command.push) {
+        protectedHead = await isProtectedHead(
+          command.fetch,
+          token,
+          command.push.branch,
+          command.push.headSha,
+        );
+      }
     } finally {
       await Promise.all([logs.finish(), token && revokeToken(token)]);
     }
