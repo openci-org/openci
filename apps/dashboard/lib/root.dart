@@ -6,6 +6,7 @@ import 'package:dashboard/connections/active_connection_profile_provider.dart';
 import 'package:dashboard/connections/connection_firebase_auth.dart';
 import 'package:dashboard/deep_link/deep_link_listener.dart';
 import 'package:dashboard/router/router.dart';
+import 'package:dashboard/team/supabase_teams_page.dart';
 import 'package:dashboard/utilities/async_error_widget.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,11 +23,25 @@ class Root extends ConsumerWidget {
     final locale = TranslationProvider.of(context).flutterLocale;
     if (supabase case final client?) {
       return MaterialApp(
+        key: ObjectKey(client),
         debugShowCheckedModeBanner: false,
         locale: locale,
         supportedLocales: AppLocaleUtils.supportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: EmailOtpPage(auth: client.auth),
+        home: StreamBuilder<AuthState>(
+          stream: client.auth.onAuthStateChange,
+          builder: (context, state) {
+            final session = state.data?.session ?? client.auth.currentSession;
+            if (session == null || session.isExpired) {
+              return EmailOtpPage(auth: client.auth);
+            }
+            return SupabaseTeamsPage(
+              key: ValueKey(session.user.id),
+              client: client,
+              user: session.user,
+            );
+          },
+        ),
       );
     }
 
