@@ -1,8 +1,8 @@
 # Self-hosted CI Dashboard
 
-The `dashboard` profile runs Kong, Flutter web, Auth, REST, Realtime and the
-signed GitHub webhook alongside Postgres, the planner and the build runtime. It
-assumes an existing
+The `dashboard` profile runs Kong, Flutter web, Auth, REST, Realtime, the
+Dashboard API and the signed GitHub webhook alongside Postgres, the planner and
+the build runtime. It assumes an existing
 [Supabase Postgres 17 installation](https://supabase.com/docs/guides/self-hosting/docker)
 with the [repository migrations](../migrations) applied.
 
@@ -51,6 +51,36 @@ Workers Free requires verified recipients. For isolated testing only, add
 `--profile test-inbox` and use `mailpit:1025` without SMTP credentials. Keep the
 inbox private.
 
+## Connect GitHub and Vault
+
+Set the GitHub App's OAuth callback to
+`<DASHBOARD_ORIGIN>/functions/v1/github-app/callback`. Compose supplies that URL
+and the Dashboard origin to `github-app`. Keep the signed webhook at
+`<DASHBOARD_ORIGIN>/functions/v1/github-webhook`. Kong disables proxy access and
+error logs because upstream failures can include the OAuth callback query. Check
+individual service health and logs when troubleshooting. Disable query string
+and request body logging at any upstream proxy.
+
+The two functions share `supabase/.env.dashboard-api`. Configure it as follows.
+
+- `SUPABASE_URL=http://kong:8000` and `SUPABASE_ANON_KEY` set to the
+  **publishable key** from `.env.kong`. Both functions use these to verify the
+  caller's bearer token with Auth.
+- `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID` and
+  `GITHUB_APP_CLIENT_SECRET` for the [GitHub App](../functions/GITHUB.md). Set
+  `GITHUB_API_BASE_URL` for GitHub Enterprise.
+- `SUPABASE_DB_URL` for the dedicated GitHub connection login and
+  `TEAM_SECRETS_DB_URL` for the separate
+  [secret writer login](../functions/SECRETS.md). Each function receives only
+  its own database URL. Keep the App private key, webhook secret and Incus
+  credentials out of this file.
+
+Grant `genuineci_github_connector` to the GitHub login and
+`genuineci_secret_writer` to the writer login, both `with inherit false`. Use
+direct PostgreSQL connections that support `SET ROLE` at startup. Before linking
+a repository, register the approved team, repository and Linux workflows in
+`private.github_ci_enrollments` if CI should start on connection.
+
 ## Deploy and verify
 
 From the repository root, export the same public `SUPABASE_PUBLISHABLE_KEY` used
@@ -68,8 +98,11 @@ For a separate build host, copy `apps/dashboard/build/web` to the server and set
 only to Kong at `127.0.0.1:8000` (override with `KONG_HTTP_PORT`). Keep the
 webhook port, database, build workers and Incus API private.
 
-Public signup is disabled. Provision a verified account via the private Auth
-admin API and add its user ID to the repository team's `public.team_members`.
+The default profile disables public signup. Provision a verified account via the
+private Auth admin API or sign up if enabled. Add its user ID to the repository
+team's `public.team_members`. Connect a test repository from the team's GitHub
+settings. Verify the browser returns through `/github-auth.html`. Create, update
+and delete a disposable secret and check that its saved value is never returned.
 Open a matching PR, click the GenuineCI Check's Details link and sign in with
 the six-digit OTP. Verify `/?build=<job UUID>` opens the running job and the
 authenticated WebSocket receives log inserts. A nonmember should see no job

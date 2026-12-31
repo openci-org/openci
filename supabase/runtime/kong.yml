@@ -51,6 +51,26 @@ services:
             headers: ["x-api-key:@ANON_KEY@"]
             querystring: ["apikey:@ANON_KEY@"]
 
+  - name: dashboard-api
+    url: http://dashboard-api:9000
+    routes:
+      # GitHub and the browser follow these redirects without an API key.
+      - name: github-oauth
+        methods: [GET]
+        paths: ["~/functions/v1/github-app/(?:authorize|callback|settings)$"]
+        strip_path: false
+      - name: dashboard-preflight
+        methods: [OPTIONS]
+        paths: &functions ["~/functions/v1/(?:github-app|team-secrets)$"]
+        strip_path: false
+      - name: dashboard-actions
+        methods: [POST]
+        paths: *functions
+        strip_path: false
+        plugins:
+          - name: cors
+          - name: key-auth
+
   - name: github-webhook
     url: http://github-webhook:9000
     routes:

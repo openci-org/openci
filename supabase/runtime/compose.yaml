@@ -108,7 +108,7 @@ services:
     profiles: [dashboard]
     image: kong/kong:3.9.5
     restart: unless-stopped
-    depends_on: [auth, rest, realtime, dashboard, github-webhook]
+    depends_on: [auth, rest, realtime, dashboard, dashboard-api, github-webhook]
     env_file: ../.env.kong
     ports:
       - "127.0.0.1:${KONG_HTTP_PORT:-8000}:8000"
@@ -118,6 +118,8 @@ services:
       KONG_ADMIN_LISTEN: "off"
       KONG_PROXY_LISTEN: 0.0.0.0:8000
       KONG_PROXY_ACCESS_LOG: "off"
+      # Upstream failures can include the OAuth callback query string.
+      KONG_PROXY_ERROR_LOG: /dev/null
       KONG_NGINX_WORKER_PROCESSES: 2
       KONG_DNS_ORDER: LAST,A,CNAME
       KONG_DNS_NOT_FOUND_TTL: 1
@@ -130,6 +132,27 @@ services:
       - |
           sed -e "s|@PUBLISHABLE_KEY@|$${SUPABASE_PUBLISHABLE_KEY:?}|g" -e "s|@ANON_KEY@|$${ANON_KEY:?}|g" /etc/kong/routes.yml > "$${KONG_DECLARATIVE_CONFIG}"
           exec /entrypoint.sh kong docker-start
+    networks: [supabase]
+
+  dashboard-api:
+    profiles: [dashboard]
+    image: public.ecr.aws/supabase/edge-runtime:v1.83.0
+    restart: unless-stopped
+    command:
+      - start
+      - --main-service=/srv/supabase/runtime/dashboard-api
+      - --policy=per_request
+      - --max-parallelism=4
+    env_file: ../.env.dashboard-api
+    environment:
+      GITHUB_DASHBOARD_URL: ${DASHBOARD_ORIGIN:-}
+      GITHUB_OAUTH_REDIRECT_URI: ${DASHBOARD_ORIGIN:-}/functions/v1/github-app/callback
+    volumes:
+      - ./dashboard-api:/srv/supabase/runtime/dashboard-api:ro
+      - ../deno.json:/srv/supabase/deno.json:ro
+      - ../functions/github-app:/srv/supabase/functions/github-app:ro
+      - ../functions/team-secrets:/srv/supabase/functions/team-secrets:ro
+      - ../functions/_shared:/srv/supabase/functions/_shared:ro
     networks: [supabase]
 
   github-webhook:

@@ -1,0 +1,111 @@
+import { deepStrictEqual, equal } from "node:assert/strict";
+import { route } from "../../runtime/dashboard-api/index.ts";
+
+const base = "https://ci.example.test/functions/v1/";
+const session = { authorization: "Bearer session" };
+
+const runtime = {
+  userWorkers: {
+    create(options: Record<string, unknown>) {
+      const env = options.envVars as string[][];
+      return Promise.resolve({
+        fetch(request: Request) {
+          return Promise.resolve(Response.json({
+            path: options.servicePath,
+            env: env.map(([key]) => key),
+            url: request.url,
+            session: request.headers.get("authorization"),
+          }));
+        },
+      });
+    },
+  },
+};
+
+Deno.test("Dashboard rejects other workers, unsupported methods and missing sessions", async () => {
+  for (
+    const path of [
+      "github-builds",
+      "build-worker",
+      "github-webhook",
+      "github-app/other",
+      "team-secrets/callback",
+    ]
+  ) {
+    const request = new Request(base + path, {
+      method: "POST",
+      headers: session,
+    });
+    equal((await route(request, runtime)).status, 404);
+  }
+  for (const path of ["github-app", "team-secrets"]) {
+    equal((await route(new Request(base + path), runtime)).status, 405);
+    for (const authorization of ["", "Basic token", "Bearer "]) {
+      const request = new Request(base + path, {
+        method: "POST",
+        headers: { authorization },
+      });
+      equal((await route(request, runtime)).status, 401);
+    }
+    const preflight = new Request(base + path, { method: "OPTIONS" });
+    equal((await route(preflight, runtime)).status, 200);
+  }
+});
+
+Deno.test("Only browser redirects accept GET and preserve the OAuth query", async () => {
+  for (const path of ["authorize", "callback", "settings"]) {
+    const url = base + "github-app/" + path + "?state=test&code=test";
+    const result = await (await route(new Request(url), runtime)).json();
+    equal(result.path, "/srv/supabase/functions/github-app");
+    equal(result.url, url);
+    const post = new Request(url, { method: "POST", headers: session });
+    equal((await route(post, runtime)).status, 405);
+  }
+});
+
+Deno.test("Dashboard forwards the user JWT and isolates worker credentials", async () => {
+  const auth = ["SUPABASE_URL", "SUPABASE_ANON_KEY"];
+  const github = [
+    "SUPABASE_DB_URL",
+    "GITHUB_APP_ID",
+    "GITHUB_APP_SLUG",
+    "GITHUB_APP_CLIENT_ID",
+    "GITHUB_APP_CLIENT_SECRET",
+    "GITHUB_API_BASE_URL",
+    "GITHUB_DASHBOARD_URL",
+    "GITHUB_OAUTH_REDIRECT_URI",
+  ];
+  const secrets = ["TEAM_SECRETS_DB_URL"];
+  const keys = [
+    ...auth,
+    ...github,
+    ...secrets,
+    "GITHUB_WEBHOOK_SECRET",
+    "INCUS_TOKEN",
+  ];
+  const previous = keys.map((key) => Deno.env.get(key));
+  try {
+    for (const key of keys) Deno.env.set(key, "test");
+    for (
+      const [path, allowed] of Object.entries({
+        "github-app": github,
+        "team-secrets": secrets,
+      })
+    ) {
+      const request = new Request(base + path, {
+        method: "POST",
+        headers: session,
+      });
+      const result = await (await route(request, runtime)).json();
+      equal(result.path, "/srv/supabase/functions/" + path);
+      equal(result.session, session.authorization);
+      deepStrictEqual(result.env.sort(), [...auth, ...allowed].sort());
+    }
+  } finally {
+    keys.forEach((key, index) => {
+      const value = previous[index];
+      if (value === undefined) Deno.env.delete(key);
+      else Deno.env.set(key, value);
+    });
+  }
+});

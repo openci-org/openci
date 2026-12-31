@@ -5,8 +5,11 @@ Leave the production App's Webhook URL unchanged. The receiver verifies
 signatures and records access changes. Linux builds require explicit repository
 opt-in.
 
-1. Apply the team migrations and `20261231085251_github_app.sql`. Keep `private`
-   outside the schemas exposed by the Data API.
+1. Apply the migrations through `20261231141444_github_connector.sql`. Keep
+   `private` outside the schemas exposed by the Data API. Give the dedicated
+   GitHub connection login only `genuineci_github_connector` membership with
+   `inherit false`. See the [Dashboard deployment](../runtime/README.md) for the
+   separate service environments.
 2. Configure the Edge Functions environment below. Use the gateway's public
    HTTPS origin for `<gateway>`.
 3. Set the App's OAuth callback to `<gateway>/functions/v1/github-app/callback`
@@ -101,15 +104,28 @@ head commit alongside the existing Firebase Check.
    network parses the workflow sources without running them. Only the Edge
    Functions have database access. The same Incus profile serves Linux Medium
    and Linux Large. Size it for the largest enabled workflow.
-4. Connect the repository in the Dashboard. From a trusted database session,
-   enable only the intended repository and workflows. These settings control
-   which jobs run during migration. Every enabled workflow receives
-   [team secrets](SECRETS.md).
+4. From a trusted database session, enable only the intended team, repository
+   and workflows. Every enabled workflow receives [team secrets](SECRETS.md). To
+   enable CI on the first connection, register the immutable GitHub IDs and the
+   team's approved workflow paths before connecting in the Dashboard.
 
 ```sql
 update private.github_dispatch
 set worker_url = 'http://build-runtime:9000/github-builds';
 
+insert into private.github_ci_enrollments
+  (host, app_id, team_id, owner_id, repository_id, linux_workflows)
+values ('github.com', <app-id>, '<team-uuid>', <owner-id>, <repository-id>,
+  array['openci/ci.dart']);
+```
+
+GitHub authorization and confirmation are still required. A new connection
+without a matching approval starts with CI disabled. Reauthorization preserves
+the current CI settings. Changing or removing an enrollment only affects future
+first connections. For an existing connection, update its settings directly, for
+example during a gradual migration:
+
+```sql
 update public.github_repositories
 set linux_ci = true, linux_workflows = array[
   'openci/firebase/dart_functions/ci.dart',
