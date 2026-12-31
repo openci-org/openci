@@ -33,12 +33,51 @@ Future<void> runIntegrationTest(
   final home = await Directory.systemTemp.createTemp('openci-apksim-');
   try {
     timer.reset();
+    if (cacheBaseApk && ci.context is CIContext) {
+      await seedApksimTools(home, Platform.environment['HOME']);
+    }
     await _runTest(home, apk, targets);
     if (cacheBaseApk) {
       stdout.writeln('APK cache | tests ${timer.elapsedMilliseconds} ms');
     }
   } finally {
     await home.delete(recursive: true);
+  }
+}
+
+// Reuse the disposable Linux VM's installed tools. Keep CLI credentials,
+// settings, lock files and simulator state out of the fresh test HOME.
+Future<void> seedApksimTools(Directory home, String? runnerHome) async {
+  if (runnerHome == null || !p.isAbsolute(runnerHome)) return;
+  final cli = '$runnerHome/.android/cli';
+  Future<bool> directory(String path) async =>
+      await FileSystemEntity.type(path, followLinks: false) ==
+      FileSystemEntityType.directory;
+
+  try {
+    if (!await directory('$runnerHome/.android') || !await directory(cli)) {
+      return;
+    }
+    for (final (group, version, suffix, marker) in [
+      ('bundles', RegExp(r'^[a-f0-9]{40}$'), '', 'main.jar'),
+      ('packs', RegExp(r'^\d+\.\d+\.\d+$'), '/apksim', 'bin/apksim'),
+    ]) {
+      final source = Directory('$cli/$group');
+      if (!await directory(source.path)) continue;
+      await for (final entry in source.list(followLinks: false)) {
+        final name = p.basename(entry.path);
+        if (entry is! Directory || !version.hasMatch(name)) continue;
+        final path = '${entry.path}$suffix';
+        if (!await directory(path) || !await File('$path/$marker').exists()) {
+          continue;
+        }
+        await Link(
+          '${home.path}/.android/cli/$group/$name$suffix',
+        ).create(path, recursive: true);
+      }
+    }
+  } on FileSystemException {
+    // Android CLI can install missing tools in the temporary home as usual.
   }
 }
 

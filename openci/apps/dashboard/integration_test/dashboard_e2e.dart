@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../../generated/paths.g.dart';
@@ -55,6 +57,15 @@ Future<void> main() async {
     fileName: 'firebase_options.dart',
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
+
+  // The fork fixture compiles, but conflicts with the native Firebase app.
+  final options = File('${dashboard.lib}/firebase_options.dart');
+  final fixture = File('${dashboard.test.firebase}/fork_options.dart');
+  if (await options.readAsString() == await fixture.readAsString()) {
+    throw StateError(
+      'Dashboard E2E requires Firebase options matching google-services.json.',
+    );
+  }
 
   await ci.runIntegrationTest(
     cacheBaseApk: true,

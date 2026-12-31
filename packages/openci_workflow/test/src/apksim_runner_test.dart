@@ -38,6 +38,64 @@ echo build >> gradle
   });
   tearDown(() => root.delete(recursive: true));
 
+  test(
+    'reuses only versioned CLI bundles and apksim in a fresh HOME',
+    () async {
+      final home = await root.createTemp('isolated');
+      final cli = '${root.path}/.android/cli';
+      final cached = '${home.path}/.android/cli';
+      final bundle = 'bundles/${'a' * 40}';
+      const pack = 'packs/1.1.17205650/apksim';
+      for (final file in [
+        '$bundle/main.jar',
+        '$pack/bin/apksim',
+        'credentials.json',
+        'bundles/lock',
+        'bundles/unversioned/main.jar',
+        'packs/lock',
+        'packs/1.1.17205650/settings',
+        'packs/1.1.17205650/other/bin/other',
+        'packs/2.0.0/apksim/incomplete',
+      ]) {
+        await File('$cli/$file').create(recursive: true);
+      }
+      await Link('$cli/bundles/${'b' * 40}').create('$cli/$bundle');
+      await Link(
+        '$cli/packs/3.0.0/apksim',
+      ).create('$cli/$pack', recursive: true);
+
+      await seedApksimTools(home, root.path);
+      final paths = await home
+          .list(recursive: true, followLinks: false)
+          .where((entry) => entry is! Directory)
+          .map((entry) => entry.path)
+          .toList();
+      expect(paths, unorderedEquals(['$cached/$bundle', '$cached/$pack']));
+      expect(await File('$cached/$bundle/main.jar').exists(), isTrue);
+      expect(await File('$cached/$pack/bin/apksim').exists(), isTrue);
+      await home.delete(recursive: true);
+      expect(await File('$cli/$bundle/main.jar').exists(), isTrue);
+      expect(await File('$cli/$pack/bin/apksim').exists(), isTrue);
+    },
+  );
+
+  test(
+    'missing or redirected CLI directories leave the test HOME empty',
+    () async {
+      final home = await root.createTemp('isolated');
+      await seedApksimTools(home, null);
+      await seedApksimTools(home, root.path);
+      await File(
+        '${root.path}/packs/1.2.3/apksim/bin/apksim',
+      ).create(recursive: true);
+      await Link(
+        '${root.path}/.android/cli',
+      ).create(root.path, recursive: true);
+      await seedApksimTools(home, root.path);
+      expect(await home.list().isEmpty, isTrue);
+    },
+  );
+
   Future<String> build({
     bool enabled = true,
     WorkflowContext? context,

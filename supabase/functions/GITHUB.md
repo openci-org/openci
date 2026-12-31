@@ -170,7 +170,9 @@ where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
 The files still control path filters and push triggers. Check that the Incus
 image includes the pinned Node.js version, Android CLI with apksim, Mesa EGL and
 GLES. The Dashboard startup test checks the sign-in screen without using account
-credentials. [Lightning](LIGHTNING.md) can cache the debug APK. Reserve
+credentials. Use the Firebase client configuration matching the native app. The
+fork fixture only supports checks that do not start Firebase.
+[Lightning](LIGHTNING.md) can cache the debug APK. Reserve
 [separate Linux and macOS slots](CAPACITY.md) and check that a busy Linux queue
 does not block Orchard. The planner test for SDK and queue changes exercises all
 twelve Linux and two macOS checks without publishing previews.
