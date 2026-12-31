@@ -216,6 +216,9 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
       if (argv.includes("checkout")) ok(revoked);
       equal(env?.DEPLOY_TOKEN, argv.includes(path) ? "sample" : undefined);
       if (argv.includes(path)) {
+        equal(env?.JAVA_HOME, "/usr/lib/jvm/java-17-openjdk-amd64");
+        ok(env?.PATH.split(":").includes(env.JAVA_HOME + "/bin"));
+        equal(env?.GRADLE_OPTS, "-Dorg.gradle.jvmargs=-Xmx3g");
         const context = JSON.parse(env!.OPENCI_CONTEXT);
         deepStrictEqual([
           context.event,
@@ -298,6 +301,7 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     ]);
     equal(last.cwd, "/Users/admin/openci-build");
     equal(last.environment?.JAVA_HOME, undefined);
+    equal(last.environment?.GRADLE_OPTS, undefined);
     equal(last.environment?.HOME, "/Users/admin");
     await sql`update public.github_repositories set macos_workflows='{}',
       linux_workflows=null where team_id=${team}`;

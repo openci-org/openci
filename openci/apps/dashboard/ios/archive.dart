@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../../generated/paths.g.dart';
@@ -35,8 +37,14 @@ Future<void> main() async {
   );
 
   await ci.flutter.pubGet(enforceLockfile: true);
-  await ci.flutter.buildIosArchive(
+  final timer = Stopwatch()..start();
+  final archive = await ci.flutter.buildIosArchive(
     isLightning: true,
     buildNumber: ci.runNumber.toString(),
+  );
+  timer.stop();
+  final runner = File('$archive/Products/Applications/Runner.app/Runner');
+  stdout.writeln(
+    'Archive ready in ${timer.elapsedMilliseconds} ms | $archive (Runner executable: ${await runner.length()} bytes)',
   );
 }
