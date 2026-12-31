@@ -730,6 +730,25 @@ class Translations$team$en {
   /// en: 'Delete team'
   String get deleteTeam => 'Delete team';
 
+  /// en: 'Delete team'
+  String get deleteSelectedTeam => 'Delete team';
+
+  /// en: 'Delete this team?'
+  String get deleteTeamTitle => 'Delete this team?';
+
+  /// en: 'Deleting “${teamName}” will remove access for all members. This cannot be undone.'
+  String deleteTeamWarning({required Object teamName}) =>
+      'Deleting “${teamName}” will remove access for all members. This cannot be undone.';
+
+  /// en: 'Delete'
+  String get confirmDeletion => 'Delete';
+
+  /// en: 'Team deleted'
+  String get teamDeleted => 'Team deleted';
+
+  /// en: 'This is your last team'
+  String get lastTeamTitle => 'This is your last team';
+
   /// en: 'Delete ${teamName}? This action is permanent and will delete all workflows, secrets, and environment variables associated with this team.'
   String deleteTeamConfirm({required Object teamName}) =>
       'Delete ${teamName}? This action is permanent and will delete all workflows, secrets, and environment variables associated with this team.';
@@ -1466,6 +1485,14 @@ extension on Translations {
       'team.you' => 'You',
       'team.noEmail' => 'No email',
       'team.deleteTeam' => 'Delete team',
+      'team.deleteSelectedTeam' => 'Delete team',
+      'team.deleteTeamTitle' => 'Delete this team?',
+      'team.deleteTeamWarning' =>
+        ({required Object teamName}) =>
+            'Deleting “${teamName}” will remove access for all members. This cannot be undone.',
+      'team.confirmDeletion' => 'Delete',
+      'team.teamDeleted' => 'Team deleted',
+      'team.lastTeamTitle' => 'This is your last team',
       'team.deleteTeamConfirm' =>
         ({required Object teamName}) =>
             'Delete ${teamName}? This action is permanent and will delete all workflows, secrets, and environment variables associated with this team.',

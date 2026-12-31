@@ -538,6 +538,19 @@ class _Translations$team$ja extends Translations$team$en {
   @override
   String get deleteTeam => 'チーム削除';
   @override
+  String get deleteSelectedTeam => 'チームを削除';
+  @override
+  String get deleteTeamTitle => 'チームを削除しますか？';
+  @override
+  String deleteTeamWarning({required Object teamName}) =>
+      '「${teamName}」を削除すると、メンバー全員がこのチームにアクセスできなくなります。この操作は取り消せません。';
+  @override
+  String get confirmDeletion => '削除する';
+  @override
+  String get teamDeleted => 'チームを削除しました';
+  @override
+  String get lastTeamTitle => '最後のチームです';
+  @override
   String deleteTeamConfirm({required Object teamName}) =>
       '本当に「${teamName}」を削除しますか？この操作は元に戻せません。このチームに関連するすべてのワークフロー、シークレット、環境変数が完全に削除されます。';
   @override
@@ -1113,6 +1126,14 @@ extension on TranslationsJa {
       'team.you' => 'あなた',
       'team.noEmail' => 'メールなし',
       'team.deleteTeam' => 'チーム削除',
+      'team.deleteSelectedTeam' => 'チームを削除',
+      'team.deleteTeamTitle' => 'チームを削除しますか？',
+      'team.deleteTeamWarning' =>
+        ({required Object teamName}) =>
+            '「${teamName}」を削除すると、メンバー全員がこのチームにアクセスできなくなります。この操作は取り消せません。',
+      'team.confirmDeletion' => '削除する',
+      'team.teamDeleted' => 'チームを削除しました',
+      'team.lastTeamTitle' => '最後のチームです',
       'team.deleteTeamConfirm' =>
         ({required Object teamName}) =>
             '本当に「${teamName}」を削除しますか？この操作は元に戻せません。このチームに関連するすべてのワークフロー、シークレット、環境変数が完全に削除されます。',

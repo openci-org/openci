@@ -237,6 +237,12 @@
     "you": "You",
     "noEmail": "No email",
     "deleteTeam": "Delete team",
+    "deleteSelectedTeam": "Delete team",
+    "deleteTeamTitle": "Delete this team?",
+    "deleteTeamWarning": "Deleting “${teamName}” will remove access for all members. This cannot be undone.",
+    "confirmDeletion": "Delete",
+    "teamDeleted": "Team deleted",
+    "lastTeamTitle": "This is your last team",
     "deleteTeamConfirm": "Delete ${teamName}? This action is permanent and will delete all workflows, secrets, and environment variables associated with this team.",
     "deletedSuccess": "Team deleted",
     "cannotDeleteLastTeam": "Create another team before deleting your last team."

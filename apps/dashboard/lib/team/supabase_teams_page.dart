@@ -6,6 +6,7 @@ import 'package:dashboard/team/supabase_team_card.dart';
 import 'package:dashboard/team/supabase_team_members.dart';
 import 'package:dashboard/team/supabase_team_name_page.dart';
 import 'package:dashboard/team/supabase_teams.dart';
+import 'package:dashboard/team/team_confirmation_dialog.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -45,6 +46,7 @@ class SupabaseTeamsPage extends HookConsumerWidget {
     final setup = useRef(true);
     final refresh = useState(0);
     final signingOut = useState(false);
+    final deleting = useState(false);
 
     Future<void> selectTeam(String? id) async {
       if (selectedId.value == id) return;
@@ -80,7 +82,8 @@ class SupabaseTeamsPage extends HookConsumerWidget {
       [client, user.id, refresh.value],
     );
     final teams = useFuture(request, preserveState: false);
-    final loading = teams.connectionState != ConnectionState.done;
+    final loading =
+        deleting.value || teams.connectionState != ConnectionState.done;
 
     Future<void> signOut() async {
       if (signingOut.value) return;
@@ -115,6 +118,58 @@ class SupabaseTeamsPage extends HookConsumerWidget {
       context.showSnackBarMessage(
         team == null ? t.team.created : t.team.nameChanged,
       );
+    }
+
+    Future<void> showLastTeam() async {
+      final create = await showTeamConfirmationDialog(
+        context,
+        icon: Icons.groups_outlined,
+        title: t.team.lastTeamTitle,
+        message: t.team.cannotDeleteLastTeam,
+        cancelLabel: t.common.close,
+        confirmLabel: t.team.newTeam,
+        destructive: false,
+      );
+      if (create == true && context.mounted) await openTeamForm();
+    }
+
+    Future<void> deleteTeam(SupabaseTeam team) async {
+      if (deleting.value || signingOut.value) return;
+      if (visible.length == 1) return showLastTeam();
+      final confirmed = await showTeamConfirmationDialog(
+        context,
+        icon: Icons.delete_outline_rounded,
+        title: t.team.deleteTeamTitle,
+        message: t.team.deleteTeamWarning(teamName: team.name),
+        confirmLabel: t.team.confirmDeletion,
+        destructive: true,
+      );
+      if (confirmed != true ||
+          !context.mounted ||
+          deleting.value ||
+          client.auth.currentUser?.id != user.id) {
+        return;
+      }
+      deleting.value = true;
+      final bool deleted;
+      try {
+        deleted = await deleteSupabaseTeam(client, team.id);
+      } catch (error) {
+        if (!context.mounted) return;
+        context.showSnackBarMessage(
+          _errorMessage(error, t, fallback: t.team.operationFailed),
+        );
+        return;
+      } finally {
+        if (context.mounted) {
+          deleting.value = false;
+          // Reconcile the selection even if the response was lost after deletion.
+          reload();
+        }
+      }
+      if (!context.mounted) return;
+      if (!deleted) return showLastTeam();
+      context.showSnackBarMessage(t.team.teamDeleted);
     }
 
     final content = CustomScrollView(
@@ -203,14 +258,17 @@ class SupabaseTeamsPage extends HookConsumerWidget {
               Text(t.team.settings, style: theme.textTheme.titleMedium),
               const SizedBox(height: 12),
               SupabaseTeamCard(
+                last: false,
                 child: ListTile(
                   contentPadding: const EdgeInsets.only(left: 16, right: 8),
                   minTileHeight: 64,
                   horizontalTitleGap: 12,
-                  minLeadingWidth: 24,
-                  leading: Icon(
-                    Icons.groups_outlined,
-                    color: colors.onPrimaryContainer,
+                  leading: SizedBox.square(
+                    dimension: 40,
+                    child: Icon(
+                      Icons.groups_outlined,
+                      color: colors.onPrimaryContainer,
+                    ),
                   ),
                   title: Text(
                     t.team.teamName,
@@ -228,6 +286,21 @@ class SupabaseTeamsPage extends HookConsumerWidget {
                     onPressed: () => openTeamForm(selected),
                   ),
                   onTap: () => openTeamForm(selected),
+                ),
+              ),
+              SupabaseTeamCard(
+                first: false,
+                child: ListTile(
+                  minTileHeight: 56,
+                  horizontalTitleGap: 12,
+                  leading: const SizedBox.square(
+                    dimension: 40,
+                    child: Icon(Icons.delete_outline_rounded),
+                  ),
+                  iconColor: colors.error,
+                  textColor: colors.error,
+                  title: Text(t.team.deleteSelectedTeam),
+                  onTap: signingOut.value ? null : () => deleteTeam(selected),
                 ),
               ),
             ],
@@ -254,7 +327,7 @@ class SupabaseTeamsPage extends HookConsumerWidget {
             icon: const Icon(Icons.refresh),
           ),
           TextButton(
-            onPressed: signingOut.value ? null : signOut,
+            onPressed: signingOut.value || deleting.value ? null : signOut,
             child: Text(t.settings.logout),
           ),
         ],
@@ -273,14 +346,20 @@ class SupabaseTeamsPage extends HookConsumerWidget {
     );
   }
 
-  String _errorMessage(Object error, Translations t) => switch (error) {
-    ClientException() ||
-    TimeoutException() ||
-    AuthRetryableFetchException() => t.common.networkFailed,
-    AuthException() ||
-    PostgrestException(
-      code: '42501' || '401' || '403' || 'PGRST301' || 'PGRST302' || 'PGRST303',
-    ) => t.team.accessDenied,
-    _ => t.settings.teamLoadFailed,
-  };
+  String _errorMessage(Object error, Translations t, {String? fallback}) =>
+      switch (error) {
+        ClientException() ||
+        TimeoutException() ||
+        AuthRetryableFetchException() => t.common.networkFailed,
+        AuthException() ||
+        PostgrestException(
+          code: '42501' ||
+              '401' ||
+              '403' ||
+              'PGRST301' ||
+              'PGRST302' ||
+              'PGRST303',
+        ) => t.team.accessDenied,
+        _ => fallback ?? t.settings.teamLoadFailed,
+      };
 }

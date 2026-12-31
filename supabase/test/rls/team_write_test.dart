@@ -22,6 +22,9 @@ void main() {
     params: {'team_name': name, 'request_id': requestId},
   );
 
+  Future<bool> deleteTeam(SupabaseClient client, String team) =>
+      client.rpc<bool>('delete_team', params: {'p_team_id': team});
+
   test('Anonymous users cannot create or rename a team', () async {
     await expectLater(ensureTeam(fixture.anon), denied);
     await expectLater(createTeam(fixture.anon, TeamFixture.uuid.v4()), denied);
@@ -171,4 +174,67 @@ void main() {
       );
     }
   });
+
+  test(
+    'Only current members can delete a team, and only via the RPC',
+    () async {
+      final team = fixture.sharedTeam;
+      await expectLater(deleteTeam(fixture.anon, team), denied);
+      await expectLater(deleteTeam(fixture.bob, fixture.aliceTeam), denied);
+      await expectLater(
+        fixture.alice.from('teams').delete().eq('id', team),
+        denied,
+      );
+      await fixture.revokeBobMemberships();
+      await expectLater(deleteTeam(fixture.bob, team), denied);
+      expect(await fixture.teamExists(team), isTrue);
+    },
+  );
+
+  test(
+    'Deletion removes the team and all its memberships, preserving other teams',
+    () async {
+      final team = await createTeam(fixture.alice, TeamFixture.uuid.v4());
+      fixture.deleteTeamOnTearDown(team);
+      await fixture.alice.rpc<void>(
+        'add_team_member',
+        params: {
+          'p_team_id': team,
+          'p_email': fixture.bob.auth.currentUser!.email,
+        },
+      );
+      expect(await deleteTeam(fixture.bob, team), isTrue);
+      expect(await fixture.teamExists(team), isFalse);
+      for (final client in [fixture.alice, fixture.bob]) {
+        expect(
+          await client.from('team_members').select().eq('team_id', team),
+          isEmpty,
+        );
+        expect(await client.from('teams').select('id'), hasLength(2));
+      }
+      await expectLater(deleteTeam(fixture.alice, team), denied);
+    },
+  );
+
+  test(
+    'The last team cannot be deleted, even with concurrent requests',
+    () async {
+      final client = await fixture.newUser();
+      await ensureTeam(client);
+      final first = client.auth.currentUser!.id;
+      expect(await deleteTeam(client, first), isFalse);
+      final second = await createTeam(client, TeamFixture.uuid.v4());
+      fixture.deleteTeamOnTearDown(second);
+      final results = await Future.wait([
+        deleteTeam(client, first),
+        deleteTeam(client, second),
+      ]);
+      expect(results, unorderedEquals([true, false]));
+      final remaining = results.first ? second : first;
+      expect(await client.from('teams').select('id').single(), {
+        'id': remaining,
+      });
+      expect(await deleteTeam(client, remaining), isFalse);
+    },
+  );
 }

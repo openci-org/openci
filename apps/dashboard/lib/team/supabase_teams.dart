@@ -83,6 +83,10 @@ Future<String> createSupabaseTeam(
   params: {'team_name': name.trim(), 'request_id': requestId},
 );
 
+/// Returns false if this is now the caller's last team.
+Future<bool> deleteSupabaseTeam(SupabaseClient client, String teamId) =>
+    client.rpc<bool>('delete_team', params: {'p_team_id': teamId});
+
 Future<bool> renameSupabaseTeam(
   SupabaseClient client,
   String teamId,

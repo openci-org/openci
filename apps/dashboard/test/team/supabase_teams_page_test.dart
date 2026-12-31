@@ -82,6 +82,7 @@ void main() {
             '/rest/v1/rpc/remove_team_member' => members!(request),
             '/rest/v1/teams' ||
             '/rest/v1/rpc/create_team' ||
+            '/rest/v1/rpc/delete_team' ||
             '/rest/v1/rpc/ensure_initial_team' => teams(request),
             _ => throw StateError('Unexpected request to ${request.url.path}'),
           };
@@ -571,6 +572,140 @@ void main() {
     expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
     expect(requests, ['/rest/v1/rpc/list_team_members']);
   });
+
+  testWidgets('Deletion requires confirmation and persists the next team', (
+    tester,
+  ) async {
+    final writes = <http.Request>[];
+    final pending = Completer<void>();
+    Future<http.Response> respond(http.Request request) async {
+      if (request.method == 'POST') {
+        writes.add(request);
+        await pending.future;
+        return request.json(true);
+      }
+      if (writes.isEmpty) return twoTeams(request);
+      return request.json([
+        {'id': 'a', 'name': 'First'},
+      ], range: '0-0/1');
+    }
+
+    await pumpApp(tester, respond);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Second'));
+    final delete = find.text(t.team.deleteSelectedTeam);
+    await tap(tester, delete);
+    expect(
+      find.text(t.team.deleteTeamWarning(teamName: 'Second')),
+      findsOneWidget,
+    );
+    await tap(tester, find.text(t.common.cancel));
+    expect(writes, isEmpty);
+    expect(find.text('Second'), findsNWidgets(2));
+
+    await tap(tester, delete);
+    await tester.tap(find.text(t.team.confirmDeletion));
+    await tester.pump();
+    expect(writes.single.url.path, '/rest/v1/rpc/delete_team');
+    expect(jsonDecode(writes.single.body), {'p_team_id': 'b'});
+    expect(delete, findsNothing);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(t.team.teamDeleted), findsOneWidget);
+    expect(find.text('Second'), findsNothing);
+    expect(find.text('First'), findsNWidgets(2));
+
+    // A different first row on relaunch must not override the saved choice.
+    await pumpApp(
+      tester,
+      (request) async => request.json([
+        {'id': '0', 'name': 'New'},
+        {'id': 'a', 'name': 'First'},
+      ], range: '0-1/2'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('First'), findsNWidgets(2));
+  });
+
+  testWidgets('Last-team dialog offers creation without requesting deletion', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    await pumpApp(tester, (request) async {
+      requests.add(request);
+      return request.json([
+        {'id': 'a', 'name': 'Only'},
+      ], range: '0-0/1');
+    });
+    await tester.pumpAndSettle();
+    final delete = find.text(t.team.deleteSelectedTeam);
+    await tap(tester, delete);
+    expect(find.text(t.team.cannotDeleteLastTeam), findsOneWidget);
+    expect(find.text(t.team.confirmDeletion), findsNothing);
+    await tap(tester, find.text(t.common.close));
+    expect(find.text('Only'), findsNWidgets(2));
+    await tap(tester, delete);
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(t.team.newTeam),
+      ),
+    );
+    expect(find.text(t.team.newTeamTitle), findsOneWidget);
+    expect(requests.single.method, 'GET');
+  });
+
+  testWidgets('A stale team list cannot bypass the last-team restriction', (
+    tester,
+  ) async {
+    var attempted = false;
+    await pumpApp(tester, (request) async {
+      if (request.method == 'POST') {
+        attempted = true;
+        return request.json(false);
+      }
+      if (!attempted) return twoTeams(request);
+      return request.json([
+        {'id': 'a', 'name': 'First'},
+      ], range: '0-0/1');
+    });
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(t.team.deleteSelectedTeam));
+    await tap(tester, find.text(t.team.confirmDeletion));
+    expect(find.text(t.team.lastTeamTitle), findsOneWidget);
+    await tap(tester, find.text(t.common.close));
+    expect(find.text('Second'), findsNothing);
+    expect(find.text('First'), findsNWidgets(2));
+    expect(find.text(t.team.teamDeleted), findsNothing);
+  });
+
+  testWidgets(
+    'Losing access during deletion refreshes without reporting success',
+    (tester) async {
+      var revoked = false;
+      await pumpApp(tester, (request) async {
+        if (request.method == 'POST') {
+          revoked = true;
+          return request.json({
+            'code': '42501',
+            'message': 'denied',
+          }, status: 403);
+        }
+        if (!revoked) return twoTeams(request);
+        return request.json([
+          {'id': 'b', 'name': 'Second'},
+        ], range: '0-0/1');
+      });
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.team.deleteSelectedTeam));
+      await tap(tester, find.text(t.team.confirmDeletion));
+      expect(find.text(t.team.accessDenied), findsOneWidget);
+      expect(find.text(t.team.teamDeleted), findsNothing);
+      expect(find.text('First'), findsNothing);
+      expect(find.text('Second'), findsNWidgets(2));
+    },
+  );
 
   testWidgets('Editing targets the selected team and reports lost access', (
     tester,

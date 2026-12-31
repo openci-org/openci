@@ -94,6 +94,14 @@ class TeamFixture {
     return id;
   }
 
+  Future<bool> teamExists(String id) async {
+    final rows = await _db.execute(
+      r'select 1 from public.teams where id = $1',
+      parameters: [id],
+    );
+    return rows.isNotEmpty;
+  }
+
   void deleteTeamOnTearDown(String id) {
     addTearDown(() async {
       await _db.execute(
