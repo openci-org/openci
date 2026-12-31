@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>GenuineCI · GitHub</title>
+<script>
+  const result = location.href;
+  const state = new URLSearchParams(location.hash.slice(1)).get('state');
+  history.replaceState(null, '', location.pathname);
+  if (/^w-[A-Za-z0-9_-]{43}$/.test(state)) {
+    const channel = new BroadcastChannel('genuineci.github.' + state);
+    channel.postMessage(result);
+    channel.close();
+  }
+  window.close();
+</script>

@@ -51,6 +51,7 @@ void main() {
     String host = 'first.example.test',
     String userId = 'alice',
     Future<http.Response> Function(http.Request)? members,
+    http.Response Function(http.Request)? repositories,
     bool signedIn = true,
   }) async {
     // Start the SDK's JSON isolate outside the fake test clock.
@@ -73,6 +74,8 @@ void main() {
               'token_type': 'bearer',
               'user': {'id': userId, 'email': _email},
             }),
+            '/rest/v1/github_repositories' =>
+              repositories?.call(request) ?? request.json([]),
             '/rest/v1/rpc/list_team_members' when members == null =>
               request.json([
                 {'user_id': userId, 'email': _email},
@@ -396,10 +399,49 @@ void main() {
   const guest = {'user_id': 'bob', 'email': 'bob@example.test'};
 
   Future<void> tap(WidgetTester tester, Finder target) async {
+    if (target.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(target, 180);
+    }
     await tester.ensureVisible(target);
+    await tester.pump();
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'GitHub uses the selected team and shows only its access warnings',
+    (tester) async {
+      await pumpApp(
+        tester,
+        twoTeams,
+        repositories: (request) {
+          if (request.url.queryParameters['team_id'] == 'eq.a') {
+            return request.json([]);
+          }
+          return request.json([
+            {
+              'repository_id': 5,
+              'installation_id': 7,
+              'full_name': 'org/service',
+              'default_branch': 'main',
+              'needs_authorization': true,
+            },
+          ]);
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(t.githubApp.connect));
+      expect(find.text('First'), findsOneWidget);
+      await tap(tester, find.text(t.githubApp.switchTeam));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 450));
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Second'));
+      expect(find.text(t.githubApp.denied), findsOneWidget);
+      expect(find.text(t.githubApp.connect), findsNothing);
+      await tap(tester, find.text(t.githubApp.repoAccess));
+      expect(find.text(t.githubApp.accessHelp), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'Team changes discard late members and allow retrying a failed load',
@@ -428,6 +470,8 @@ void main() {
       expect(find.text(_email), findsOneWidget);
       expect(find.text(guest['email']!), findsNothing);
       expect(find.byTooltip(t.team.removeMember), findsNothing);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+      await tester.pumpAndSettle();
       await tap(tester, find.text('First'));
       expect(find.text(guest['email']!), findsOneWidget);
       await tap(tester, find.text('Second'));

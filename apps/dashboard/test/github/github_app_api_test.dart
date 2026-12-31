@@ -1,0 +1,115 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:dashboard/github/github_app_api.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  late SupabaseClient client;
+  final posts = <Map<String, dynamic>>[];
+  final callback = kIsWeb
+      ? Uri.base.resolve('/github-auth.html')
+      : Uri.parse('genuineci://github-auth');
+  setUp(() async {
+    posts.clear();
+    client = SupabaseClient(
+      'https://host.example.test',
+      'sb_publishable_test',
+      authOptions: const AuthClientOptions(
+        authFlowType: AuthFlowType.implicit,
+        autoRefreshToken: false,
+      ),
+      httpClient: MockClient((request) async {
+        http.Response reply(Object result) => http.Response(
+          jsonEncode(result),
+          200,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
+        if (request.url.path == '/auth/v1/verify') {
+          return reply({
+            'access_token': 'session',
+            'refresh_token': 'refresh',
+            'token_type': 'bearer',
+            'user': {'id': 'member'},
+          });
+        }
+        expect(request.url.path, '/functions/v1/github-app');
+        expect(request.headers['authorization'], 'Bearer session');
+        posts.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return reply({'reference': 'reference', 'repositories': []});
+      }),
+    );
+    addTearDown(client.dispose);
+    await client.auth.verifyOTP(
+      email: 'haru@example.test',
+      token: '012345',
+      type: OtpType.email,
+    );
+  });
+
+  test(
+    'PKCE callback exchanges the code only for the initiating user and team',
+    () async {
+      late Uri start;
+      final api = GitHubAppApi(
+        client,
+        'team',
+        authorize: (url) async {
+          start = url;
+          return callback.replace(
+            fragment: "state=${url.queryParameters['state']}&code=test",
+          );
+        },
+      );
+      final result = await api.authenticate(renewId: 7);
+      expect(start.path, '/functions/v1/github-app/authorize');
+      expect(
+        start.queryParameters.keys,
+        unorderedEquals(['state', 'code_challenge']),
+      );
+      expect(start.queryParameters['state'], startsWith(kIsWeb ? 'w-' : 'n-'));
+      final verifier = posts.single['verifier'] as String;
+      expect(
+        start.queryParameters['code_challenge'],
+        base64UrlEncode(
+          sha256.convert(utf8.encode(verifier)).bytes,
+        ).replaceAll('=', ''),
+      );
+      expect(posts.single, {
+        'action': 'exchange',
+        'teamId': 'team',
+        'code': 'test',
+        'renewId': 7,
+        'verifier': verifier,
+      });
+      expect(result?.reference, 'reference');
+    },
+  );
+
+  test(
+    'wrong state and a canceled callback never reach the exchange',
+    () async {
+      final bad = GitHubAppApi(
+        client,
+        'team',
+        authorize: (_) async =>
+            callback.replace(fragment: 'state=wrong&code=invalid'),
+      );
+      await expectLater(bad.authenticate(), throwsFormatException);
+      final denied = GitHubAppApi(
+        client,
+        'team',
+        authorize: (url) async => callback.replace(
+          fragment: "state=${url.queryParameters['state']}&error=denied",
+        ),
+      );
+      expect(await denied.authenticate(), isNull);
+      expect(posts, isEmpty);
+    },
+  );
+}

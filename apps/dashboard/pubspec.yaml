@@ -23,6 +23,7 @@ dependencies:
   flutter_hooks: ^0.21.3+1
   flutter_markdown_plus: ^1.0.7
   flutter_riverpod: ^3.3.1
+  flutter_web_auth_2: ^6.1.0
   flutter_web_plugins:
     sdk: flutter
   font_awesome_flutter: ^11.0.0
@@ -73,6 +74,7 @@ dev_dependencies:
 flutter:
   assets:
     - shorebird.yaml
+    - assets/github.png
   uses-material-design: true
 
 sentry:
