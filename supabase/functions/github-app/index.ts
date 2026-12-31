@@ -2,7 +2,7 @@ import { headers, userId } from "../_shared/auth.ts";
 import { database, githubApp, positiveId } from "../_shared/github.ts";
 import { authorize, candidates, exchange, Failure } from "./github.ts";
 
-const sql = database();
+const sql = database(undefined, "genuineci_github_connector");
 
 async function connect(request: Request) {
   const user = await userId(request);
