@@ -301,6 +301,27 @@ an unrelated push from dropping a pending deployment.
 
 ### Published releases
 
+On a shared host, set `GENUINECI_RELEASE_TARGETS` in `supabase/.env.build` to a
+JSON array of exact `appId:teamUUID:installationId:repositoryId:path` strings.
+Use lowercase team UUIDs and the full workflow path as shown below.
+
+```dotenv
+GENUINECI_RELEASE_TARGETS='["77:00000000-0000-4000-8000-000000000001:9:42:openci/release.dart"]'
+```
+
+Keep explicit Linux and macOS lists on the repository. The planner and worker
+require both a matching target and a path approved for the selected platform.
+Drain jobs before changing these grants. Recreate the private runtime followed
+by its Orchard relay.
+
+With `GITHUB_MIGRATION_APP` configured, only its pinned repository uses
+`GENUINECI_RELEASE_WORKFLOWS`. The primary App requires scoped targets. On
+single-App hosts, setting `GENUINECI_RELEASE_TARGETS` replaces the old path
+list. Use `[]` to deny releases. Leaving the variable unset on a single-App host
+preserves the original path list.
+
+#### OpenCI's release paths
+
 Add these paths to the approved lists on the repository. Set
 `GENUINECI_RELEASE_WORKFLOWS` in `supabase/.env.build` to the same five paths
 joined by commas. Use explicit Linux and macOS lists for delivery. Restart the

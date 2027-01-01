@@ -69,7 +69,9 @@ async function planNext(sql: Sql, read: typeof discover) {
         from private.active_events where delivery_id=${id}`;
     if (!settings) return;
     const enabled = release
-      ? releaseWorkflows().filter((path) => settings.paths?.includes(path))
+      ? releaseWorkflows(repository(event)).filter((path) =>
+        settings.paths?.includes(path)
+      )
       : fork
       ? forkWorkflows().filter((p) =>
         settings.linux_workflows === null ||
