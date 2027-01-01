@@ -26,12 +26,14 @@ class _Store extends CredentialStore {
         'other': const AuthProfile(
           serverUrl: '$_otherServer/',
           teamId: 'other-team',
-          firebaseApiKey: 'other-web-api-key',
+          authType: 'supabase',
+          supabasePublishableKey: 'sb_publishable_other',
         ),
         'local': const AuthProfile(
           serverUrl: 'http://localhost:8080',
           teamId: 'local-team',
-          firebaseApiKey: 'local-key',
+          authType: 'supabase',
+          supabasePublishableKey: 'sb_publishable_local',
         ),
         'invalid': const AuthProfile(
           serverUrl: 'https://user:password@ci.example.com',
@@ -128,27 +130,35 @@ void main() {
   test('Bash replaces only the word after a colon or equals sign', () async {
     expect(
       await runner.complete(
-        'openci login --server https://ci',
+        'openci login --supabase-url https://ci',
         'bash',
-        shellWords: ['openci', 'login', '--server', 'https', ':', '//ci'],
+        shellWords: ['openci', 'login', '--supabase-url', 'https', ':', '//ci'],
       ),
       {'//ci.example.com'},
     );
     expect(
       await runner.complete(
-        'openci login --server=https://ci',
+        'openci login --supabase-url=https://ci',
         'bash',
-        shellWords: ['openci', 'login', '--server', '=', 'https', ':', '//ci'],
+        shellWords: [
+          'openci',
+          'login',
+          '--supabase-url',
+          '=',
+          'https',
+          ':',
+          '//ci',
+        ],
       ),
       {'//ci.example.com'},
     );
     expect(
       await runner.complete(
-        'openci login --server https:',
+        'openci login --supabase-url https:',
         'bash',
-        shellWords: ['openci', 'login', '--server', 'https', ':'],
+        shellWords: ['openci', 'login', '--supabase-url', 'https', ':'],
       ),
-      {'//ci.example.com'},
+      {'//ci.example.com', cloudProfile.serverUrl.substring('https:'.length)},
     );
   });
 
@@ -272,24 +282,32 @@ void main() {
         },
       );
 
-      test('keeps Supabase and Firebase completions separate', () async {
+      test('only suggests stored Supabase servers', () async {
         expect(await runner.complete('openci login --supabase-url ', shell), {
           cloudProfile.serverUrl,
-        });
-        expect(await runner.complete('openci login --server ', shell), {
           _otherServer,
         });
         expect(
-          await runner.complete('openci login --server https://ci', shell),
+          await runner.complete(
+            'openci login --supabase-url https://ci',
+            shell,
+          ),
           {shell == 'bash' ? '//ci.example.com' : _otherServer},
         );
         expect(
-          await runner.complete('openci login --server=https://ci', shell),
-          {shell == 'bash' ? '//ci.example.com' : '--server=$_otherServer'},
+          await runner.complete(
+            'openci login --supabase-url=https://ci',
+            shell,
+          ),
+          {
+            shell == 'bash'
+                ? '//ci.example.com'
+                : '--supabase-url=$_otherServer',
+          },
         );
         expect(
           await runner.complete(
-            'openci login --server https://new.example ',
+            'openci login --supabase-url https://new.example ',
             shell,
           ),
           contains('--team-id'),
@@ -297,52 +315,49 @@ void main() {
         expect(
           runner.parse([
             'login',
-            '--server',
+            '--supabase-url',
             'https://new.example',
-          ]).command!['server'],
+          ]).command!['supabase-url'],
           'https://new.example',
         );
       });
 
-      test(
-        'completes saved team IDs and Web API keys for the selected server',
-        () async {
-          expect(await runner.complete('openci login --team-id ', shell), {
-            'remote-team',
-          });
-          expect(await runner.complete('openci login --team-id rem', shell), {
-            'remote-team',
-          });
-          expect(
-            await runner.complete(
-              'openci login --server $_otherServer/ --team-id ',
-              shell,
-            ),
-            {'other-team'},
-          );
-          expect(
-            await runner.complete(
-              'openci login --firebase-api-key remote',
-              shell,
-            ),
-            isEmpty,
-          );
-          expect(
-            await runner.complete(
-              'openci login --server $_otherServer --firebase-api-key other',
-              shell,
-            ),
-            {'other-web-api-key'},
-          );
-          expect(
-            await runner.complete(
-              'openci login --server https://new.example --team-id ',
-              shell,
-            ),
-            isEmpty,
-          );
-        },
-      );
+      test('completes saved team IDs for the selected server', () async {
+        expect(await runner.complete('openci login --team-id ', shell), {
+          'remote-team',
+        });
+        expect(await runner.complete('openci login --team-id rem', shell), {
+          'remote-team',
+        });
+        expect(
+          await runner.complete(
+            'openci login --supabase-url $_otherServer/ --team-id ',
+            shell,
+          ),
+          {'other-team'},
+        );
+        expect(
+          await runner.complete(
+            'openci login --supabase-publishable-key remote',
+            shell,
+          ),
+          isEmpty,
+        );
+        expect(
+          await runner.complete(
+            'openci login --supabase-url $_otherServer --supabase-publishable-key other',
+            shell,
+          ),
+          isEmpty,
+        );
+        expect(
+          await runner.complete(
+            'openci login --supabase-url https://new.example --team-id ',
+            shell,
+          ),
+          isEmpty,
+        );
+      });
 
       test(
         'keeps completion quiet when saved credentials cannot be read',
@@ -353,7 +368,7 @@ void main() {
           ]) {
             store.error = error;
             expect(
-              await runner.complete('openci login --server ', shell),
+              await runner.complete('openci login --supabase-url ', shell),
               isEmpty,
             );
             expect(

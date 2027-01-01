@@ -78,13 +78,13 @@ void main() {
       customFilePath: p.join(root.path, 'credentials.json'),
     );
     profile = AuthProfile(
-      firebaseProjectId: 'test-project',
+      supabasePublishableKey: 'sb_publishable_test',
       serverUrl: 'https://ci.example.com/proxy/',
       token: token,
       teamId: 'team-1',
-      authType: 'firebase',
+      authType: 'supabase',
       refreshToken: refreshToken,
-      firebaseApiKey: 'test-api-key',
+
       expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
     );
     await store.set(
@@ -177,11 +177,8 @@ void main() {
         expect(await run(), 0);
 
         final request = requests.single;
-        expect(request.method, 'POST');
-        expect(
-          request.url.toString(),
-          'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement',
-        );
+        expect(request.method, 'GET');
+        expect(request.url, teamsUrl('https://ci.example.com/proxy/'));
         expect(request.headers['authorization'], 'Bearer $token');
         expect(logger.errors, isEmpty);
         expect(logger.output, [
@@ -204,26 +201,15 @@ void main() {
     );
   }
 
-  for (final (name, serverUrl, emulatorHost) in [
-    ('local', 'http://localhost:8080', '127.0.0.1:9099'),
-    ('remote', 'https://ci.example.com/proxy/', null),
+  for (final (name, serverUrl) in [
+    ('local', 'http://localhost:8080'),
+    ('remote', 'https://ci.example.com/proxy/'),
   ]) {
-    test('uses the active $name profile Functions endpoint and token', () async {
-      await store.saveProfile(
-        name,
-        profile.copyWith(
-          serverUrl: serverUrl,
-          firebaseAuthEmulatorHost: emulatorHost,
-        ),
-      );
+    test('uses the active $name profile REST endpoint and token', () async {
+      await store.saveProfile(name, profile.copyWith(serverUrl: serverUrl));
 
       expect(await run(), 0);
-      expect(
-        requests.single.url.toString(),
-        emulatorHost == null
-            ? 'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement'
-            : 'http://127.0.0.1:5001/test-project/asia-northeast1/teamManagement',
-      );
+      expect(requests.single.url, teamsUrl(serverUrl));
       expect(requests.single.headers['authorization'], 'Bearer $token');
       expect(logger.errors, isEmpty);
       expect(logger.output, [
@@ -287,7 +273,7 @@ void main() {
         await store.getActiveProfile(),
         profile.copyWith(teamId: 'team-2'),
       );
-      expect(requests.single.method, 'POST');
+      expect(requests.single.method, 'GET');
     },
   );
 
@@ -301,7 +287,7 @@ void main() {
         expect(await run(), 1);
         expect(selections.single.teams, hasLength(1));
         expect(logger.errors, [t.switchCommand.team.cancelled]);
-        expect(requests.single.method, 'POST');
+        expect(requests.single.method, 'GET');
       },
     );
 
@@ -332,43 +318,38 @@ void main() {
 
         expect(await run(), 1);
         expect(logger.errors, [t.switchCommand.team.nonInteractive]);
-        expect(requests.single.method, 'POST');
+        expect(requests.single.method, 'GET');
       },
     );
   }
 
-  for (final emulatorHost in <String?>[null, '127.0.0.1:9099']) {
+  for (final serverUrl in [
+    'https://ci.example.com/proxy/',
+    'http://localhost:8080',
+  ]) {
     for (final expiry in [
       const Duration(minutes: -1),
       const Duration(seconds: 30),
     ]) {
       test(
-        'refreshes before calling teamManagement: emulator=$emulatorHost expiry=$expiry',
+        'refreshes before calling teams: server=$serverUrl expiry=$expiry',
         () async {
           await store.saveProfile(
             'selected',
             profile.copyWith(
               expiresAt: DateTime.now().toUtc().add(expiry),
-              firebaseAuthEmulatorHost: emulatorHost,
+              serverUrl: serverUrl,
             ),
           );
           handler = (request) async {
             if (request.url.path.endsWith('/token')) {
-              expect(
-                request.url.toString(),
-                emulatorHost == null
-                    ? 'https://securetoken.googleapis.com/v1/token?key=test-api-key'
-                    : 'http://127.0.0.1:9099/securetoken.googleapis.com/v1/token?key=test-api-key',
-              );
-              expect(request.bodyFields, {
-                'grant_type': 'refresh_token',
-                'refresh_token': refreshToken,
-              });
+              expect(request.url, refreshUrl(serverUrl));
+              expect(jsonDecode(request.body), {'refresh_token': refreshToken});
               return http.Response(
                 jsonEncode({
-                  'id_token': 'rotated-token',
+                  'access_token': 'rotated-token',
                   'refresh_token': 'rotated-refresh-token',
-                  'expires_in': '3600',
+                  'expires_in': 3600,
                 }),
                 200,
               );
@@ -378,7 +359,7 @@ void main() {
           };
 
           expect(await run(refreshExpected: true), 0);
-          expect(requests.map((request) => request.method), ['POST', 'POST']);
+          expect(requests.map((request) => request.method), ['POST', 'GET']);
           expect(logger.errors, isEmpty);
           expect(logger.output, [
             t.switchCommand.team.alreadyCurrent(
@@ -398,7 +379,7 @@ void main() {
               refreshToken: refreshToken,
               expiresAt: profile.expiresAt,
             ),
-            profile.copyWith(firebaseAuthEmulatorHost: emulatorHost),
+            profile.copyWith(serverUrl: serverUrl),
           );
         },
       );
@@ -415,9 +396,9 @@ void main() {
       handler = (request) async => request.url.path.endsWith('/token')
           ? http.Response(
               jsonEncode({
-                'id_token': 'rotated-token',
+                'access_token': 'rotated-token',
                 'refresh_token': 'rotated-refresh-token',
-                'expires_in': '3600',
+                'expires_in': 3600,
               }),
               200,
             )
@@ -462,7 +443,7 @@ void main() {
     ('legacy API key', 'api_key'),
     ('unsupported auth type', 'unknown'),
   ]) {
-    test('requires Firebase login for $label', () async {
+    test('requires Supabase login for $label', () async {
       await store.saveProfile('selected', profile.copyWith(authType: authType));
 
       expect(await run(), 1);
@@ -497,11 +478,7 @@ void main() {
       () async {
         await store.saveProfile(
           'selected',
-          profile.copyWith(
-            token: emptyToken,
-            refreshToken: '',
-            firebaseApiKey: '',
-          ),
+          profile.copyWith(token: emptyToken, refreshToken: ''),
         );
 
         expect(await run(), 1);
@@ -519,25 +496,25 @@ void main() {
     expect(logger.errors, [t.switchCommand.team.loginRequired]);
   });
 
-  for (final emulatorHost in <String?>[null, '127.0.0.1:9099']) {
+  for (final serverUrl in [
+    'https://ci.example.com/proxy/',
+    'http://localhost:8080',
+  ]) {
     test(
-      'stops after a failed refresh without fallback: emulator=$emulatorHost',
+      'stops after a failed refresh without fallback: server=$serverUrl',
       () async {
         await store.saveProfile(
           'selected',
           profile.copyWith(
             expiresAt: DateTime.now().toUtc(),
-            firebaseAuthEmulatorHost: emulatorHost,
+            serverUrl: serverUrl,
           ),
         );
         handler = (_) async => http.Response(privateResponse, 400);
 
         expect(await run(), 1);
         expect(requests.single.method, 'POST');
-        expect(
-          requests.single.url.host,
-          emulatorHost == null ? 'securetoken.googleapis.com' : '127.0.0.1',
-        );
+        expect(requests.single.url.host, Uri.parse(serverUrl).host);
         expect(logger.errors, [t.switchCommand.team.loginRequired]);
       },
     );

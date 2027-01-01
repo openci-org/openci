@@ -40,8 +40,10 @@ class _TrackingClient extends MockClient {
 void main() {
   const token = 'private-test-api-key';
   const secretValue = 'private-secret-value 日本語 🚀';
-  const profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+  final profile = AuthProfile(
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    expiresAt: DateTime.utc(2100),
     serverUrl: 'https://ci.example.com/proxy/',
     token: token,
     teamId: 'selected-team',
@@ -67,12 +69,11 @@ void main() {
     secrets = File('${temp.path}/openci/generated/secrets.g.dart');
     store = CredentialStore(customFilePath: '${temp.path}/credentials.json');
     await store.set(
-      const CredentialConfig(
+      CredentialConfig(
         activeProfile: 'selected',
         profiles: {
           'selected': profile,
-          'unused': AuthProfile(
-            firebaseProjectId: 'test-project',
+          'unused': const AuthProfile(
             token: 'unused-token',
             teamId: 'unused-team',
           ),
@@ -86,20 +87,12 @@ void main() {
     readInput = () async => (name: 'API_TOKEN', value: secretValue);
     savedNames = {'EXISTING_SECRET'};
     handler = (request) async {
-      if (secretAction(request) == 'save') {
+      if (secretAction(request) == 'create') {
         savedNames.add((secretData(request) as Map)['name'] as String);
       }
-      return functionResponse(
-        jsonEncode({
-          'success': true,
-          if (secretAction(request) == 'list')
-            'secrets': [
-              for (final name in savedNames) {'name': name},
-            ],
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
+      return secretAction(request) == 'list'
+          ? secretList(savedNames)
+          : savedSecret();
     };
   });
 
@@ -154,75 +147,79 @@ void main() {
     });
   }
 
-  test(
-    'posts the value to the active team through the Firebase callable',
-    () async {
-      final before = await File(store.filePath).readAsString();
+  test('posts the value to the active team through the Supabase API', () async {
+    final before = await File(store.filePath).readAsString();
 
-      expect(await runRegister(), 0);
+    expect(await runRegister(), 0);
 
-      expect(reads, 1);
-      expect(requests.map(secretAction), ['save', 'list']);
-      final request = requests.first;
-      expect(request.method, 'POST');
-      expect(request.url.toString(), secretFunctionUrl);
-      expect(request.headers['authorization'], 'Bearer $token');
-      expect(request.headers['content-type'], contains('application/json'));
-      expect(secretData(request), {
-        'action': 'save',
-        'teamId': profile.teamId,
-        'name': 'API_TOKEN',
-        'value': secretValue,
-      });
-      expect(logger.stderrMessages, isEmpty);
-      expect(logger.stdoutMessages, [
-        t.register.secret.saved(name: 'API_TOKEN', teamId: 'selected-team'),
-        t.sync.paths.saved(path: paths.path),
-        t.sync.secrets.saved(path: secrets.path),
-      ]);
-      expect(await paths.readAsString(), contains('WorkspaceDirectory("lib")'));
-      final definitions = await secrets.readAsString();
-      expect(definitions, contains("Secret('API_TOKEN')"));
-      expect(definitions, contains("Secret('EXISTING_SECRET')"));
-      expect(requests.last.url, request.url);
-      expect(requests.last.headers['authorization'], 'Bearer $token');
-      expect(await File(store.filePath).readAsString(), before);
-    },
-  );
+    expect(reads, 1);
+    expect(requests.map(secretAction), ['list', 'create', 'list']);
+    final request = requests[1];
+    expect(request.method, 'POST');
+    expect(request.url.toString(), secretFunctionUrl);
+    expect(request.headers['authorization'], 'Bearer $token');
+    expect(request.headers['content-type'], contains('application/json'));
+    expect(secretData(request), {
+      'action': 'create',
+      'team_id': profile.teamId,
+      'name': 'API_TOKEN',
+      'value': secretValue,
+    });
+    expect(logger.stderrMessages, isEmpty);
+    expect(logger.stdoutMessages, [
+      t.register.secret.saved(name: 'API_TOKEN', teamId: 'selected-team'),
+      t.sync.paths.saved(path: paths.path),
+      t.sync.secrets.saved(path: secrets.path),
+    ]);
+    expect(await paths.readAsString(), contains('WorkspaceDirectory("lib")'));
+    final definitions = await secrets.readAsString();
+    expect(definitions, contains("Secret('API_TOKEN')"));
+    expect(definitions, contains("Secret('EXISTING_SECRET')"));
+    expect(requests.last.url, requests.first.url);
+    expect(requests.last.headers['authorization'], 'Bearer $token');
+    expect(await File(store.filePath).readAsString(), before);
+  });
 
   test('supports a local profile and preserves the team in JSON', () async {
     await store.saveProfile(
       'local',
-      const AuthProfile(
-        firebaseProjectId: 'test-project',
+      AuthProfile(
+        authType: 'supabase',
+        supabasePublishableKey: 'sb_publishable_test',
+        expiresAt: DateTime.utc(2100),
         token: token,
         teamId: 'team/with space?#',
       ),
     );
 
     expect(await runRegister(), 0);
-    expect(requests.first.url.toString(), secretFunctionUrl);
+    expect(
+      requests[1].url.toString(),
+      'http://localhost:8080/functions/v1/team-secrets',
+    );
+    expect(secretTeam(requests[1]), 'team/with space?#');
   });
 
-  test('refreshes an expired Firebase session before registering', () async {
+  test('refreshes an expired Supabase session before registering', () async {
     await store.saveProfile(
       'remote',
       profile.copyWith(
-        authType: 'firebase',
-        firebaseApiKey: 'firebase-api-key',
         refreshToken: 'private-refresh-token',
         expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
       ),
     );
     final saveHandler = handler;
     handler = (request) async {
-      if (request.url.host == 'securetoken.googleapis.com') {
-        expect(request.bodyFields['refresh_token'], 'private-refresh-token');
-        return functionResponse(
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        expect(
+          jsonDecode(request.body)['refresh_token'],
+          'private-refresh-token',
+        );
+        return http.Response(
           jsonEncode({
-            'id_token': 'refreshed-id-token',
+            'access_token': 'refreshed-id-token',
             'refresh_token': 'private-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           }),
           200,
         );
@@ -232,15 +229,16 @@ void main() {
     };
 
     expect(await runRegister(), 0);
-    expect(requests, hasLength(3));
-    expect(requests.first.url.host, 'securetoken.googleapis.com');
+    expect(requests, hasLength(4));
+    expect(requests.first.url.path, '/proxy/auth/v1/token');
     expect((await store.getActiveProfile())!.token, 'refreshed-id-token');
   });
 
   test('reports a sync failure after successfully saving the secret', () async {
     final saveHandler = handler;
-    handler = (request) async => secretAction(request) == 'list'
-        ? functionResponse(
+    handler = (request) async =>
+        secretAction(request) == 'list' && savedNames.length > 1
+        ? http.Response(
             jsonEncode({'error': secretValue}),
             500,
             headers: {'content-type': 'application/json'},
@@ -250,7 +248,7 @@ void main() {
     expect(await runRegister(), 1);
 
     expect(savedNames, contains('API_TOKEN'));
-    expect(requests.map(secretAction), ['save', 'list']);
+    expect(requests.map(secretAction), ['list', 'create', 'list']);
     expect(await paths.exists(), isTrue);
     expect(await secrets.exists(), isFalse);
     expect(
@@ -277,7 +275,7 @@ void main() {
     expect(await runRegister(), 1);
 
     expect(savedNames, contains('API_TOKEN'));
-    expect(requests.single.method, 'POST');
+    expect(requests.map(secretAction), ['list', 'create']);
     expect(logger.stderrMessages, [
       t.sync.paths.projectRootNotFound,
       t.sync.secrets.workflowDirectoryNotFound,
@@ -334,7 +332,7 @@ void main() {
   }
 
   for (final invalid in [
-    const AuthProfile(firebaseProjectId: 'test-project'),
+    const AuthProfile(),
     profile.copyWith(teamId: ''),
     profile.copyWith(serverUrl: 'invalid-server'),
     profile.copyWith(serverUrl: 'https://ci.example.com?query'),
@@ -380,7 +378,7 @@ void main() {
 
   for (final status in [400, 401, 403, 500, 302]) {
     test('reports HTTP $status without printing the response body', () async {
-      handler = (_) async => functionResponse(
+      handler = (_) async => http.Response(
         jsonEncode({'success': false, 'error': secretValue}),
         status,
         headers: {'content-type': 'application/json; charset=utf-8'},

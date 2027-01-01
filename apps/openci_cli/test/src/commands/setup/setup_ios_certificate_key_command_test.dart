@@ -40,8 +40,10 @@ class _TrackingClient extends MockClient {
 void main() {
   const token = 'private-setup-token';
   const privateValue = 'private-key-value';
-  const profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+  final profile = AuthProfile(
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    expiresAt: DateTime.utc(2100),
     serverUrl: 'https://ci.example.com/proxy/',
     token: token,
     teamId: 'selected/team',
@@ -54,7 +56,7 @@ void main() {
   late MockClientHandler handler;
   late bool keyExists;
 
-  http.Response response(Object body, [int status = 200]) => functionResponse(
+  http.Response response(Object body, [int status = 200]) => http.Response(
     jsonEncode(body),
     status,
     headers: {'content-type': 'application/json'},
@@ -62,16 +64,10 @@ void main() {
 
   http.Response success(http.Request request) {
     if (secretAction(request) == 'list') {
-      return response({
-        'success': true,
-        'secrets': [
-          if (keyExists)
-            {'name': iosCertificatePrivateKeySecretName, 'value': privateValue},
-        ],
-      });
+      return secretList([if (keyExists) iosCertificatePrivateKeySecretName]);
     }
     keyExists = true;
-    return response({'success': true});
+    return savedSecret();
   }
 
   setUp(() async {
@@ -81,12 +77,11 @@ void main() {
       customFilePath: p.join(root.path, 'credentials.json'),
     );
     await store.set(
-      const CredentialConfig(
+      CredentialConfig(
         activeProfile: 'selected',
         profiles: {
           'selected': profile,
-          'unused': AuthProfile(
-            firebaseProjectId: 'test-project',
+          'unused': const AuthProfile(
             token: 'unused-token',
             teamId: 'unused-team',
           ),
@@ -146,14 +141,14 @@ void main() {
         'generateCertificateKey',
         'list',
       ]);
-      expect(requests.map((r) => r.url.toString()), [
-        secretFunctionUrl,
-        secretFunctionUrl,
-        secretFunctionUrl,
+      expect(requests.map((r) => r.url), [
+        secretListUrl(profile.teamId),
+        Uri.parse(secretFunctionUrl),
+        secretListUrl(profile.teamId),
       ]);
       for (final request in requests) {
         expect(request.headers['authorization'], 'Bearer $token');
-        expect(secretData(request)['teamId'], profile.teamId);
+        expect(secretTeam(request), profile.teamId);
       }
       expect(logger.output, [
         t.setup.iosCertificateKey.saveDestination(
@@ -175,7 +170,7 @@ void main() {
     keyExists = true;
 
     expect(await run(), 0);
-    expect(requests.single.method, 'POST');
+    expect(requests.single.method, 'GET');
     expect(logger.output.last, t.setup.iosCertificateKey.reused);
     expect(logger.errors, isEmpty);
   });
@@ -186,8 +181,8 @@ void main() {
 
     expect(await run(), 0);
     for (final request in requests) {
-      expect(secretData(request)['teamId'], team);
-      expect(request.url.hasQuery, isFalse);
+      expect(secretTeam(request), team);
+      expect(request.url.hasQuery, request.method == 'GET');
       expect(request.url.hasFragment, isFalse);
     }
     expect(logger.output.first, contains(r'team\x1b[2J/with space?#'));
@@ -254,24 +249,22 @@ void main() {
     expect(logger.errors, [t.register.secret.loginRequired]);
   });
 
-  Future<void> expireFirebaseToken() => store.saveProfile(
+  Future<void> expireSupabaseToken() => store.saveProfile(
     'selected',
     profile.copyWith(
-      authType: 'firebase',
-      firebaseApiKey: 'test-api-key',
       refreshToken: 'private-refresh-token',
       expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
     ),
   );
 
   test('refreshes authentication before preparing the key', () async {
-    await expireFirebaseToken();
+    await expireSupabaseToken();
     handler = (request) async {
-      if (request.url.host == 'securetoken.googleapis.com') {
+      if (request.url.path.endsWith('/auth/v1/token')) {
         return response({
-          'id_token': 'refreshed-id-token',
+          'access_token': 'refreshed-id-token',
           'refresh_token': 'rotated-refresh-token',
-          'expires_in': '3600',
+          'expires_in': 3600,
         });
       }
       expect(request.headers['authorization'], 'Bearer refreshed-id-token');
@@ -288,11 +281,11 @@ void main() {
   });
 
   test('stops when authentication cannot be refreshed', () async {
-    await expireFirebaseToken();
+    await expireSupabaseToken();
     handler = (_) async => response({'error': privateValue}, 400);
 
     expect(await run(), 1);
-    expect(requests.single.url.host, 'securetoken.googleapis.com');
+    expect(requests.single.url.path, '/proxy/auth/v1/token');
     expect(logger.output, isEmpty);
     expect(logger.errors, [t.register.secret.loginRequired]);
   });
@@ -318,7 +311,7 @@ void main() {
   test('requires the generated key to be present before success', () async {
     handler = (request) async =>
         secretAction(request) == 'generateCertificateKey'
-        ? response({'success': true})
+        ? savedSecret()
         : success(request);
 
     expect(await run(), 1);

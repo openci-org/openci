@@ -123,47 +123,20 @@ class Translations$login$en {
 
 	late final Translations$login$flags$en flags = Translations$login$flags$en.internal(_root);
 
-	/// en: 'Logging in to OpenCI...'
-	String get loggingIn => 'Logging in to OpenCI...';
-
 	/// en: 'Successfully saved and activated profile "${profile}".'
 	String savedSuccess({required Object profile}) => 'Successfully saved and activated profile "${profile}".';
 
 	/// en: 'Login does not accept positional arguments.'
 	String get noArguments => 'Login does not accept positional arguments.';
 
-	/// en: 'Firebase authentication failed. Check your credentials and Auth Emulator settings.'
-	String get authenticationFailed => 'Firebase authentication failed. Check your credentials and Auth Emulator settings.';
-
 	/// en: 'Could not fetch teams (HTTP ${status}).'
 	String requestFailed({required Object status}) => 'Could not fetch teams (HTTP ${status}).';
-
-	/// en: 'test-team is not available for this user. Check that the team is seeded and this Auth Emulator user belongs to it.'
-	String get localTeamRequired => 'test-team is not available for this user. Check that the team is seeded and this Auth Emulator user belongs to it.';
-
-	/// en: 'The server returned an invalid team list.'
-	String get invalidResponse => 'The server returned an invalid team list.';
-
-	/// en: 'Could not connect to the Auth Emulator. Check that it is running.'
-	String get connectionFailed => 'Could not connect to the Auth Emulator. Check that it is running.';
 
 	/// en: 'Could not save credentials. Check the local credentials file and its permissions.'
 	String get saveFailed => 'Could not save credentials. Check the local credentials file and its permissions.';
 
-	/// en: '--local cannot be combined with remote login options.'
-	String get localOptionsConflict => '--local cannot be combined with remote login options.';
-
-	/// en: '--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.'
-	String get serverRequired => '--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.';
-
-	/// en: 'Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.'
-	String get emptyOptions => 'Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.';
-
 	/// en: 'Email: '
 	String get emailPrompt => 'Email: ';
-
-	/// en: 'Password: '
-	String get passwordPrompt => 'Password: ';
 
 	/// en: 'Code sent by email: '
 	String get otpPrompt => 'Code sent by email: ';
@@ -176,18 +149,6 @@ class Translations$login$en {
 
 	/// en: '${name}’s team'
 	String initialTeam({required Object name}) => '${name}’s team';
-
-	/// en: 'Login requires an interactive terminal, email and password. Login was cancelled.'
-	String get inputRequired => 'Login requires an interactive terminal, email and password. Login was cancelled.';
-
-	/// en: 'Firebase login failed. Check your email, password, Firebase API key and network connection.'
-	String get firebaseAuthenticationFailed => 'Firebase login failed. Check your email, password, Firebase API key and network connection.';
-
-	/// en: 'Auth Emulator login failed. Check that the emulator is running, the user exists in demo-openci, and the email/password are correct.'
-	String get emulatorAuthenticationFailed => 'Auth Emulator login failed. Check that the emulator is running, the user exists in demo-openci, and the email/password are correct.';
-
-	/// en: 'Could not connect to the remote server. Check the server URL and connection.'
-	String get remoteConnectionFailed => 'Could not connect to the remote server. Check the server URL and connection.';
 
 	/// en: 'No teams found. Create or join a team in the dashboard first.'
 	String get noTeams => 'No teams found. Create or join a team in the dashboard first.';
@@ -228,11 +189,11 @@ class Translations$status$en {
 	/// en: 'Not set'
 	String get notSet => 'Not set';
 
-	/// en: 'No profile is configured. Run openci login (or openci login --local).'
-	String get noActiveProfile => 'No profile is configured. Run openci login (or openci login --local).';
+	/// en: 'No profile is configured. Run openci login.'
+	String get noActiveProfile => 'No profile is configured. Run openci login.';
 
-	/// en: 'Active profile "${profile}" is missing. Run openci login (or openci login --local).'
-	String profileMissing({required Object profile}) => 'Active profile "${profile}" is missing. Run openci login (or openci login --local).';
+	/// en: 'Active profile "${profile}" is missing. Run openci login.'
+	String profileMissing({required Object profile}) => 'Active profile "${profile}" is missing. Run openci login.';
 
 	/// en: 'Invalid server URL'
 	String get invalidServer => 'Invalid server URL';
@@ -243,8 +204,8 @@ class Translations$status$en {
 	/// en: 'The active profile or selected team changed while checking status. Run openci status again.'
 	String get profileChanged => 'The active profile or selected team changed while checking status. Run openci status again.';
 
-	/// en: 'Run openci login (or openci login --local) to check your current team.'
-	String get loginRequired => 'Run openci login (or openci login --local) to check your current team.';
+	/// en: 'Run openci login to check your current team.'
+	String get loginRequired => 'Run openci login to check your current team.';
 
 	/// en: 'No team is selected. Run openci switch team to select a team.'
 	String get noTeamSelected => 'No team is selected. Run openci switch team to select a team.';
@@ -266,9 +227,6 @@ class Translations$status$en {
 
 	/// en: 'Team name: ${value}'
 	String teamName({required Object value}) => 'Team name: ${value}';
-
-	/// en: 'OpenCI Cloud now uses email codes. Run openci login to sign in again.'
-	String get cloudLoginRequired => 'OpenCI Cloud now uses email codes. Run openci login to sign in again.';
 }
 
 // Path: list
@@ -424,12 +382,6 @@ class Translations$login$flags$en {
 
 	// Translations
 
-	/// en: 'Log in to the local API (http://localhost:8080) with an Auth Emulator user's email/password (127.0.0.1:9099).'
-	String get local => 'Log in to the local API (http://localhost:8080) with an Auth Emulator user\'s email/password (127.0.0.1:9099).';
-
-	/// en: 'Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.'
-	String get server => 'Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.';
-
 	/// en: 'Team to select when you belong to more than one team.'
 	String get teamId => 'Team to select when you belong to more than one team.';
 
@@ -438,9 +390,6 @@ class Translations$login$flags$en {
 
 	/// en: 'Public sb_publishable_ key for the Supabase server.'
 	String get supabasePublishableKey => 'Public sb_publishable_ key for the Supabase server.';
-
-	/// en: 'Web API key for your own Firebase project. Use with --server.'
-	String get firebaseApiKey => 'Web API key for your own Firebase project. Use with --server.';
 }
 
 // Path: list.teams
@@ -457,8 +406,8 @@ class Translations$list$teams$en {
 	/// en: 'list teams does not accept positional arguments.'
 	String get noArguments => 'list teams does not accept positional arguments.';
 
-	/// en: 'Run openci login (or openci login --local) before listing teams.'
-	String get loginRequired => 'Run openci login (or openci login --local) before listing teams.';
+	/// en: 'Run openci login before listing teams.'
+	String get loginRequired => 'Run openci login before listing teams.';
 
 	/// en: 'Could not fetch teams (HTTP ${status}).'
 	String requestFailed({required Object status}) => 'Could not fetch teams (HTTP ${status}).';
@@ -487,8 +436,8 @@ class Translations$list$secrets$en {
 	/// en: 'list secrets does not accept positional arguments.'
 	String get noArguments => 'list secrets does not accept positional arguments.';
 
-	/// en: 'Run openci login (or openci login --local) before listing secrets.'
-	String get loginRequired => 'Run openci login (or openci login --local) before listing secrets.';
+	/// en: 'Run openci login before listing secrets.'
+	String get loginRequired => 'Run openci login before listing secrets.';
 
 	/// en: 'Could not fetch secret names (HTTP ${status}).'
 	String requestFailed({required Object status}) => 'Could not fetch secret names (HTTP ${status}).';
@@ -517,8 +466,8 @@ class Translations$delete$secret$en {
 	/// en: 'The secret name cannot be . or .. because these names are URL path segments.'
 	String get invalidName => 'The secret name cannot be . or .. because these names are URL path segments.';
 
-	/// en: 'Run openci login (or openci login --local) before deleting secrets.'
-	String get loginRequired => 'Run openci login (or openci login --local) before deleting secrets.';
+	/// en: 'Run openci login before deleting secrets.'
+	String get loginRequired => 'Run openci login before deleting secrets.';
 
 	/// en: 'Secret ${name} was not found in team ${teamId}.'
 	String notFound({required Object name, required Object teamId}) => 'Secret ${name} was not found in team ${teamId}.';
@@ -550,8 +499,8 @@ class Translations$register$secret$en {
 	/// en: 'Secret names must use letters, digits and underscores, and must not start with a digit.'
 	String get invalidName => 'Secret names must use letters, digits and underscores, and must not start with a digit.';
 
-	/// en: 'Run openci login (or openci login --local) before registering secrets.'
-	String get loginRequired => 'Run openci login (or openci login --local) before registering secrets.';
+	/// en: 'Run openci login before registering secrets.'
+	String get loginRequired => 'Run openci login before registering secrets.';
 
 	/// en: 'Secret name:'
 	String get namePrompt => 'Secret name:';
@@ -843,11 +792,11 @@ class Translations$switchCommand$team$en {
 	/// en: 'switch team does not accept positional arguments.'
 	String get noArguments => 'switch team does not accept positional arguments.';
 
-	/// en: 'Run openci login (or openci login --local) before switching teams.'
-	String get loginRequired => 'Run openci login (or openci login --local) before switching teams.';
+	/// en: 'Run openci login before switching teams.'
+	String get loginRequired => 'Run openci login before switching teams.';
 
-	/// en: 'Authentication failed (HTTP ${status}). Log in again with openci login (or openci login --local) for the active server.'
-	String authenticationFailed({required Object status}) => 'Authentication failed (HTTP ${status}). Log in again with openci login (or openci login --local) for the active server.';
+	/// en: 'Authentication failed (HTTP ${status}). Log in again with openci login for the active server.'
+	String authenticationFailed({required Object status}) => 'Authentication failed (HTTP ${status}). Log in again with openci login for the active server.';
 
 	/// en: 'Could not fetch teams (HTTP ${status}).'
 	String requestFailed({required Object status}) => 'Could not fetch teams (HTTP ${status}).';
@@ -924,8 +873,8 @@ class Translations$sync$secrets$en {
 	/// en: 'Generate only secrets.g.dart from the active team's secret names.'
 	String get description => 'Generate only secrets.g.dart from the active team\'s secret names.';
 
-	/// en: 'Run openci login (or openci login --local) before syncing secrets.'
-	String get loginRequired => 'Run openci login (or openci login --local) before syncing secrets.';
+	/// en: 'Run openci login before syncing secrets.'
+	String get loginRequired => 'Run openci login before syncing secrets.';
 
 	/// en: 'No genuineci/ or openci/ directory found. Run this command from your workflow project.'
 	String get workflowDirectoryNotFound => 'No genuineci/ or openci/ directory found. Run this command from your workflow project.';
@@ -1004,34 +953,18 @@ extension on Translations {
 			'update.dartUnavailable' => 'Could not start Dart. Make sure the Dart SDK is installed and dart is on PATH.',
 			'update.rerunCommand' => 'Run your command again to use the updated CLI.',
 			'login.description' => 'Sign in to OpenCI Cloud with a one-time code sent by email.',
-			'login.flags.local' => 'Log in to the local API (http://localhost:8080) with an Auth Emulator user\'s email/password (127.0.0.1:9099).',
-			'login.flags.server' => 'Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.',
 			'login.flags.teamId' => 'Team to select when you belong to more than one team.',
 			'login.flags.supabaseUrl' => 'Supabase URL for email code login. Use with --supabase-publishable-key.',
 			'login.flags.supabasePublishableKey' => 'Public sb_publishable_ key for the Supabase server.',
-			'login.flags.firebaseApiKey' => 'Web API key for your own Firebase project. Use with --server.',
-			'login.loggingIn' => 'Logging in to OpenCI...',
 			'login.savedSuccess' => ({required Object profile}) => 'Successfully saved and activated profile "${profile}".',
 			'login.noArguments' => 'Login does not accept positional arguments.',
-			'login.authenticationFailed' => 'Firebase authentication failed. Check your credentials and Auth Emulator settings.',
 			'login.requestFailed' => ({required Object status}) => 'Could not fetch teams (HTTP ${status}).',
-			'login.localTeamRequired' => 'test-team is not available for this user. Check that the team is seeded and this Auth Emulator user belongs to it.',
-			'login.invalidResponse' => 'The server returned an invalid team list.',
-			'login.connectionFailed' => 'Could not connect to the Auth Emulator. Check that it is running.',
 			'login.saveFailed' => 'Could not save credentials. Check the local credentials file and its permissions.',
-			'login.localOptionsConflict' => '--local cannot be combined with remote login options.',
-			'login.serverRequired' => '--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.',
-			'login.emptyOptions' => 'Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.',
 			'login.emailPrompt' => 'Email: ',
-			'login.passwordPrompt' => 'Password: ',
 			'login.otpPrompt' => 'Code sent by email: ',
 			'login.supabaseOptions' => 'Provide --supabase-url (HTTPS or local loopback) and --supabase-publishable-key together. Only --team-id may be added.',
 			'login.otpFailed' => 'Could not sign in to Supabase. Check the email, code and server settings.',
 			'login.initialTeam' => ({required Object name}) => '${name}’s team',
-			'login.inputRequired' => 'Login requires an interactive terminal, email and password. Login was cancelled.',
-			'login.firebaseAuthenticationFailed' => 'Firebase login failed. Check your email, password, Firebase API key and network connection.',
-			'login.emulatorAuthenticationFailed' => 'Auth Emulator login failed. Check that the emulator is running, the user exists in demo-openci, and the email/password are correct.',
-			'login.remoteConnectionFailed' => 'Could not connect to the remote server. Check the server URL and connection.',
 			'login.noTeams' => 'No teams found. Create or join a team in the dashboard first.',
 			'login.teamRequired' => 'Multiple teams found. Run login again with --team-id from the list above.',
 			'login.teamNotFound' => 'You do not belong to the specified team.',
@@ -1042,12 +975,12 @@ extension on Translations {
 			'status.server' => ({required Object value}) => 'Server: ${value}',
 			'status.team' => ({required Object value}) => 'Selected team ID: ${value}',
 			'status.notSet' => 'Not set',
-			'status.noActiveProfile' => 'No profile is configured. Run openci login (or openci login --local).',
-			'status.profileMissing' => ({required Object profile}) => 'Active profile "${profile}" is missing. Run openci login (or openci login --local).',
+			'status.noActiveProfile' => 'No profile is configured. Run openci login.',
+			'status.profileMissing' => ({required Object profile}) => 'Active profile "${profile}" is missing. Run openci login.',
 			'status.invalidServer' => 'Invalid server URL',
 			'status.readFailed' => 'Could not read the saved profile. Check the credentials file format and permissions.',
 			'status.profileChanged' => 'The active profile or selected team changed while checking status. Run openci status again.',
-			'status.loginRequired' => 'Run openci login (or openci login --local) to check your current team.',
+			'status.loginRequired' => 'Run openci login to check your current team.',
 			'status.noTeamSelected' => 'No team is selected. Run openci switch team to select a team.',
 			'status.noTeams' => 'No teams found. Create or join a team in the dashboard first.',
 			'status.teamNotFound' => 'The selected team is no longer available. Run openci switch team to select an available team.',
@@ -1055,18 +988,17 @@ extension on Translations {
 			'status.fetchFailed' => 'Could not fetch teams. Check the active profile\'s server URL and network connection.',
 			'status.invalidResponse' => 'The server returned an invalid team list. Check that the active profile points to a compatible OpenCI server.',
 			'status.teamName' => ({required Object value}) => 'Team name: ${value}',
-			'status.cloudLoginRequired' => 'OpenCI Cloud now uses email codes. Run openci login to sign in again.',
 			'list.description' => 'List resources in OpenCI.',
 			'list.teams.description' => 'List your teams by name and ID. * marks the current team.',
 			'list.teams.noArguments' => 'list teams does not accept positional arguments.',
-			'list.teams.loginRequired' => 'Run openci login (or openci login --local) before listing teams.',
+			'list.teams.loginRequired' => 'Run openci login before listing teams.',
 			'list.teams.requestFailed' => ({required Object status}) => 'Could not fetch teams (HTTP ${status}).',
 			'list.teams.fetchFailed' => 'Could not fetch teams. Check the active profile\'s server URL and network connection.',
 			'list.teams.invalidResponse' => 'The server returned an invalid team list.',
 			'list.teams.empty' => 'No teams found. Create or join a team in the dashboard.',
 			'list.secrets.description' => 'List the active team\'s secret names, sorted by name.',
 			'list.secrets.noArguments' => 'list secrets does not accept positional arguments.',
-			'list.secrets.loginRequired' => 'Run openci login (or openci login --local) before listing secrets.',
+			'list.secrets.loginRequired' => 'Run openci login before listing secrets.',
 			'list.secrets.requestFailed' => ({required Object status}) => 'Could not fetch secret names (HTTP ${status}).',
 			'list.secrets.fetchFailed' => 'Could not fetch secret names. Check the server connection and response.',
 			'list.secrets.empty' => 'No secrets registered for the active team.',
@@ -1074,7 +1006,7 @@ extension on Translations {
 			'delete.secret.description' => 'Delete a secret by name from the active team.',
 			'delete.secret.nameRequired' => 'Specify exactly one non-empty secret name: openci delete secret SECRET_NAME.',
 			'delete.secret.invalidName' => 'The secret name cannot be . or .. because these names are URL path segments.',
-			'delete.secret.loginRequired' => 'Run openci login (or openci login --local) before deleting secrets.',
+			'delete.secret.loginRequired' => 'Run openci login before deleting secrets.',
 			'delete.secret.notFound' => ({required Object name, required Object teamId}) => 'Secret ${name} was not found in team ${teamId}.',
 			'delete.secret.requestFailed' => ({required Object status}) => 'Could not delete the secret (HTTP ${status}).',
 			'delete.secret.deleteFailed' => 'Could not delete the secret. Check the server connection.',
@@ -1083,7 +1015,7 @@ extension on Translations {
 			'register.secret.description' => 'Create or update a secret for the active team. Enter its name, then its value. The value is hidden while typing and shown as ****** after Enter.',
 			'register.secret.noArguments' => 'register secret does not accept positional arguments. Enter the name and value at the prompts.',
 			'register.secret.invalidName' => 'Secret names must use letters, digits and underscores, and must not start with a digit.',
-			'register.secret.loginRequired' => 'Run openci login (or openci login --local) before registering secrets.',
+			'register.secret.loginRequired' => 'Run openci login before registering secrets.',
 			'register.secret.namePrompt' => 'Secret name:',
 			'register.secret.valuePrompt' => 'Secret value:',
 			'register.secret.inputRequired' => 'No secret was registered. Enter a name and a non-empty value in an interactive terminal.',
@@ -1178,8 +1110,8 @@ extension on Translations {
 			'switchCommand.description' => 'Switch the active team in OpenCI.',
 			'switchCommand.team.description' => 'Interactively switch the team used by the active profile.',
 			'switchCommand.team.noArguments' => 'switch team does not accept positional arguments.',
-			'switchCommand.team.loginRequired' => 'Run openci login (or openci login --local) before switching teams.',
-			'switchCommand.team.authenticationFailed' => ({required Object status}) => 'Authentication failed (HTTP ${status}). Log in again with openci login (or openci login --local) for the active server.',
+			'switchCommand.team.loginRequired' => 'Run openci login before switching teams.',
+			'switchCommand.team.authenticationFailed' => ({required Object status}) => 'Authentication failed (HTTP ${status}). Log in again with openci login for the active server.',
 			'switchCommand.team.requestFailed' => ({required Object status}) => 'Could not fetch teams (HTTP ${status}).',
 			'switchCommand.team.fetchFailed' => 'Could not fetch teams. Check the active profile\'s server URL and network connection.',
 			'switchCommand.team.invalidResponse' => 'The server returned an invalid team list. Check that the active profile points to a compatible OpenCI server.',
@@ -1203,7 +1135,7 @@ extension on Translations {
 			'sync.paths.fileAccessFailed' => ({required Object path}) => 'Could not read or write ${path}. Check that the file exists and you have permission to access it.',
 			'sync.paths.saved' => ({required Object path}) => 'Generated workspace paths: ${path}',
 			'sync.secrets.description' => 'Generate only secrets.g.dart from the active team\'s secret names.',
-			'sync.secrets.loginRequired' => 'Run openci login (or openci login --local) before syncing secrets.',
+			'sync.secrets.loginRequired' => 'Run openci login before syncing secrets.',
 			'sync.secrets.workflowDirectoryNotFound' => 'No genuineci/ or openci/ directory found. Run this command from your workflow project.',
 			'sync.secrets.requestFailed' => ({required Object status}) => 'Could not fetch secret names (HTTP ${status}).',
 			'sync.secrets.fetchFailed' => 'Could not fetch secret names. Check the server connection and response.',

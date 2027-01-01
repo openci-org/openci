@@ -1,18 +1,22 @@
+import 'package:http/http.dart' as http;
+
 import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
-import '../functions/callable_api.dart';
+import '../functions/function_response.dart';
 
-class TeamsApi extends CallableApi {
-  TeamsApi(AuthProfile profile, {super.client, super.timeout})
-    : super(profile, 'teamManagement');
+class TeamsApi extends SupabaseApi {
+  TeamsApi(
+    AuthProfile profile, {
+    http.Client? client,
+    super.timeout = const Duration(seconds: 65),
+  }) : super(profile, client ?? http.Client());
 
   Future<FunctionResponse> getTeams() async {
-    if (!profile.isSupabase) return call({'action': 'list'});
     try {
       final teams = <Map<String, dynamic>>[];
       while (true) {
         final page =
-            await supabase.request(
+            await request(
                   '/rest/v1/teams',
                   query: {
                     'select':

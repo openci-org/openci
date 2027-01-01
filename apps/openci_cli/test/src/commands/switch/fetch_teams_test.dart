@@ -38,7 +38,12 @@ void main() {
 
   Future<List<Team>> fetch() => http.runWithClient(() async {
     final client = TeamsApi(
-      const AuthProfile(token: token, firebaseProjectId: 'test-project'),
+      const AuthProfile(
+        token: token,
+        authType: 'supabase',
+        serverUrl: 'https://ci.example.com/proxy/',
+        supabasePublishableKey: 'sb_publishable_test',
+      ),
     );
     try {
       return await fetchTeams(client);
@@ -63,18 +68,14 @@ void main() {
       'team-z',
       'team-ja',
     ]);
-    expect(teams.first.members, ['user-1']);
+    expect(teams.first.members, isEmpty);
     expect(teams.first.createdAt, DateTime.utc(2026, 10, 1));
     final request = requests.single;
-    expect(request.method, 'POST');
-    expect(
-      request.url.toString(),
-      'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement',
-    );
+    expect(request.method, 'GET');
+    expect(request.url, teamsUrl('https://ci.example.com/proxy/'));
     expect(request.headers['authorization'], 'Bearer $token');
-    expect(jsonDecode(request.body), {
-      'data': {'action': 'list'},
-    });
+    expect(request.body, isEmpty);
+    expect(request.headers['apikey'], 'sb_publishable_test');
     expect(request.followRedirects, isFalse);
   });
 
@@ -153,15 +154,6 @@ void main() {
       'invalid name',
       [
         {...team('team-1', 'Alpha'), 'name': null},
-      ],
-    ),
-    (
-      'invalid members',
-      [
-        {
-          ...team('team-1', 'Alpha'),
-          'members': [42],
-        },
       ],
     ),
     (

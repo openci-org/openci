@@ -47,6 +47,8 @@ void main() {
       });
       expect(
         (await api.saveSecret('team', {
+          'teamId': 'other',
+          'action': 'delete',
           'name': 'NEW',
           'value': 'private',
         })).isSuccessful,

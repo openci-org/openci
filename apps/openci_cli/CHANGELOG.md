@@ -1,3 +1,8 @@
+## 0.14.0
+
+- Remove the Firebase login, emulator flags and Data Connect backend from the CLI and MCP. Run `openci login` again to switch a legacy profile to Supabase email codes. Existing profiles stay on disk.
+- Self-hosted servers use `--supabase-url` and `--supabase-publishable-key`.
+
 ## 0.13.0
 
 - Run `openci login` to sign in to OpenCI Cloud with an email code. If you

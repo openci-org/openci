@@ -7,7 +7,6 @@ import 'package:cli_util/cli_logging.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
-import '../auth/firebase_project_id.dart';
 import '../credential_store/credential_config.dart';
 import '../credential_store/credential_store.dart';
 import '../credential_store/read_authenticated_profile.dart';
@@ -24,7 +23,7 @@ Future<int> updateGoldens(
   try {
     Future<AuthProfile> profile() async {
       final active = await readAuthenticatedProfile(credentials);
-      if (active == null || !active.hasUserSession || active.teamId.isEmpty) {
+      if (active == null || !active.isSupabase || active.teamId.isEmpty) {
         throw const FormatException('Select an OpenCI team with openci login.');
       }
       return active;
@@ -36,7 +35,7 @@ Future<int> updateGoldens(
     await runGoldenUpdate(
       workspace,
       active.teamId,
-      active.isSupabase ? active.serverUrl : firebaseProjectId(active),
+      active.serverUrl,
       api,
       logger.stdout,
     );

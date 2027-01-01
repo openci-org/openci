@@ -15,7 +15,7 @@ void main() {
     'secrets': [
       {
         'name': 'ASC_KEY',
-        'teamId': 'test-team',
+        'team_id': 'test-team',
         'encryptedValue': '[REDACTED]',
         'createdAt': '2026-09-09T00:00:00.000Z',
         'updatedAt': '2026-09-09T00:00:00.000Z',
@@ -132,7 +132,10 @@ void main() {
     SecretsApi createApi(MockClientHandler handler) {
       final api = SecretsApi(
         const AuthProfile(
-          firebaseProjectId: 'test-project',
+          authType: 'supabase',
+          supabasePublishableKey: 'sb_publishable_test',
+          serverUrl: '$secretServer/',
+          teamId: 'test-team',
           token: 'local-test-token',
         ),
         client: MockClient(handler),
@@ -141,12 +144,12 @@ void main() {
       return api;
     }
 
-    test('fetches names through the Firebase callable', () async {
+    test('fetches names through the Supabase API', () async {
       final requests = <http.Request>[];
       final api = createApi((request) async {
         requests.add(request);
-        return functionResponse(
-          jsonEncode(responseBody),
+        return http.Response(
+          jsonEncode(responseBody['secrets']),
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -156,26 +159,24 @@ void main() {
 
       expect(names, ['ASC_KEY', 'FIREBASE_OPTIONS']);
       final request = requests.single;
-      expect(request.method, 'POST');
-      expect(request.url, Uri.parse(secretFunctionUrl));
+      expect(request.method, 'GET');
+      expect(request.url, secretListUrl('test-team'));
       expect(request.headers['Authorization'], 'Bearer local-test-token');
-      expect(secretData(request), {'action': 'list', 'teamId': 'test-team'});
+      expect(request.body, isEmpty);
     });
 
-    test('preserves the exact team in JSON', () async {
-      final requests = <http.Request>[];
-      final api = createApi((request) async {
-        requests.add(request);
-        return functionResponse(
-          '{"success":true,"secrets":[]}',
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-
-      expect(await fetchSecretNames(api, 'team/with space?#'), isEmpty);
-      expect(secretData(requests.single)['teamId'], 'team/with space?#');
-      expect(requests.single.url, Uri.parse(secretFunctionUrl));
+    test('rejects a different team before requesting secret names', () async {
+      final api = createApi((_) => fail('Unexpected request'));
+      await expectLater(
+        fetchSecretNames(api, 'team/with space?#'),
+        throwsA(
+          isA<SecretNamesHttpException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
     });
 
     test(
@@ -184,8 +185,8 @@ void main() {
         var requests = 0;
         final api = createApi((_) async {
           requests++;
-          return functionResponse(
-            jsonEncode(responseBody),
+          return http.Response(
+            jsonEncode(responseBody['secrets']),
             200,
             headers: {'content-type': 'application/json'},
           );
@@ -206,7 +207,7 @@ void main() {
     for (final status in [401, 403, 404, 429, 500, 302]) {
       test('reports HTTP $status without exposing the response body', () async {
         final api = createApi(
-          (_) async => functionResponse('unexpected-private-response', status),
+          (_) async => http.Response('unexpected-private-response', status),
         );
 
         await expectLater(
@@ -226,11 +227,12 @@ void main() {
 
     for (final (label, body) in [
       ('null body', 'null'),
-      ('invalid metadata', '{"success":true,"secrets":[{"name":42}]}'),
+      ('null entry', '[null]'),
+      ('invalid metadata', '[{"name":42}]'),
     ]) {
-      test('rejects $label returned by the Firebase callable', () async {
+      test('rejects $label returned by the Supabase API', () async {
         final api = createApi(
-          (_) async => functionResponse(
+          (_) async => http.Response(
             body,
             200,
             headers: {'content-type': 'application/json'},
@@ -248,7 +250,7 @@ void main() {
       ('network failures', http.ClientException('Connection failed')),
       ('timeouts', TimeoutException('Request timed out')),
     ]) {
-      test('propagates $label from the Firebase callable', () async {
+      test('propagates $label from the Supabase API', () async {
         final api = createApi((_) async => throw error);
 
         await expectLater(

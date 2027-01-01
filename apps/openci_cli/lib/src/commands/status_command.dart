@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 import 'package:cli_util/cli_logging.dart';
 
-import '../auth/cloud_profile.dart';
 import '../teams/teams_api.dart';
 import '../credential_store/credential_config.dart';
 import '../credential_store/credential_store.dart';
@@ -59,8 +58,8 @@ class StatusCommand extends Command<int> {
       t.status.server(value: _displayServer(savedProfile.serverUrl)),
     );
     _logger.stdout(t.status.team(value: _displayValue(savedProfile.teamId)));
-    if (isRetiredCloudProfile(savedProfile)) {
-      _logger.stderr(t.status.cloudLoginRequired);
+    if (!savedProfile.isSupabase) {
+      _logger.stderr(t.status.loginRequired);
       return 1;
     }
     if (savedProfile.teamId.trim().isEmpty) {
@@ -118,7 +117,7 @@ class StatusCommand extends Command<int> {
         return null;
       }
       if (profile != null &&
-          profile.hasUserSession &&
+          profile.isSupabase &&
           profile.token.trim().isNotEmpty &&
           _isValidServer(profile.serverUrl)) {
         return profile;

@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AuthProfile {
 
-@JsonKey(name: 'server_url') String get serverUrl; String get token;@JsonKey(name: 'team_id') String get teamId;@JsonKey(name: 'auth_type') String get authType;@JsonKey(name: 'refresh_token') String get refreshToken;@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) String? get supabasePublishableKey;@JsonKey(name: 'firebase_api_key') String get firebaseApiKey;@JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false) String? get firebaseAuthEmulatorHost;@JsonKey(name: 'firebase_project_id') String get firebaseProjectId;@JsonKey(name: 'functions_region') String get functionsRegion;@JsonKey(name: 'functions_emulator_host', includeIfNull: false) String? get functionsEmulatorHost;@JsonKey(name: 'expires_at') DateTime? get expiresAt;
+@JsonKey(name: 'server_url') String get serverUrl; String get token;@JsonKey(name: 'team_id') String get teamId;@JsonKey(name: 'auth_type') String get authType;@JsonKey(name: 'refresh_token') String get refreshToken;@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) String? get supabasePublishableKey;@JsonKey(includeFromJson: false, includeToJson: false) Map<String, dynamic> get extraSettings;@JsonKey(name: 'expires_at') DateTime? get expiresAt;
 /// Create a copy of AuthProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,14 +30,14 @@ $AuthProfileCopyWith<AuthProfile> get copyWith => _$AuthProfileCopyWithImpl<Auth
 @override
 bool operator ==(Object other) {
   final _this = this as AuthProfile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthProfile&&(identical(other.serverUrl, _this.serverUrl) || other.serverUrl == _this.serverUrl)&&(identical(other.token, _this.token) || other.token == _this.token)&&(identical(other.teamId, _this.teamId) || other.teamId == _this.teamId)&&(identical(other.authType, _this.authType) || other.authType == _this.authType)&&(identical(other.refreshToken, _this.refreshToken) || other.refreshToken == _this.refreshToken)&&(identical(other.supabasePublishableKey, _this.supabasePublishableKey) || other.supabasePublishableKey == _this.supabasePublishableKey)&&(identical(other.firebaseApiKey, _this.firebaseApiKey) || other.firebaseApiKey == _this.firebaseApiKey)&&(identical(other.firebaseAuthEmulatorHost, _this.firebaseAuthEmulatorHost) || other.firebaseAuthEmulatorHost == _this.firebaseAuthEmulatorHost)&&(identical(other.firebaseProjectId, _this.firebaseProjectId) || other.firebaseProjectId == _this.firebaseProjectId)&&(identical(other.functionsRegion, _this.functionsRegion) || other.functionsRegion == _this.functionsRegion)&&(identical(other.functionsEmulatorHost, _this.functionsEmulatorHost) || other.functionsEmulatorHost == _this.functionsEmulatorHost)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthProfile&&(identical(other.serverUrl, _this.serverUrl) || other.serverUrl == _this.serverUrl)&&(identical(other.token, _this.token) || other.token == _this.token)&&(identical(other.teamId, _this.teamId) || other.teamId == _this.teamId)&&(identical(other.authType, _this.authType) || other.authType == _this.authType)&&(identical(other.refreshToken, _this.refreshToken) || other.refreshToken == _this.refreshToken)&&(identical(other.supabasePublishableKey, _this.supabasePublishableKey) || other.supabasePublishableKey == _this.supabasePublishableKey)&&const DeepCollectionEquality().equals(other.extraSettings, _this.extraSettings)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AuthProfile;
-  return Object.hash(runtimeType,_this.serverUrl,_this.token,_this.teamId,_this.authType,_this.refreshToken,_this.supabasePublishableKey,_this.firebaseApiKey,_this.firebaseAuthEmulatorHost,_this.firebaseProjectId,_this.functionsRegion,_this.functionsEmulatorHost,_this.expiresAt);
+  return Object.hash(runtimeType,_this.serverUrl,_this.token,_this.teamId,_this.authType,_this.refreshToken,_this.supabasePublishableKey,const DeepCollectionEquality().hash(_this.extraSettings),_this.expiresAt);
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $AuthProfileCopyWith<$Res>  {
   factory $AuthProfileCopyWith(AuthProfile value, $Res Function(AuthProfile) _then) = _$AuthProfileCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'server_url') String serverUrl, String token,@JsonKey(name: 'team_id') String teamId,@JsonKey(name: 'auth_type') String authType,@JsonKey(name: 'refresh_token') String refreshToken,@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) String? supabasePublishableKey,@JsonKey(name: 'firebase_api_key') String firebaseApiKey,@JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false) String? firebaseAuthEmulatorHost,@JsonKey(name: 'firebase_project_id') String firebaseProjectId,@JsonKey(name: 'functions_region') String functionsRegion,@JsonKey(name: 'functions_emulator_host', includeIfNull: false) String? functionsEmulatorHost,@JsonKey(name: 'expires_at') DateTime? expiresAt
+@JsonKey(name: 'server_url') String serverUrl, String token,@JsonKey(name: 'team_id') String teamId,@JsonKey(name: 'auth_type') String authType,@JsonKey(name: 'refresh_token') String refreshToken,@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) String? supabasePublishableKey,@JsonKey(includeFromJson: false, includeToJson: false) Map<String, dynamic> extraSettings,@JsonKey(name: 'expires_at') DateTime? expiresAt
 });
 
 
@@ -66,7 +66,7 @@ class _$AuthProfileCopyWithImpl<$Res>
 
 /// Create a copy of AuthProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? serverUrl = null,Object? token = null,Object? teamId = null,Object? authType = null,Object? refreshToken = null,Object? supabasePublishableKey = freezed,Object? firebaseApiKey = null,Object? firebaseAuthEmulatorHost = freezed,Object? firebaseProjectId = null,Object? functionsRegion = null,Object? functionsEmulatorHost = freezed,Object? expiresAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? serverUrl = null,Object? token = null,Object? teamId = null,Object? authType = null,Object? refreshToken = null,Object? supabasePublishableKey = freezed,Object? extraSettings = null,Object? expiresAt = freezed,}) {
   return _then(AuthProfile(
 serverUrl: null == serverUrl ? _self.serverUrl : serverUrl // ignore: cast_nullable_to_non_nullable
 as String,token: null == token ? _self.token : token // ignore: cast_nullable_to_non_nullable
@@ -74,12 +74,8 @@ as String,teamId: null == teamId ? _self.teamId : teamId // ignore: cast_nullabl
 as String,authType: null == authType ? _self.authType : authType // ignore: cast_nullable_to_non_nullable
 as String,refreshToken: null == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String,supabasePublishableKey: freezed == supabasePublishableKey ? _self.supabasePublishableKey : supabasePublishableKey // ignore: cast_nullable_to_non_nullable
-as String?,firebaseApiKey: null == firebaseApiKey ? _self.firebaseApiKey : firebaseApiKey // ignore: cast_nullable_to_non_nullable
-as String,firebaseAuthEmulatorHost: freezed == firebaseAuthEmulatorHost ? _self.firebaseAuthEmulatorHost : firebaseAuthEmulatorHost // ignore: cast_nullable_to_non_nullable
-as String?,firebaseProjectId: null == firebaseProjectId ? _self.firebaseProjectId : firebaseProjectId // ignore: cast_nullable_to_non_nullable
-as String,functionsRegion: null == functionsRegion ? _self.functionsRegion : functionsRegion // ignore: cast_nullable_to_non_nullable
-as String,functionsEmulatorHost: freezed == functionsEmulatorHost ? _self.functionsEmulatorHost : functionsEmulatorHost // ignore: cast_nullable_to_non_nullable
-as String?,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as String?,extraSettings: null == extraSettings ? _self.extraSettings : extraSettings // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -165,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'server_url')  String serverUrl,  String token, @JsonKey(name: 'team_id')  String teamId, @JsonKey(name: 'auth_type')  String authType, @JsonKey(name: 'refresh_token')  String refreshToken, @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)  String? supabasePublishableKey, @JsonKey(name: 'firebase_api_key')  String firebaseApiKey, @JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false)  String? firebaseAuthEmulatorHost, @JsonKey(name: 'firebase_project_id')  String firebaseProjectId, @JsonKey(name: 'functions_region')  String functionsRegion, @JsonKey(name: 'functions_emulator_host', includeIfNull: false)  String? functionsEmulatorHost, @JsonKey(name: 'expires_at')  DateTime? expiresAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'server_url')  String serverUrl,  String token, @JsonKey(name: 'team_id')  String teamId, @JsonKey(name: 'auth_type')  String authType, @JsonKey(name: 'refresh_token')  String refreshToken, @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)  String? supabasePublishableKey, @JsonKey(includeFromJson: false, includeToJson: false)  Map<String, dynamic> extraSettings, @JsonKey(name: 'expires_at')  DateTime? expiresAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthProfile() when $default != null:
-return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.refreshToken,_that.supabasePublishableKey,_that.firebaseApiKey,_that.firebaseAuthEmulatorHost,_that.firebaseProjectId,_that.functionsRegion,_that.functionsEmulatorHost,_that.expiresAt);case _:
+return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.refreshToken,_that.supabasePublishableKey,_that.extraSettings,_that.expiresAt);case _:
   return orElse();
 
 }
@@ -186,10 +182,10 @@ return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.re
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'server_url')  String serverUrl,  String token, @JsonKey(name: 'team_id')  String teamId, @JsonKey(name: 'auth_type')  String authType, @JsonKey(name: 'refresh_token')  String refreshToken, @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)  String? supabasePublishableKey, @JsonKey(name: 'firebase_api_key')  String firebaseApiKey, @JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false)  String? firebaseAuthEmulatorHost, @JsonKey(name: 'firebase_project_id')  String firebaseProjectId, @JsonKey(name: 'functions_region')  String functionsRegion, @JsonKey(name: 'functions_emulator_host', includeIfNull: false)  String? functionsEmulatorHost, @JsonKey(name: 'expires_at')  DateTime? expiresAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'server_url')  String serverUrl,  String token, @JsonKey(name: 'team_id')  String teamId, @JsonKey(name: 'auth_type')  String authType, @JsonKey(name: 'refresh_token')  String refreshToken, @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)  String? supabasePublishableKey, @JsonKey(includeFromJson: false, includeToJson: false)  Map<String, dynamic> extraSettings, @JsonKey(name: 'expires_at')  DateTime? expiresAt)  $default,) {final _that = this;
 switch (_that) {
 case _AuthProfile():
-return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.refreshToken,_that.supabasePublishableKey,_that.firebaseApiKey,_that.firebaseAuthEmulatorHost,_that.firebaseProjectId,_that.functionsRegion,_that.functionsEmulatorHost,_that.expiresAt);case _:
+return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.refreshToken,_that.supabasePublishableKey,_that.extraSettings,_that.expiresAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +202,10 @@ return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.re
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'server_url')  String serverUrl,  String token, @JsonKey(name: 'team_id')  String teamId, @JsonKey(name: 'auth_type')  String authType, @JsonKey(name: 'refresh_token')  String refreshToken, @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)  String? supabasePublishableKey, @JsonKey(name: 'firebase_api_key')  String firebaseApiKey, @JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false)  String? firebaseAuthEmulatorHost, @JsonKey(name: 'firebase_project_id')  String firebaseProjectId, @JsonKey(name: 'functions_region')  String functionsRegion, @JsonKey(name: 'functions_emulator_host', includeIfNull: false)  String? functionsEmulatorHost, @JsonKey(name: 'expires_at')  DateTime? expiresAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'server_url')  String serverUrl,  String token, @JsonKey(name: 'team_id')  String teamId, @JsonKey(name: 'auth_type')  String authType, @JsonKey(name: 'refresh_token')  String refreshToken, @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)  String? supabasePublishableKey, @JsonKey(includeFromJson: false, includeToJson: false)  Map<String, dynamic> extraSettings, @JsonKey(name: 'expires_at')  DateTime? expiresAt)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthProfile() when $default != null:
-return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.refreshToken,_that.supabasePublishableKey,_that.firebaseApiKey,_that.firebaseAuthEmulatorHost,_that.firebaseProjectId,_that.functionsRegion,_that.functionsEmulatorHost,_that.expiresAt);case _:
+return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.refreshToken,_that.supabasePublishableKey,_that.extraSettings,_that.expiresAt);case _:
   return null;
 
 }
@@ -221,7 +217,7 @@ return $default(_that.serverUrl,_that.token,_that.teamId,_that.authType,_that.re
 @JsonSerializable()
 
 class _AuthProfile extends AuthProfile {
-  const _AuthProfile({@JsonKey(name: 'server_url') this.serverUrl = 'http://localhost:8080', this.token = '', @JsonKey(name: 'team_id') this.teamId = '', @JsonKey(name: 'auth_type') this.authType = 'api_key', @JsonKey(name: 'refresh_token') this.refreshToken = '', @JsonKey(name: 'supabase_publishable_key', includeIfNull: false) this.supabasePublishableKey, @JsonKey(name: 'firebase_api_key') this.firebaseApiKey = '', @JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false) this.firebaseAuthEmulatorHost, @JsonKey(name: 'firebase_project_id') this.firebaseProjectId = '', @JsonKey(name: 'functions_region') this.functionsRegion = 'asia-northeast1', @JsonKey(name: 'functions_emulator_host', includeIfNull: false) this.functionsEmulatorHost, @JsonKey(name: 'expires_at') this.expiresAt}): super._();
+  const _AuthProfile({@JsonKey(name: 'server_url') this.serverUrl = 'http://localhost:8080', this.token = '', @JsonKey(name: 'team_id') this.teamId = '', @JsonKey(name: 'auth_type') this.authType = 'api_key', @JsonKey(name: 'refresh_token') this.refreshToken = '', @JsonKey(name: 'supabase_publishable_key', includeIfNull: false) this.supabasePublishableKey, @JsonKey(includeFromJson: false, includeToJson: false)  Map<String, dynamic> extraSettings = const {}, @JsonKey(name: 'expires_at') this.expiresAt}): _extraSettings = extraSettings,super._();
   factory _AuthProfile.fromJson(Map<String, dynamic> json) => _$AuthProfileFromJson(json);
 
 @override@JsonKey(name: 'server_url') final  String serverUrl;
@@ -230,11 +226,13 @@ class _AuthProfile extends AuthProfile {
 @override@JsonKey(name: 'auth_type') final  String authType;
 @override@JsonKey(name: 'refresh_token') final  String refreshToken;
 @override@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) final  String? supabasePublishableKey;
-@override@JsonKey(name: 'firebase_api_key') final  String firebaseApiKey;
-@override@JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false) final  String? firebaseAuthEmulatorHost;
-@override@JsonKey(name: 'firebase_project_id') final  String firebaseProjectId;
-@override@JsonKey(name: 'functions_region') final  String functionsRegion;
-@override@JsonKey(name: 'functions_emulator_host', includeIfNull: false) final  String? functionsEmulatorHost;
+ final  Map<String, dynamic> _extraSettings;
+@override@JsonKey(includeFromJson: false, includeToJson: false) Map<String, dynamic> get extraSettings {
+  if (_extraSettings is EqualUnmodifiableMapView) return _extraSettings;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_extraSettings);
+}
+
 @override@JsonKey(name: 'expires_at') final  DateTime? expiresAt;
 
 /// Create a copy of AuthProfile
@@ -250,13 +248,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthProfile&&(identical(other.serverUrl, serverUrl) || other.serverUrl == serverUrl)&&(identical(other.token, token) || other.token == token)&&(identical(other.teamId, teamId) || other.teamId == teamId)&&(identical(other.authType, authType) || other.authType == authType)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.supabasePublishableKey, supabasePublishableKey) || other.supabasePublishableKey == supabasePublishableKey)&&(identical(other.firebaseApiKey, firebaseApiKey) || other.firebaseApiKey == firebaseApiKey)&&(identical(other.firebaseAuthEmulatorHost, firebaseAuthEmulatorHost) || other.firebaseAuthEmulatorHost == firebaseAuthEmulatorHost)&&(identical(other.firebaseProjectId, firebaseProjectId) || other.firebaseProjectId == firebaseProjectId)&&(identical(other.functionsRegion, functionsRegion) || other.functionsRegion == functionsRegion)&&(identical(other.functionsEmulatorHost, functionsEmulatorHost) || other.functionsEmulatorHost == functionsEmulatorHost)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthProfile&&(identical(other.serverUrl, serverUrl) || other.serverUrl == serverUrl)&&(identical(other.token, token) || other.token == token)&&(identical(other.teamId, teamId) || other.teamId == teamId)&&(identical(other.authType, authType) || other.authType == authType)&&(identical(other.refreshToken, refreshToken) || other.refreshToken == refreshToken)&&(identical(other.supabasePublishableKey, supabasePublishableKey) || other.supabasePublishableKey == supabasePublishableKey)&&const DeepCollectionEquality().equals(other.extraSettings, _extraSettings)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,serverUrl,token,teamId,authType,refreshToken,supabasePublishableKey,firebaseApiKey,firebaseAuthEmulatorHost,firebaseProjectId,functionsRegion,functionsEmulatorHost,expiresAt);
+    return Object.hash(runtimeType,serverUrl,token,teamId,authType,refreshToken,supabasePublishableKey,const DeepCollectionEquality().hash(_extraSettings),expiresAt);
 }
 
 
@@ -268,7 +266,7 @@ abstract mixin class _$AuthProfileCopyWith<$Res> implements $AuthProfileCopyWith
   factory _$AuthProfileCopyWith(_AuthProfile value, $Res Function(_AuthProfile) _then) = __$AuthProfileCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'server_url') String serverUrl, String token,@JsonKey(name: 'team_id') String teamId,@JsonKey(name: 'auth_type') String authType,@JsonKey(name: 'refresh_token') String refreshToken,@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) String? supabasePublishableKey,@JsonKey(name: 'firebase_api_key') String firebaseApiKey,@JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false) String? firebaseAuthEmulatorHost,@JsonKey(name: 'firebase_project_id') String firebaseProjectId,@JsonKey(name: 'functions_region') String functionsRegion,@JsonKey(name: 'functions_emulator_host', includeIfNull: false) String? functionsEmulatorHost,@JsonKey(name: 'expires_at') DateTime? expiresAt
+@JsonKey(name: 'server_url') String serverUrl, String token,@JsonKey(name: 'team_id') String teamId,@JsonKey(name: 'auth_type') String authType,@JsonKey(name: 'refresh_token') String refreshToken,@JsonKey(name: 'supabase_publishable_key', includeIfNull: false) String? supabasePublishableKey,@JsonKey(includeFromJson: false, includeToJson: false) Map<String, dynamic> extraSettings,@JsonKey(name: 'expires_at') DateTime? expiresAt
 });
 
 
@@ -285,7 +283,7 @@ class __$AuthProfileCopyWithImpl<$Res>
 
 /// Create a copy of AuthProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? serverUrl = null,Object? token = null,Object? teamId = null,Object? authType = null,Object? refreshToken = null,Object? supabasePublishableKey = freezed,Object? firebaseApiKey = null,Object? firebaseAuthEmulatorHost = freezed,Object? firebaseProjectId = null,Object? functionsRegion = null,Object? functionsEmulatorHost = freezed,Object? expiresAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? serverUrl = null,Object? token = null,Object? teamId = null,Object? authType = null,Object? refreshToken = null,Object? supabasePublishableKey = freezed,Object? extraSettings = null,Object? expiresAt = freezed,}) {
   return _then(_AuthProfile(
 serverUrl: null == serverUrl ? _self.serverUrl : serverUrl // ignore: cast_nullable_to_non_nullable
 as String,token: null == token ? _self.token : token // ignore: cast_nullable_to_non_nullable
@@ -293,12 +291,8 @@ as String,teamId: null == teamId ? _self.teamId : teamId // ignore: cast_nullabl
 as String,authType: null == authType ? _self.authType : authType // ignore: cast_nullable_to_non_nullable
 as String,refreshToken: null == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String,supabasePublishableKey: freezed == supabasePublishableKey ? _self.supabasePublishableKey : supabasePublishableKey // ignore: cast_nullable_to_non_nullable
-as String?,firebaseApiKey: null == firebaseApiKey ? _self.firebaseApiKey : firebaseApiKey // ignore: cast_nullable_to_non_nullable
-as String,firebaseAuthEmulatorHost: freezed == firebaseAuthEmulatorHost ? _self.firebaseAuthEmulatorHost : firebaseAuthEmulatorHost // ignore: cast_nullable_to_non_nullable
-as String?,firebaseProjectId: null == firebaseProjectId ? _self.firebaseProjectId : firebaseProjectId // ignore: cast_nullable_to_non_nullable
-as String,functionsRegion: null == functionsRegion ? _self.functionsRegion : functionsRegion // ignore: cast_nullable_to_non_nullable
-as String,functionsEmulatorHost: freezed == functionsEmulatorHost ? _self.functionsEmulatorHost : functionsEmulatorHost // ignore: cast_nullable_to_non_nullable
-as String?,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as String?,extraSettings: null == extraSettings ? _self._extraSettings : extraSettings // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -310,7 +304,7 @@ as DateTime?,
 /// @nodoc
 mixin _$CredentialConfig {
 
-@JsonKey(name: 'active_profile') String get activeProfile; Map<String, AuthProfile> get profiles;
+@JsonKey(name: 'active_profile') String get activeProfile;@JsonKey(toJson: _encodeProfiles) Map<String, AuthProfile> get profiles;
 /// Create a copy of CredentialConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -348,7 +342,7 @@ abstract mixin class $CredentialConfigCopyWith<$Res>  {
   factory $CredentialConfigCopyWith(CredentialConfig value, $Res Function(CredentialConfig) _then) = _$CredentialConfigCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'active_profile') String activeProfile, Map<String, AuthProfile> profiles
+@JsonKey(name: 'active_profile') String activeProfile,@JsonKey(toJson: _encodeProfiles) Map<String, AuthProfile> profiles
 });
 
 
@@ -454,7 +448,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'active_profile')  String activeProfile,  Map<String, AuthProfile> profiles)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'active_profile')  String activeProfile, @JsonKey(toJson: _encodeProfiles)  Map<String, AuthProfile> profiles)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CredentialConfig() when $default != null:
 return $default(_that.activeProfile,_that.profiles);case _:
@@ -475,7 +469,7 @@ return $default(_that.activeProfile,_that.profiles);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'active_profile')  String activeProfile,  Map<String, AuthProfile> profiles)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'active_profile')  String activeProfile, @JsonKey(toJson: _encodeProfiles)  Map<String, AuthProfile> profiles)  $default,) {final _that = this;
 switch (_that) {
 case _CredentialConfig():
 return $default(_that.activeProfile,_that.profiles);case _:
@@ -495,7 +489,7 @@ return $default(_that.activeProfile,_that.profiles);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'active_profile')  String activeProfile,  Map<String, AuthProfile> profiles)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'active_profile')  String activeProfile, @JsonKey(toJson: _encodeProfiles)  Map<String, AuthProfile> profiles)?  $default,) {final _that = this;
 switch (_that) {
 case _CredentialConfig() when $default != null:
 return $default(_that.activeProfile,_that.profiles);case _:
@@ -510,12 +504,12 @@ return $default(_that.activeProfile,_that.profiles);case _:
 @JsonSerializable()
 
 class _CredentialConfig implements CredentialConfig {
-  const _CredentialConfig({@JsonKey(name: 'active_profile') this.activeProfile = 'default',  Map<String, AuthProfile> profiles = const {}}): _profiles = profiles;
+  const _CredentialConfig({@JsonKey(name: 'active_profile') this.activeProfile = 'default', @JsonKey(toJson: _encodeProfiles)  Map<String, AuthProfile> profiles = const {}}): _profiles = profiles;
   factory _CredentialConfig.fromJson(Map<String, dynamic> json) => _$CredentialConfigFromJson(json);
 
 @override@JsonKey(name: 'active_profile') final  String activeProfile;
  final  Map<String, AuthProfile> _profiles;
-@override@JsonKey() Map<String, AuthProfile> get profiles {
+@override@JsonKey(toJson: _encodeProfiles) Map<String, AuthProfile> get profiles {
   if (_profiles is EqualUnmodifiableMapView) return _profiles;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_profiles);
@@ -557,7 +551,7 @@ abstract mixin class _$CredentialConfigCopyWith<$Res> implements $CredentialConf
   factory _$CredentialConfigCopyWith(_CredentialConfig value, $Res Function(_CredentialConfig) _then) = __$CredentialConfigCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'active_profile') String activeProfile, Map<String, AuthProfile> profiles
+@JsonKey(name: 'active_profile') String activeProfile,@JsonKey(toJson: _encodeProfiles) Map<String, AuthProfile> profiles
 });
 
 

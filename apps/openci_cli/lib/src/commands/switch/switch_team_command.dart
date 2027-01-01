@@ -134,7 +134,7 @@ class SwitchTeamCommand extends Command<int> {
       final profile = await readAuthenticatedProfile(_credentialStore);
       final server = Uri.tryParse(profile?.serverUrl ?? '');
       if (profile != null &&
-          profile.hasUserSession &&
+          profile.isSupabase &&
           profile.token.trim().isNotEmpty &&
           server != null &&
           (server.scheme == 'http' || server.scheme == 'https') &&

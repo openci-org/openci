@@ -65,43 +65,38 @@ void main() {
         expect(message.toString(), isNot(contains('001205')));
       }),
     );
-    expect(result?.password, '001205');
+    expect(result?.code, '001205');
     expect(input.echoMode, isTrue);
   });
 
-  test(
-    'hides the password, trims the email and restores terminal echo',
-    () async {
-      final input = _Input();
-      addTearDown(input.controller.close);
-      final messages = <Object?>[];
-      final output = _Output((message) {
-        messages.add(message);
-        if (message == t.login.emailPrompt) {
-          expect(input.echoMode, isTrue);
-          input.controller.add(utf8.encode(' user@example.com \n'));
-        } else if (message == t.login.passwordPrompt) {
-          expect(input.echoMode, isFalse);
-          input.controller.add(utf8.encode(' private password 日本語 \n'));
-        }
-      });
+  test('hides the code, trims the email and restores terminal echo', () async {
+    final input = _Input();
+    addTearDown(input.controller.close);
+    final messages = <Object?>[];
+    final output = _Output((message) {
+      messages.add(message);
+      if (message == t.login.emailPrompt) {
+        expect(input.echoMode, isTrue);
+        input.controller.add(utf8.encode(' user@example.com \n'));
+      } else if (message == t.login.otpPrompt) {
+        expect(input.echoMode, isFalse);
+        input.controller.add(utf8.encode(' 001234 \n'));
+      }
+    });
 
-      final credentials = await readLoginCredentials(
-        input: input,
-        output: output,
-        interruptSignals: const Stream.empty(),
-      );
+    final credentials = await readLoginCredentials(
+      input: input,
+      sendOtp: (_) async {},
+      output: output,
+      interruptSignals: const Stream.empty(),
+    );
 
-      expect(credentials, (
-        email: 'user@example.com',
-        password: ' private password 日本語 ',
-      ));
-      expect(input.echoMode, isTrue);
-      expect(messages.join(), isNot(contains('private password')));
-    },
-  );
+    expect(credentials, (email: 'user@example.com', code: ' 001234 '));
+    expect(input.echoMode, isTrue);
+    expect(messages.join(), isNot(contains('001234')));
+  });
 
-  test('cancelling during password input restores terminal echo', () async {
+  test('cancelling during code input restores terminal echo', () async {
     final input = _Input();
     final signals = StreamController<ProcessSignal>();
     addTearDown(input.controller.close);
@@ -109,7 +104,7 @@ void main() {
     final output = _Output((message) {
       if (message == t.login.emailPrompt) {
         input.controller.add(utf8.encode('user@example.com\n'));
-      } else if (message == t.login.passwordPrompt) {
+      } else if (message == t.login.otpPrompt) {
         expect(input.echoMode, isFalse);
         signals.add(ProcessSignal.sigint);
       }
@@ -117,6 +112,7 @@ void main() {
 
     final credentials = await readLoginCredentials(
       input: input,
+      sendOtp: (_) async {},
       output: output,
       interruptSignals: signals.stream,
     );
@@ -130,7 +126,11 @@ void main() {
     final messages = <Object?>[];
 
     expect(
-      await readLoginCredentials(input: input, output: _Output(messages.add)),
+      await readLoginCredentials(
+        sendOtp: (_) async => fail('Unexpected OTP'),
+        input: input,
+        output: _Output(messages.add),
+      ),
       isNull,
     );
     expect(input.echoMode, isTrue);

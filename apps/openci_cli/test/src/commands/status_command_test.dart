@@ -90,13 +90,13 @@ void main() {
       customFilePath: p.join(root.path, 'credentials.json'),
     );
     profile = AuthProfile(
-      firebaseProjectId: 'test-project',
+      supabasePublishableKey: 'sb_publishable_test',
       serverUrl: 'https://ci.example.com/proxy/',
       token: token,
       teamId: 'team-current',
-      authType: 'firebase',
+      authType: 'supabase',
       refreshToken: refreshToken,
-      firebaseApiKey: 'test-api-key',
+
       expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
     );
     await store.set(
@@ -191,15 +191,11 @@ void main() {
       expect(await run(), 0);
 
       final request = requests.single;
-      expect(request.method, 'POST');
-      expect(
-        request.url.toString(),
-        'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement',
-      );
+      expect(request.method, 'GET');
+      expect(request.url, teamsUrl('https://ci.example.com/proxy/'));
       expect(request.headers['authorization'], 'Bearer $token');
-      expect(jsonDecode(request.body), {
-        'data': {'action': 'list'},
-      });
+      expect(request.body, isEmpty);
+      expect(request.headers['apikey'], 'sb_publishable_test');
       expect(request.followRedirects, isFalse);
       expect(logger.output, output);
       expect(logger.errors, isEmpty);
@@ -226,47 +222,33 @@ void main() {
     ]);
   });
 
-  for (final (name, serverUrl, emulatorHost) in [
-    ('local', 'http://localhost:8080', '127.0.0.1:9099'),
-    ('remote', 'https://ci.example.com/proxy/', null),
+  for (final (name, serverUrl) in [
+    ('local', 'http://localhost:8080'),
+    ('remote', 'https://ci.example.com/proxy/'),
   ]) {
     test('refreshes and uses the active $name profile', () async {
       final active = profile.copyWith(
         serverUrl: serverUrl,
-        firebaseAuthEmulatorHost: emulatorHost,
         expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
       );
       await store.saveProfile(name, active);
       handler = (request) async {
         if (request.url.path.endsWith('/token')) {
-          expect(
-            request.url.toString(),
-            emulatorHost == null
-                ? 'https://securetoken.googleapis.com/v1/token?key=test-api-key'
-                : 'http://127.0.0.1:9099/securetoken.googleapis.com/v1/token?key=test-api-key',
-          );
-          expect(request.bodyFields, {
-            'grant_type': 'refresh_token',
-            'refresh_token': refreshToken,
-          });
+          expect(request.url, refreshUrl(serverUrl));
+          expect(jsonDecode(request.body), {'refresh_token': refreshToken});
           return response({
-            'id_token': 'rotated-token',
+            'access_token': 'rotated-token',
             'refresh_token': 'rotated-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           });
         }
-        expect(
-          request.url.toString(),
-          emulatorHost == null
-              ? 'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement'
-              : 'http://127.0.0.1:5001/test-project/asia-northeast1/teamManagement',
-        );
+        expect(request.url, teamsUrl(serverUrl));
         expect(request.headers['authorization'], 'Bearer rotated-token');
         return teamsResponse();
       };
 
       expect(await run(refreshExpected: true), 0);
-      expect(requests.map((request) => request.method), ['POST', 'POST']);
+      expect(requests.map((request) => request.method), ['POST', 'GET']);
       expect(logger.output, [
         'Profile: $name',
         'Server: $serverUrl',

@@ -40,8 +40,10 @@ class _TrackingClient extends MockClient {
 void main() {
   const token = 'private-delete-token';
   const privateValue = 'private-secret-value';
-  const profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+  final profile = AuthProfile(
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    expiresAt: DateTime.utc(2100),
     serverUrl: 'https://ci.example.com/proxy/',
     token: token,
     teamId: 'selected/team',
@@ -53,12 +55,6 @@ void main() {
   late List<_TrackingClient> clients;
   late MockClientHandler handler;
 
-  http.Response success() => functionResponse(
-    '{"success":true}',
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
   setUp(() async {
     LocaleSettings.setLocaleSync(AppLocale.en);
     root = await Directory.systemTemp.createTemp('openci-delete-secret-');
@@ -66,12 +62,11 @@ void main() {
       customFilePath: p.join(root.path, 'credentials.json'),
     );
     await store.set(
-      const CredentialConfig(
+      CredentialConfig(
         activeProfile: 'selected',
         profiles: {
           'selected': profile,
-          'unused': AuthProfile(
-            firebaseProjectId: 'test-project',
+          'unused': const AuthProfile(
             token: 'unused-token',
             teamId: 'unused-team',
           ),
@@ -81,7 +76,7 @@ void main() {
     logger = _RecordingLogger();
     requests = [];
     clients = [];
-    handler = (_) async => success();
+    handler = (_) async => savedSecret();
   });
 
   tearDown(() async {
@@ -108,6 +103,7 @@ void main() {
       () {
         final client = _TrackingClient((request) async {
           requests.add(request);
+          if (request.method == 'GET') return secretList([arguments.single]);
           return handler(request);
         });
         clients.add(client);
@@ -121,14 +117,15 @@ void main() {
 
     expect(await run(), 0);
 
-    final request = requests.single;
+    expect(requests.map(secretAction), ['list', 'delete']);
+    final request = requests.last;
     expect(request.method, 'POST');
     expect(request.url.toString(), secretFunctionUrl);
     expect(request.headers['authorization'], 'Bearer $token');
     expect(secretData(request), {
       'action': 'delete',
-      'teamId': profile.teamId,
-      'name': 'API_TOKEN',
+      'team_id': profile.teamId,
+      'id': 'secret-0',
     });
     expect(logger.output, [
       t.delete.secret.deleted(name: 'API_TOKEN', teamId: profile.teamId),
@@ -140,8 +137,8 @@ void main() {
     ]);
   });
 
-  test('rejects a malformed empty callable response', () async {
-    handler = (_) async => functionResponse('', 204);
+  test('rejects a malformed empty Edge Function response', () async {
+    handler = (_) async => http.Response('', 204);
     expect(await run(), 1);
     expect(logger.output, isEmpty);
     expect(logger.errors, isNotEmpty);
@@ -153,15 +150,16 @@ void main() {
     'name with spaces',
     '../another?key=value#fragment%2F',
   ]) {
-    test('preserves the exact name in JSON: $name', () async {
+    test('resolves the exact name to a secret ID: $name', () async {
       expect(await run([name]), 0);
 
-      final request = requests.single;
+      expect(requests.map(secretAction), ['list', 'delete']);
+      final request = requests.last;
       expect(request.method, 'POST');
       expect(secretData(request), {
         'action': 'delete',
-        'teamId': profile.teamId,
-        'name': name,
+        'team_id': profile.teamId,
+        'id': 'secret-0',
       });
       expect(request.url.hasQuery, isFalse);
       expect(request.url.hasFragment, isFalse);
@@ -174,10 +172,10 @@ void main() {
         'selected',
         profile.copyWith(teamId: 'team\x1b[2J'),
       );
-      handler = (_) async => functionResponse('{"success":true}', status);
+      handler = (_) async => http.Response('{"id":"secret-0"}', status);
 
       expect(await run(['A\nB']), status == 200 ? 0 : 1);
-      expect(secretData(requests.single)['name'], 'A\nB');
+      expect(secretData(requests.last)['id'], 'secret-0');
       expect(
         [...logger.output, ...logger.errors],
         [
@@ -276,36 +274,34 @@ void main() {
     expect(logger.errors, [t.delete.secret.loginRequired]);
   });
 
-  Future<void> expireFirebaseToken() => store.saveProfile(
+  Future<void> expireSupabaseToken() => store.saveProfile(
     'selected',
     profile.copyWith(
-      authType: 'firebase',
-      firebaseApiKey: 'test-api-key',
       refreshToken: 'private-refresh-token',
       expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
     ),
   );
 
-  test('refreshes Firebase authentication before deleting', () async {
-    await expireFirebaseToken();
+  test('refreshes Supabase authentication before deleting', () async {
+    await expireSupabaseToken();
     handler = (request) async {
-      if (request.url.host == 'securetoken.googleapis.com') {
-        return functionResponse(
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return http.Response(
           jsonEncode({
-            'id_token': 'refreshed-id-token',
+            'access_token': 'refreshed-id-token',
             'refresh_token': 'rotated-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           }),
           200,
         );
       }
       expect(request.method, 'POST');
       expect(request.headers['authorization'], 'Bearer refreshed-id-token');
-      return success();
+      return savedSecret();
     };
 
     expect(await run(), 0);
-    expect(requests, hasLength(2));
+    expect(requests, hasLength(3));
     final updated = (await store.getActiveProfile())!;
     expect(updated.token, 'refreshed-id-token');
     expect(updated.refreshToken, 'rotated-refresh-token');
@@ -314,12 +310,12 @@ void main() {
   });
 
   test('does not delete when refreshing authentication fails', () async {
-    await expireFirebaseToken();
+    await expireSupabaseToken();
     final credentials = await File(store.filePath).readAsBytes();
-    handler = (_) async => functionResponse(privateValue, 400);
+    handler = (_) async => http.Response(privateValue, 400);
 
     expect(await run(), 1);
-    expect(requests.single.url.host, 'securetoken.googleapis.com');
+    expect(requests.single.url.path, '/proxy/auth/v1/token');
     expect(logger.output, isEmpty);
     expect(logger.errors, [t.delete.secret.loginRequired]);
     expect(await File(store.filePath).readAsBytes(), credentials);
@@ -327,10 +323,10 @@ void main() {
 
   for (final status in [400, 401, 403, 404, 500, 302]) {
     test('reports HTTP $status without exposing the response body', () async {
-      handler = (_) async => functionResponse(privateValue, status);
+      handler = (_) async => http.Response(privateValue, status);
 
       expect(await run(), 1);
-      expect(requests, hasLength(1));
+      expect(requests.map(secretAction), ['list', 'delete']);
       expect(logger.output, isEmpty);
       expect(logger.errors, [
         switch (status) {

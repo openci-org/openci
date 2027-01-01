@@ -50,10 +50,10 @@ void main() {
     await credentials.saveProfile(
       'test',
       AuthProfile(
-        authType: 'firebase',
+        authType: 'supabase',
         token: 'test-token',
         teamId: 'team',
-        firebaseProjectId: 'demo-test',
+        supabasePublishableKey: 'sb_publishable_test',
         expiresAt: DateTime.now().add(const Duration(hours: 1)),
       ),
     );
@@ -62,11 +62,16 @@ void main() {
     status = 'SUCCESS';
     editDuringRun = false;
     client = MockClient((request) async {
-      if (request.url.host == 'storage.googleapis.com') {
-        expect(request.headers, isNot(contains('authorization')));
+      const id = 'aaaaaaaa-0000-0000-0000-000000000000';
+      if (request.method != 'POST') {
+        expect(request.url.queryParameters['file'], id);
+        expect(request.headers['Authorization'], 'Bearer test-token');
         expect(request.followRedirects, isFalse);
         if (request.method == 'PUT') {
-          expect(request.headers['x-goog-if-generation-match'], '0');
+          expect(
+            request.headers['x-genuineci-sha256'],
+            sha256.convert(request.bodyBytes).toString(),
+          );
           final tree = jsonDecode(utf8.decode(gzip.decode(request.bodyBytes)));
           expect(tree['files'], hasLength(2));
           actions.add('put');
@@ -74,7 +79,7 @@ void main() {
         }
         actions.add('get');
         if (editDuringRun) await source.writeAsString('name: edited');
-        return http.Response(
+        final bytes = utf8.encode(
           jsonEncode({
             'version': 1,
             'files': [
@@ -85,12 +90,16 @@ void main() {
               },
             ],
           }),
+        );
+        return http.Response.bytes(
+          bytes,
           200,
+          headers: {'x-genuineci-sha256': sha256.convert(bytes).toString()},
         );
       }
-      expect(request.url.path, '/goldenUpdates');
+      expect(request.url.path, '/functions/v1/build-artifacts');
       expect(request.headers['Authorization'], 'Bearer test-token');
-      final data = jsonDecode(request.body)['data'] as Map;
+      final data = jsonDecode(request.body) as Map;
       expect(data['repository'], 'example/app');
       expect(data['teamId'], 'team');
       final action = data['action'] as String;
@@ -98,16 +107,12 @@ void main() {
       if (action != 'prepare') requestIds.add(data['requestId'] as String);
       final result = switch (action) {
         'prepare' => {'uid': 'user', 'base': null},
-        'upload' => {'url': 'https://storage.googleapis.com/test/source'},
+        'upload' => {'url': id},
         'start' => {'id': 'test-job'},
-        'status' => {
-          'id': 'test-job',
-          'status': status,
-          'url': 'https://storage.googleapis.com/test/result',
-        },
+        'status' => {'id': 'test-job', 'status': status, 'url': id},
         _ => fail('Unexpected action $action'),
       };
-      return http.Response(jsonEncode({'result': result}), 200);
+      return http.Response(jsonEncode(result), 200);
     });
   });
   tearDown(() => temp.delete(recursive: true));

@@ -127,24 +127,17 @@ class OpenCICompletionCommand extends HandleCompletionRequestCommand<int> {
     };
     try {
       final config = await readCredentials();
-      final firebaseServer = parsed?.option('server');
       final server = _serverUrl(
-        firebaseServer ??
-            parsed?.option('supabase-url') ??
-            cloudProfile.serverUrl,
+        parsed?.option('supabase-url') ?? cloudProfile.serverUrl,
       );
       for (final profile in config.profiles.values) {
-        if (isRetiredCloudProfile(profile)) continue;
+        if (!profile.isSupabase) continue;
         final profileServer = _serverUrl(profile.serverUrl);
         if (profileServer == null) continue;
-        if (option.name == (profile.isSupabase ? 'supabase-url' : 'server')) {
+        if (option.name == 'supabase-url') {
           values.add(profileServer);
-        } else if (profileServer == server &&
-            profile.isSupabase == (firebaseServer == null)) {
-          if (option.name == 'team-id') values.add(profile.teamId);
-          if (option.name == 'firebase-api-key' && !profile.isSupabase) {
-            values.add(profile.firebaseApiKey);
-          }
+        } else if (profileServer == server && option.name == 'team-id') {
+          values.add(profile.teamId);
         }
       }
     } catch (_) {

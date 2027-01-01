@@ -198,12 +198,18 @@ void main() {
 
   test('login rejects a remote server URL without HTTPS', () async {
     await expectLater(
-      runner.run(['login', '--server', 'http://ci.example.com']),
+      runner.run([
+        'login',
+        '--supabase-url',
+        'http://ci.example.com',
+        '--supabase-publishable-key',
+        'sb_publishable_test',
+      ]),
       throwsA(
         isA<UsageException>().having(
           (error) => error.message,
           'message',
-          t.login.serverRequired,
+          t.login.supabaseOptions,
         ),
       ),
     );
@@ -229,7 +235,7 @@ void main() {
         ('openci register ', ['secret', 'secretFile']),
         ('openci delete ', ['secret']),
         ('openci switch ', ['team']),
-        ('openci login --ser', ['--server']),
+        ('openci login --supabase-u', ['--supabase-url']),
         ('openci --no-check', ['--no-check-updates']),
       ]) {
         test('$shell completes "$line" without checking for updates', () async {

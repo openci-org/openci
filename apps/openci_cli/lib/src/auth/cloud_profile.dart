@@ -1,5 +1,4 @@
 import '../credential_store/credential_config.dart';
-import 'firebase_auth_client.dart';
 
 // Public client settings from openci/apps/dashboard/release_profile.dart.
 const cloudProfile = AuthProfile(
@@ -13,14 +12,3 @@ bool isCloudSupabase(AuthProfile profile) =>
     profile.isSupabase &&
     profile.serverUrl.replaceFirst(RegExp(r'/+$'), '') ==
         cloudProfile.serverUrl;
-
-// A Firebase session cannot authenticate the same email address on Supabase.
-// Never refresh or forward the old Cloud credentials.
-bool isRetiredCloudProfile(AuthProfile profile) =>
-    !profile.isSupabase &&
-    profile.firebaseAuthEmulatorHost == null &&
-    (profile.firebaseApiKey == legacyCloudApiKey ||
-        profile.firebaseProjectId == 'openci-b1b91' ||
-        (profile.firebaseApiKey.isEmpty &&
-            Uri.tryParse(profile.serverUrl)?.host ==
-                'openci-worker-01.tail4beb18.ts.net'));
