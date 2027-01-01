@@ -179,6 +179,7 @@ async function steps(
           logs.output,
           {
             cwd: command.cwd,
+            ...(command.stdin ? { stdin: command.stdin } : {}),
             environment: basic
               ? {
                 GIT_AUTH_HEADER: "Authorization: Basic " + basic,

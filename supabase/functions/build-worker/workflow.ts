@@ -17,6 +17,8 @@ import type { Claim, Sql } from "./build.ts";
 
 export type Step = {
   argv: string[];
+  stdin?: string;
+  golden?: true;
   cwd?: string;
   environment?: Record<string, string>;
   fetch?: Repo | "anonymous";
@@ -31,7 +33,7 @@ export type Secret = { name: string; value: string };
 
 // Fetch the Vault values and pin their versions in one database snapshot.
 // A bearer is independent of the worker's lease owner and never stored in PG.
-export async function workflowEnvironment(sql: Sql, claim: Claim, step: Step) {
+async function secretEnvironment(sql: Sql, claim: Claim, step: Step) {
   if (!step.useSecrets) return stepEnvironment(step, []);
   const { job_id, run_id, owner } = claim;
   const url = Deno.env.get("BUILD_CACHE_URL");
@@ -80,6 +82,38 @@ export async function workflowEnvironment(sql: Sql, claim: Claim, step: Step) {
   return result;
 }
 
+export async function workflowEnvironment(sql: Sql, claim: Claim, step: Step) {
+  const result = await secretEnvironment(sql, claim, step);
+  if (!step.useSecrets && !step.golden) return result;
+  const url = Deno.env.get("BUILD_ARTIFACT_URL");
+  if (!url?.startsWith("https://")) {
+    if (step.golden) throw new Error("Golden transfers disabled");
+    return result;
+  }
+  const token = randomBytes(32).toString("hex");
+  const [lease] = await sql`select * from private.issue_artifacts(
+    ${claim.run_id},${claim.owner},${
+    createHash("sha256").update(token).digest("hex")
+  })`;
+  if (!lease || !!lease.golden !== !!step.golden) {
+    throw new Error("Artifact lease expired");
+  }
+  result.environment = {
+    ...result.environment,
+    OPENCI_ARTIFACT_TOKEN: token,
+    OPENCI_ARTIFACT_URL: url,
+    ...(lease.golden
+      ? {
+        OPENCI_GOLDEN_PACKAGE: lease.package,
+        OPENCI_GOLDEN_FLUTTER: lease.flutter ?? "",
+      }
+      : {}),
+  };
+  result.masks.add(token);
+  result.masks.add(Buffer.from(token).toString("base64"));
+  return result;
+}
+
 // The SDK reads these values from Platform.environment. Do not modify the
 // shared environment used by pub get or put credentials in the step list.
 export function stepEnvironment(step: Step, rows: Secret[]) {
@@ -116,6 +150,20 @@ export function stepEnvironment(step: Step, rows: Secret[]) {
 // A manual build keeps its original argv. A GitHub build is runnable only
 // while this exact installation and repository are enabled for this team.
 export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
+  if (claim.commands[0]?.[0] === "genuineci-golden") {
+    const stdin = Deno.env.get("GOLDEN_STEP_SOURCE");
+    if (!stdin || claim.machine !== "linux-medium") {
+      throw new Error("Golden renderer unavailable");
+    }
+    const script = "/home/admin/genuineci-golden.dart";
+    return [
+      {
+        argv: ["/usr/bin/dd", "of=" + script, "status=none", "oflag=excl"],
+        stdin,
+      },
+      { argv: ["/home/admin/fvm/default/bin/dart", script], golden: true },
+    ];
+  }
   const [job] =
     await sql`select j.repository_full_name,j.run_number,b.checkout_sha,b.workflow_path,
     b.base_sha,b.flutter_version,e.installation_id,e.repository_id,e.source,e.host,e.app_id
