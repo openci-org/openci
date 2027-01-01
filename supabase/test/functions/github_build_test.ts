@@ -373,6 +373,31 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
       },
     );
     await t.step(
+      "genuineci takes precedence before filtering or approval",
+      async () => {
+        const primary = { path: "genuineci", type: "tree", sha: directory };
+        const legacy = { path: "openci", type: "tree", sha: "1".repeat(40) };
+        const tree = (entries: unknown[]) =>
+          routes.set("/git/trees/" + root, { truncated: false, tree: entries });
+        const preferred = "genuineci/" + blob.path;
+        for (const entries of [[legacy, primary], [primary]]) {
+          tree(entries);
+          deepStrictEqual((await discover(repo, push)).workflows, [
+            { path: preferred, source },
+          ]);
+          deepStrictEqual((await discover(repo, push, [path])).workflows, []);
+        }
+        tree([legacy, primary]);
+        routes.set("/git/trees/" + directory + "?recursive=1", {
+          truncated: false,
+          tree: [],
+        });
+        deepStrictEqual((await discover(repo, push)).workflows, []);
+        tree([]);
+        deepStrictEqual((await discover(repo, push)).workflows, []);
+      },
+    );
+    await t.step(
       "Checks reuse the job's external ID after a lost response",
       async () => {
         permissions = { checks: "write" };

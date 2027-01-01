@@ -8,7 +8,12 @@ import { workflowSteps } from "../../functions/build-worker/workflow.ts";
 import { sync } from "../../functions/github-builds/index.ts";
 import { handle } from "../../functions/github-webhook/index.ts";
 
-Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", async () => {
+for (const root of ["genuineci", "openci"]) {
+  Deno.test(`Signed PR to Linux and macOS, Checks, pinned retry and revocation (${root})`, () =>
+    signedPR(root));
+}
+
+async function signedPR(root: string) {
   equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");
   const sql = database(),
     worker = database(undefined, "genuineci_build_worker"),
@@ -27,8 +32,8 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     GITHUB_WEBHOOK_SECRET: "fixture",
     PLANNER_URL: "http://planner.test/plan",
     BUILD_CACHE_URL: "https://ci.example.test/functions/v1/build-cache",
-    LIGHTNING_WORKFLOWS: "openci/supabase/ci.dart",
-    GENUINECI_FORK_WORKFLOWS: "openci/supabase/ci.dart",
+    LIGHTNING_WORKFLOWS: root + "/supabase/ci.dart",
+    GENUINECI_FORK_WORKFLOWS: root + "/supabase/ci.dart",
     LIGHTNING_APK_SHA256: "f".repeat(64),
   };
   const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
@@ -38,8 +43,8 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     baseSha = "b".repeat(40),
     checkoutSha = "c".repeat(40);
   const repository = { id: 42, full_name: "org/app", private: false };
-  const path = "openci/supabase/ci.dart", name = "ci: Supabase";
-  const macPath = "openci/macos.dart";
+  const path = root + "/supabase/ci.dart", name = "ci: Supabase";
+  const macPath = root + "/macos.dart";
   const workflows = [path, macPath].map((path) => ({
     path,
     source: "void main() {}",
@@ -324,7 +329,7 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
       "--source=" + baseSha,
       "--worktree",
       "--",
-      "openci",
+      root,
     ]);
     equal(forkSteps.at(-1)?.argv.at(-1), path);
     ok(forkSteps.every((step) => !step.useSecrets && !step.lightning));
@@ -414,7 +419,7 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     await sql`delete from auth.users where id=${member}`;
     await Promise.all([sql.end(), worker.end()]);
   }
-});
+}
 
 Deno.test("Only enabled workflows run, a late revision cannot supersede a newer PR", async () => {
   equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");

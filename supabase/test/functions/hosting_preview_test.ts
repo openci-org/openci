@@ -17,6 +17,24 @@ Deno.test("Only same-repository OpenCI Hosting PRs collect a preview", () => {
   const repo = "openci-org/openci";
   const source = { pullNumber: 42 };
   deepStrictEqual(previewTarget("github.com", repo, dashboard, source), target);
+  deepStrictEqual(
+    previewTarget(
+      "github.com",
+      repo,
+      "genuineci/apps/dashboard/web/hosting.dart",
+      source,
+    ),
+    target,
+  );
+  equal(
+    previewTarget(
+      "github.com",
+      repo,
+      "other/apps/dashboard/web/hosting.dart",
+      source,
+    ),
+    undefined,
+  );
   deepStrictEqual(previewTarget("github.com", repo, website, source), {
     site: "openci-b1b91",
     pull: 42,

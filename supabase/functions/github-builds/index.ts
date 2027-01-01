@@ -1,4 +1,5 @@
 import { database, githubApp } from "../_shared/github.ts";
+import { workflowRoot } from "../_shared/workflow_path.ts";
 import {
   type Check,
   discover,
@@ -106,7 +107,7 @@ async function planNext(sql: Sql, read: typeof discover) {
         if (
           !paths.delete(path) || typeof skipped !== "boolean" ||
           typeof cancelPreviousRuns !== "boolean" ||
-          !/^openci\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.dart$/.test(path) ||
+          !workflowRoot(path) ||
           (flutterVersion !== null && !/^\d+\.\d+\.\d+$/.test(flutterVersion))
         ) throw new Error("Invalid plan");
         if (cancelPreviousRuns && source.pullNumber !== null && !skipped) {

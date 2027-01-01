@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
 import { githubApp } from "../_shared/github.ts";
+import { workflowRoot } from "../_shared/workflow_path.ts";
 import {
   previewDir,
   type PreviewTarget,
@@ -171,6 +172,8 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
       }),
   };
   const mac = claim.machine === "macos-latest";
+  const root = workflowRoot(job.workflow_path);
+  if (!root) throw new Error("Invalid workflow path");
   const preview = mac
     ? undefined
     : previewTarget(host, repo.fullName, job.workflow_path, source);
@@ -266,7 +269,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
           "--source=" + job.base_sha,
           "--worktree",
           "--",
-          "openci",
+          root,
         ],
       }]
       : []),
