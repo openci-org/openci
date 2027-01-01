@@ -1,6 +1,13 @@
-import { deepStrictEqual, equal, ok, rejects } from "node:assert/strict";
+import {
+  deepStrictEqual,
+  equal,
+  ok,
+  rejects,
+  throws,
+} from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { database } from "../../functions/_shared/database.ts";
+import { releaseWorkflows } from "../../functions/_shared/github_build.ts";
 import { type Claim, runBuild } from "../../functions/build-worker/build.ts";
 import {
   workflowEnvironment,
@@ -8,6 +15,71 @@ import {
 } from "../../functions/build-worker/workflow.ts";
 import { sync } from "../../functions/github-builds/index.ts";
 import { handle } from "../../functions/github-webhook/index.ts";
+
+Deno.test("Release grants follow the exact App, team, installation, repository and path", () => {
+  const teamId = crypto.randomUUID();
+  const repo = {
+    appId: "77",
+    teamId,
+    installationId: 9,
+    repositoryId: 42,
+    fullName: "org/app",
+  };
+  const path = "openci/delivery.dart", legacy = "openci/legacy.dart";
+  const target = `77:${teamId}:9:42:${path}`;
+  const keys = [
+    "GITHUB_APP_ID",
+    "GITHUB_MIGRATION_APP",
+    "GENUINECI_RELEASE_WORKFLOWS",
+    "GENUINECI_RELEASE_TARGETS",
+  ];
+  const saved = keys.map((key) => [key, Deno.env.get(key)] as const);
+  try {
+    Deno.env.set("GITHUB_APP_ID", "77");
+    Deno.env.delete("GITHUB_MIGRATION_APP");
+    Deno.env.delete("GENUINECI_RELEASE_TARGETS");
+    Deno.env.set("GENUINECI_RELEASE_WORKFLOWS", legacy);
+    deepStrictEqual(releaseWorkflows(repo), [legacy]);
+    Deno.env.set("GENUINECI_RELEASE_TARGETS", JSON.stringify([target]));
+    deepStrictEqual(releaseWorkflows(repo), [path]);
+    for (
+      const changed of [
+        { appId: "78" },
+        { teamId: crypto.randomUUID() },
+        { installationId: 19 },
+        { repositoryId: 420 },
+      ]
+    ) deepStrictEqual(releaseWorkflows({ ...repo, ...changed }), []);
+    for (
+      const invalid of ["", "{}", "[1]", JSON.stringify([target + ":extra"])]
+    ) {
+      Deno.env.set("GENUINECI_RELEASE_TARGETS", invalid);
+      throws(() => releaseWorkflows(repo), /Invalid release targets/);
+    }
+    Deno.env.set("GITHUB_MIGRATION_APP", `78:10:43:${teamId}`);
+    Deno.env.delete("GENUINECI_RELEASE_TARGETS");
+    deepStrictEqual(releaseWorkflows(repo), []);
+    const reserved = {
+      ...repo,
+      appId: "78",
+      installationId: 10,
+      repositoryId: 43,
+    };
+    deepStrictEqual(releaseWorkflows(reserved), [legacy]);
+    deepStrictEqual(
+      releaseWorkflows({ ...reserved, teamId: crypto.randomUUID() }),
+      [],
+    );
+    Deno.env.set("GENUINECI_RELEASE_TARGETS", JSON.stringify([target]));
+    deepStrictEqual(releaseWorkflows(reserved), [legacy]);
+    deepStrictEqual(releaseWorkflows(repo), [path]);
+  } finally {
+    for (const [k, v] of saved) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
+});
 
 Deno.test("Published releases pin the tag once and isolate delivery credentials by event", async () => {
   equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");
@@ -21,7 +93,13 @@ Deno.test("Published releases pin the tag once and isolate delivery credentials 
     GITHUB_APP_ID: "77",
     GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
     GITHUB_WEBHOOK_SECRET: "fixture",
+    GITHUB_MIGRATION_APP: `78:10:43:${member}`,
+    GITHUB_MIGRATION_WEBHOOK_SECRET: "other-fixture",
     GENUINECI_RELEASE_WORKFLOWS: path + ",openci/disabled.dart",
+    GENUINECI_RELEASE_TARGETS: JSON.stringify([
+      `77:${team}:9:42:${path}`,
+      `77:${team}:9:42:openci/disabled.dart`,
+    ]),
     PLANNER_URL: "http://planner.test/plan",
   };
   const saved = Object.keys(settings).map((k) => [k, Deno.env.get(k)] as const);
@@ -113,11 +191,11 @@ Deno.test("Published releases pin the tag once and isolate delivery credentials 
     if (release) {
       equal(context.branch, "refs/tags/" + tag);
       equal(context.commitSha, commit);
-      Deno.env.delete("GENUINECI_RELEASE_WORKFLOWS");
+      Deno.env.set("GENUINECI_RELEASE_TARGETS", "[]");
       await rejects(workflowSteps(worker, job), /Release workflow unavailable/);
       Deno.env.set(
-        "GENUINECI_RELEASE_WORKFLOWS",
-        settings.GENUINECI_RELEASE_WORKFLOWS,
+        "GENUINECI_RELEASE_TARGETS",
+        settings.GENUINECI_RELEASE_TARGETS,
       );
     }
     deepStrictEqual(
@@ -181,11 +259,41 @@ Deno.test("Published releases pin the tag once and isolate delivery credentials 
         .length,
       0,
     );
+    // An identical path granted to a different repository or the migration
+    // App must not trigger discovery on this installation.
+    Deno.env.set(
+      "GENUINECI_RELEASE_TARGETS",
+      JSON.stringify([`77:${team}:9:41:${path}`]),
+    );
+    await send("release", {
+      action: "published",
+      release: { ...release, id: 11 },
+    });
+    let discoveries = 0;
+    await sync(sql, () => {
+      discoveries++;
+      throw new Error("Unexpected release discovery");
+    });
+    equal(discoveries, 0);
+    equal(
+      (await sql`select due from private.github_events where team_id=${team}`)[
+        0
+      ].due,
+      null,
+    );
+    equal(
+      (await sql`select from public.build_jobs where team_id=${team}`).length,
+      0,
+    );
+    Deno.env.set(
+      "GENUINECI_RELEASE_TARGETS",
+      settings.GENUINECI_RELEASE_TARGETS,
+    );
     await send("release", { action: "published", release });
     await run("release", tag, ["FIXTURE_GENERAL", "FIXTURE_RELEASE"]);
     await send("release", { action: "published", release });
     const events =
-      await sql`select source from private.github_events where team_id=${team}`;
+      await sql`select source from private.github_events where team_id=${team} and source->>'releaseId'='12'`;
     equal(events.length, 1);
     equal(events[0].source.headSha, commit);
     await send("pull_request", {

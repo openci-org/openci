@@ -20,6 +20,7 @@ const envVars = [
   "GITHUB_DASHBOARD_URL",
   "PLANNER_URL",
   "GENUINECI_FORK_WORKFLOWS",
+  "GENUINECI_RELEASE_TARGETS",
   "GENUINECI_RELEASE_WORKFLOWS",
   "INCUS_ORIGIN",
   "INCUS_PROJECT",
@@ -39,6 +40,8 @@ const envVars = [
   "LIGHTNING_IOS_SHA256",
 ].flatMap((key) => {
   const value = Deno.env.get(key);
+  // An empty scoped list must never restore legacy path-wide release grants.
+  if (key === "GENUINECI_RELEASE_TARGETS" && value === "") return [[key, "[]"]];
   return value ? [[key, value]] : [];
 });
 

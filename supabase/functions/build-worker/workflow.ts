@@ -190,7 +190,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
   const source: Source = job.source;
   if (
     source.releaseId !== undefined && (
-      !releaseWorkflows().includes(job.workflow_path) ||
+      !releaseWorkflows(repo).includes(job.workflow_path) ||
       source.pullNumber !== null ||
       job.checkout_sha !== source.headSha
     )

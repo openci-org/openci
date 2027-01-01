@@ -28,9 +28,37 @@ export function forkWorkflows() {
     .map((path) => path.trim()).filter(Boolean);
 }
 
-export function releaseWorkflows() {
-  return (Deno.env.get("GENUINECI_RELEASE_WORKFLOWS") ?? "").split(",")
-    .map((path) => path.trim()).filter(Boolean);
+export function releaseWorkflows(repo: Repo): string[] {
+  if (!permitsBuild(repo)) return [];
+  const { migration } = githubApp();
+  const raw = Deno.env.get("GENUINECI_RELEASE_TARGETS");
+  // On a dual-App host the old path list belongs exclusively to the pinned
+  // repository. A single-App host can opt into scoped grants independently.
+  if (migration ? repo.appId === migration.appId : raw === undefined) {
+    return (Deno.env.get("GENUINECI_RELEASE_WORKFLOWS") ?? "").split(",")
+      .map((path) => path.trim()).filter(Boolean);
+  }
+  if (raw === undefined) return [];
+  const prefix =
+    [repo.appId, repo.teamId, repo.installationId, repo.repositoryId].join(
+      ":",
+    ) + ":";
+  let targets: unknown;
+  try {
+    targets = JSON.parse(raw);
+  } catch {
+    throw new Error("Invalid release targets");
+  }
+  if (!Array.isArray(targets)) throw new Error("Invalid release targets");
+  const paths = new Set<string>();
+  for (const target of targets) {
+    if (typeof target !== "string") throw new Error("Invalid release targets");
+    if (!target.startsWith(prefix)) continue;
+    const path = target.slice(prefix.length);
+    if (!workflowRoot(path)) throw new Error("Invalid release targets");
+    paths.add(path);
+  }
+  return [...paths];
 }
 
 export type Check = {
