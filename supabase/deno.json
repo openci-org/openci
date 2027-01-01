@@ -1,5 +1,6 @@
 {
   "imports": {
+    "@google/genai": "npm:@google/genai@3.12.0/web",
     "postgres": "npm:postgres@3.4.9",
     "stripe": "npm:stripe@23.1.0",
     "uqr": "npm:uqr@0.1.3",

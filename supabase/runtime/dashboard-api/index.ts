@@ -84,7 +84,7 @@ export async function route(request: Request, runtime = EdgeRuntime) {
     if (post && !session) return new Response(null, { status: 401 });
     if (path === workflowAI) {
       service = "workflow-ai";
-      variables.push("OPENAI_API_KEY", "WORKFLOW_AI_MODEL");
+      variables.push("GEMINI_API_KEY", "WORKFLOW_AI_MODEL");
     } else {
       service = path === github ? "github-app" : "team-secrets";
       variables.push(

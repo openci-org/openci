@@ -22,18 +22,20 @@ function post(body: unknown = request) {
   );
 }
 
-function reply(value: unknown) {
+const providerUrl =
+  "https://generativelanguage.googleapis.com/v1/models/gemini-helium:generateContent";
+function reply(value: unknown, finishReason = "STOP") {
   return {
-    status: "completed",
-    output: [
-      { type: "reasoning" },
-      {
-        type: "message",
-        role: "assistant",
-        status: "completed",
-        content: [{ type: "output_text", text: JSON.stringify(value) }],
+    candidates: [{
+      finishReason,
+      content: {
+        role: "model",
+        parts: [
+          { thought: true, text: "ignored" },
+          { text: JSON.stringify(value) },
+        ],
       },
-    ],
+    }],
   };
 }
 
@@ -76,8 +78,8 @@ Deno.test("workflow AI verifies identity, reserves usage and validates both dire
   const settings = {
     SUPABASE_URL: "https://example.test",
     SUPABASE_ANON_KEY: "publishable",
-    OPENAI_API_KEY: "provider-key",
-    WORKFLOW_AI_MODEL: "test-model",
+    GEMINI_API_KEY: "provider-key",
+    WORKFLOW_AI_MODEL: "",
   };
   const previous = Object.keys(settings).map((key) =>
     [key, Deno.env.get(key)] as const
@@ -95,7 +97,8 @@ Deno.test("workflow AI verifies identity, reserves usage and validates both dire
         return Promise.resolve(Response.json(user));
       case "https://example.test/rest/v1/rpc/reserve_workflow_ai":
         return Promise.resolve(quota());
-      case "https://api.openai.com/v1/responses":
+      case providerUrl:
+      case providerUrl.replace("gemini-helium", "gemini-test"):
         return Promise.resolve(provider());
       default:
         throw new Error("Unexpected endpoint");
@@ -130,17 +133,49 @@ Deno.test("workflow AI verifies identity, reserves usage and validates both dire
           p_repository_id: repositoryId,
         });
         const ai = calls[2];
-        equal(ai.headers.get("authorization"), "Bearer provider-key");
+        equal(ai.url, providerUrl);
+        equal(ai.headers.get("x-goog-api-key"), "provider-key");
+        equal(ai.headers.has("authorization"), false);
         equal(ai.headers.has("apikey"), false);
+        for (const call of calls.slice(0, 2)) {
+          equal(call.headers.has("x-goog-api-key"), false);
+        }
         equal(ai.redirect, "error");
         const data = await ai.json();
-        equal(data.store, false);
-        equal(data.model, "test-model");
-        equal(data.text.format.strict, true);
-        equal(data.text.format.type, "json_schema");
+        equal(data.generationConfig.responseMimeType, "application/json");
+        equal(data.generationConfig.thinkingConfig.thinkingLevel, "MINIMAL");
+        equal(data.generationConfig.maxOutputTokens, 1200);
+        const schema = data.generationConfig.responseJsonSchema;
+        equal(schema.additionalProperties, false);
+        deepStrictEqual(schema.properties.flow.anyOf[0].required, [
+          "branch",
+          "push",
+          "pullRequest",
+        ]);
+        equal(JSON.stringify(data).includes("provider-key"), false);
         equal(JSON.stringify(data).includes(teamId), false);
         equal(JSON.stringify(data).includes(user.id), false);
-        deepStrictEqual(JSON.parse(data.input), { instruction, flow });
+        deepStrictEqual(data.contents, [{
+          role: "user",
+          parts: [{ text: JSON.stringify({ instruction, flow }) }],
+        }]);
+        calls.length = 0;
+      },
+    );
+
+    await t.step(
+      "Helium only needs the API key and the server can override the model",
+      async () => {
+        Deno.env.delete("WORKFLOW_AI_MODEL");
+        equal((await post()).status, 200);
+        equal(calls.at(-1)?.url, providerUrl);
+        Deno.env.set("WORKFLOW_AI_MODEL", "gemini-test");
+        equal((await post()).status, 200);
+        equal(
+          calls.at(-1)?.url,
+          providerUrl.replace("gemini-helium", "gemini-test"),
+        );
+        Deno.env.delete("WORKFLOW_AI_MODEL");
         calls.length = 0;
       },
     );
@@ -170,10 +205,10 @@ Deno.test("workflow AI verifies identity, reserves usage and validates both dire
             ...invalidFlows.map((flow) => ({ flow })),
           ]
         ) await denied(400, "invalid_request", { ...request, ...patch });
-        Deno.env.delete("OPENAI_API_KEY");
+        Deno.env.delete("GEMINI_API_KEY");
         await denied(503, "unavailable");
-        Deno.env.set("OPENAI_API_KEY", settings.OPENAI_API_KEY);
-        Deno.env.delete("WORKFLOW_AI_MODEL");
+        Deno.env.set("GEMINI_API_KEY", settings.GEMINI_API_KEY);
+        Deno.env.set("WORKFLOW_AI_MODEL", "gemini-../../other");
         await denied(503, "unavailable");
         Deno.env.set("WORKFLOW_AI_MODEL", settings.WORKFLOW_AI_MODEL);
         equal(calls.every((r) => r.url.endsWith("/auth/v1/user")), true);
@@ -190,7 +225,10 @@ Deno.test("workflow AI verifies identity, reserves usage and validates both dire
       await denied(503, "unavailable");
       quota = () => Response.json({}, { status: 500 });
       await denied(503, "unavailable");
-      equal(calls.some((r) => r.url.includes("api.openai.com")), false);
+      equal(
+        calls.some((r) => r.url.includes("generativelanguage.googleapis.com")),
+        false,
+      );
       quota = () => Response.json(true);
     });
 
@@ -199,23 +237,42 @@ Deno.test("workflow AI verifies identity, reserves usage and validates both dire
       async () => {
         provider = () => Response.json(reply({ flow: null }));
         await denied(422, "unsupported");
-        const refusal = reply({});
-        refusal.output[1].content![0].type = "refusal";
-        provider = () => Response.json(refusal);
+        provider = () => Response.json(reply({}, "SAFETY"));
+        await denied(422, "unsupported");
+        provider = () =>
+          Response.json({ promptFeedback: { blockReason: "SAFETY" } });
         await denied(422, "unsupported");
         for (
           const data of [
             ...invalidFlows.map((flow) => reply({ flow })),
             reply({ flow, script: "echo" }),
-            { ...reply({ flow }), status: "incomplete" },
-            { status: "completed", output: [] },
+            reply({ flow }, "MAX_TOKENS"),
+            { candidates: [] },
+            { candidates: Array(2).fill(reply({ flow }).candidates[0]) },
+            {
+              candidates: [{
+                finishReason: "STOP",
+                content: { role: "model", parts: [{ text: "not JSON" }] },
+              }],
+            },
+            {
+              candidates: [{
+                finishReason: "STOP",
+                content: {
+                  role: "model",
+                  parts: [{ functionCall: { name: "run" } }],
+                },
+              }],
+            },
           ]
         ) {
           provider = () => Response.json(data);
           await denied(502, "provider_error");
         }
+        calls.length = 0;
         provider = () => new Response("internal details", { status: 500 });
         await denied(502, "provider_error");
+        equal(calls.filter((r) => r.url === providerUrl).length, 1);
         provider = () => {
           throw new Error("timeout");
         };

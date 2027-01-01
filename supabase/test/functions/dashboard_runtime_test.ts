@@ -78,7 +78,7 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
     "GITHUB_OAUTH_REDIRECT_URI",
   ];
   const secrets = ["TEAM_SECRETS_DB_URL"];
-  const workflowAI = ["OPENAI_API_KEY", "WORKFLOW_AI_MODEL"];
+  const workflowAI = ["GEMINI_API_KEY", "WORKFLOW_AI_MODEL"];
   const cache = ["BUILD_CACHE_DB_URL", "BUILD_CACHE_SERVICE_KEY"];
   const artifacts = ["BUILD_ARTIFACT_DB_URL", "BUILD_ARTIFACT_SERVICE_KEY"];
   const billing = [

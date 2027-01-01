@@ -1155,7 +1155,7 @@ class _Translations$flowEditor$ja extends Translations$flowEditor$en {
   String get current => '現在の設定';
   @override
   String get share =>
-      '変更の依頼文、対象ブランチ、イベントごとのステップをOpenAIに送ります。認証情報やソースコードを入力しないでください。';
+      '変更の依頼文、対象ブランチ、イベントごとのステップをGoogle Geminiに送ります。認証情報やソースコードを入力しないでください。';
   @override
   String get ask => '送信して変更案を確認';
   @override
@@ -1702,7 +1702,7 @@ extension on TranslationsJa {
       'flowEditor.webExample' => 'プッシュ時にWebビルドを追加',
       'flowEditor.current' => '現在の設定',
       'flowEditor.share' =>
-        '変更の依頼文、対象ブランチ、イベントごとのステップをOpenAIに送ります。認証情報やソースコードを入力しないでください。',
+        '変更の依頼文、対象ブランチ、イベントごとのステップをGoogle Geminiに送ります。認証情報やソースコードを入力しないでください。',
       'flowEditor.ask' => '送信して変更案を確認',
       'flowEditor.manual' => '手動で編集',
       'flowEditor.thinking' => '変更案を作成中…',

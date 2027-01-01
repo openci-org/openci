@@ -480,7 +480,7 @@
     "example": "Add analysis and unit tests to pull requests",
     "webExample": "Add a web build on push",
     "current": "Current settings",
-    "share": "OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.",
+    "share": "Google Gemini receives your request, target branch and steps per event. Keep credentials and source code out of the request.",
     "ask": "Send and review proposal",
     "manual": "Edit manually",
     "thinking": "Preparing a proposal…",

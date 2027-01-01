@@ -1,3 +1,4 @@
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { headers, userId } from "../_shared/auth.ts";
 import { env } from "../_shared/database.ts";
 import { positiveId } from "../_shared/github.ts";
@@ -41,30 +42,25 @@ const stepList = {
   items: { type: "string", enum: steps },
   maxItems: steps.length,
 };
-const format = {
-  type: "json_schema",
-  name: "workflow_proposal",
-  strict: true,
-  schema: {
-    type: "object",
-    additionalProperties: false,
-    required: ["flow"],
-    properties: {
-      flow: {
-        anyOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["branch", "push", "pullRequest"],
-            properties: {
-              branch: { type: "string", pattern: "^[A-Za-z0-9._/-]{1,128}$" },
-              push: stepList,
-              pullRequest: stepList,
-            },
+const responseJsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["flow"],
+  properties: {
+    flow: {
+      anyOf: [
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["branch", "push", "pullRequest"],
+          properties: {
+            branch: { type: "string", pattern: "^[A-Za-z0-9._/-]{1,128}$" },
+            push: stepList,
+            pullRequest: stepList,
           },
-          { type: "null" },
-        ],
-      },
+        },
+        { type: "null" },
+      ],
     },
   },
 };
@@ -119,9 +115,10 @@ export async function handle(request: Request) {
       !validFlow(flow)
     ) return failure(400, "invalid_request");
 
-    const key = env("OPENAI_API_KEY").trim();
-    const model = env("WORKFLOW_AI_MODEL").trim();
-    if (!key || !model) return failure(503, "unavailable");
+    const key = env("GEMINI_API_KEY").trim();
+    if (!key) return failure(503, "unavailable");
+    const model = Deno.env.get("WORKFLOW_AI_MODEL")?.trim() || "gemini-helium";
+    if (!/^gemini-[a-z0-9.-]+$/.test(model)) return failure(503, "unavailable");
     // Reuse the original JWT for membership and quota. No database password
     // or service-role key is available to this worker.
     const quota = await fetch(
@@ -165,46 +162,42 @@ async function propose(
   instruction: string,
   flow: unknown,
 ) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + key,
-      "Content-Type": "application/json",
+  // Use the fetch-based SDK entry point in the Deno Edge worker. Each
+  // reserved edit authorizes exactly one provider request.
+  const ai = new GoogleGenAI({
+    apiKey: key,
+    httpOptions: {
+      timeout: 35000,
+      retryOptions: { attempts: 1 },
+      fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
     },
-    body: JSON.stringify({
-      model,
-      store: false,
-      max_output_tokens: 1200,
-      instructions,
-      input: JSON.stringify({ instruction, flow }),
-      text: { format },
-    }),
-    redirect: "error",
-    signal: AbortSignal.timeout(35000),
+  });
+  const result = await ai.models.generateContent({
+    model,
+    contents: JSON.stringify({ instruction, flow }),
+    config: {
+      systemInstruction: instructions,
+      responseMimeType: "application/json",
+      responseJsonSchema,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+      maxOutputTokens: 1200,
+    },
   });
   const invalid = () => failure(502, "provider_error");
-  if (!response.ok) {
-    await response.body?.cancel();
-    return invalid();
-  }
-  const result = await response.json();
-  if (result.status !== "completed" || !Array.isArray(result.output)) {
-    return invalid();
-  }
-  const messages = result.output.filter((item: { type: string }) =>
-    item.type !== "reasoning"
-  );
+  if (result.promptFeedback?.blockReason) return failure(422, "unsupported");
+  if (result.candidates?.length !== 1) return invalid();
+  const [candidate] = result.candidates;
+  if (candidate.finishReason === "SAFETY") return failure(422, "unsupported");
   if (
-    messages.length !== 1 || messages[0].type !== "message" ||
-    messages[0].role !== "assistant" || messages[0].status !== "completed" ||
-    !Array.isArray(messages[0].content) || messages[0].content.length !== 1
-  ) return invalid();
-  const part = messages[0].content[0];
-  if (part.type === "refusal") return failure(422, "unsupported");
-  if (part.type !== "output_text" || typeof part.text !== "string") {
+    candidate.finishReason !== "STOP" || candidate.content?.role !== "model"
+  ) {
     return invalid();
   }
-  const proposal: unknown = JSON.parse(part.text);
+  const parts = candidate.content.parts?.filter((part) => !part.thought);
+  if (parts?.length !== 1 || typeof parts[0].text !== "string") {
+    return invalid();
+  }
+  const proposal: unknown = JSON.parse(parts[0].text);
   if (!exactKeys(proposal, "flow")) return invalid();
   if (proposal.flow === null) return failure(422, "unsupported");
   if (!validFlow(proposal.flow)) return invalid();

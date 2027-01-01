@@ -92,24 +92,27 @@ before connecting.
 
 ## Optional AI edits to workflow drafts
 
-Apply
-[the workflow quota migration](../migrations/20270101140000_workflow_ai.sql)
-with the other migrations. To enable proposals, set `OPENAI_API_KEY` and
-`WORKFLOW_AI_MODEL` in `supabase/.env.dashboard-api` after host configuration.
-Use single-quoted values, one setting per line, and keep file permissions
-at 0600. Choose a model that supports the Responses API and
-[Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
-Only the `workflow-ai` worker receives these variables. Recreate `dashboard-api`
-and Kong when deploying the new route. Leaving either variable unset disables
-proposals with HTTP 503. Manual editing stays available.
+Apply the [workflow quota](../migrations/20270101140000_workflow_ai.sql) and
+[draft storage](../migrations/20270101141000_flow_drafts.sql) migrations. After
+host configuration, set `GEMINI_API_KEY` in `supabase/.env.dashboard-api`. Use a
+single-quoted value on one line and keep file permissions at 0600. Only the
+`workflow-ai` worker receives the key. Keep it out of Flutter builds, repository
+secrets used by CI jobs and client requests.
+
+The default model is
+[Gemini Helium](https://aistudio.google.com/docs/models/gemini-helium)
+(`gemini-helium`). To override it, set `WORKFLOW_AI_MODEL` to a Gemini API model
+that supports structured JSON output and minimal thinking. Recreate
+`dashboard-api` and Kong when deploying the route. Without a key the endpoint
+returns HTTP 503. Manual editing stays available.
 
 `POST /functions/v1/workflow-ai` verifies the caller's session, team membership
 and active GitHub connection. The platform account must have a confirmed email.
 A proposal sends the instruction (up to 800 Unicode characters), branch and
-ordered push and pull request steps to OpenAI with `store: false`. Keep secrets
-and source code out of instructions. The worker has no GitHub or Vault
-credentials and returns only a validated flow for review. It never runs a build
-or writes a repository file.
+ordered push and pull request steps to the Google Gemini API. Keep secrets and
+source code out of instructions. The worker has no GitHub or Vault credentials
+and returns only a validated flow for review. It never runs a build or writes a
+repository file.
 
 The database allows 20 attempts per account per UTC day across all teams. Each
 provider request consumes one attempt even on failure. HTTP 429 means the daily

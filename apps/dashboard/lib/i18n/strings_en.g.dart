@@ -1643,9 +1643,9 @@ class Translations$flowEditor$en {
   /// en: 'Current settings'
   String get current => 'Current settings';
 
-  /// en: 'OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.'
+  /// en: 'Google Gemini receives your request, target branch and steps per event. Keep credentials and source code out of the request.'
   String get share =>
-      'OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.';
+      'Google Gemini receives your request, target branch and steps per event. Keep credentials and source code out of the request.';
 
   /// en: 'Send and review proposal'
   String get ask => 'Send and review proposal';
@@ -2274,7 +2274,7 @@ extension on Translations {
       'flowEditor.webExample' => 'Add a web build on push',
       'flowEditor.current' => 'Current settings',
       'flowEditor.share' =>
-        'OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.',
+        'Google Gemini receives your request, target branch and steps per event. Keep credentials and source code out of the request.',
       'flowEditor.ask' => 'Send and review proposal',
       'flowEditor.manual' => 'Edit manually',
       'flowEditor.thinking' => 'Preparing a proposal…',
