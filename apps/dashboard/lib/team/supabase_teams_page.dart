@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dashboard/admin/admin_dashboard.dart';
+import 'package:dashboard/admin/admin_data.dart';
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/billing/supabase_billing_page.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
@@ -50,6 +52,11 @@ class SupabaseTeamsPage extends HookConsumerWidget {
     final selectedId = useState(preferences.getString(selectionKey));
     final setup = useRef(true);
     final refresh = useState(0);
+    final permission = useMemoized(
+      () => isPlatformAdmin(client),
+      [client, user.id, refresh.value],
+    );
+    final admin = useFuture(permission, preserveState: false).data == true;
     final signingOut = useState(false);
     final deleting = useState(false);
 
@@ -409,19 +416,38 @@ class SupabaseTeamsPage extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.team.management),
+        title: Text(admin ? t.settings.title : t.team.management),
         centerTitle: false,
         toolbarHeight: 64,
         actions: [
-          IconButton(
-            tooltip: t.common.reload,
-            onPressed: loading ? null : reload,
-            icon: const Icon(Icons.refresh),
-          ),
-          TextButton(
-            onPressed: signingOut.value || deleting.value ? null : signOut,
-            child: Text(t.settings.logout),
-          ),
+          if (admin) ...[
+            AdminEntry(client: client),
+            PopupMenuButton<VoidCallback>(
+              onSelected: (action) => action(),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: reload,
+                  enabled: !loading,
+                  child: Text(t.common.reload),
+                ),
+                PopupMenuItem(
+                  value: signOut,
+                  enabled: !signingOut.value && !deleting.value,
+                  child: Text(t.settings.logout),
+                ),
+              ],
+            ),
+          ] else ...[
+            IconButton(
+              tooltip: t.common.reload,
+              onPressed: loading ? null : reload,
+              icon: const Icon(Icons.refresh),
+            ),
+            TextButton(
+              onPressed: signingOut.value || deleting.value ? null : signOut,
+              child: Text(t.settings.logout),
+            ),
+          ],
         ],
       ),
       body: SafeArea(

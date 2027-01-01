@@ -55,6 +55,34 @@ WebSockets. Keep PostgreSQL, the worker, Storage, the second local webhook port
 and Docker private. Verify OTP, repository authorization, a disposable PR and
 its Check link. Replay any GitHub deliveries missed during maintenance.
 
+## Dashboard administrators
+
+Apply the platform admin and dashboard migrations before serving the new UI.
+No account is an administrator by default. A database owner can grant access
+after verifying the intended Supabase Auth UUID and confirmed address. Supply
+both as psql variables over a private database connection.
+
+```sql
+insert into private.admin_users(user_id, is_admin)
+select id, true from auth.users
+where id = :'user_id'::uuid and lower(email) = lower(:'email')
+  and email_confirmed_at is not null and deleted_at is null
+on conflict (user_id) do update set is_admin = true
+returning user_id, is_admin;
+```
+
+Check that exactly one row was returned. To revoke the grant, set
+`private.admin_users.is_admin` to false for that UUID. Every operations RPC
+checks the grant and current verified address. Changing the address invalidates
+the grant. The application never grants platform privileges to team owners.
+
+The Admin screen covers completed runs over 24 hours and signups over seven
+days. Alerts are checked when the operator opens the bell. Support messages
+open in the operator's mail client. Mark contact only after sending.
+Resetting a balance requires confirmation and posts a whole-yen credit for
+the current Japan month. Usage records, fractional estimates and closed
+invoices are preserved.
+
 ## Deploy and monitor
 
 `deploy` builds the planner, pauses dispatch, refuses active VMs, applies new
