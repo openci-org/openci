@@ -100,8 +100,9 @@ npm run preview --workspace openci-website
 フォーマットの適用は `npm run fmt --workspace openci-website` です。
 
 `openci/apps/website/website_cicd.dart` はPRとdevelopへのpushで、依存取得・フォーマット・
-Next.jsとAstroの静的解析・ビルド・テストを `bash scripts/ci.sh` で実行します。
-このスクリプトはPATHにあるNode.js 24を使い、rootの `packageManager` で指定したnpmで依存取得と `npm run build:hosting` を実行します。
+Next.jsとAstroの静的解析・ビルド・テストを実行します。
+DartからPATHにあるNode.js 24とルートの `packageManager` で指定したnpmを使い、依存取得と `npm run build:hosting` を順に実行します。
+Hostingの認証情報はnpmの環境変数には渡しません。
 ローカルでは同じ処理を `npm run ci --workspace openci-website` で実行できます。
 
 ## Firebase Hosting
@@ -113,7 +114,8 @@ Next.jsとAstroの静的解析・ビルド・テストを `bash scripts/ci.sh` �
 旧 `/blog/…` と `/docs/…` は同じslugの `/ja/blog/…` と `/ja/docs/…` へ301転送します。
 Astroの開発・プレビューサーバーではHosting固有の旧URL転送は適用されません。
 
-OpenCI は PR ごとに1時間のプレビューを作り、URL を PR に投稿します。`develop` への push で本番を更新します。
+同一リポジトリの対象PRでは、7日間有効なプレビューを作成します。GitHub Checks でURLと有効期限を確認できます。
+対象の変更が `develop` に push されると本番を更新します。
 以下の手動コマンドは `apps/website` から実行します。
 
 ```sh
