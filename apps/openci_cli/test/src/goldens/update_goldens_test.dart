@@ -121,6 +121,36 @@ void main() {
   );
 
   test(
+    'Cloud billing can stop a Golden update before any snapshot is sent',
+    () async {
+      await credentials.saveProfile(
+        'test',
+        AuthProfile(
+          authType: 'supabase',
+          token: 'test-token',
+          teamId: 'aaaaaaaa-0000-0000-0000-000000000000',
+          serverUrl: 'https://ci.example.test',
+          supabasePublishableKey: 'sb_publishable_local',
+          expiresAt: DateTime.now().add(const Duration(hours: 1)),
+        ),
+      );
+      client = MockClient((request) async {
+        expect(request.method, 'POST');
+        final action = jsonDecode(request.body)['action'] as String;
+        actions.add(action);
+        return http.Response(switch (action) {
+          'prepare' => '{"uid":"self","base":null}',
+          'upload' => '{"status":"CARD_REQUIRED"}',
+          _ => fail('A missing card should prevent any work'),
+        }, 200);
+      });
+      expect(await run(), 1);
+      expect(actions, ['prepare', 'upload']);
+      expect(await golden.readAsString(), 'original');
+    },
+  );
+
+  test(
     'Supabase sends the full snapshot and receives verified PNGs on the selected host',
     () async {
       const id = 'aaaaaaaa-0000-0000-0000-000000000000';

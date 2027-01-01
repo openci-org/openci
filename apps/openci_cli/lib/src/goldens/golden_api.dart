@@ -33,6 +33,11 @@ class GoldenApi {
       try {
         final response = await _call(data);
         if (response.isSuccessful && response.body != null) {
+          if (response.body!['status'] == 'CARD_REQUIRED') {
+            throw const FormatException(
+              'Set up billing for the active team, then rerun the command.',
+            );
+          }
           return response.body!;
         }
         if (response.statusCode == 401) {
