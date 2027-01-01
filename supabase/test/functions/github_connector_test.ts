@@ -35,6 +35,9 @@ Deno.test("Only approved first connections enable CI, never renewals", async () 
       values (${host},1,${team},2,4,array[${path}]),(${host},1,${team},99,5,array[${path}])`;
     await sql`insert into private.ci_on_connect(host,app_id,owner_id)
       values (${host},1,2)`;
+    // A scoped operator rule wins over a host-wide consent requirement.
+    await sql`insert into private.ci_on_connect(host,app_id,macos,require_consent)
+      values (${host},1,true,true)`;
     await connect(4);
     await connect(5);
     const initial = { needs_authorization: false, installation_id: 3 };
@@ -63,6 +66,10 @@ Deno.test("Only approved first connections enable CI, never renewals", async () 
       await sql`select macos_workflows from public.github_repositories
       where host=${host} and repository_id in (7,8) order by repository_id`;
     deepStrictEqual(platforms.map((p) => p.macos_workflows), [[], null]);
+    await sql`delete from private.ci_on_connect where host=${host} and owner_id=2`;
+    await rejects(connect(10), { code: "GC001" });
+    await connect(7, 10);
+    equal((await settings(7)).installation_id, 10);
     await sql`delete from private.ci_on_connect where host=${host}`;
     await connect(9);
     equal((await settings(9)).linux_ci, false);

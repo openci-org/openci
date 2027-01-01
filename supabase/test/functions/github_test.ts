@@ -52,10 +52,11 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
   const delivery = crypto.randomUUID();
   const repoId = crypto.getRandomValues(new Uint32Array(1))[0] + 1;
   const sql = database();
+  const host = user + ".github.test";
   const settings = {
     SUPABASE_URL: "http://127.0.0.1:54321",
     SUPABASE_ANON_KEY: "test",
-    GITHUB_API_BASE_URL: "https://api.github.test/api/v3",
+    GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
     GITHUB_WEBHOOK_SECRET: "test",
     GITHUB_APP_ID: "77",
     GITHUB_APP_SLUG: "test",
@@ -138,6 +139,8 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
     await sql`insert into public.teams(id,name) values (${teamId},'Test'),(${other},'Other')`;
     equal((await post("exchange")).status, 403);
     await sql`insert into public.team_members(team_id,user_id) values (${teamId},${user}),(${other},${user})`;
+    await sql`insert into private.ci_on_connect(host,app_id,macos,require_consent)
+      values (${host},77,true,true)`;
     await t.step(
       "OAuth cannot claim the migration App's repository",
       async () => {
@@ -166,14 +169,28 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
           409,
         );
         canWrite = false;
-        equal((await confirm(s.reference)).status, 409);
+        equal((await confirm(s.reference, { ciConsent: true })).status, 409);
         canWrite = true;
-        equal((await confirm(s.reference)).status, 200);
+        equal((await confirm(s.reference)).status, 428);
+        equal((await confirm(s.reference, { ciConsent: "true" })).status, 428);
+        equal(await revoked(), undefined);
+        equal((await confirm(s.reference, { ciConsent: true })).status, 200);
+        const [initial] =
+          await sql`select linux_ci,linux_workflows,macos_workflows
+            from public.github_repositories where team_id=${teamId}`;
+        deepStrictEqual(initial, {
+          linux_ci: true,
+          linux_workflows: null,
+          macos_workflows: null,
+        });
         equal((await confirm(s.reference)).status, 403);
         const conflict = await session({ teamId: other });
         deepStrictEqual(conflict.repositories, []);
         equal(
-          (await confirm(conflict.reference, { teamId: other })).status,
+          (await confirm(conflict.reference, {
+            teamId: other,
+            ciConsent: true,
+          })).status,
           409,
         );
         equal(await revoked(), false);
@@ -182,6 +199,8 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
     await t.step(
       "reject modified bytes, invalidate access, confirm renewal, ignore replay",
       async () => {
+        await sql`update public.github_repositories set linux_ci=false
+          where team_id=${teamId}`;
         const body = JSON.stringify({
           action: "removed",
           installation: { id: 6 },
@@ -221,6 +240,14 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
         const renewal = await session({ renewId: repoId });
         equal(await revoked(), true);
         equal((await confirm(renewal.reference)).status, 200);
+        const again = await session();
+        equal(
+          (await confirm(again.reference, { ciConsent: true })).status,
+          200,
+        );
+        const [renewed] = await sql`select linux_ci
+          from public.github_repositories where team_id=${teamId}`;
+        equal(renewed.linux_ci, false);
         equal((await send(body)).status, 204);
         equal(await revoked(), false);
       },
@@ -244,6 +271,8 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
     );
   } finally {
     globalThis.fetch = original;
+    await sql`delete from private.ci_on_connect
+      where host=${host}`;
     await sql`delete from private.github_deliveries where delivery_id=${delivery}`;
     await sql`delete from public.teams where id in (${teamId},${other})`;
     await sql`delete from auth.users where id=${user}`;

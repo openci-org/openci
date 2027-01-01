@@ -4,8 +4,9 @@ begin;
 insert into auth.users(id) values (gen_random_uuid()) returning id as member_id \gset
 insert into public.teams(name) values ('Trial') returning id as team \gset
 insert into public.team_members(team_id,user_id) values (:'team',:'member_id');
-insert into private.ci_on_connect(host,app_id,owner_id,macos) values ('fixture.invalid',42,11,true);
+insert into private.ci_on_connect(host,app_id,macos,require_consent) values ('fixture.invalid',42,true,true);
 set local role genuineci_github_connector;
+select set_config('genuineci.ci_consent', :'team' || ':555', true);
 insert into public.github_repositories
   (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch)
   values (:'team','fixture.invalid',42,33,555,11,'example/second-app','main');
