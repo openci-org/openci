@@ -32,8 +32,11 @@ export async function receiveBuild(
     typeof repo.full_name !== "string" ||
     (installation.app_id != null && String(installation.app_id) !== appId)
   ) return 400;
-  let source: BuildSource;
+  let source: BuildSource | null;
   const closed = event === "pull_request" && payload.action === "closed";
+  const pullNumber = event === "pull_request" && positiveId(payload.number)
+    ? payload.number
+    : null;
   if (event === "release") {
     const release = payload.release as
       | { id?: number; tag_name?: string; draft?: boolean }
@@ -62,9 +65,19 @@ export async function receiveBuild(
       pullNumber: null,
       beforeSha: revision(payload.before) ? payload.before : null,
     };
+  } else if (closed) {
+    // Deleted forks can have a null head repository. Cancellation needs only
+    // the verified target and PR number and never creates a new build.
+    const pr = payload.pull_request as { base?: { repo?: { id?: number } } };
+    if (pr?.base?.repo?.id !== repo.id) return 204;
+    if (!pullNumber) return 400;
+    source = null;
   } else {
+    const changes = payload.changes as { base?: { ref?: { from?: string } } };
+    const retarget = payload.action === "edited" &&
+      branch(changes?.base?.ref?.from);
     if (
-      !closed &&
+      !retarget &&
       !["opened", "reopened", "synchronize"].includes(String(payload.action))
     ) return 204;
     type Ref = { repo?: { id?: number }; ref?: string; sha?: string };
@@ -74,7 +87,7 @@ export async function receiveBuild(
     }
     if (pr.head.repo.id !== repo.id && repo.private !== false) return 204;
     if (
-      !positiveId(payload.number) || !branch(pr.base.ref) ||
+      !pullNumber || !branch(pr.base.ref) ||
       !branch(pr.head.ref) ||
       !revision(pr.head.sha)
     ) return 400;
@@ -85,7 +98,7 @@ export async function receiveBuild(
       ...(pr.head.repo.id !== repo.id
         ? { forkRepositoryId: pr.head.repo.id }
         : {}),
-      pullNumber: payload.number,
+      pullNumber,
       beforeSha: null,
     };
   }
@@ -108,17 +121,17 @@ export async function receiveBuild(
       await tx`update private.github_events set due=null where team_id=${target.team_id}
         and host=${host} and app_id=${appId} and repository_id=${repo.id!}
         and source->>'pullNumber'=${
-        String(source.pullNumber)
+        String(pullNumber)
       } and due is not null and (${closed} or source->>'headSha'=${previous})`;
     }
-    if (closed) {
+    if (source === null) {
       await tx`update public.build_jobs j set cancel_requested_at=now(),
         status=case when status='queued' then 'cancelled' else status end,
         finished_at=case when status='queued' then now() end
         from private.github_builds b join private.active_events e using(delivery_id)
         where b.job_id=j.id and j.status in ('queued','running') and j.team_id=${target.team_id}
         and e.host=${host} and e.app_id=${appId} and e.repository_id=${repo.id!}
-        and j.pull_request_number=${source.pullNumber}`;
+        and j.pull_request_number=${pullNumber}`;
       return;
     }
     await tx`insert into private.github_events

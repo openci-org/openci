@@ -425,7 +425,7 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
   const old = "a".repeat(40),
     head = "b".repeat(40),
     repository = { id: 8, full_name: "owner/app", private: false };
-  const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
+  const ids = Array.from({ length: 11 }, () => crypto.randomUUID());
   const send = (i: number, kind: string, payload: object) =>
     receiveBuild(sql, ids[i], kind, {
       repository,
@@ -503,6 +503,33 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
     ok(
       jobs.every((j) => j.workflow_name === paths[0] && j.status === "skipped"),
     );
+
+    // Only a base change replans an edited PR. Retargeting a fork preserves
+    // its identity, even if the head later disappears before closure.
+    const changes = { base: { ref: { from: "previous" } } };
+    await send(6, "pull_request", {
+      ...pr("edited", head),
+      changes: { title: { from: "old title" } },
+    });
+    await send(7, "pull_request", { ...pr("edited", head), changes });
+    await send(8, "pull_request", {
+      ...pr("edited", head, { ...repository, id: 66 }),
+      changes,
+      number: 2,
+    });
+    const pending = async () =>
+      (await sql`select source from private.active_events
+        where team_id=${team} and due is not null order by source->>'pullNumber'`)
+        .map(({ source }) => [source.pullNumber, source.forkRepositoryId]);
+    deepStrictEqual(await pending(), [[1, undefined], [2, 66]]);
+    await send(9, "pull_request", {
+      action: "closed",
+      number: 2,
+      pull_request: { head: { repo: null }, base: { repo: repository } },
+    });
+    deepStrictEqual(await pending(), [[1, undefined]]);
+    await send(10, "pull_request", pr("closed", head));
+    deepStrictEqual(await pending(), []);
   } finally {
     globalThis.fetch = original;
     for (const [k, v] of saved) {

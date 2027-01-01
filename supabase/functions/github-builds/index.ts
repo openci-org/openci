@@ -4,6 +4,7 @@ import {
   discover,
   forkWorkflows,
   publishCheck,
+  releaseWorkflows,
   type Repo,
 } from "../_shared/github_build.ts";
 import type { Source as BuildSource } from "../_shared/github_build.ts";
@@ -60,10 +61,7 @@ async function planNext(sql: Sql, read: typeof discover) {
         from private.active_events where delivery_id=${id}`;
     if (!settings) return;
     const enabled = release
-      ? (Deno.env.get("GENUINECI_RELEASE_WORKFLOWS") ?? "").split(",")
-        .map((path) => path.trim()).filter((path) =>
-          path && settings.paths?.includes(path)
-        )
+      ? releaseWorkflows().filter((path) => settings.paths?.includes(path))
       : fork
       ? forkWorkflows().filter((p) =>
         settings.linux_workflows === null ||

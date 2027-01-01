@@ -25,6 +25,11 @@ export function forkWorkflows() {
     .map((path) => path.trim()).filter(Boolean);
 }
 
+export function releaseWorkflows() {
+  return (Deno.env.get("GENUINECI_RELEASE_WORKFLOWS") ?? "").split(",")
+    .map((path) => path.trim()).filter(Boolean);
+}
+
 export type Check = {
   name: string;
   headSha: string;
@@ -97,6 +102,21 @@ async function tokenFor(repo: Repo, permissions: Record<string, string>) {
 
 export function checkoutToken(repo: Repo) {
   return tokenFor(repo, { contents: "read" });
+}
+
+// A manual retry or a delayed webhook must not overwrite a later deployment.
+export async function currentPush(repo: Repo, token: string, source: Source) {
+  if (source.releaseId !== undefined || source.pullNumber !== null) {
+    return false;
+  }
+  const branch = source.branch.split("/").map(encodeURIComponent).join("/");
+  const ref = await api(
+    token,
+    "/repos/" + repo.fullName + "/git/ref/heads/" + branch,
+  );
+  return ref.ref === "refs/heads/" + source.branch &&
+    ref.object?.type === "commit" &&
+    ref.object.sha === sha(source.headSha);
 }
 
 export async function revokeToken(token: string) {

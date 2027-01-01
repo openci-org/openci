@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import { generateKeyPairSync, verify } from "node:crypto";
 import {
   checkoutToken,
+  currentPush,
   discover,
   publishCheck,
   revokeToken,
@@ -139,6 +140,13 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
       permissions = { contents: "read" };
       const token = await checkoutToken(repo);
       equal(token, "token-1");
+      routes.set("/git/ref/heads/main", {
+        ref: "refs/heads/main",
+        object: { type: "commit", sha: headSha },
+      });
+      equal(await currentPush(repo, token, push), true);
+      equal(await currentPush(repo, token, { ...push, headSha: base }), false);
+      equal(await currentPush(repo, token, pull), false);
       await revokeToken(token);
       await rejects(
         checkoutToken({ ...repo, fullName: "org/../other" }),

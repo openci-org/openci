@@ -8,6 +8,7 @@ import {
 } from "../_shared/hosting_preview.ts";
 import {
   forkWorkflows,
+  releaseWorkflows,
   type Repo,
   type Source,
 } from "../_shared/github_build.ts";
@@ -18,6 +19,7 @@ export type Step = {
   cwd?: string;
   environment?: Record<string, string>;
   fetch?: Repo | "anonymous";
+  livePush?: Source;
   useSecrets?: true;
   lightning?: true;
   preview?: PreviewTarget;
@@ -134,6 +136,13 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
   };
   const [owner, name] = repo.fullName.split("/");
   const source: Source = job.source;
+  if (
+    source.releaseId !== undefined && (
+      !releaseWorkflows().includes(job.workflow_path) ||
+      source.pullNumber !== null ||
+      job.checkout_sha !== source.headSha
+    )
+  ) throw new Error("Release workflow unavailable");
   const runNumber = Number(job.run_number);
   const context = {
     schemaVersion: 1,
@@ -224,6 +233,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     {
       cwd,
       fetch: fork ? "anonymous" : repo,
+      ...(claim.live_site ? { livePush: source } : {}),
       ...(fork ? { environment: { GIT_TERMINAL_PROMPT: "0" } } : {}),
       argv: [
         "git",

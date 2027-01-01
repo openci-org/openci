@@ -2,7 +2,11 @@ import { setTimeout as delay } from "node:timers/promises";
 import { workflowEnvironment, workflowSteps } from "./workflow.ts";
 import { githubApp } from "../_shared/github.ts";
 import { type Preview, readPreview } from "../_shared/hosting_preview.ts";
-import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
+import {
+  checkoutToken,
+  currentPush,
+  revokeToken,
+} from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
 import { collectLogs } from "./logs.ts";
@@ -11,6 +15,7 @@ export type Sql = ReturnType<typeof database>;
 export type Claim = {
   machine: "linux-medium" | "linux-large" | "macos-latest";
   orchard_uid: string | null;
+  live_site?: string | null;
   job_id: string;
   team_id: string;
   run_id: string;
@@ -139,7 +144,19 @@ async function steps(
       abort,
     );
     try {
-      if (code !== 0) {
+      if (
+        command.livePush && token && command.fetch &&
+        command.fetch !== "anonymous" &&
+        !await currentPush(command.fetch, token, command.livePush)
+      ) {
+        logs.output(
+          "stderr",
+          new TextEncoder().encode(
+            "Production branch advanced. Refusing to deploy an older revision.\n",
+          ),
+        );
+        code = 1;
+      } else if (code !== 0) {
         logs.output(
           "stderr",
           new TextEncoder().encode(
