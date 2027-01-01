@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:alchemist/alchemist.dart';
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/email_otp_page.dart';
+import 'package:dashboard/dashboard_theme.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,14 +17,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../helpers/golden_viewport.dart';
 
-const _fontFamily = 'Dashboard Golden Noto Sans JP';
+const _fontFamily = 'Noto Sans JP';
 
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
     final loader = FontLoader(_fontFamily);
-    final font = File('../website/src/assets/fonts/NotoSansJP.ttf');
+    final font = File('assets/NotoSansJP.ttf');
     loader.addFont(font.readAsBytes().then(ByteData.sublistView));
     await loader.load();
   });
@@ -87,7 +88,7 @@ Widget _buildLoginPage(
         locale: locale.flutterLocale,
         supportedLocales: AppLocaleUtils.supportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(fontFamily: _fontFamily),
+        theme: dashboardTheme(),
         home: EmailOtpPage(auth: auth),
       ),
     ),

@@ -70,7 +70,12 @@ class SupabaseSecretsPage extends HookWidget {
           final secret = secrets![index];
           return ListTile(
             minTileHeight: 72,
-            title: Text(secret.name),
+            contentPadding: const EdgeInsets.only(left: 16, right: 24),
+            title: Text(
+              secret.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             subtitle: Text(_updated(context, secret.updatedAt)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => edit(secret),
@@ -120,7 +125,7 @@ class SupabaseSecretsPage extends HookWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 48),
               ],
             )
           : null,

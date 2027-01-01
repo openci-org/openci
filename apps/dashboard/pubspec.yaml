@@ -49,6 +49,15 @@ flutter:
   assets:
     - shorebird.yaml
     - assets/github.png
+    - assets/NotoSansJP-OFL.txt
+    - assets/RobotoMono-LICENSE.txt
+  fonts:
+    - family: Noto Sans JP
+      fonts:
+        - asset: assets/NotoSansJP.ttf
+    - family: Roboto Mono
+      fonts:
+        - asset: assets/RobotoMono-Regular.ttf
   uses-material-design: true
 
 sentry:

@@ -30,11 +30,13 @@ class GitHubAppPage extends StatefulWidget {
     required this.team,
     this.repository,
     this.reauthorize = false,
+    this.onSwitchTeam,
   });
   final GitHubAppApi api;
   final SupabaseTeam team;
   final GitHubRepository? repository;
   final bool reauthorize;
+  final VoidCallback? onSwitchTeam;
 
   @override
   State<GitHubAppPage> createState() => _GitHubAppPageState();
@@ -254,7 +256,7 @@ class _GitHubAppPageState extends State<GitHubAppPage> {
     Widget heading(String s, {bool large = false}) => Text(
       s,
       style: large
-          ? text.headlineMedium?.copyWith(fontWeight: FontWeight.w600)
+          ? text.headlineMedium?.copyWith(fontWeight: FontWeight.w500)
           : text.headlineSmall,
     );
     Widget body(String s) => Text(
@@ -287,17 +289,26 @@ class _GitHubAppPageState extends State<GitHubAppPage> {
         ),
       ],
     );
-    Widget status(String s) => Row(
-      children: [
-        Icon(Icons.check_circle_outline, size: 20, color: colors.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            s,
-            style: text.titleSmall?.copyWith(color: colors.primary),
+    Widget status(String s, {bool connected = false}) => Padding(
+      padding: EdgeInsets.only(bottom: connected ? 4 : 0),
+      child: Row(
+        children: [
+          Icon(
+            Icons.check_circle_outline,
+            size: connected ? 22 : 20,
+            color: colors.primary,
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              s,
+              style: (connected ? text.titleMedium : text.titleSmall)?.copyWith(
+                color: colors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
     Widget summary() => GitHubCard([
       GitHubTile(Icons.link, connected!.name, t.repository, logo: true),
@@ -330,7 +341,10 @@ class _GitHubAppPageState extends State<GitHubAppPage> {
                 team,
                 t.switchTeam,
                 avatar: true,
-                onTap: close,
+                onTap: () {
+                  close();
+                  widget.onSwitchTeam?.call();
+                },
               ),
             ]),
             gap(24),
@@ -524,8 +538,8 @@ class _GitHubAppPageState extends State<GitHubAppPage> {
         );
       case _Page.manage:
         return layout([
-          status(t.connected),
-          gap(16),
+          status(t.connected, connected: true),
+          gap(10),
           summary(),
           gap(24),
           Text(t.manage, style: text.titleMedium),

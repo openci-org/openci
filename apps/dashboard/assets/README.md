@@ -36,3 +36,12 @@ use the 1024px originals for enlarged PR previews.
 Platform references: [Apple asset catalogs](https://developer.apple.com/documentation/xcode/configuring-your-app-icon),
 [Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive),
 and [web icon selection](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel#icon).
+
+## Dashboard typefaces
+
+- `NotoSansJP.ttf` and its SIL Open Font License link to the shared variable
+  font and notice in `apps/website/src/assets/fonts`.
+- `RobotoMono-Regular.ttf` (version 2.000985) is the unmodified font from
+  Flutter 3.50.3's Dart DevTools assets. Copyright 2015 Google Inc.
+  All Rights Reserved. Distributed under Apache License 2.0, included as
+  `RobotoMono-LICENSE.txt`.

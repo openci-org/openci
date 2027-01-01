@@ -131,9 +131,9 @@ class Translations$auth$en {
   /// en: 'Sign in to your account'
   String get signInSubtitle => 'Sign in to your account';
 
-  /// en: 'We’ll email you a six-digit code. We’ll create your team the first time you sign in.'
+  /// en: 'We’ll email you a six-digit code. We’ll create your team after verification.'
   String get otpTeamHint =>
-      'We’ll email you a six-digit code.\nWe’ll create your team the first time you sign in.';
+      'We’ll email you a six-digit code.\nWe’ll create your team after verification.';
 
   /// en: 'Email address'
   String get email => 'Email address';
@@ -147,6 +147,55 @@ class Translations$auth$en {
   /// en: 'Could not complete authentication. Please try again.'
   String get operationFailed =>
       'Could not complete authentication. Please try again.';
+
+  /// en: 'Create your account'
+  String get createAccount => 'Create your account';
+
+  /// en: 'Create account'
+  String get register => 'Create account';
+
+  /// en: 'Welcome back'
+  String get welcomeBack => 'Welcome back';
+
+  /// en: 'We’ll send a six-digit code to your registered email address.'
+  String get signInHint =>
+      'We’ll send a six-digit code to your registered email address.';
+
+  /// en: 'Already have an account? Sign in'
+  String get switchToLogin => 'Already have an account? Sign in';
+
+  /// en: 'New here? Create an account'
+  String get switchToRegister => 'New here? Create an account';
+
+  /// en: 'I agree to the ${terms}'
+  String termsAgreement({required Object terms}) => 'I agree to the ${terms}';
+
+  /// en: 'Enter your code'
+  String get enterCode => 'Enter your code';
+
+  /// en: 'We sent a six-digit code to this address.'
+  String get codeSent => 'We sent a six-digit code to this address.';
+
+  /// en: 'Change'
+  String get changeEmail => 'Change';
+
+  /// en: 'Verify and register'
+  String get verifyRegistration => 'Verify and register';
+
+  /// en: 'Your code expires in 10 minutes.'
+  String get codeExpiry => 'Your code expires in 10 minutes.';
+
+  /// en: 'This code is incorrect or has expired.'
+  String get invalidCode => 'This code is incorrect or has expired.';
+
+  /// en: 'New code sent. It expires in 10 minutes.'
+  String get codeResent => 'New code sent. It expires in 10 minutes.';
+
+  /// en: 'Resend code'
+  String get resendCode => 'Resend code';
+
+  /// en: 'Check your inbox'
+  String get checkInbox => 'Check your inbox';
 }
 
 // Path: secrets
@@ -396,8 +445,8 @@ class Translations$settings$en {
   String get emailVerificationRequired =>
       'Verify your email address to join other teams. Follow the instructions in the verification email.';
 
-  /// en: 'Send verification email'
-  String get sendVerificationEmail => 'Send verification email';
+  /// en: 'Send verification code'
+  String get sendVerificationEmail => 'Send verification code';
 
   /// en: 'Check verification status'
   String get refreshEmailVerification => 'Check verification status';
@@ -475,6 +524,34 @@ class Translations$settings$en {
 
   /// en: 'Could not load team details'
   String get teamLoadFailed => 'Could not load team details';
+
+  /// en: 'Flows'
+  String get flows => 'Flows';
+
+  /// en: 'Flows and repositories'
+  String get repositories => 'Flows and repositories';
+
+  /// en: 'Connections'
+  String get connections => 'Connections';
+
+  /// en: 'Services and secrets'
+  String get services => 'Services and secrets';
+
+  /// en: 'App and account'
+  String get appAccount => 'App and account';
+
+  /// en: 'Sign out?'
+  String get confirmLogout => 'Sign out?';
+
+  /// en: 'Your team’s connections and running workflows will stay active.'
+  String get logoutHint =>
+      'Your team’s connections and running workflows will stay active.';
+
+  /// en: 'View recently run workflows'
+  String get flowHint => 'View recently run workflows';
+
+  /// en: 'Connect GitHub to see this team’s workflows.'
+  String get connectionHint => 'Connect GitHub to see this team’s workflows.';
 }
 
 // Path: githubApp
@@ -1123,8 +1200,8 @@ class Translations$logs$en {
   /// en: 'Build job not found'
   String get jobNotFound => 'Build job not found';
 
-  /// en: 'CI/CD log details'
-  String get detailTitle => 'CI/CD log details';
+  /// en: 'Run logs'
+  String get detailTitle => 'Run logs';
 
   /// en: 'Open preview'
   String get openPreview => 'Open preview';
@@ -1192,6 +1269,39 @@ class Translations$logs$en {
   /// en: 'Waiting for the retry to start. These are the previous run’s logs; the new logs will appear automatically.'
   String get retryWaitingPreviousLogs =>
       'Waiting for the retry to start. These are the previous run’s logs; the new logs will appear automatically.';
+
+  /// en: 'Run history'
+  String get history => 'Run history';
+
+  /// en: 'Recent runs'
+  String get recent => 'Recent runs';
+
+  /// en: 'Earlier runs'
+  String get earlier => 'Earlier runs';
+
+  /// en: 'Usage'
+  String get usage => 'Usage';
+
+  /// en: 'Live'
+  String get live => 'Live';
+
+  /// en: 'Full screen'
+  String get expand => 'Full screen';
+
+  /// en: 'Expand all'
+  String get expandAll => 'Expand all';
+
+  /// en: 'Collapse all'
+  String get collapseAll => 'Collapse all';
+
+  /// en: 'Steps · ${count}'
+  String stepCount({required Object count}) => 'Steps · ${count}';
+
+  /// en: 'Search visible logs'
+  String get search => 'Search visible logs';
+
+  /// en: 'No matching logs'
+  String get noMatches => 'No matching logs';
 }
 
 // Path: billing
@@ -1202,8 +1312,8 @@ class Translations$billing$en {
 
   // Translations
 
-  /// en: 'Billing'
-  String get title => 'Billing';
+  /// en: 'Usage and billing'
+  String get title => 'Usage and billing';
 
   /// en: 'Sign in to Cloud to use this page.'
   String get signInRequired => 'Sign in to Cloud to use this page.';
@@ -1327,6 +1437,24 @@ class Translations$billing$en {
   /// en: 'Could not complete the billing operation. Please try again later.'
   String get operationFailed =>
       'Could not complete the billing operation. Please try again later.';
+
+  /// en: 'Usage and payment methods'
+  String get hint => 'Usage and payment methods';
+
+  /// en: 'Estimated total including tax'
+  String get estimateLabel => 'Estimated total including tax';
+
+  /// en: '¥${amount}'
+  String estimateValue({required Object amount}) => '¥${amount}';
+
+  /// en: 'Charge details'
+  String get breakdown => 'Charge details';
+
+  /// en: 'Billable usage'
+  String get timeLabel => 'Billable usage';
+
+  /// en: '${minutes} min'
+  String timeValue({required Object minutes}) => '${minutes} min';
 }
 
 // Path: language
@@ -1372,12 +1500,30 @@ extension on Translations {
         'Could not complete the operation. Please try again.',
       'auth.signInSubtitle' => 'Sign in to your account',
       'auth.otpTeamHint' =>
-        'We’ll email you a six-digit code.\nWe’ll create your team the first time you sign in.',
+        'We’ll email you a six-digit code.\nWe’ll create your team after verification.',
       'auth.email' => 'Email address',
       'auth.login' => 'Sign in',
       'auth.termsOfService' => 'Terms of Service',
       'auth.operationFailed' =>
         'Could not complete authentication. Please try again.',
+      'auth.createAccount' => 'Create your account',
+      'auth.register' => 'Create account',
+      'auth.welcomeBack' => 'Welcome back',
+      'auth.signInHint' =>
+        'We’ll send a six-digit code to your registered email address.',
+      'auth.switchToLogin' => 'Already have an account? Sign in',
+      'auth.switchToRegister' => 'New here? Create an account',
+      'auth.termsAgreement' =>
+        ({required Object terms}) => 'I agree to the ${terms}',
+      'auth.enterCode' => 'Enter your code',
+      'auth.codeSent' => 'We sent a six-digit code to this address.',
+      'auth.changeEmail' => 'Change',
+      'auth.verifyRegistration' => 'Verify and register',
+      'auth.codeExpiry' => 'Your code expires in 10 minutes.',
+      'auth.invalidCode' => 'This code is incorrect or has expired.',
+      'auth.codeResent' => 'New code sent. It expires in 10 minutes.',
+      'auth.resendCode' => 'Resend code',
+      'auth.checkInbox' => 'Check your inbox',
       'secrets.management' => 'Manage secrets',
       'secrets.managementHint' => 'Add, edit and delete keys and values',
       'secrets.emptyTitle' => 'No secrets yet',
@@ -1464,7 +1610,7 @@ extension on Translations {
       'settings.emailVerified' => 'Verified',
       'settings.emailVerificationRequired' =>
         'Verify your email address to join other teams. Follow the instructions in the verification email.',
-      'settings.sendVerificationEmail' => 'Send verification email',
+      'settings.sendVerificationEmail' => 'Send verification code',
       'settings.refreshEmailVerification' => 'Check verification status',
       'settings.verificationEmailSent' =>
         'Verification email sent. Check your inbox.',
@@ -1497,6 +1643,17 @@ extension on Translations {
       'settings.account' => 'Account',
       'settings.logoutDescription' => 'Sign out of your current account',
       'settings.teamLoadFailed' => 'Could not load team details',
+      'settings.flows' => 'Flows',
+      'settings.repositories' => 'Flows and repositories',
+      'settings.connections' => 'Connections',
+      'settings.services' => 'Services and secrets',
+      'settings.appAccount' => 'App and account',
+      'settings.confirmLogout' => 'Sign out?',
+      'settings.logoutHint' =>
+        'Your team’s connections and running workflows will stay active.',
+      'settings.flowHint' => 'View recently run workflows',
+      'settings.connectionHint' =>
+        'Connect GitHub to see this team’s workflows.',
       'githubApp.title' => 'GitHub connection',
       'githubApp.connect' => 'Connect GitHub',
       'githubApp.intro' =>
@@ -1738,7 +1895,7 @@ extension on Translations {
       'logs.loadFailed' =>
         ({required Object error}) => 'Could not load logs: ${error}',
       'logs.jobNotFound' => 'Build job not found',
-      'logs.detailTitle' => 'CI/CD log details',
+      'logs.detailTitle' => 'Run logs',
       'logs.openPreview' => 'Open preview',
       'logs.previewExpiresAt' => ({required Object date}) => 'Expires ${date}',
       'logs.copyAll' => 'Copy all logs',
@@ -1766,7 +1923,18 @@ extension on Translations {
         'Waiting for the retry to start. Logs will appear automatically.',
       'logs.retryWaitingPreviousLogs' =>
         'Waiting for the retry to start. These are the previous run’s logs; the new logs will appear automatically.',
-      'billing.title' => 'Billing',
+      'logs.history' => 'Run history',
+      'logs.recent' => 'Recent runs',
+      'logs.earlier' => 'Earlier runs',
+      'logs.usage' => 'Usage',
+      'logs.live' => 'Live',
+      'logs.expand' => 'Full screen',
+      'logs.expandAll' => 'Expand all',
+      'logs.collapseAll' => 'Collapse all',
+      'logs.stepCount' => ({required Object count}) => 'Steps · ${count}',
+      'logs.search' => 'Search visible logs',
+      'logs.noMatches' => 'No matching logs',
+      'billing.title' => 'Usage and billing',
       'billing.signInRequired' => 'Sign in to Cloud to use this page.',
       'billing.teamLoadFailed' => 'Could not load teams.',
       'billing.teamAccessDenied' =>
@@ -1824,6 +1992,12 @@ extension on Translations {
       'billing.launchFailed' => 'Could not open Stripe. Please try again.',
       'billing.operationFailed' =>
         'Could not complete the billing operation. Please try again later.',
+      'billing.hint' => 'Usage and payment methods',
+      'billing.estimateLabel' => 'Estimated total including tax',
+      'billing.estimateValue' => ({required Object amount}) => '¥${amount}',
+      'billing.breakdown' => 'Charge details',
+      'billing.timeLabel' => 'Billable usage',
+      'billing.timeValue' => ({required Object minutes}) => '${minutes} min',
       'language.label' => 'Language',
       'language.system' => 'System default',
       'language.saveFailed' =>

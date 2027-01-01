@@ -134,15 +134,47 @@ class _Translations$auth$ja extends Translations$auth$en {
   @override
   String get signInSubtitle => 'アカウントにサインイン';
   @override
-  String get otpTeamHint => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。';
+  String get otpTeamHint => '6桁の認証コードをメールで送ります。\n認証が完了するとチームを作成します。';
   @override
   String get email => 'メールアドレス';
   @override
-  String get login => 'ログイン';
+  String get login => 'サインイン';
   @override
   String get termsOfService => '利用規約';
   @override
   String get operationFailed => '認証を完了できませんでした。もう一度お試しください。';
+  @override
+  String get createAccount => 'アカウントを作成';
+  @override
+  String get register => 'アカウント登録';
+  @override
+  String get welcomeBack => 'おかえりなさい';
+  @override
+  String get signInHint => '登録したメールアドレスに\n6桁の認証コードを送ります。';
+  @override
+  String get switchToLogin => '登録済みの方はサインイン';
+  @override
+  String get switchToRegister => '初めての方はアカウント登録';
+  @override
+  String termsAgreement({required Object terms}) => '${terms}に同意する';
+  @override
+  String get enterCode => '認証コードを入力';
+  @override
+  String get codeSent => '6桁のコードを次のアドレスに送りました。';
+  @override
+  String get changeEmail => '変更';
+  @override
+  String get verifyRegistration => '認証して登録';
+  @override
+  String get codeExpiry => 'コードの有効期限は送信から10分です。';
+  @override
+  String get invalidCode => 'コードが違うか、有効期限が切れています。';
+  @override
+  String get codeResent => '新しいコードを送りました。10分間有効です。';
+  @override
+  String get resendCode => 'コードを再送';
+  @override
+  String get checkInbox => '受信トレイをご確認ください';
 }
 
 // Path: secrets
@@ -316,7 +348,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   String get emailVerificationRequired =>
       '他のチームに参加するにはメールアドレスの確認が必要です。確認メール内のリンクを開いてください。';
   @override
-  String get sendVerificationEmail => '確認メールを送信';
+  String get sendVerificationEmail => '認証コードを送信';
   @override
   String get refreshEmailVerification => '確認状態を更新';
   @override
@@ -332,7 +364,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get appVersion => 'アプリバージョン';
   @override
-  String get logout => 'ログアウト';
+  String get logout => 'サインアウト';
   @override
   String get logoutSuccess => 'ログアウトしました';
   @override
@@ -364,6 +396,24 @@ class _Translations$settings$ja extends Translations$settings$en {
   String get logoutDescription => '現在のアカウントからサインアウト';
   @override
   String get teamLoadFailed => 'チーム情報を読み込めませんでした';
+  @override
+  String get flows => 'フロー';
+  @override
+  String get repositories => 'フローとリポジトリ';
+  @override
+  String get connections => '接続';
+  @override
+  String get services => 'サービスとシークレット';
+  @override
+  String get appAccount => 'アプリとアカウント';
+  @override
+  String get confirmLogout => 'サインアウトしますか？';
+  @override
+  String get logoutHint => 'サインアウトしても、チームの接続と実行中のフローはそのまま維持されます。';
+  @override
+  String get flowHint => '最近実行したフローを確認';
+  @override
+  String get connectionHint => 'GitHubと連携すると、このチームのフローを確認できます。';
 }
 
 // Path: githubApp
@@ -803,7 +853,7 @@ class _Translations$logs$ja extends Translations$logs$en {
   @override
   String get jobNotFound => 'ビルドジョブが見つかりません';
   @override
-  String get detailTitle => 'CI/CD詳細ログ';
+  String get detailTitle => '実行ログ';
   @override
   String get openPreview => 'プレビューを開く';
   @override
@@ -848,6 +898,28 @@ class _Translations$logs$ja extends Translations$logs$en {
   @override
   String get retryWaitingPreviousLogs =>
       '再実行の開始を待っています。前回のログを表示中です。新しい実行が始まると自動で切り替わります。';
+  @override
+  String get history => '実行履歴';
+  @override
+  String get recent => '最近の実行';
+  @override
+  String get earlier => 'これまでの実行';
+  @override
+  String get usage => '利用状況';
+  @override
+  String get live => 'ライブ';
+  @override
+  String get expand => '全画面で表示';
+  @override
+  String get expandAll => 'すべて展開';
+  @override
+  String get collapseAll => 'すべて閉じる';
+  @override
+  String stepCount({required Object count}) => '${count}ステップ';
+  @override
+  String get search => '表示中のログを検索';
+  @override
+  String get noMatches => '一致するログがありません';
 }
 
 // Path: billing
@@ -860,7 +932,7 @@ class _Translations$billing$ja extends Translations$billing$en {
 
   // Translations
   @override
-  String get title => '課金';
+  String get title => '利用状況と料金';
   @override
   String get signInRequired => 'Cloudにサインインすると、このページを利用できます。';
   @override
@@ -935,6 +1007,18 @@ class _Translations$billing$ja extends Translations$billing$en {
   String get launchFailed => 'Stripeを開けませんでした。もう一度お試しください。';
   @override
   String get operationFailed => '課金処理を完了できませんでした。時間をおいてもう一度お試しください。';
+  @override
+  String get hint => '利用料・支払い方法';
+  @override
+  String get estimateLabel => '税込見込額';
+  @override
+  String estimateValue({required Object amount}) => '${amount}円';
+  @override
+  String get breakdown => '料金の内訳';
+  @override
+  String get timeLabel => '課金対象の利用時間';
+  @override
+  String timeValue({required Object minutes}) => '${minutes}分';
 }
 
 // Path: language
@@ -975,11 +1059,27 @@ extension on TranslationsJa {
       'common.networkFailed' => '接続できませんでした。ネットワークを確認して、もう一度お試しください。',
       'common.operationFailed' => '操作を完了できませんでした。もう一度お試しください。',
       'auth.signInSubtitle' => 'アカウントにサインイン',
-      'auth.otpTeamHint' => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。',
+      'auth.otpTeamHint' => '6桁の認証コードをメールで送ります。\n認証が完了するとチームを作成します。',
       'auth.email' => 'メールアドレス',
-      'auth.login' => 'ログイン',
+      'auth.login' => 'サインイン',
       'auth.termsOfService' => '利用規約',
       'auth.operationFailed' => '認証を完了できませんでした。もう一度お試しください。',
+      'auth.createAccount' => 'アカウントを作成',
+      'auth.register' => 'アカウント登録',
+      'auth.welcomeBack' => 'おかえりなさい',
+      'auth.signInHint' => '登録したメールアドレスに\n6桁の認証コードを送ります。',
+      'auth.switchToLogin' => '登録済みの方はサインイン',
+      'auth.switchToRegister' => '初めての方はアカウント登録',
+      'auth.termsAgreement' => ({required Object terms}) => '${terms}に同意する',
+      'auth.enterCode' => '認証コードを入力',
+      'auth.codeSent' => '6桁のコードを次のアドレスに送りました。',
+      'auth.changeEmail' => '変更',
+      'auth.verifyRegistration' => '認証して登録',
+      'auth.codeExpiry' => 'コードの有効期限は送信から10分です。',
+      'auth.invalidCode' => 'コードが違うか、有効期限が切れています。',
+      'auth.codeResent' => '新しいコードを送りました。10分間有効です。',
+      'auth.resendCode' => 'コードを再送',
+      'auth.checkInbox' => '受信トレイをご確認ください',
       'secrets.management' => 'シークレット管理',
       'secrets.managementHint' => 'KeyとValueの追加・編集・削除',
       'secrets.emptyTitle' => 'まだシークレットがありません',
@@ -1059,7 +1159,7 @@ extension on TranslationsJa {
       'settings.emailVerified' => '確認済み',
       'settings.emailVerificationRequired' =>
         '他のチームに参加するにはメールアドレスの確認が必要です。確認メール内のリンクを開いてください。',
-      'settings.sendVerificationEmail' => '確認メールを送信',
+      'settings.sendVerificationEmail' => '認証コードを送信',
       'settings.refreshEmailVerification' => '確認状態を更新',
       'settings.verificationEmailSent' => '確認メールを送信しました。受信トレイを確認してください。',
       'settings.emailStillUnverified' => 'まだ確認できていません。確認メール内のリンクを開いてください。',
@@ -1067,7 +1167,7 @@ extension on TranslationsJa {
       'settings.emailVerificationRateLimited' => '操作が多すぎます。しばらく待ってからお試しください。',
       'settings.returnToCloud' => 'OpenCI Cloudに戻す',
       'settings.appVersion' => 'アプリバージョン',
-      'settings.logout' => 'ログアウト',
+      'settings.logout' => 'サインアウト',
       'settings.logoutSuccess' => 'ログアウトしました',
       'settings.logoutFailed' =>
         ({required Object error}) => 'ログアウトに失敗: ${error}',
@@ -1086,6 +1186,15 @@ extension on TranslationsJa {
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
       'settings.teamLoadFailed' => 'チーム情報を読み込めませんでした',
+      'settings.flows' => 'フロー',
+      'settings.repositories' => 'フローとリポジトリ',
+      'settings.connections' => '接続',
+      'settings.services' => 'サービスとシークレット',
+      'settings.appAccount' => 'アプリとアカウント',
+      'settings.confirmLogout' => 'サインアウトしますか？',
+      'settings.logoutHint' => 'サインアウトしても、チームの接続と実行中のフローはそのまま維持されます。',
+      'settings.flowHint' => '最近実行したフローを確認',
+      'settings.connectionHint' => 'GitHubと連携すると、このチームのフローを確認できます。',
       'githubApp.title' => 'GitHub連携',
       'githubApp.connect' => 'GitHubと連携',
       'githubApp.intro' => 'GitHubで認証し、ビルドやテストに使う\nリポジトリを1つ選びます。',
@@ -1303,7 +1412,7 @@ extension on TranslationsJa {
       'logs.loadFailed' =>
         ({required Object error}) => 'ログの取得中にエラーが発生しました: ${error}',
       'logs.jobNotFound' => 'ビルドジョブが見つかりません',
-      'logs.detailTitle' => 'CI/CD詳細ログ',
+      'logs.detailTitle' => '実行ログ',
       'logs.openPreview' => 'プレビューを開く',
       'logs.previewExpiresAt' => ({required Object date}) => '有効期限 ${date}',
       'logs.copyAll' => '全体のログをコピー',
@@ -1328,7 +1437,18 @@ extension on TranslationsJa {
       'logs.retryWaiting' => '再実行の開始を待っています。開始するとログが自動で表示されます。',
       'logs.retryWaitingPreviousLogs' =>
         '再実行の開始を待っています。前回のログを表示中です。新しい実行が始まると自動で切り替わります。',
-      'billing.title' => '課金',
+      'logs.history' => '実行履歴',
+      'logs.recent' => '最近の実行',
+      'logs.earlier' => 'これまでの実行',
+      'logs.usage' => '利用状況',
+      'logs.live' => 'ライブ',
+      'logs.expand' => '全画面で表示',
+      'logs.expandAll' => 'すべて展開',
+      'logs.collapseAll' => 'すべて閉じる',
+      'logs.stepCount' => ({required Object count}) => '${count}ステップ',
+      'logs.search' => '表示中のログを検索',
+      'logs.noMatches' => '一致するログがありません',
+      'billing.title' => '利用状況と料金',
       'billing.signInRequired' => 'Cloudにサインインすると、このページを利用できます。',
       'billing.teamLoadFailed' => 'チームを読み込めませんでした。',
       'billing.teamAccessDenied' => 'このチームにアクセスできません。ダッシュボードでチームを確認してください。',
@@ -1372,6 +1492,12 @@ extension on TranslationsJa {
       'billing.customerMissing' => '管理できる請求アカウントがありません。再読み込みしてください。',
       'billing.launchFailed' => 'Stripeを開けませんでした。もう一度お試しください。',
       'billing.operationFailed' => '課金処理を完了できませんでした。時間をおいてもう一度お試しください。',
+      'billing.hint' => '利用料・支払い方法',
+      'billing.estimateLabel' => '税込見込額',
+      'billing.estimateValue' => ({required Object amount}) => '${amount}円',
+      'billing.breakdown' => '料金の内訳',
+      'billing.timeLabel' => '課金対象の利用時間',
+      'billing.timeValue' => ({required Object minutes}) => '${minutes}分',
       'language.label' => '言語 / Language',
       'language.system' => '端末の設定に合わせる',
       'language.saveFailed' => '言語設定を保存できませんでした。もう一度お試しください。',

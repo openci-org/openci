@@ -1,10 +1,18 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/billing/billing_status.dart';
 import 'package:dashboard/billing/billing_view.dart';
+import 'package:dashboard/dashboard_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  const summary = BillingMonthlyUsage(
+    month: '2026-11',
+    billableMinutes: '1234',
+    amountJpyTaxIncluded: '876',
+    nextInvoiceDate: '2026-12-01',
+  );
+
   Future<void> show(
     WidgetTester tester, {
     bool pending = false,
@@ -14,11 +22,18 @@ void main() {
     String blockReason = 'payment_required',
     bool returned = false,
     CardSetupStatus card = CardSetupStatus.unregistered,
+    BillingMonthlyUsage? usage,
+    bool unavailable = false,
+    VoidCallback? setup,
     VoidCallback? portal,
     VoidCallback? reload,
   }) => tester.pumpWidget(
     TranslationProvider(
       child: MaterialApp(
+        theme: dashboardTheme(),
+        locale: AppLocale.ja.flutterLocale,
+        supportedLocales: AppLocaleUtils.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Scaffold(
           body: Center(
             child: SizedBox(
@@ -31,11 +46,13 @@ void main() {
                   blockReason: blockReason,
                   canManageBilling: canManage,
                   cardSetupStatus: card,
+                  monthlyUsage: usage,
+                  monthlyUsageUnavailable: unavailable,
                 ),
                 pending: pending,
                 returnedFromStripe: returned,
                 onPortal: portal ?? () {},
-                onSetupCard: () {},
+                onSetupCard: setup ?? () {},
                 onReload: reload ?? () {},
               ),
             ),
@@ -44,6 +61,46 @@ void main() {
       ),
     ),
   );
+
+  testWidgets('usage and charge details show the server totals', (
+    tester,
+  ) async {
+    await show(tester, usage: summary, canStart: true);
+    expect(find.text('2026年11月'), findsOneWidget);
+    expect(find.text('876円'), findsOneWidget);
+    expect(find.text('1234分'), findsOneWidget);
+    expect(find.text('次回請求予定日 2026/12/01（日本時間）'), findsOneWidget);
+    await tester.tap(find.text('料金の内訳'));
+    await tester.pumpAndSettle();
+    expect(find.text('利用時間 1234分'), findsOneWidget);
+    expect(find.text('税込見込額 876円'), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('unavailable usage does not appear as a zero estimate', (
+    tester,
+  ) async {
+    await show(tester, unavailable: true);
+    expect(find.textContaining('今月の利用額を取得できませんでした'), findsOneWidget);
+    expect(find.text('0円'), findsNothing);
+    expect(find.text('料金の内訳'), findsNothing);
+  });
+
+  testWidgets('card setup requires the team consent action', (tester) async {
+    var setups = 0;
+    await show(tester, setup: () => setups++);
+    for (final action in ['キャンセル', '同意してStripeへ']) {
+      await tester.tap(find.text('支払い方法を登録'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('チーム「チームA」'), findsOneWidget);
+      expect(setups, 0);
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+    expect(setups, 1);
+  });
 
   testWidgets('offers card registration and hides legacy plan purchases', (
     tester,
@@ -162,7 +219,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await show(tester, returned: true);
+    await show(tester, returned: true, usage: summary);
+    await tester.scrollUntilVisible(find.text('料金の内訳'), 200);
+    await tester.tap(find.text('料金の内訳'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('再読み込み'), 200);
     expect(tester.takeException(), isNull);
   });

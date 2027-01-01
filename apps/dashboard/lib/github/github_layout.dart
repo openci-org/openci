@@ -40,6 +40,7 @@ class GitHubLayout extends StatelessWidget {
     ];
     final first = await showModalBottomSheet<bool>(
       context: context,
+      backgroundColor: colors.surfaceContainerLow,
       showDragHandle: true,
       useSafeArea: true,
       builder: (context) => SafeArea(
@@ -54,6 +55,8 @@ class GitHubLayout extends StatelessWidget {
                 ListTile(
                   leading: Icon(icons[i]),
                   title: Text(labels[i]),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  minTileHeight: 56,
                   shape: const StadiumBorder(),
                   tileColor: i + 1 == step ? colors.secondaryContainer : null,
                   enabled: i < step!,
@@ -72,10 +75,13 @@ class GitHubLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final leading = IconButton(
-      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-      onPressed: back,
-      icon: const Icon(Icons.arrow_back),
+    final leading = SizedBox.square(
+      dimension: 48,
+      child: IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: back,
+        icon: const Icon(Icons.arrow_back),
+      ),
     );
     return Scaffold(
       body: SafeArea(
@@ -100,8 +106,11 @@ class GitHubLayout extends StatelessWidget {
                             trackGap: 0,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(82, 40),
+                          ),
                           onPressed: () => _steps(context),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -117,7 +126,7 @@ class GitHubLayout extends StatelessWidget {
                   )
                 else
                   Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
                     child: Row(
                       children: [
                         leading,
@@ -149,11 +158,11 @@ class GitHubLayout extends StatelessWidget {
                                       .clamp(0, double.infinity),
                             ),
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
+                              padding: EdgeInsets.fromLTRB(
                                 20,
                                 16,
                                 20,
-                                16,
+                                step != null || center ? 16 : 24,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -215,8 +224,8 @@ class GitHubTile extends StatelessWidget {
     final checked = selected == true;
     final choosing = selected != null;
     final tile = ListTile(
-      minTileHeight: 72,
-      minVerticalPadding: 14,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      minVerticalPadding: ListTileTheme.of(context).minVerticalPadding ?? 14,
       horizontalTitleGap: 16,
       minLeadingWidth: 24,
       leading: logo
@@ -228,7 +237,12 @@ class GitHubTile extends StatelessWidget {
               child: Icon(icon),
             )
           : Icon(icon, color: colors.primary),
-      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      title: Text(
+        title,
+        style: logo || avatar
+            ? Theme.of(context).textTheme.titleMedium
+            : Theme.of(context).textTheme.bodyLarge,
+      ),
       subtitle: Text(
         description,
         style: Theme.of(
@@ -243,7 +257,12 @@ class GitHubTile extends StatelessWidget {
               color: checked ? colors.primary : colors.onSurfaceVariant,
             )
           : trailing ??
-                (onTap == null ? null : const Icon(Icons.chevron_right)),
+                (onTap == null
+                    ? null
+                    : SizedBox(
+                        width: avatar ? 40 : 24,
+                        child: const Icon(Icons.chevron_right),
+                      )),
       onTap: onTap,
     );
     if (!choosing) return tile;

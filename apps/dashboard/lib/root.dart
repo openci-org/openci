@@ -1,6 +1,7 @@
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/email_otp_page.dart';
 import 'package:dashboard/build_logs/supabase_builds_page.dart';
+import 'package:dashboard/dashboard_theme.dart';
 import 'package:dashboard/team/supabase_teams_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,8 @@ class Root extends StatelessWidget {
           // Discard the editor and its navigation history on account changes.
           key: ValueKey(user?.id),
           debugShowCheckedModeBanner: false,
+          title: 'GenuineCI',
+          theme: dashboardTheme(),
           locale: locale,
           supportedLocales: AppLocaleUtils.supportedLocales,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,

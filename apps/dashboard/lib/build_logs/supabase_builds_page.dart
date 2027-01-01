@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/build_logs/chips/job_status.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
+import 'package:dashboard/github/github_layout.dart';
 import 'package:dashboard/team/supabase_team_card.dart';
 import 'package:dashboard/utilities/snack_bar_extension.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+part 'run_history.dart';
+part 'run_output.dart';
 
 class SupabaseBuildLink extends HookWidget {
   const SupabaseBuildLink({
@@ -30,7 +35,9 @@ class SupabaseBuildLink extends HookWidget {
       ]),
       preserveState: false,
     );
-    if (team.data case final api?) return _Detail(api: api, jobId: jobId);
+    if (team.data case final api?) {
+      return SupabaseBuildDetailPage(api: api, jobId: jobId);
+    }
     return Scaffold(
       appBar: AppBar(title: Text(context.t.logs.detailTitle)),
       body: team.connectionState == ConnectionState.done && !team.hasError
@@ -45,21 +52,28 @@ class SupabaseBuildsPage extends HookWidget {
     super.key,
     required this.api,
     required this.teamName,
+    this.onUsage,
+    this.embedded = false,
   });
   final SupabaseBuilds api;
   final String teamName;
+  final VoidCallback? onUsage;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
     final revision = useState(0);
-    final jobs = useStream(useMemoized(api.recent, [api, revision.value]));
+    final jobs = useStream(
+      useMemoized(api.recent, [api, revision.value]),
+      preserveState: false,
+    );
     void refresh() => revision.value++;
 
     Future<void> open(String id) async {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => _Detail(api: api, jobId: id),
+          builder: (_) => SupabaseBuildDetailPage(api: api, jobId: id),
         ),
       );
       if (context.mounted) refresh();
@@ -67,8 +81,13 @@ class SupabaseBuildsPage extends HookWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${t.logs.builds} · $teamName'),
+        automaticallyImplyLeading: !embedded,
+        titleSpacing: embedded ? 20 : null,
+        title: Text(t.logs.history),
+        actionsPadding: const EdgeInsets.only(right: 8),
         actions: [
+          if (onUsage != null)
+            TextButton(onPressed: onUsage, child: Text(t.logs.usage)),
           IconButton(
             onPressed: refresh,
             tooltip: t.common.reload,
@@ -79,13 +98,10 @@ class SupabaseBuildsPage extends HookWidget {
       body: _Body(
         child: switch (jobs.data) {
           [] => Center(child: Text(t.logs.emptyBuilds)),
-          final list? => ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (_, i) => SupabaseTeamCard(
-              child: _JobTile(job: list[i], onTap: () => open(list[i].id)),
-            ),
+          final list? => _RunHistory(
+            jobs: list,
+            teamName: teamName,
+            open: open,
           ),
           null => _Waiting(error: jobs.hasError, retry: refresh),
         },
@@ -94,10 +110,39 @@ class SupabaseBuildsPage extends HookWidget {
   }
 }
 
-class _Detail extends HookWidget {
-  const _Detail({required this.api, required this.jobId});
+String _ref(BuildJob job, {bool includeCommit = true}) => [
+  ?job.repository,
+  if (includeCommit && job.pullRequest != null) '#${job.pullRequest}',
+  ?job.branch,
+  if (includeCommit) ?_shortSha(job),
+].join(' · ');
+
+String? _duration(Translations t, DateTime? start, DateTime? end) {
+  if (start == null || end == null || end.isBefore(start)) return null;
+  final seconds = end.difference(start).inSeconds;
+  return seconds >= 60
+      ? t.logs.durationMinutesSeconds(
+          minutes: seconds ~/ 60,
+          seconds: seconds % 60,
+        )
+      : t.logs.durationSeconds(seconds: seconds);
+}
+
+String? _shortSha(BuildJob job) {
+  final sha = job.sha;
+  return sha != null && sha.length > 7 ? sha.substring(0, 7) : sha;
+}
+
+class SupabaseBuildDetailPage extends HookWidget {
+  const SupabaseBuildDetailPage({
+    super.key,
+    required this.api,
+    required this.jobId,
+    this.initialStepId,
+  });
   final SupabaseBuilds api;
   final String jobId;
+  final String? initialStepId;
 
   @override
   Widget build(BuildContext context) {
@@ -132,104 +177,315 @@ class _Detail extends HookWidget {
       }
     }
 
+    final colors = Theme.of(context).colorScheme;
+    final current = detail.data;
+    final filter = useState<String?>(null);
     return Scaffold(
-      appBar: AppBar(title: Text(t.logs.detailTitle)),
-      body: _Body(
-        child: switch (detail.data) {
-          (job: final job, steps: final steps) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _JobTile(job: job),
-              if (job.status == 'succeeded' && job.pullRequest != null)
-                _Preview(key: ValueKey(job.id), api: api, jobId: job.id),
-              if (job.active ||
-                  (job.repository != null && job.status != 'skipped'))
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(
-                    onPressed: busy.value || (job.active && job.cancelling)
-                        ? null
-                        : () => act(job),
-                    icon: Icon(
-                      job.active ? Icons.stop_circle_outlined : Icons.replay,
-                    ),
-                    label: Text(
-                      job.active
-                          ? job.cancelling
-                                ? t.logs.cancelling
-                                : t.logs.cancelBuild
-                          : t.logs.retryJob,
-                    ),
-                  ),
-                ),
-              if (steps.isEmpty && !job.active) Text(t.logs.noSteps),
-              // Keep the active step visible when the next command starts.
-              for (final step in steps.reversed)
-                ExpansionTile(
-                  key: ValueKey((step.id, step == steps.last)),
-                  initiallyExpanded: step == steps.last,
-                  title: Text(t.logs.step(number: step.position)),
-                  subtitle: Text(
-                    [
-                      _status(t, step.status).$1,
-                      if (step.exitCode case final code?)
-                        t.logs.exitCode(code: code),
-                    ].join(' · '),
-                  ),
-                  children: [_Logs(api: api, step: step)],
-                ),
-            ],
+      backgroundColor: colors.surfaceContainerLowest,
+      appBar: _logBar(
+        context,
+        label: t.logs.detailTitle,
+        number: current?.job.runNumber,
+        filter: filter,
+        actions: [
+          IconButton(
+            onPressed: refresh,
+            tooltip: t.common.reload,
+            icon: const Icon(Icons.refresh),
           ),
-          null => _Waiting(error: detail.hasError, retry: refresh),
-        },
+        ],
+      ),
+      body: _Body(
+        child: current == null
+            ? _Waiting(error: detail.hasError, retry: refresh)
+            : _RunLog(
+                key: ValueKey(current.job.id),
+                api: api,
+                detail: current,
+                query: filter.value,
+                initialStepId: current.job.id == jobId ? initialStepId : null,
+                busy: busy.value,
+                onAction: () => act(current.job),
+              ),
       ),
     );
   }
 }
 
-(String, ChipStatus) _status(Translations t, String status) => switch (status) {
-  'queued' => (t.logs.queued, ChipStatus.queued),
-  'running' => (t.logs.running, ChipStatus.inProgress),
-  'succeeded' => (t.logs.succeeded, ChipStatus.success),
-  'skipped' => (t.logs.skipped, ChipStatus.skipped),
-  'timed_out' => (t.logs.timedOut, ChipStatus.fail),
-  'cancelled' => (t.logs.cancelled, ChipStatus.cancelled),
-  _ => (t.logs.failed, ChipStatus.fail),
-};
-
-class _JobTile extends StatelessWidget {
-  const _JobTile({required this.job, this.onTap});
-  final BuildJob job;
-  final VoidCallback? onTap;
+class _Title extends StatelessWidget {
+  const _Title({required this.label, this.number});
+  final String label;
+  final int? number;
 
   @override
   Widget build(BuildContext context) {
-    final (label, status) = _status(context.t, job.status);
-    final local = MaterialLocalizations.of(context);
-    return ListTile(
-      onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: status.backgroundColor,
-        foregroundColor: status.foregroundColor,
-        child: Icon(status.icon),
+    final theme = Theme.of(context);
+    return Text.rich(
+      TextSpan(
+        text: label,
+        children: [
+          if (number != null)
+            TextSpan(
+              text: '  #$number',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
       ),
-      title: Text(
-        job.runNumber == null ? job.name : '#${job.runNumber}  ${job.name}',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(
-        [
-          [
-            ?job.repository,
-            if (job.pullRequest case final number?) '#$number',
-            ?job.branch,
-            if (job.sha case final sha?) sha.substring(0, 7),
-          ].join(' · '),
-          '$label · ${local.formatShortDate(job.created)} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(job.created))}',
-        ].where((s) => s.isNotEmpty).join('\n'),
-      ),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+class _RunLog extends HookWidget {
+  const _RunLog({
+    super.key,
+    required this.api,
+    required this.detail,
+    required this.query,
+    required this.initialStepId,
+    required this.busy,
+    required this.onAction,
+  });
+  final SupabaseBuilds api;
+  final BuildDetail detail;
+  final String? query;
+  final String? initialStepId;
+  final bool busy;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final (job: job, steps: steps) = detail;
+    final status = ChipStatus.from(job.status);
+    final duration = _duration(
+      t,
+      job.created,
+      job.finished ?? (job.active ? DateTime.now() : null),
+    );
+    final canAct =
+        job.active || (job.repository != null && job.status != 'skipped');
+    final ref = [?job.branch, ?_shortSha(job)].join(' ');
+    final repository = [
+      ?job.repository,
+      if (job.pullRequest != null) '#${job.pullRequest}',
+    ].join(' · ');
+    final selected = steps
+        .where((step) => step.id == initialStepId)
+        .firstOrNull;
+    final focused = selected ?? steps.lastOrNull;
+    // Until a user changes the selection, follow the newest step as it starts.
+    final manual = useState<Set<String>?>(null);
+    final expanded = manual.value ?? {?focused?.id};
+    final all = steps.every((step) => expanded.contains(step.id));
+    return ListView(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(status.icon, size: 20, color: status.color(colors)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  [status.label(t), ?duration].join('  '),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: status.color(colors),
+                  ),
+                ),
+              ),
+              if (ref.isNotEmpty)
+                Expanded(
+                  flex: 2,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Icon(
+                        Icons.account_tree_outlined,
+                        size: 17,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          ref,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontFamily: 'Roboto Mono',
+                            fontFamilyFallback: const [
+                              'monospace',
+                              'Noto Sans JP',
+                            ],
+                            fontSize: 13,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      job.name,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (repository.isNotEmpty)
+                      Text(repository, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              if (canAct)
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: busy || (job.active && job.cancelling)
+                          ? null
+                          : onAction,
+                      icon: Icon(
+                        job.active ? Icons.stop_circle_outlined : Icons.replay,
+                      ),
+                      label: Text(
+                        job.active
+                            ? job.cancelling
+                                  ? t.logs.cancelling
+                                  : t.logs.cancelBuild
+                            : t.logs.retryJob,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (job.status == 'succeeded' && job.pullRequest != null)
+          _Preview(key: ValueKey(job.id), api: api, jobId: job.id),
+        if (steps.isEmpty && !job.active)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(t.logs.noSteps),
+          ),
+        if (steps.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t.logs.stepCount(count: steps.length),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => manual.value = all
+                      ? {}
+                      : {for (final step in steps) step.id},
+                  child: Text(all ? t.logs.collapseAll : t.logs.expandAll),
+                ),
+              ],
+            ),
+          ),
+        for (final step in [
+          ?selected,
+          ...steps.reversed.where((step) => step != selected),
+        ])
+          _StepTile(
+            key: ValueKey(step.id),
+            api: api,
+            step: step,
+            number: job.runNumber,
+            query: query,
+            expanded: expanded.contains(step.id),
+            onToggle: () {
+              final next = {...expanded};
+              if (!next.remove(step.id)) next.add(step.id);
+              manual.value = next;
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _StepTile extends StatelessWidget {
+  const _StepTile({
+    super.key,
+    required this.api,
+    required this.step,
+    required this.number,
+    required this.expanded,
+    required this.query,
+    required this.onToggle,
+  });
+  final SupabaseBuilds api;
+  final BuildStep step;
+  final int? number;
+  final bool expanded;
+  final String? query;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    final status = ChipStatus.from(step.status);
+    final duration = _duration(
+      t,
+      step.started,
+      step.finished ?? (step.status == 'running' ? DateTime.now() : null),
+    );
+    return Column(
+      children: [
+        Semantics(
+          expanded: expanded,
+          child: ListTile(
+            minTileHeight: 64,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            horizontalTitleGap: 12,
+            minLeadingWidth: 24,
+            leading: Icon(
+              status.icon,
+              color: status.color(theme.colorScheme),
+              size: 22,
+            ),
+            title: Text(
+              t.logs.step(number: step.position),
+              style: theme.textTheme.titleMedium,
+            ),
+            subtitle: Text(
+              [
+                status.label(t),
+                if (step.exitCode case final code?) t.logs.exitCode(code: code),
+                ?duration,
+              ].join(' · '),
+              style: theme.textTheme.bodySmall,
+            ),
+            trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+            onTap: onToggle,
+          ),
+        ),
+        if (expanded) _Logs(api: api, step: step, number: number, query: query),
+        const Divider(indent: 16, endIndent: 16, height: 1),
+      ],
     );
   }
 }
@@ -285,89 +541,6 @@ class _Preview extends HookWidget {
           context.showSnackBarMessage(context.t.common.operationFailed);
         }
       },
-    );
-  }
-}
-
-class _Logs extends HookWidget {
-  const _Logs({required this.api, required this.step});
-  final SupabaseBuilds api;
-  final BuildStep step;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final history = useState(<int>[]);
-    final revision = useState(0);
-    final data = useStream(
-      useMemoized(
-        () => api.logs(step, before: history.value.lastOrNull),
-        [api, step, history.value, revision.value],
-      ),
-      preserveState: false,
-    );
-    final page = data.data;
-    if (page == null) {
-      return _Waiting(error: data.hasError, retry: () => revision.value++);
-    }
-    if (page.entries.isEmpty) {
-      return Text(
-        step.status == 'running' ? t.common.loading : t.logs.unavailable,
-      );
-    }
-    return Column(
-      children: [
-        Wrap(
-          children: [
-            if (page.before case final before?)
-              TextButton(
-                onPressed: () => history.value = [...history.value, before],
-                child: Text(t.logs.older),
-              ),
-            if (history.value.isNotEmpty)
-              TextButton(
-                onPressed: () =>
-                    history.value = [...history.value]..removeLast(),
-                child: Text(t.logs.newer),
-              ),
-            if (history.value.length > 1)
-              TextButton(
-                onPressed: () => history.value = [],
-                child: Text(t.logs.latest),
-              ),
-          ],
-        ),
-        Container(
-          width: double.infinity,
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .55,
-          ),
-          color: const Color(0xff171a20),
-          child: SingleChildScrollView(
-            reverse: true,
-            primary: false,
-            padding: const EdgeInsets.all(12),
-            child: SelectableText.rich(
-              TextSpan(
-                children: [
-                  for (final entry in page.entries)
-                    TextSpan(
-                      text: entry['text'] as String,
-                      style: entry['stream'] == 'stderr'
-                          ? const TextStyle(color: Color(0xffffada6))
-                          : null,
-                    ),
-                ],
-              ),
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'monospace',
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
