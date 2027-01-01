@@ -13,6 +13,7 @@ typedef GitHubRepository = ({
   int repositoryId,
   int installationId,
   String name,
+  String? host,
   String branch,
   bool needsAuthorization,
 });
@@ -47,7 +48,7 @@ class GitHubAppApi {
     final rows = await _client
         .from('github_repositories')
         .select(
-          'repository_id,installation_id,full_name,default_branch,needs_authorization',
+          'repository_id,installation_id,full_name,host,default_branch,needs_authorization',
         )
         .eq('team_id', _teamId)
         .order('full_name');
@@ -58,6 +59,7 @@ class GitHubAppApi {
           repositoryId: row['repository_id'] as int,
           installationId: row['installation_id'] as int,
           name: row['full_name'] as String,
+          host: row['host'] as String?,
           branch: row['default_branch'] as String,
           needsAuthorization: row['needs_authorization'] as bool,
         ),
@@ -81,6 +83,7 @@ class GitHubAppApi {
     repositoryId: row['repositoryId'] as int,
     installationId: row['installationId'] as int,
     name: row['fullName'] as String,
+    host: null,
     branch: row['defaultBranch'] as String,
     needsAuthorization: false,
   );

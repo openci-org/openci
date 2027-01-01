@@ -62,7 +62,7 @@ services:
       - name: dashboard-preflight
         methods: [OPTIONS]
         paths: &functions [
-          "~/functions/v1/(?:github-app|team-secrets|billing)$",
+          "~/functions/v1/(?:github-app|team-secrets|workflow-ai|billing)$",
         ]
         strip_path: false
       # The billing verification callback is internal only.

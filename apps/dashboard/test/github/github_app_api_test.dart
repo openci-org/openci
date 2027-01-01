@@ -110,6 +110,7 @@ void main() {
       installationId: 8,
       name: 'org/repo',
       branch: 'main',
+      host: null,
       needsAuthorization: false,
     );
     await api.confirm('first', repo, ciConsent: true);

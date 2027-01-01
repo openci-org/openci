@@ -2,6 +2,11 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/build_logs/chips/job_status.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
 import 'package:dashboard/build_logs/supabase_builds_page.dart';
+import 'package:dashboard/dashboard/flow_drafts.dart';
+import 'package:dashboard/dashboard/flow_editor.dart';
+import 'package:dashboard/dashboard/flow_proposal.dart';
+import 'package:dashboard/dashboard/flow_settings.dart';
+import 'package:dashboard/dashboard/flow_spec.dart';
 import 'package:dashboard/github/github_app_api.dart';
 import 'package:dashboard/github/github_layout.dart';
 import 'package:dashboard/team/supabase_teams.dart';
@@ -9,7 +14,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Show the steps recorded in the latest run of the selected workflow.
+/// Draft configurations and recorded runs have separate sources of truth.
 class DashboardFlows extends HookWidget {
   const DashboardFlows({
     super.key,
@@ -43,6 +48,88 @@ class DashboardFlows extends HookWidget {
       flows.putIfAbsent((job.repository, job.name), () => job);
     }
     final selected = flows[selection.value] ?? flows.values.firstOrNull;
+    final drafts = useMemoized(() => FlowDrafts(client, team.id), [
+      client,
+      team.id,
+    ]);
+    final saved = useFuture(
+      useMemoized(drafts.list, [drafts, revision.value]),
+      preserveState: false,
+    );
+    final repos = useFuture(
+      useMemoized(() => GitHubAppApi(client, team.id).connected(), [
+        client,
+        team.id,
+        revision.value,
+      ]),
+      preserveState: false,
+    );
+    final connected = repos.data ?? const <GitHubRepository>[];
+    final active = connected.where((repo) => !repo.needsAuthorization);
+    final seen = <int>{};
+    final ambiguous = <int>{
+      for (final repo in active)
+        if (!seen.add(repo.repositoryId)) repo.repositoryId,
+    };
+    final available = {
+      for (final repo in active)
+        if (!ambiguous.contains(repo.repositoryId)) repo.repositoryId: repo,
+    };
+    final s = t.flowEditor;
+    final config = saved.data ?? const <FlowDraft>[];
+
+    Future<void> edit(GitHubRepository repo, [FlowDraft? draft]) async {
+      final settings = draft == null
+          ? await editFlowSettings(
+              context,
+              repo,
+              _suggest(repo, config),
+              creating: true,
+            )
+          : (spec: draft.spec, path: draft.path);
+      if (!context.mounted || settings == null) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FlowEditor(
+            repository: repo,
+            api: drafts,
+            ai: FlowAi(client, team.id, repo.repositoryId),
+            initial: settings,
+            draft: draft,
+          ),
+        ),
+      );
+      if (context.mounted) revision.value++;
+    }
+
+    Future<void> create() async {
+      final chosen =
+          available.values.singleOrNull ??
+          await showModalBottomSheet<GitHubRepository>(
+            context: context,
+            showDragHandle: true,
+            useSafeArea: true,
+            builder: (sheet) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                children: [
+                  Text(s.selectRepo, style: theme.textTheme.titleLarge),
+                  for (final repo in available.values)
+                    ListTile(
+                      leading: githubLogo(),
+                      title: Text(repo.name),
+                      subtitle: Text(repo.branch),
+                      onTap: () => Navigator.pop(sheet, repo),
+                    ),
+                ],
+              ),
+            ),
+          );
+      if (context.mounted && chosen != null) await edit(chosen);
+    }
+
     return Scaffold(
       backgroundColor: theme.colorScheme.surfaceContainerLow,
       appBar: AppBar(
@@ -68,20 +155,54 @@ class DashboardFlows extends HookWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: switch (selected) {
-              null when jobs.hasError => TextButton(
-                onPressed: () => revision.value++,
-                child: Text(t.common.retry),
-              ),
-              null when jobs.hasData => _EmptyFlow(
-                client: client,
-                team: team,
-                onConnections: onConnections,
-              ),
-              null => const CircularProgressIndicator(),
-              final job => ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                children: [
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              children: [
+                if (available.isNotEmpty) ...[
+                  FilledButton.tonalIcon(
+                    onPressed: create,
+                    icon: const Icon(Icons.add),
+                    label: Text(s.create),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (saved.hasError || repos.hasError)
+                  TextButton.icon(
+                    onPressed: () => revision.value++,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(
+                      repos.hasError
+                          ? t.githubApp.loadFailed
+                          : s.draftLoadFailed,
+                    ),
+                  ),
+                if (config.isNotEmpty && repos.hasData) ...[
+                  Text(s.drafts, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  for (final draft in config)
+                    if (available[draft.repositoryId] case final repo?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: theme.colorScheme.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(16),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: const Icon(Icons.edit_outlined),
+                            title: Text(draft.spec.name),
+                            subtitle: Text('${repo.name} · ${draft.path}'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => edit(repo, draft),
+                          ),
+                        ),
+                      ),
+                  if (selected != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(s.recent, style: theme.textTheme.titleMedium),
+                    ),
+                ],
+                if (selected case final job?) ...[
                   Row(
                     children: [
                       Expanded(
@@ -154,14 +275,67 @@ class DashboardFlows extends HookWidget {
                     api: api,
                     job: job,
                   ),
-                ],
-              ),
-            },
+                ] else if (jobs.hasError)
+                  TextButton(
+                    onPressed: () => revision.value++,
+                    child: Text(t.common.retry),
+                  )
+                else if (!jobs.hasData || (!repos.hasData && !repos.hasError))
+                  const Center(child: CircularProgressIndicator())
+                else if (repos.hasData && available.isEmpty) ...[
+                  const SizedBox(height: 80),
+                  githubLogo(40),
+                  const SizedBox(height: 16),
+                  Text(
+                    team.name,
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(t.settings.connectionHint, textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: onConnections,
+                    icon: const Icon(Icons.link),
+                    label: Text(
+                      connected.isEmpty
+                          ? t.githubApp.connect
+                          : t.githubApp.title,
+                    ),
+                  ),
+                ] else if (config.isEmpty && available.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(s.draftHint, textAlign: TextAlign.center),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+FlowSettings _suggest(GitHubRepository repo, List<FlowDraft> drafts) {
+  final paths = {
+    for (final draft in drafts)
+      if (draft.repositoryId == repo.repositoryId) draft.path,
+  };
+  final root = paths.isEmpty || paths.any((p) => p.startsWith('genuineci/'))
+      ? 'genuineci'
+      : 'openci';
+  var suffix = '';
+  for (var i = 2; paths.contains('$root/flutter_ci$suffix.dart'); i++) {
+    suffix = '_$i';
+  }
+  final spec = FlowSpec(
+    name: 'Flutter CI${suffix.replaceAll('_', ' ')}',
+    branch: 'main',
+    push: const [],
+    pullRequest: const [FlowStep.analyze, FlowStep.test],
+  );
+  return (spec: spec, path: '$root/flutter_ci$suffix.dart');
 }
 
 class _RunFlow extends HookWidget {
@@ -256,59 +430,6 @@ class _RunFlow extends HookWidget {
             stepCard(step),
           ],
       ],
-    );
-  }
-}
-
-class _EmptyFlow extends HookWidget {
-  const _EmptyFlow({
-    required this.client,
-    required this.team,
-    required this.onConnections,
-  });
-
-  final SupabaseClient client;
-  final SupabaseTeam team;
-  final VoidCallback onConnections;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final repos = useFuture(
-      useMemoized(() => GitHubAppApi(client, team.id).connected(), [
-        client,
-        team.id,
-      ]),
-      preserveState: false,
-    );
-    if (!repos.hasData && !repos.hasError) {
-      return const CircularProgressIndicator();
-    }
-    final empty = repos.data?.isEmpty == true;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          githubLogo(40),
-          const SizedBox(height: 16),
-          Text(team.name, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(
-            repos.hasError
-                ? t.githubApp.loadFailed
-                : empty
-                ? t.settings.connectionHint
-                : t.logs.emptyBuilds,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: onConnections,
-            icon: const Icon(Icons.link),
-            label: Text(empty ? t.githubApp.connect : t.githubApp.title),
-          ),
-        ],
-      ),
     );
   }
 }

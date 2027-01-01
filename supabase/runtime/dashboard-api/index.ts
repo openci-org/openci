@@ -8,6 +8,7 @@ declare const EdgeRuntime: {
 
 const github = "/functions/v1/github-app";
 const secrets = "/functions/v1/team-secrets";
+const workflowAI = "/functions/v1/workflow-ai";
 const cache = "/functions/v1/build-cache";
 const artifacts = "/functions/v1/build-artifacts";
 const billing = "/functions/v1/billing";
@@ -78,11 +79,18 @@ export async function route(request: Request, runtime = EdgeRuntime) {
     if (request.method !== "GET") return new Response(null, { status: 405 });
     service = "github-app";
     variables.push(...githubEnv);
-  } else if (path === github || path === secrets) {
+  } else if (path === github || path === secrets || path === workflowAI) {
     if (!post && !options) return new Response(null, { status: 405 });
     if (post && !session) return new Response(null, { status: 401 });
-    service = path === github ? "github-app" : "team-secrets";
-    variables.push(...(path === github ? githubEnv : ["TEAM_SECRETS_DB_URL"]));
+    if (path === workflowAI) {
+      service = "workflow-ai";
+      variables.push("OPENAI_API_KEY", "WORKFLOW_AI_MODEL");
+    } else {
+      service = path === github ? "github-app" : "team-secrets";
+      variables.push(
+        ...(path === github ? githubEnv : ["TEAM_SECRETS_DB_URL"]),
+      );
+    }
   } else {
     return new Response(null, { status: 404 });
   }

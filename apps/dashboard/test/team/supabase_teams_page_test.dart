@@ -72,6 +72,7 @@ void main() {
     Future<http.Response> Function(http.Request)? members,
     http.Response Function(http.Request)? repositories,
     http.Response Function(http.Request)? builds,
+    http.Response Function(http.Request)? workflows,
     http.Response Function(http.Request)? secrets,
     http.Response Function(http.Request)? billing,
     http.Response Function(http.Request)? admin,
@@ -114,6 +115,11 @@ void main() {
             '/rest/v1/rpc/build_preview' ||
             '/rest/v1/rpc/retry_build' ||
             '/rest/v1/rpc/cancel_build' => builds!(request),
+            '/rest/v1/flow_drafts' ||
+            '/rest/v1/rpc/save_flow_draft' ||
+            '/rest/v1/rpc/delete_flow_draft' ||
+            '/functions/v1/workflow-ai' =>
+              workflows?.call(request) ?? request.json([], range: '*/0'),
             '/rest/v1/github_repositories' =>
               repositories?.call(request) ?? request.json([]),
             '/rest/v1/rpc/list_team_members' when members == null =>
@@ -543,6 +549,195 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  http.Response connectedRepo(http.Request request) => request.json([
+    {
+      'repository_id': 7,
+      'installation_id': 1,
+      'host': 'github.com',
+      'full_name': 'org/mobile',
+      'default_branch': 'develop',
+      'needs_authorization': false,
+    },
+  ]);
+
+  testWidgets(
+    'Team drafts support manual edits, reviewed AI edits and deletion',
+    (tester) async {
+      final s = t.flowEditor;
+      Map<String, dynamic>? row;
+      Map<String, dynamic>? sent;
+      var writes = 0;
+      await pumpApp(
+        tester,
+        twoTeams,
+        viewport: const Size(390, 844),
+        builds: (request) => request.json([]),
+        repositories: connectedRepo,
+        workflows: (request) {
+          expect(request.headers['Authorization'], 'Bearer test-session');
+          if (request.url.path.endsWith('/flow_drafts')) {
+            expect(request.url.queryParameters['team_id'], 'eq.a');
+            return request.json([?row], range: row == null ? '*/0' : '0-0/1');
+          }
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          if (request.url.path.endsWith('/workflow-ai')) {
+            sent = body;
+            return request.json({
+              'flow': {
+                'branch': 'develop',
+                'pullRequest': ['analyze', 'test'],
+                'push': ['format', 'web'],
+              },
+            });
+          }
+          expect(body['p_team_id'], 'a');
+          expect(body['p_repository_id'], 7);
+          expect(body['p_id'], row?['id']);
+          expect(body['p_version'], row?['version']);
+          if (request.url.path.endsWith('/delete_flow_draft')) {
+            row = null;
+            return http.Response('', 204);
+          }
+          expect(request.url.path, '/rest/v1/rpc/save_flow_draft');
+          row = {
+            'id': 'draft',
+            'version': ++writes,
+            'repository_id': 7,
+            'path': body['p_path'],
+            'spec': body['p_spec'],
+          };
+          return request.json(row!);
+        },
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.byIcon(Icons.account_tree_outlined).last);
+      await tap(tester, find.text(s.create));
+      await tester.enterText(find.byType(TextFormField).first, 'Mobile CI');
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'openci/../ci.dart',
+      );
+      await tap(tester, find.widgetWithText(FilledButton, s.create).last);
+      expect(find.text(s.pathError), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'openci/mobile.dart',
+      );
+      await tap(tester, find.widgetWithText(FilledButton, s.create).last);
+      await tap(tester, find.byTooltip('${s.push} · ${s.addStep}'));
+      await tap(tester, find.text(s.format));
+      await tap(tester, find.text(s.save));
+      expect(writes, 1);
+      expect(row!['path'], 'openci/mobile.dart');
+      expect(row!['spec']['push'], ['format']);
+      expect(sent, isNull);
+      await tap(tester, find.byType(BackButton));
+      expect(find.text(s.drafts), findsOneWidget);
+      await tap(tester, find.text('Mobile CI'));
+      await tap(tester, find.text(s.ai));
+      await tap(tester, find.text(s.webExample));
+      await tester.ensureVisible(find.text(s.ask));
+      await tester.pump();
+      await tester.tap(find.text(s.ask));
+      await settleFunctions(
+        tester,
+        () => find.text(s.review).evaluate().isNotEmpty,
+      );
+      expect(sent, {
+        'teamId': 'a',
+        'repositoryId': 7,
+        'instruction': s.webExample,
+        'flow': {
+          'branch': 'develop',
+          'pullRequest': ['analyze', 'test'],
+          'push': ['format'],
+        },
+      });
+      expect(find.text(s.review), findsOneWidget);
+      expect(find.textContaining('+  ${s.format} → ${s.web}'), findsOneWidget);
+      expect(writes, 1);
+      await tap(tester, find.text(s.apply));
+      expect(writes, 1);
+      await tap(tester, find.text(s.code));
+      final code = tester
+          .widgetList<SelectableText>(find.byType(SelectableText))
+          .map((text) => text.data)
+          .whereType<String>()
+          .join();
+      expect(code, contains('CITrigger.push'));
+      expect(code, contains('ci.flutter.buildWeb'));
+      await tap(tester, find.text(s.save));
+      expect(writes, 2);
+      expect(row!['spec']['push'], ['format', 'web']);
+      await tap(tester, find.byTooltip(s.deleteDraft));
+      await tap(tester, find.text(t.common.delete));
+      expect(row, isNull);
+      expect(find.text(s.drafts), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('AI unavailable or invalid never replaces a manual flow', (
+    tester,
+  ) async {
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    final s = t.flowEditor;
+    var attempts = 0;
+    await pumpApp(
+      tester,
+      twoTeams,
+      viewport: const Size(320, 568),
+      builds: (request) => request.json([]),
+      repositories: connectedRepo,
+      workflows: (request) {
+        if (request.url.path.endsWith('/flow_drafts')) {
+          return request.json([], range: '*/0');
+        }
+        expect(request.url.path, '/functions/v1/workflow-ai');
+        attempts++;
+        return switch (attempts) {
+          1 => request.json({'error': 'unavailable'}, status: 503),
+          2 => request.json({'error': 'rate_limited'}, status: 429),
+          _ => request.json({
+            'flow': {
+              'branch': 'main',
+              'push': ['custom command'],
+              'pullRequest': [],
+            },
+          }),
+        };
+      },
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.byIcon(Icons.account_tree_outlined).last);
+    await tap(tester, find.text(s.create));
+    await tap(tester, find.widgetWithText(FilledButton, s.create).last);
+    await tap(tester, find.text(s.ai));
+    await tester.enterText(find.byType(TextField), 'Add format');
+    await tester.pump();
+    for (final message in [s.unavailable, s.quota, s.aiError]) {
+      await tester.ensureVisible(find.text(s.ask));
+      await tester.pump();
+      await tester.tap(find.text(s.ask));
+      await settleFunctions(
+        tester,
+        () => find.text(message).evaluate().isNotEmpty,
+      );
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(s.apply), findsNothing);
+    }
+    await tap(tester, find.text(s.manual));
+    expect(find.text(s.analyze), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.text(t.common.cancel));
+    expect(find.text(s.save), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.text(s.discard));
+    expect(find.text(s.create), findsOneWidget);
+    expect(attempts, 3);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Flow uses the latest run per repository and links a specific step',

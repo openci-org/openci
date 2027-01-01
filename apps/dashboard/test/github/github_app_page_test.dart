@@ -12,6 +12,7 @@ const appRepo = (
   branch: 'develop',
   repositoryId: 7,
   installationId: 1,
+  host: null,
   needsAuthorization: false,
 );
 const mobileRepo = (
@@ -19,6 +20,7 @@ const mobileRepo = (
   branch: 'develop',
   repositoryId: 8,
   installationId: 1,
+  host: null,
   needsAuthorization: false,
 );
 const choices = (reference: 'session', repositories: [appRepo, mobileRepo]);

@@ -71,6 +71,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   );
   late final Translations$language$en language =
       Translations$language$en.internal(_root);
+  late final Translations$flowEditor$en flowEditor =
+      Translations$flowEditor$en.internal(_root);
 }
 
 // Path: common
@@ -547,8 +549,8 @@ class Translations$settings$en {
   String get logoutHint =>
       'Your team’s connections and running workflows will stay active.';
 
-  /// en: 'View recently run workflows'
-  String get flowHint => 'View recently run workflows';
+  /// en: 'Create and edit flows, and view runs'
+  String get flowHint => 'Create and edit flows, and view runs';
 
   /// en: 'Connect GitHub to see this team’s workflows.'
   String get connectionHint => 'Connect GitHub to see this team’s workflows.';
@@ -1476,6 +1478,218 @@ class Translations$language$en {
       'Could not save your language preference. Please try again.';
 }
 
+// Path: flowEditor
+class Translations$flowEditor$en {
+  Translations$flowEditor$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Create flow'
+  String get create => 'Create flow';
+
+  /// en: 'Team drafts'
+  String get drafts => 'Team drafts';
+
+  /// en: 'Choose a repository'
+  String get selectRepo => 'Choose a repository';
+
+  /// en: 'Could not load drafts.'
+  String get draftLoadFailed => 'Could not load drafts.';
+
+  /// en: 'Recently run'
+  String get recent => 'Recently run';
+
+  /// en: 'Flow name'
+  String get name => 'Flow name';
+
+  /// en: 'Workflow file path'
+  String get path => 'Workflow file path';
+
+  /// en: 'Match the existing folder. Creating genuineci/ stops discovery of workflows under openci/.'
+  String get pathHint =>
+      'Match the existing folder. Creating genuineci/ stops discovery of workflows under openci/.';
+
+  /// en: 'Enter a valid .dart path under genuineci/ or openci/.'
+  String get pathError =>
+      'Enter a valid .dart path under genuineci/ or openci/.';
+
+  /// en: 'Target branch'
+  String get branch => 'Target branch';
+
+  /// en: 'Enter a valid branch using letters, numbers, . _ / or -.'
+  String get branchError =>
+      'Enter a valid branch using letters, numbers, . _ / or -.';
+
+  /// en: 'Enter a name with 1–64 characters.'
+  String get nameError => 'Enter a name with 1–64 characters.';
+
+  /// en: 'Flow settings'
+  String get details => 'Flow settings';
+
+  /// en: 'Save draft'
+  String get save => 'Save draft';
+
+  /// en: 'Saved'
+  String get saved => 'Saved';
+
+  /// en: 'The path is in use or the draft has changed. Copy your code before reloading the list.'
+  String get conflict =>
+      'The path is in use or the draft has changed. Copy your code before reloading the list.';
+
+  /// en: 'Delete draft'
+  String get deleteDraft => 'Delete draft';
+
+  /// en: 'Remove this draft for the whole team. Files on GitHub will remain unchanged.'
+  String get deleteHint =>
+      'Remove this draft for the whole team. Files on GitHub will remain unchanged.';
+
+  /// en: 'Discard changes?'
+  String get discardTitle => 'Discard changes?';
+
+  /// en: 'Your unsaved changes will be lost.'
+  String get discardHint => 'Your unsaved changes will be lost.';
+
+  /// en: 'Discard'
+  String get discard => 'Discard';
+
+  /// en: 'Flow'
+  String get diagram => 'Flow';
+
+  /// en: 'Code'
+  String get code => 'Code';
+
+  /// en: 'Copy code'
+  String get copy => 'Copy code';
+
+  /// en: 'Code copied.'
+  String get copied => 'Code copied.';
+
+  /// en: 'Run flutter pub add --dev openci_workflow at the repository root and include this file and the dependency changes in your PR. Check runner permissions and the branch before merging.'
+  String get publishHint =>
+      'Run flutter pub add --dev openci_workflow at the repository root and include this file and the dependency changes in your PR. Check runner permissions and the branch before merging.';
+
+  /// en: 'Open on GitHub'
+  String get openRepo => 'Open on GitHub';
+
+  /// en: 'Drafts are shared with your team. See Code for GitHub setup.'
+  String get draftHint =>
+      'Drafts are shared with your team. See Code for GitHub setup.';
+
+  /// en: 'On push'
+  String get push => 'On push';
+
+  /// en: 'On pull request'
+  String get pr => 'On pull request';
+
+  /// en: 'Off'
+  String get noSteps => 'Off';
+
+  /// en: 'Add a step to enable this trigger.'
+  String get emptySteps => 'Add a step to enable this trigger.';
+
+  /// en: 'Add step'
+  String get addStep => 'Add step';
+
+  /// en: 'Remove step'
+  String get remove => 'Remove step';
+
+  /// en: 'Move up'
+  String get up => 'Move up';
+
+  /// en: 'Move down'
+  String get down => 'Move down';
+
+  /// en: 'A flow needs at least one step.'
+  String get lastStep => 'A flow needs at least one step.';
+
+  /// en: 'This flow includes iOS and always runs on macOS.'
+  String get mac => 'This flow includes iOS and always runs on macOS.';
+
+  /// en: 'Check formatting'
+  String get format => 'Check formatting';
+
+  /// en: 'Static analysis'
+  String get analyze => 'Static analysis';
+
+  /// en: 'Unit tests'
+  String get test => 'Unit tests';
+
+  /// en: 'Build Android APK'
+  String get apk => 'Build Android APK';
+
+  /// en: 'Build for web'
+  String get web => 'Build for web';
+
+  /// en: 'Build iOS without signing'
+  String get ios => 'Build iOS without signing';
+
+  /// en: 'Edit with AI'
+  String get ai => 'Edit with AI';
+
+  /// en: 'Update flow'
+  String get update => 'Update flow';
+
+  /// en: 'What would you like to change?'
+  String get request => 'What would you like to change?';
+
+  /// en: 'Add analysis and unit tests to pull requests'
+  String get example => 'Add analysis and unit tests to pull requests';
+
+  /// en: 'Add a web build on push'
+  String get webExample => 'Add a web build on push';
+
+  /// en: 'Current settings'
+  String get current => 'Current settings';
+
+  /// en: 'OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.'
+  String get share =>
+      'OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.';
+
+  /// en: 'Send and review proposal'
+  String get ask => 'Send and review proposal';
+
+  /// en: 'Edit manually'
+  String get manual => 'Edit manually';
+
+  /// en: 'Preparing a proposal…'
+  String get thinking => 'Preparing a proposal…';
+
+  /// en: 'Review changes'
+  String get review => 'Review changes';
+
+  /// en: 'Apply to draft'
+  String get apply => 'Apply to draft';
+
+  /// en: 'Revise request'
+  String get tryAgain => 'Revise request';
+
+  /// en: 'Unchanged'
+  String get unchanged => 'Unchanged';
+
+  /// en: 'Could not get a proposal. Try again or edit manually.'
+  String get aiError => 'Could not get a proposal. Try again or edit manually.';
+
+  /// en: 'AI editing is not configured. Contact the administrator or edit manually.'
+  String get unavailable =>
+      'AI editing is not configured. Contact the administrator or edit manually.';
+
+  /// en: 'Daily AI limit reached. You can still edit manually.'
+  String get quota => 'Daily AI limit reached. You can still edit manually.';
+
+  /// en: 'Unsupported request. Try changing the target branch or the steps.'
+  String get unsupported =>
+      'Unsupported request. Try changing the target branch or the steps.';
+
+  /// en: 'This matches the current flow. Try another request.'
+  String get noChanges => 'This matches the current flow. Try another request.';
+
+  /// en: 'Review the draft again before saving. This leaves GitHub files unchanged.'
+  String get applyHint =>
+      'Review the draft again before saving. This leaves GitHub files unchanged.';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1651,7 +1865,7 @@ extension on Translations {
       'settings.confirmLogout' => 'Sign out?',
       'settings.logoutHint' =>
         'Your team’s connections and running workflows will stay active.',
-      'settings.flowHint' => 'View recently run workflows',
+      'settings.flowHint' => 'Create and edit flows, and view runs',
       'settings.connectionHint' =>
         'Connect GitHub to see this team’s workflows.',
       'githubApp.title' => 'GitHub connection',
@@ -2002,6 +2216,84 @@ extension on Translations {
       'language.system' => 'System default',
       'language.saveFailed' =>
         'Could not save your language preference. Please try again.',
+      'flowEditor.create' => 'Create flow',
+      'flowEditor.drafts' => 'Team drafts',
+      'flowEditor.selectRepo' => 'Choose a repository',
+      'flowEditor.draftLoadFailed' => 'Could not load drafts.',
+      'flowEditor.recent' => 'Recently run',
+      'flowEditor.name' => 'Flow name',
+      'flowEditor.path' => 'Workflow file path',
+      'flowEditor.pathHint' =>
+        'Match the existing folder. Creating genuineci/ stops discovery of workflows under openci/.',
+      'flowEditor.pathError' =>
+        'Enter a valid .dart path under genuineci/ or openci/.',
+      'flowEditor.branch' => 'Target branch',
+      'flowEditor.branchError' =>
+        'Enter a valid branch using letters, numbers, . _ / or -.',
+      'flowEditor.nameError' => 'Enter a name with 1–64 characters.',
+      'flowEditor.details' => 'Flow settings',
+      'flowEditor.save' => 'Save draft',
+      'flowEditor.saved' => 'Saved',
+      'flowEditor.conflict' =>
+        'The path is in use or the draft has changed. Copy your code before reloading the list.',
+      'flowEditor.deleteDraft' => 'Delete draft',
+      'flowEditor.deleteHint' =>
+        'Remove this draft for the whole team. Files on GitHub will remain unchanged.',
+      'flowEditor.discardTitle' => 'Discard changes?',
+      'flowEditor.discardHint' => 'Your unsaved changes will be lost.',
+      'flowEditor.discard' => 'Discard',
+      'flowEditor.diagram' => 'Flow',
+      'flowEditor.code' => 'Code',
+      'flowEditor.copy' => 'Copy code',
+      'flowEditor.copied' => 'Code copied.',
+      'flowEditor.publishHint' =>
+        'Run flutter pub add --dev openci_workflow at the repository root and include this file and the dependency changes in your PR. Check runner permissions and the branch before merging.',
+      'flowEditor.openRepo' => 'Open on GitHub',
+      'flowEditor.draftHint' =>
+        'Drafts are shared with your team. See Code for GitHub setup.',
+      'flowEditor.push' => 'On push',
+      'flowEditor.pr' => 'On pull request',
+      'flowEditor.noSteps' => 'Off',
+      'flowEditor.emptySteps' => 'Add a step to enable this trigger.',
+      'flowEditor.addStep' => 'Add step',
+      'flowEditor.remove' => 'Remove step',
+      'flowEditor.up' => 'Move up',
+      'flowEditor.down' => 'Move down',
+      'flowEditor.lastStep' => 'A flow needs at least one step.',
+      'flowEditor.mac' => 'This flow includes iOS and always runs on macOS.',
+      'flowEditor.format' => 'Check formatting',
+      'flowEditor.analyze' => 'Static analysis',
+      'flowEditor.test' => 'Unit tests',
+      'flowEditor.apk' => 'Build Android APK',
+      'flowEditor.web' => 'Build for web',
+      'flowEditor.ios' => 'Build iOS without signing',
+      'flowEditor.ai' => 'Edit with AI',
+      'flowEditor.update' => 'Update flow',
+      'flowEditor.request' => 'What would you like to change?',
+      'flowEditor.example' => 'Add analysis and unit tests to pull requests',
+      'flowEditor.webExample' => 'Add a web build on push',
+      'flowEditor.current' => 'Current settings',
+      'flowEditor.share' =>
+        'OpenAI receives your request, target branch and steps per event. Keep credentials and source code out of the request.',
+      'flowEditor.ask' => 'Send and review proposal',
+      'flowEditor.manual' => 'Edit manually',
+      'flowEditor.thinking' => 'Preparing a proposal…',
+      'flowEditor.review' => 'Review changes',
+      'flowEditor.apply' => 'Apply to draft',
+      'flowEditor.tryAgain' => 'Revise request',
+      'flowEditor.unchanged' => 'Unchanged',
+      'flowEditor.aiError' =>
+        'Could not get a proposal. Try again or edit manually.',
+      'flowEditor.unavailable' =>
+        'AI editing is not configured. Contact the administrator or edit manually.',
+      'flowEditor.quota' =>
+        'Daily AI limit reached. You can still edit manually.',
+      'flowEditor.unsupported' =>
+        'Unsupported request. Try changing the target branch or the steps.',
+      'flowEditor.noChanges' =>
+        'This matches the current flow. Try another request.',
+      'flowEditor.applyHint' =>
+        'Review the draft again before saving. This leaves GitHub files unchanged.',
       _ => null,
     };
   }

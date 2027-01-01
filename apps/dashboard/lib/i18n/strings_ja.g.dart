@@ -85,6 +85,9 @@ class TranslationsJa extends Translations
   late final _Translations$language$ja language = _Translations$language$ja._(
     _root,
   );
+  @override
+  late final _Translations$flowEditor$ja flowEditor =
+      _Translations$flowEditor$ja._(_root);
 }
 
 // Path: common
@@ -411,7 +414,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get logoutHint => 'サインアウトしても、チームの接続と実行中のフローはそのまま維持されます。';
   @override
-  String get flowHint => '最近実行したフローを確認';
+  String get flowHint => 'フローの作成・編集と実行結果';
   @override
   String get connectionHint => 'GitHubと連携すると、このチームのフローを確認できます。';
 }
@@ -1038,6 +1041,149 @@ class _Translations$language$ja extends Translations$language$en {
   String get saveFailed => '言語設定を保存できませんでした。もう一度お試しください。';
 }
 
+// Path: flowEditor
+class _Translations$flowEditor$ja extends Translations$flowEditor$en {
+  _Translations$flowEditor$ja._(TranslationsJa root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsJa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get create => 'フローを作成';
+  @override
+  String get drafts => 'チームの下書き';
+  @override
+  String get selectRepo => 'リポジトリを選択';
+  @override
+  String get draftLoadFailed => '下書きを取得できませんでした。';
+  @override
+  String get recent => '最近実行したフロー';
+  @override
+  String get name => 'フロー名';
+  @override
+  String get path => 'ファイルの保存先';
+  @override
+  String get pathHint =>
+      '既存のフォルダに合わせてください。genuineci/ を作ると openci/ のフローは読み込まれなくなります。';
+  @override
+  String get pathError => 'genuineci/ または openci/ 配下の有効な .dart ファイル名を指定してください。';
+  @override
+  String get branch => '対象ブランチ';
+  @override
+  String get branchError => '英数字と . _ / - で有効なブランチ名を入力してください。';
+  @override
+  String get nameError => '1〜64文字の名前を入力してください。';
+  @override
+  String get details => 'フローの設定';
+  @override
+  String get save => '下書きを保存';
+  @override
+  String get saved => '保存済み';
+  @override
+  String get conflict =>
+      '同じパスの下書きが既にあるか、他のメンバーが変更しました。コードをコピーしてから一覧を再読み込みしてください。';
+  @override
+  String get deleteDraft => '下書きを削除';
+  @override
+  String get deleteHint => 'チームの下書きを削除します。GitHubのファイルはそのまま残ります。';
+  @override
+  String get discardTitle => '変更を破棄しますか？';
+  @override
+  String get discardHint => '保存していない変更は失われます。';
+  @override
+  String get discard => '破棄';
+  @override
+  String get diagram => 'フロー';
+  @override
+  String get code => 'コード';
+  @override
+  String get copy => 'コードをコピー';
+  @override
+  String get copied => 'コードをコピーしました。';
+  @override
+  String get publishHint =>
+      'リポジトリのルートで flutter pub add --dev openci_workflow を実行し、上のファイルと依存関係をPRに含めます。マージ前に実行権限とブランチを確認してください。';
+  @override
+  String get openRepo => 'GitHubで開く';
+  @override
+  String get draftHint => '下書きはチームで共有されます。GitHubへの反映手順は「コード」で確認できます。';
+  @override
+  String get push => 'プッシュ時';
+  @override
+  String get pr => 'プルリクエスト時';
+  @override
+  String get noSteps => '実行しない';
+  @override
+  String get emptySteps => 'ステップを追加すると、このイベントで実行されます。';
+  @override
+  String get addStep => 'ステップを追加';
+  @override
+  String get remove => 'ステップを削除';
+  @override
+  String get up => '上へ移動';
+  @override
+  String get down => '下へ移動';
+  @override
+  String get lastStep => 'フローには1つ以上のステップが必要です。';
+  @override
+  String get mac => 'iOSを含むため、このフローはすべてmacOSで実行されます。';
+  @override
+  String get format => 'フォーマットの確認';
+  @override
+  String get analyze => '静的解析';
+  @override
+  String get test => '単体テスト';
+  @override
+  String get apk => 'Android ビルド（APK）';
+  @override
+  String get web => 'Web ビルド';
+  @override
+  String get ios => 'iOS ビルド（署名なし）';
+  @override
+  String get ai => 'AIで編集';
+  @override
+  String get update => 'フローを更新';
+  @override
+  String get request => '変更したいこと';
+  @override
+  String get example => 'PRに静的解析と単体テストを追加';
+  @override
+  String get webExample => 'プッシュ時にWebビルドを追加';
+  @override
+  String get current => '現在の設定';
+  @override
+  String get share =>
+      '変更の依頼文、対象ブランチ、イベントごとのステップをOpenAIに送ります。認証情報やソースコードを入力しないでください。';
+  @override
+  String get ask => '送信して変更案を確認';
+  @override
+  String get manual => '手動で編集';
+  @override
+  String get thinking => '変更案を作成中…';
+  @override
+  String get review => '変更点を確認';
+  @override
+  String get apply => '下書きに適用';
+  @override
+  String get tryAgain => '依頼内容を変更';
+  @override
+  String get unchanged => '変更しないもの';
+  @override
+  String get aiError => '変更案を取得できませんでした。再試行するか手動で編集してください。';
+  @override
+  String get unavailable => 'AI編集は未設定です。管理者に設定を依頼するか、手動で編集してください。';
+  @override
+  String get quota => '本日のAI利用上限に達しました。手動で編集できます。';
+  @override
+  String get unsupported => 'この依頼には対応できません。対象ブランチやステップの変更を指定してください。';
+  @override
+  String get noChanges => '現在の設定と同じです。依頼内容を変更してください。';
+  @override
+  String get applyHint => '適用後も確認してから保存できます。GitHubのファイルは変更されません。';
+}
+
 /// The flat map containing all translations for locale <ja>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1193,7 +1339,7 @@ extension on TranslationsJa {
       'settings.appAccount' => 'アプリとアカウント',
       'settings.confirmLogout' => 'サインアウトしますか？',
       'settings.logoutHint' => 'サインアウトしても、チームの接続と実行中のフローはそのまま維持されます。',
-      'settings.flowHint' => '最近実行したフローを確認',
+      'settings.flowHint' => 'フローの作成・編集と実行結果',
       'settings.connectionHint' => 'GitHubと連携すると、このチームのフローを確認できます。',
       'githubApp.title' => 'GitHub連携',
       'githubApp.connect' => 'GitHubと連携',
@@ -1501,6 +1647,75 @@ extension on TranslationsJa {
       'language.label' => '言語 / Language',
       'language.system' => '端末の設定に合わせる',
       'language.saveFailed' => '言語設定を保存できませんでした。もう一度お試しください。',
+      'flowEditor.create' => 'フローを作成',
+      'flowEditor.drafts' => 'チームの下書き',
+      'flowEditor.selectRepo' => 'リポジトリを選択',
+      'flowEditor.draftLoadFailed' => '下書きを取得できませんでした。',
+      'flowEditor.recent' => '最近実行したフロー',
+      'flowEditor.name' => 'フロー名',
+      'flowEditor.path' => 'ファイルの保存先',
+      'flowEditor.pathHint' =>
+        '既存のフォルダに合わせてください。genuineci/ を作ると openci/ のフローは読み込まれなくなります。',
+      'flowEditor.pathError' =>
+        'genuineci/ または openci/ 配下の有効な .dart ファイル名を指定してください。',
+      'flowEditor.branch' => '対象ブランチ',
+      'flowEditor.branchError' => '英数字と . _ / - で有効なブランチ名を入力してください。',
+      'flowEditor.nameError' => '1〜64文字の名前を入力してください。',
+      'flowEditor.details' => 'フローの設定',
+      'flowEditor.save' => '下書きを保存',
+      'flowEditor.saved' => '保存済み',
+      'flowEditor.conflict' =>
+        '同じパスの下書きが既にあるか、他のメンバーが変更しました。コードをコピーしてから一覧を再読み込みしてください。',
+      'flowEditor.deleteDraft' => '下書きを削除',
+      'flowEditor.deleteHint' => 'チームの下書きを削除します。GitHubのファイルはそのまま残ります。',
+      'flowEditor.discardTitle' => '変更を破棄しますか？',
+      'flowEditor.discardHint' => '保存していない変更は失われます。',
+      'flowEditor.discard' => '破棄',
+      'flowEditor.diagram' => 'フロー',
+      'flowEditor.code' => 'コード',
+      'flowEditor.copy' => 'コードをコピー',
+      'flowEditor.copied' => 'コードをコピーしました。',
+      'flowEditor.publishHint' =>
+        'リポジトリのルートで flutter pub add --dev openci_workflow を実行し、上のファイルと依存関係をPRに含めます。マージ前に実行権限とブランチを確認してください。',
+      'flowEditor.openRepo' => 'GitHubで開く',
+      'flowEditor.draftHint' => '下書きはチームで共有されます。GitHubへの反映手順は「コード」で確認できます。',
+      'flowEditor.push' => 'プッシュ時',
+      'flowEditor.pr' => 'プルリクエスト時',
+      'flowEditor.noSteps' => '実行しない',
+      'flowEditor.emptySteps' => 'ステップを追加すると、このイベントで実行されます。',
+      'flowEditor.addStep' => 'ステップを追加',
+      'flowEditor.remove' => 'ステップを削除',
+      'flowEditor.up' => '上へ移動',
+      'flowEditor.down' => '下へ移動',
+      'flowEditor.lastStep' => 'フローには1つ以上のステップが必要です。',
+      'flowEditor.mac' => 'iOSを含むため、このフローはすべてmacOSで実行されます。',
+      'flowEditor.format' => 'フォーマットの確認',
+      'flowEditor.analyze' => '静的解析',
+      'flowEditor.test' => '単体テスト',
+      'flowEditor.apk' => 'Android ビルド（APK）',
+      'flowEditor.web' => 'Web ビルド',
+      'flowEditor.ios' => 'iOS ビルド（署名なし）',
+      'flowEditor.ai' => 'AIで編集',
+      'flowEditor.update' => 'フローを更新',
+      'flowEditor.request' => '変更したいこと',
+      'flowEditor.example' => 'PRに静的解析と単体テストを追加',
+      'flowEditor.webExample' => 'プッシュ時にWebビルドを追加',
+      'flowEditor.current' => '現在の設定',
+      'flowEditor.share' =>
+        '変更の依頼文、対象ブランチ、イベントごとのステップをOpenAIに送ります。認証情報やソースコードを入力しないでください。',
+      'flowEditor.ask' => '送信して変更案を確認',
+      'flowEditor.manual' => '手動で編集',
+      'flowEditor.thinking' => '変更案を作成中…',
+      'flowEditor.review' => '変更点を確認',
+      'flowEditor.apply' => '下書きに適用',
+      'flowEditor.tryAgain' => '依頼内容を変更',
+      'flowEditor.unchanged' => '変更しないもの',
+      'flowEditor.aiError' => '変更案を取得できませんでした。再試行するか手動で編集してください。',
+      'flowEditor.unavailable' => 'AI編集は未設定です。管理者に設定を依頼するか、手動で編集してください。',
+      'flowEditor.quota' => '本日のAI利用上限に達しました。手動で編集できます。',
+      'flowEditor.unsupported' => 'この依頼には対応できません。対象ブランチやステップの変更を指定してください。',
+      'flowEditor.noChanges' => '現在の設定と同じです。依頼内容を変更してください。',
+      'flowEditor.applyHint' => '適用後も確認してから保存できます。GitHubのファイルは変更されません。',
       _ => null,
     };
   }

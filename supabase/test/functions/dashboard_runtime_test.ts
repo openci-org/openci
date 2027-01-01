@@ -30,6 +30,7 @@ Deno.test("Dashboard rejects other workers, unsupported methods and missing sess
       "github-webhook",
       "github-app/other",
       "team-secrets/callback",
+      "workflow-ai/other",
     ]
   ) {
     const request = new Request(base + path, {
@@ -38,7 +39,7 @@ Deno.test("Dashboard rejects other workers, unsupported methods and missing sess
     });
     equal((await route(request, runtime)).status, 404);
   }
-  for (const path of ["github-app", "team-secrets", "billing"]) {
+  for (const path of ["github-app", "team-secrets", "workflow-ai", "billing"]) {
     equal((await route(new Request(base + path), runtime)).status, 405);
     for (const authorization of ["", "Basic token", "Bearer "]) {
       const request = new Request(base + path, {
@@ -77,6 +78,7 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
     "GITHUB_OAUTH_REDIRECT_URI",
   ];
   const secrets = ["TEAM_SECRETS_DB_URL"];
+  const workflowAI = ["OPENAI_API_KEY", "WORKFLOW_AI_MODEL"];
   const cache = ["BUILD_CACHE_DB_URL", "BUILD_CACHE_SERVICE_KEY"];
   const artifacts = ["BUILD_ARTIFACT_DB_URL", "BUILD_ARTIFACT_SERVICE_KEY"];
   const billing = [
@@ -90,6 +92,7 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
     ...auth,
     ...github,
     ...secrets,
+    ...workflowAI,
     ...cache,
     ...billing,
     ...artifacts,
@@ -123,6 +126,7 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
       const [path, allowed] of Object.entries({
         "github-app": github,
         "team-secrets": secrets,
+        "workflow-ai": workflowAI,
         "build-artifacts": artifacts,
         billing,
       })

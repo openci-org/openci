@@ -69,11 +69,11 @@ error logs because upstream failures can include the OAuth callback query. Check
 individual service health and logs when troubleshooting. Disable query string
 and request body logging at any upstream proxy.
 
-The two functions share `supabase/.env.dashboard-api`. Configure it as follows.
+The Dashboard API reads `supabase/.env.dashboard-api`. Configure it as follows.
 
 - `SUPABASE_URL=http://kong:8000` and `SUPABASE_ANON_KEY` set to the
-  **publishable key** from `.env.kong`. Both functions use these to verify the
-  caller's bearer token with Auth.
+  **publishable key** from `.env.kong`. Dashboard functions use these to verify
+  the caller's bearer token with Auth.
 - `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID` and
   `GITHUB_APP_CLIENT_SECRET` for the [GitHub App](../functions/GITHUB.md). Set
   `GITHUB_API_BASE_URL` for GitHub Enterprise.
@@ -89,6 +89,32 @@ direct PostgreSQL connections that support `SET ROLE` at startup. Use an owner
 policy in `private.ci_on_connect` for new repositories or register an explicit
 team, repository and Linux workflow list in `private.github_ci_enrollments`
 before connecting.
+
+## Optional AI edits to workflow drafts
+
+Apply
+[the workflow quota migration](../migrations/20270101140000_workflow_ai.sql)
+with the other migrations. To enable proposals, set `OPENAI_API_KEY` and
+`WORKFLOW_AI_MODEL` in `supabase/.env.dashboard-api` after host configuration.
+Use single-quoted values, one setting per line, and keep file permissions
+at 0600. Choose a model that supports the Responses API and
+[Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+Only the `workflow-ai` worker receives these variables. Recreate `dashboard-api`
+and Kong when deploying the new route. Leaving either variable unset disables
+proposals with HTTP 503. Manual editing stays available.
+
+`POST /functions/v1/workflow-ai` verifies the caller's session, team membership
+and active GitHub connection. The platform account must have a confirmed email.
+A proposal sends the instruction (up to 800 Unicode characters), branch and
+ordered push and pull request steps to OpenAI with `store: false`. Keep secrets
+and source code out of instructions. The worker has no GitHub or Vault
+credentials and returns only a validated flow for review. It never runs a build
+or writes a repository file.
+
+The database allows 20 attempts per account per UTC day across all teams. Each
+provider request consumes one attempt even on failure. HTTP 429 means the daily
+allowance is exhausted. HTTP 422 indicates an unsupported request or refusal.
+HTTP 502 indicates a provider failure or an invalid proposal.
 
 ## Deploy and verify
 
