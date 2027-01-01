@@ -115,9 +115,11 @@ class GitHubAppApi {
       rethrow;
     }
     final values = Uri.splitQueryString(callback.fragment);
+    // Firebase Hosting removes the .html suffix when cleanUrls is enabled.
     final expected = kIsWeb
         ? callback.origin == Uri.base.origin &&
-              callback.path == '/github-auth.html'
+              (callback.path == '/github-auth.html' ||
+                  callback.path == '/github-auth')
         : callback.scheme == 'genuineci' && callback.host == 'github-auth';
     if (!expected || values['state'] != state) throw const FormatException();
     if (values.containsKey('error')) return null;
