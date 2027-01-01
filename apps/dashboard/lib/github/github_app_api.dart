@@ -137,12 +137,14 @@ class GitHubAppApi {
 
   Future<GitHubRepository> confirm(
     String reference,
-    GitHubRepository repo,
-  ) async {
+    GitHubRepository repo, {
+    required bool ciConsent,
+  }) async {
     final data = await _call('confirm', {
       'reference': reference,
       'repositoryId': repo.repositoryId,
       'installationId': repo.installationId,
+      if (ciConsent) 'ciConsent': true,
     });
     return _repository(data['repository'] as Map<String, dynamic>);
   }
