@@ -2,10 +2,10 @@ import 'package:args/command_runner.dart';
 import 'package:cli_completion/parser.dart';
 import 'package:cli_util/cli_logging.dart';
 import 'package:openci_cli_plus/openci_cli_plus.dart';
+import 'package:openci_cli_plus/src/auth/cloud_profile.dart';
 import 'package:openci_cli_plus/src/update/cli_updater.dart';
 import 'package:test/test.dart';
 
-const _defaultServer = 'https://openci-worker-01.tail4beb18.ts.net';
 const _otherServer = 'https://ci.example.com';
 
 class _Store extends CredentialStore {
@@ -16,29 +16,32 @@ class _Store extends CredentialStore {
   Future<CredentialConfig> get() async {
     reads++;
     if (error != null) throw error!;
-    return const CredentialConfig(
+    return CredentialConfig(
       profiles: {
-        'remote': AuthProfile(
-          serverUrl: _defaultServer,
+        'supabase': cloudProfile.copyWith(
           teamId: 'remote-team',
-          firebaseApiKey: 'remote-web-api-key',
           token: 'never-suggest-access-token',
           refreshToken: 'never-suggest-refresh-token',
         ),
-        'other': AuthProfile(
+        'other': const AuthProfile(
           serverUrl: '$_otherServer/',
           teamId: 'other-team',
           firebaseApiKey: 'other-web-api-key',
         ),
-        'local': AuthProfile(
+        'local': const AuthProfile(
           serverUrl: 'http://localhost:8080',
           teamId: 'local-team',
           firebaseApiKey: 'local-key',
         ),
-        'invalid': AuthProfile(
+        'invalid': const AuthProfile(
           serverUrl: 'https://user:password@ci.example.com',
         ),
-        'unsafe': AuthProfile(serverUrl: _defaultServer, teamId: 'bad\nvalue'),
+        'legacy': const AuthProfile(
+          authType: 'firebase',
+          serverUrl: 'https://openci-worker-01.tail4beb18.ts.net',
+          teamId: 'old-team',
+        ),
+        'unsafe': cloudProfile.copyWith(teamId: 'bad\nvalue'),
       },
     );
   }
@@ -145,7 +148,7 @@ void main() {
         'bash',
         shellWords: ['openci', 'login', '--server', 'https', ':'],
       ),
-      {'//openci-worker-01.tail4beb18.ts.net', '//ci.example.com'},
+      {'//ci.example.com'},
     );
   });
 
@@ -269,9 +272,11 @@ void main() {
         },
       );
 
-      test('completes defaults and saved remote server URLs', () async {
+      test('keeps Supabase and Firebase completions separate', () async {
+        expect(await runner.complete('openci login --supabase-url ', shell), {
+          cloudProfile.serverUrl,
+        });
         expect(await runner.complete('openci login --server ', shell), {
-          _defaultServer,
           _otherServer,
         });
         expect(
@@ -320,7 +325,7 @@ void main() {
               'openci login --firebase-api-key remote',
               shell,
             ),
-            {'remote-web-api-key'},
+            isEmpty,
           );
           expect(
             await runner.complete(
@@ -347,9 +352,10 @@ void main() {
             StateError('invalid data'),
           ]) {
             store.error = error;
-            expect(await runner.complete('openci login --server ', shell), {
-              _defaultServer,
-            });
+            expect(
+              await runner.complete('openci login --server ', shell),
+              isEmpty,
+            );
             expect(
               await runner.complete('openci login --team-id ', shell),
               isEmpty,

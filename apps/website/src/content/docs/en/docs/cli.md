@@ -16,7 +16,7 @@ If the command is not found, check the [Dart PATH configuration](https://dart.de
 
 ## Log in
 
-Run `openci login` and enter the email address and password for your existing OpenCI account. If you sign in only with Google, you can manage your team’s secrets in the [web dashboard](https://dashboard.openci.org/).
+With CLI 0.13.0 or later, run `openci login` and enter your email address and the one-time code sent to it. If you used Firebase to sign in before, run this command again to activate the Supabase profile for CLI and MCP.
 
 ```sh
 openci login
@@ -28,13 +28,13 @@ If you belong to multiple teams, the CLI lists their names and IDs. Replace `TEA
 openci login --team-id TEAM_ID
 ```
 
-To use another server, specify its HTTPS URL.
+For self-hosted Supabase, specify the public HTTPS URL and publishable key supplied by your administrator.
 
 ```sh
-openci login --server https://ci.example.com
+openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
 ```
 
-For a self-hosted Firebase project, also provide its Web API key with `--firebase-api-key`.
+For a self-hosted Firebase project, provide both `--server` and `--firebase-api-key`.
 
 ## Check your status
 

@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../auth/cloud_profile.dart';
 import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
 import 'build_api.dart';
@@ -17,10 +18,13 @@ class SupabaseBuilds {
 
   final SupabaseApi _api;
   String get _team => _api.profile.teamId;
-  String dashboardUrl(String job) => supabaseUri(
-    _api.profile,
-    '/',
-  ).replace(queryParameters: {'build': job}).toString();
+  String dashboardUrl(String job) {
+    final base = supabaseUri(_api.profile, '/');
+    final dashboard = isCloudSupabase(_api.profile)
+        ? Uri.https('dashboard.openci.org', '/')
+        : base;
+    return dashboard.replace(queryParameters: {'build': job}).toString();
+  }
 
   Future<List<Map<String, dynamic>>> find({
     required String origin,

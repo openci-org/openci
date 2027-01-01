@@ -6,7 +6,11 @@ import 'package:cli_util/cli_logging.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openci_cli_plus/openci_cli_plus.dart';
+import 'package:openci_cli_plus/src/auth/cloud_profile.dart';
+import 'package:openci_cli_plus/src/auth/firebase_auth_client.dart';
 import 'package:openci_cli_plus/src/credential_store/read_authenticated_profile.dart';
+import 'package:openci_cli_plus/src/mcp/build_api.dart';
+import 'package:openci_cli_plus/src/mcp/find_jobs.dart';
 import 'package:test/test.dart';
 
 class _Log extends StandardLogger {
@@ -64,6 +68,91 @@ void main() {
       );
     return runner.run(['login', ...args]);
   }
+
+  for (final args in <List<String>>[
+    [],
+    ['--team-id', 'alice'],
+  ]) {
+    test('Cloud OTP selects a team and MCP uses that session: $args', () async {
+      const selfHosted = AuthProfile(
+        authType: 'supabase',
+        serverUrl: 'https://ci.example.test',
+        supabasePublishableKey: 'sb_publishable_example',
+      );
+      await store.saveProfile('supabase', selfHosted, setActive: false);
+      final paths = <String>[];
+      final client = MockClient((request) async {
+        paths.add(request.url.path);
+        expect(request.url.origin, 'https://countryroad.tail4beb18.ts.net');
+        expect(request.headers['apikey'], cloudProfile.supabasePublishableKey);
+        expect(
+          request.headers['Authorization'],
+          request.url.path.startsWith('/auth/')
+              ? isNull
+              : 'Bearer private-access',
+        );
+        switch (request.url.path) {
+          case '/auth/v1/otp':
+            return http.Response('{}', 200);
+          case '/auth/v1/verify':
+            return http.Response(jsonEncode(session), 200);
+          case '/rest/v1/teams':
+            return http.Response(
+              jsonEncode([
+                team,
+                if (args.isNotEmpty) {...team, 'id': 'another'},
+              ]),
+              200,
+            );
+          case '/rest/v1/rpc/find_build_jobs':
+            expect(jsonDecode(request.body)['p_team_id'], 'alice');
+            return http.Response('[]', 200);
+          default:
+            throw StateError('Unexpected endpoint');
+        }
+      });
+      expect(await login(client, args), 0);
+      expect((await store.get()).activeProfile, 'cloud');
+      expect(await store.getProfile('supabase'), selfHosted);
+      final profile = (await readAuthenticatedProfile(store))!;
+      expect(profile.isSupabase, isTrue);
+      expect(profile.teamId, 'alice');
+      expect(await store.getProfile('remote'), previous);
+      final api = BuildApi(profile, client);
+      expect(
+        api.dashboardUrl('job'),
+        'https://dashboard.openci.org/?build=job',
+      );
+      await findJobs(api, {'pr_url': 'https://github.com/org/app/pull/7'});
+      expect(paths, [
+        '/auth/v1/otp',
+        '/auth/v1/verify',
+        '/rest/v1/teams',
+        '/rest/v1/rpc/find_build_jobs',
+      ]);
+    });
+  }
+
+  test('retired Cloud sessions prompt for OTP without refreshing', () async {
+    for (final expiry in [DateTime.utc(2000), DateTime.utc(2999)]) {
+      final old = previous.copyWith(
+        serverUrl: 'https://old.example.test',
+        firebaseApiKey: legacyCloudApiKey,
+        refreshToken: 'private-refresh',
+        teamId: 'legacy',
+        expiresAt: expiry,
+      );
+      await store.saveProfile('remote', old);
+      await http.runWithClient(() async {
+        expect(await readAuthenticatedProfile(store), isNull);
+        final runner = CommandRunner<int>('openci', 'test')
+          ..addCommand(StatusCommand(logger: log, credentialStore: store));
+        expect(await runner.run(['status']), 1);
+        expect(log.messages.last, t.status.cloudLoginRequired);
+        expect(await store.getActiveProfile(), old);
+      }, () => MockClient((_) => fail('Unexpected request')));
+    }
+  });
 
   test(
     'OTP creates a first team and stores a separate refreshable profile',
@@ -148,6 +237,14 @@ void main() {
         ],
         [...options.take(3), 'sb_secret_admin'],
         options.take(2).toList(),
+        options.skip(2).toList(),
+        ['--team-id', '  '],
+        [
+          '--server',
+          'https://example.com',
+          '--firebase-api-key',
+          legacyCloudApiKey,
+        ],
       ]) {
         await expectLater(login(client, args), throwsA(isA<UsageException>()));
       }

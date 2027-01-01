@@ -16,22 +16,36 @@ Create a `genuineci/` directory at the project root for your Dart workflows.
 `openci sync` writes generated files to `genuineci/generated/`. It uses
 `openci/generated/` only if the project has no `genuineci/` directory.
 
-## Sign in to a self-hosted Supabase deployment
-
-Use the public URL and publishable key from the Dashboard configuration.
-HTTPS is required except for a loopback address in local development.
+## Sign in to OpenCI Cloud
 
 ```sh
-openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
+openci login
 openci status
 openci list teams
 ```
 
-Enter your email and the one-time code at the terminal. Add `--team-id` to
-the login command if you belong to multiple teams. Use `openci switch team`
-to change teams later. Login activates the `supabase` profile and preserves
-existing Firebase profiles. The CLI refreshes expiring sessions automatically.
-Plain `openci login` continues to use Firebase.
+Enter your email and the one-time code sent to that address. When the CLI
+lists multiple teams, run `openci login --team-id TEAM_ID` with the selected ID.
+Use `openci switch team` to change teams later.
+
+If you previously signed in with Firebase, upgrade and run `openci login`
+again. This activates the `cloud` profile for both CLI and MCP. Your old
+profiles stay on disk. The CLI refreshes expiring sessions automatically.
+Restart your MCP client after updating the CLI.
+
+## Sign in to a self-hosted deployment
+
+Use the public URL and publishable key from the Supabase Dashboard configuration.
+HTTPS is required except for a loopback address in local development.
+
+```sh
+openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
+```
+
+For an existing self-hosted Firebase deployment, pass both `--server` and
+`--firebase-api-key`. Use `--local` for the Firebase emulator.
+
+## Use Supabase with CLI and MCP
 
 The CLI lists only secret names. Registration and deletion use the
 `team-secrets` Edge Function. In MCP, `find_jobs` requires the

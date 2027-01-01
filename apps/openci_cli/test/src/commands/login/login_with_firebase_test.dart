@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:cli_util/cli_logging.dart';
-import 'package:openci_cli_plus/src/auth/firebase_auth_client.dart';
 import 'package:openci_cli_plus/src/commands/login/login_with_firebase.dart';
 import 'package:openci_cli_plus/src/commands/login/read_login_credentials.dart';
 import 'package:openci_cli_plus/src/commands/login_command.dart';
@@ -89,7 +88,14 @@ void main() {
     await temp.delete(recursive: true);
   });
 
-  Future<int?> runLogin([List<String> options = const []]) {
+  const selfHosted = [
+    '--server',
+    'https://ci.example.com',
+    '--firebase-api-key',
+    'self-hosted-key',
+  ];
+
+  Future<int?> runLogin([List<String> options = selfHosted]) {
     final runner = CommandRunner<int>('openci', 'test')
       ..addCommand(
         LoginCommand(
@@ -106,7 +112,7 @@ void main() {
   }
 
   test(
-    'logs in to the default server and activates the remote profile without options',
+    'activates an explicitly configured self-hosted Firebase profile',
     () async {
       expect(await runLogin(), 0);
 
@@ -117,7 +123,7 @@ void main() {
         requests.first.url.origin,
         'https://identitytoolkit.googleapis.com',
       );
-      expect(requests.first.url.queryParameters['key'], defaultFirebaseApiKey);
+      expect(requests.first.url.queryParameters['key'], 'self-hosted-key');
       expect(jsonDecode(requests.first.body)['password'], password);
       final teamRequest = requests.last;
       expect(teamRequest.method, 'POST');
@@ -134,12 +140,12 @@ void main() {
       expect(saved.activeProfile, 'remote');
       expect(saved.profiles['local']!.token, 'local-key');
       final remote = saved.profiles['remote']!;
-      expect(remote.serverUrl, 'https://openci-worker-01.tail4beb18.ts.net');
+      expect(remote.serverUrl, 'https://ci.example.com');
       expect(remote.teamId, 'team-1');
       expect(remote.authType, 'firebase');
       expect(remote.token, token);
       expect(remote.refreshToken, refreshToken);
-      expect(remote.firebaseApiKey, defaultFirebaseApiKey);
+      expect(remote.firebaseApiKey, 'self-hosted-key');
       expect(remote.firebaseAuthEmulatorHost, isNull);
       expect(remote.expiresAt!.isAfter(DateTime.now().toUtc()), isTrue);
       expect(
@@ -157,7 +163,7 @@ void main() {
       expect(
         await loginWithFirebase(
           serverUrl: 'https://ci.example.com',
-          firebaseApiKey: defaultFirebaseApiKey,
+          firebaseApiKey: 'self-hosted-key',
           teamId: null,
           store: store,
           logger: logger,
@@ -226,15 +232,7 @@ void main() {
   }
 
   test('rejects a team outside the authenticated membership list', () async {
-    expect(
-      await runLogin([
-        '--server',
-        'https://ci.example.com',
-        '--team-id',
-        'other-team',
-      ]),
-      1,
-    );
+    expect(await runLogin([...selfHosted, '--team-id', 'other-team']), 1);
     expect(logger.messages, contains(t.login.teamNotFound));
     expect(await File(store.filePath).readAsString(), before);
   });
@@ -294,6 +292,8 @@ void main() {
 
   for (final options in <List<String>>[
     ['--server', ''],
+    ['--server', 'https://ci.example.com'],
+    ['--firebase-api-key', 'own-key'],
     ['--server', 'http://ci.example.com'],
     ['--server', 'https://user:password@ci.example.com'],
     ['--server', 'https://ci.example.com?token=secret'],

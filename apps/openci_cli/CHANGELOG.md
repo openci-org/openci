@@ -1,3 +1,13 @@
+## 0.13.0
+
+- Run `openci login` to sign in to OpenCI Cloud with an email code. If you
+  previously used Firebase, sign in again to activate the Supabase profile
+  for the CLI and MCP.
+- Open Cloud build links from MCP in the public Dashboard.
+- For self-hosted Supabase, supply both `--supabase-url` and
+  `--supabase-publishable-key`. Self-hosted Firebase login now requires
+  both `--server` and `--firebase-api-key`.
+
 ## 0.12.0
 
 - Add the `cancel_job` MCP tool to cancel a queued or running job in the active team.

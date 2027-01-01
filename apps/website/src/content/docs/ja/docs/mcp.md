@@ -5,7 +5,7 @@ description: PR の URL をチャットに貼って、失敗したステップ�
 
 ## OpenCI にログインする
 
-Claude Code と Codex は、OpenCI CLI に含まれる MCP（Model Context Protocol）サーバーを `openci mcp` で起動します。クライアントを使うマシンに Dart 3.11.5 以降を用意し、ターミナルで OpenCI にメールアドレスとパスワードでログインしてください。
+Claude Code と Codex は、OpenCI CLI に含まれる MCP（Model Context Protocol）サーバーを `openci mcp` で起動します。クライアントを使うマシンに Dart 3.11.5 以降を用意し、ターミナルでメールアドレスと届いた認証コードを入力してください。以前 Firebase でログインしていた場合は、CLI を 0.13.0 以降に更新し、再ログイン後に MCP クライアントを再起動します。
 
 ```sh
 dart install openci_cli_plus
@@ -45,11 +45,11 @@ Claude Code または Codex CLI で新しいセッションを開き、`/mcp` �
 1. `find_jobs` は PR の URL（`pr_url`）に紐づくジョブを、過去のコミットも含めて探します。特定のコミットだけを調べるには、完全なコミット SHA（`commit_sha`）も渡します。PR がない場合は、`repository` と完全な SHA で検索できます。リポジトリは GitHub.com なら `owner/repo`、GitHub Enterprise なら HTTPS のリポジトリ URL を指定します。
 2. `get_job_logs` は選んだジョブの `job_id` を受け取り、現在の試行のログを抜粋します。失敗したステップが記録されていれば `failed_step` に表示されます。OpenCI Cloud では `dashboard_url` からジョブを開けます。
 
-再実行で成功に変わったときも、「再実行前に失敗した iOS のログを見せて」と続けて聞けます。`recent_runs` に対象の試行があれば、その試行の OpenCI の `run_id` を `job_id` と一緒に指定します。さらにログを読むときは、同じ `job_id` と `run_id` を使い、冒頭から読むには `first_cursor`、続きから読むには `next_cursor` を `cursor` に渡します。
+OpenCI Cloud では再実行ごとに新しい `job_id` が発行されます。`find_jobs` で対象のジョブを探してください。同じログを読み進めるときは `job_id` と `run_id` を変えずに、`cursor` に `first_cursor` を渡すと冒頭から、`next_cursor` を渡すと続きから読めます。
 
 ## ジョブをキャンセルする
 
-OpenCI CLI 0.12.0 以降では、現在のチームで待機中（`QUEUED`）または実行中（`IN_PROGRESS`）のジョブをキャンセルできます。`find_jobs` の結果から対象を選び、`job_id` と、`expected_retry_count` にそのジョブの `retry_count` を渡して `cancel_job` を呼び出します。成功すると `CANCELLED` が返り、実行中のワーカーは後処理に入ります。同じ引数で再送しても、対象は同じ試行です。
+OpenCI CLI 0.12.0 以降では、現在のチームで待機中（`QUEUED`）または実行中（`IN_PROGRESS`）のジョブをキャンセルできます。`find_jobs` の結果から対象を選び、`job_id` と、`expected_retry_count` にそのジョブの `retry_count` を渡して `cancel_job` を呼び出します。OpenCI Cloud では受け付け時に `CANCEL_REQUESTED` が返ります。後処理の完了後に `find_jobs` で `CANCELLED` を確認してください。同じ引数で再送しても、対象は同じ試行です。
 
 ## チームのシークレットを登録する
 

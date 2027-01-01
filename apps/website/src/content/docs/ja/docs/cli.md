@@ -16,7 +16,7 @@ openci --help
 
 ## ログイン
 
-`openci login` を実行し、OpenCI に登録済みのメールアドレスとパスワードを入力します。Google ログインのみを使っている方は、チームのシークレットを [Web ダッシュボード](https://dashboard.openci.org/)で管理できます。
+CLI 0.13.0 以降では、`openci login` を実行し、メールアドレスと届いた認証コードを入力します。以前 Firebase でログインしていた場合も、もう一度ログインしてください。CLI と MCP の両方で Supabase のプロファイルが有効になります。
 
 ```sh
 openci login
@@ -28,13 +28,13 @@ openci login
 openci login --team-id TEAM_ID
 ```
 
-別のサーバーを使う場合は、HTTPSのURLを指定します。
+セルフホストの Supabase では、管理者から受け取った HTTPS の URL と公開キーを指定します。
 
 ```sh
-openci login --server https://ci.example.com
+openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
 ```
 
-セルフホストのFirebaseプロジェクトを使う場合は、`--firebase-api-key` でそのプロジェクトのWeb APIキーも指定します。
+セルフホストの Firebase を使っている場合は、`--server` と `--firebase-api-key` の両方を指定します。
 
 ## 現在の状態を確認する
 

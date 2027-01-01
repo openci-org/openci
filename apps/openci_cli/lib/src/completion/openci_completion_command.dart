@@ -3,6 +3,7 @@ import 'package:args/command_runner.dart';
 import 'package:cli_completion/cli_completion.dart';
 import 'package:cli_completion/parser.dart';
 
+import '../auth/cloud_profile.dart';
 import '../commands/use_command.dart';
 import '../credential_store/credential_config.dart';
 
@@ -58,7 +59,6 @@ class OpenCICompletionCommand extends HandleCompletionRequestCommand<int> {
         values[valueOption.name] = await _loginValues(
           options[valueOption.name]!,
           level.parsedOptions,
-          options,
         );
       }
 
@@ -121,27 +121,28 @@ class OpenCICompletionCommand extends HandleCompletionRequestCommand<int> {
     return 0;
   }
 
-  Future<List<String>> _loginValues(
-    Option option,
-    ArgResults? parsed,
-    Map<String, Option> options,
-  ) async {
+  Future<List<String>> _loginValues(Option option, ArgResults? parsed) async {
     final values = <String>{
       if (option.defaultsTo case final String value) value,
     };
     try {
       final config = await readCredentials();
+      final firebaseServer = parsed?.option('server');
       final server = _serverUrl(
-        parsed?['server'] as String? ?? options['server']!.defaultsTo as String,
+        firebaseServer ??
+            parsed?.option('supabase-url') ??
+            cloudProfile.serverUrl,
       );
       for (final profile in config.profiles.values) {
+        if (isRetiredCloudProfile(profile)) continue;
         final profileServer = _serverUrl(profile.serverUrl);
         if (profileServer == null) continue;
-        if (option.name == 'server') {
+        if (option.name == (profile.isSupabase ? 'supabase-url' : 'server')) {
           values.add(profileServer);
-        } else if (profileServer == server) {
+        } else if (profileServer == server &&
+            profile.isSupabase == (firebaseServer == null)) {
           if (option.name == 'team-id') values.add(profile.teamId);
-          if (option.name == 'firebase-api-key') {
+          if (option.name == 'firebase-api-key' && !profile.isSupabase) {
             values.add(profile.firebaseApiKey);
           }
         }

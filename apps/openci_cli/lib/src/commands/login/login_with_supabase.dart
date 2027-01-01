@@ -1,6 +1,7 @@
 import 'package:cli_util/cli_logging.dart';
 import 'package:http/http.dart' as http;
 
+import '../../auth/cloud_profile.dart';
 import '../../auth/supabase_api.dart';
 import '../../credential_store/credential_config.dart';
 import '../../credential_store/credential_store.dart';
@@ -63,13 +64,15 @@ Future<int> loginWithSupabase({
       logger.stderr(t.login.teamNotFound);
       return 1;
     }
+    // Preserve the previously supported self-hosted Supabase profile.
+    final profileName = isCloudSupabase(session) ? 'cloud' : 'supabase';
     try {
-      await store.saveProfile('supabase', session.copyWith(teamId: selected));
+      await store.saveProfile(profileName, session.copyWith(teamId: selected));
     } catch (_) {
       logger.stderr(t.login.saveFailed);
       return 1;
     }
-    logger.stdout(t.login.savedSuccess(profile: 'supabase'));
+    logger.stdout(t.login.savedSuccess(profile: profileName));
     return 0;
   } on TeamsHttpException catch (error) {
     logger.stderr(t.login.requestFailed(status: error.statusCode));
