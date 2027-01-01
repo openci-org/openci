@@ -3,6 +3,7 @@ import 'package:cli_util/cli_logging.dart';
 import 'package:http/http.dart' as http;
 import 'package:meta/meta.dart';
 
+import '../auth/cloud_profile.dart';
 import '../auth/firebase_auth_client.dart';
 import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
@@ -48,40 +49,41 @@ class LoginCommand extends Command<int> {
       help: t.login.flags.local,
     );
     argParser
-      ..addOption(
-        'server',
-        defaultsTo: 'https://openci-worker-01.tail4beb18.ts.net',
-        help: t.login.flags.server,
-      )
+      ..addOption('server', help: t.login.flags.server)
       ..addOption('team-id', help: t.login.flags.teamId)
       ..addOption('supabase-url', help: t.login.flags.supabaseUrl)
       ..addOption(
         'supabase-publishable-key',
         help: t.login.flags.supabasePublishableKey,
       )
-      ..addOption(
-        'firebase-api-key',
-        defaultsTo: defaultFirebaseApiKey,
-        help: t.login.flags.firebaseApiKey,
-      );
+      ..addOption('firebase-api-key', help: t.login.flags.firebaseApiKey);
   }
 
   @override
   Future<int> run() async {
     if (argResults!.rest.isNotEmpty) usageException(t.login.noArguments);
     final args = argResults!;
-    if (args.wasParsed('supabase-url') ||
-        args.wasParsed('supabase-publishable-key')) {
-      final profile = AuthProfile(
-        authType: 'supabase',
-        serverUrl: args.option('supabase-url')?.trim() ?? '',
-        supabasePublishableKey: args.option('supabase-publishable-key')?.trim(),
-      );
-      final team = args.option('team-id')?.trim();
-      if (['server', 'local', 'firebase-api-key'].any(args.wasParsed) ||
-          team == '') {
-        usageException(t.login.supabaseOptions);
-      }
+    final firebase = [
+      'server',
+      'local',
+      'firebase-api-key',
+    ].any(args.wasParsed);
+    final customSupabase =
+        args.wasParsed('supabase-url') ||
+        args.wasParsed('supabase-publishable-key');
+    final team = args.option('team-id')?.trim();
+    if (customSupabase && firebase) usageException(t.login.supabaseOptions);
+    if (team == '') usageException(t.login.emptyTeamId);
+    if (!firebase) {
+      final profile = customSupabase
+          ? AuthProfile(
+              authType: 'supabase',
+              serverUrl: args.option('supabase-url')?.trim() ?? '',
+              supabasePublishableKey: args
+                  .option('supabase-publishable-key')
+                  ?.trim(),
+            )
+          : cloudProfile;
       try {
         supabaseUri(profile, '/auth/v1/otp');
       } on FormatException {
@@ -119,7 +121,7 @@ class LoginCommand extends Command<int> {
       teamId = 'test-team';
       emulatorHost = '127.0.0.1:9099';
     } else {
-      final server = Uri.tryParse(argResults!.option('server')!.trim());
+      final server = Uri.tryParse(args.option('server')?.trim() ?? '');
       if (server == null ||
           server.scheme != 'https' ||
           server.host.isEmpty ||
@@ -129,10 +131,10 @@ class LoginCommand extends Command<int> {
         usageException(t.login.serverRequired);
       }
       serverUrl = server.toString().replaceFirst(RegExp(r'/+$'), '');
-      apiKey = argResults!.option('firebase-api-key')!.trim();
-      teamId = argResults!.option('team-id')?.trim();
+      apiKey = args.option('firebase-api-key')?.trim() ?? '';
+      teamId = team;
       emulatorHost = null;
-      if (apiKey.isEmpty || teamId == '') {
+      if (apiKey.isEmpty || apiKey == legacyCloudApiKey) {
         usageException(t.login.emptyOptions);
       }
     }

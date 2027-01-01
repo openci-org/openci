@@ -16,6 +16,7 @@ async function connect(request: Request) {
     reference,
     repositoryId,
     installationId,
+    ciConsent,
   } = await request.json();
   if (
     typeof teamId !== "string" ||
@@ -62,7 +63,7 @@ async function connect(request: Request) {
     await sql`select extensions.pgp_sym_decrypt(credential,${key}) as token,renew_id
     from private.github_authorizations where ${session}`;
   if (!auth) throw new Failure(403);
-  // Re-enumerate on confirmation. The Dashboard only supplies the two IDs.
+  // Re-enumerate on confirmation. Trust GitHub for all repository metadata.
   const repos = await candidates(auth.token);
   if (action === "confirm") {
     const repo = repos.find((r) =>
@@ -75,6 +76,10 @@ async function connect(request: Request) {
       const [consumed] =
         await tx`delete from private.github_authorizations where ${session} returning 1`;
       if (!consumed) throw new Failure(403);
+      if (ciConsent === true && auth.renew_id == null) {
+        await tx`select set_config('genuineci.ci_consent',
+          ${teamId + ":" + repo.repositoryId}, true)`;
+      }
       const [saved] = await tx`insert into public.github_repositories as current
          (host,app_id,team_id,installation_id,repository_id,owner_id,full_name,default_branch)
         values (${host},${appId},${teamId},${repo.installationId},${repo.repositoryId},
@@ -126,6 +131,14 @@ export async function handle(request: Request) {
     if (request.method !== "POST") throw new Failure(405);
     return Response.json(await connect(request), { headers });
   } catch (error) {
+    if (
+      error instanceof Error && "code" in error && error.code === "GC001"
+    ) {
+      return Response.json({ error: "ci_consent_required" }, {
+        status: 428,
+        headers,
+      });
+    }
     const status = error instanceof Failure ? error.status : 503;
     return Response.json({ error: "github_connection_failed" }, {
       status,

@@ -5,8 +5,8 @@ import 'package:http/http.dart' as http;
 
 part 'firebase_auth_client.freezed.dart';
 
-// Public Web API key for the dashboard's default Firebase project.
-const defaultFirebaseApiKey = 'AIzaSyCvYYkNYRMsTzlei8rWRO0WTkT_YRq9LIs';
+// Identify saved profiles for the retired Cloud Firebase project.
+const legacyCloudApiKey = 'AIzaSyCvYYkNYRMsTzlei8rWRO0WTkT_YRq9LIs';
 
 class FirebaseAuthClient {
   FirebaseAuthClient(

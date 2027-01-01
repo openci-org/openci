@@ -16,7 +16,10 @@ Future<void> main() async {
         branch: '*',
         triggerPaths: [
           'apps/dashboard/macos/**',
+          'apps/dashboard/pubspec.yaml',
+          'apps/dashboard/tool/prepare_release.dart',
           'openci/apps/dashboard/macos/ci.dart',
+          'openci/apps/dashboard/release_profile.dart',
           'packages/openci_workflow/**',
           'supabase/functions/_shared/orchard*.ts',
           'supabase/functions/build-worker/orchard_step.dart',
@@ -31,7 +34,10 @@ Future<void> main() async {
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
   await ci.flutter.unitTests(excludeTags: 'golden');
-  const configure = 'flutter build macos --release --config-only --no-pub';
+  await ci.run('dart tool/prepare_release.dart');
+  const configure =
+      'flutter build macos --release --config-only --no-pub '
+      '--dart-define-from-file=build/dashboard-defines.json';
   // Retry a failed Swift package fetch using the same cache.
   await ci.run('$configure || $configure');
   await ci.run(

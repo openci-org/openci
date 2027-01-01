@@ -25,14 +25,14 @@
     "rerunCommand": "更新したCLIを使うには、元のコマンドを再実行してください。"
   },
   "login": {
-    "description": "ローカルまたはリモートのOpenCIサーバーにログインします。",
+    "description": "メールに届く認証コードで OpenCI Cloud にログインします。",
     "flags": {
       "local": "Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。",
-      "server": "リモートのOpenCIサーバーURL（HTTPS）。",
+      "server": "セルフホストの Firebase サーバーの URL（HTTPS）。--firebase-api-key と一緒に指定します。",
       "teamId": "複数チームに所属している場合に選択するチームID。",
       "supabaseUrl": "メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。",
       "supabasePublishableKey": "Supabaseの公開キー（sb_publishable_で始まるキー）。",
-      "firebaseApiKey": "Firebase Web APIキー（独自のFirebaseプロジェクトを使う場合に指定）。"
+      "firebaseApiKey": "独自の Firebase プロジェクトの Web API キー。--server と一緒に指定します。"
     },
     "loggingIn": "OpenCI にログイン中...",
     "savedSuccess": "プロファイル「${profile}」を保存し、有効にしました。",
@@ -45,7 +45,7 @@
     "saveFailed": "認証情報を保存できませんでした。ローカルの認証情報ファイルと権限を確認してください。",
     "localOptionsConflict": "--localとリモートログイン用のオプションは同時に指定できません。",
     "serverRequired": "--serverには認証情報、クエリ、フラグメントを含まない有効なHTTPSのURLを指定してください。ローカル開発には--localを使ってください。",
-    "emptyOptions": "Firebase APIキーとチームIDには空の値を指定できません。",
+    "emptyOptions": "独自の Firebase プロジェクトには --server と --firebase-api-key を指定してください。OpenCI Cloud には openci login でログインできます。",
     "emailPrompt": "メールアドレス: ",
     "passwordPrompt": "パスワード: ",
     "otpPrompt": "メールで届いた認証コード: ",
@@ -58,7 +58,8 @@
     "remoteConnectionFailed": "リモートサーバーに接続できませんでした。サーバーURLと接続状態を確認してください。",
     "noTeams": "所属チームがありません。先にdashboardでチームを作成するか参加してください。",
     "teamRequired": "複数のチームがあります。上記のIDを--team-idで指定して再度ログインしてください。",
-    "teamNotFound": "指定されたチームに所属していません。"
+    "teamNotFound": "指定されたチームに所属していません。",
+    "emptyTeamId": "--team-id に空の値を指定できません。"
   },
   "status": {
     "description": "現在のプロファイル、サーバー、チーム名とIDを表示します。",
@@ -79,7 +80,8 @@
     "requestFailed": "チーム一覧を取得できませんでした（HTTP ${status}）。",
     "fetchFailed": "チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。",
     "invalidResponse": "サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。",
-    "teamName": "チーム名: ${value}"
+    "teamName": "チーム名: ${value}",
+    "cloudLoginRequired": "OpenCI Cloud はメール認証コード方式に移行しました。openci login で再度ログインしてください。"
   },
   "list": {
     "description": "OpenCIのリソースを一覧表示します。",

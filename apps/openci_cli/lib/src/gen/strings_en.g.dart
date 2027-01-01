@@ -118,8 +118,8 @@ class Translations$login$en {
 
 	// Translations
 
-	/// en: 'Log in to a local or remote OpenCI server.'
-	String get description => 'Log in to a local or remote OpenCI server.';
+	/// en: 'Sign in to OpenCI Cloud with a one-time code sent by email.'
+	String get description => 'Sign in to OpenCI Cloud with a one-time code sent by email.';
 
 	late final Translations$login$flags$en flags = Translations$login$flags$en.internal(_root);
 
@@ -156,8 +156,8 @@ class Translations$login$en {
 	/// en: '--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.'
 	String get serverRequired => '--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.';
 
-	/// en: 'Firebase API key and team ID must not be empty.'
-	String get emptyOptions => 'Firebase API key and team ID must not be empty.';
+	/// en: 'Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.'
+	String get emptyOptions => 'Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.';
 
 	/// en: 'Email: '
 	String get emailPrompt => 'Email: ';
@@ -197,6 +197,9 @@ class Translations$login$en {
 
 	/// en: 'You do not belong to the specified team.'
 	String get teamNotFound => 'You do not belong to the specified team.';
+
+	/// en: '--team-id must not be empty.'
+	String get emptyTeamId => '--team-id must not be empty.';
 }
 
 // Path: status
@@ -263,6 +266,9 @@ class Translations$status$en {
 
 	/// en: 'Team name: ${value}'
 	String teamName({required Object value}) => 'Team name: ${value}';
+
+	/// en: 'OpenCI Cloud now uses email codes. Run openci login to sign in again.'
+	String get cloudLoginRequired => 'OpenCI Cloud now uses email codes. Run openci login to sign in again.';
 }
 
 // Path: list
@@ -421,8 +427,8 @@ class Translations$login$flags$en {
 	/// en: 'Log in to the local API (http://localhost:8080) with an Auth Emulator user's email/password (127.0.0.1:9099).'
 	String get local => 'Log in to the local API (http://localhost:8080) with an Auth Emulator user\'s email/password (127.0.0.1:9099).';
 
-	/// en: 'Remote OpenCI server URL (HTTPS).'
-	String get server => 'Remote OpenCI server URL (HTTPS).';
+	/// en: 'Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.'
+	String get server => 'Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.';
 
 	/// en: 'Team to select when you belong to more than one team.'
 	String get teamId => 'Team to select when you belong to more than one team.';
@@ -433,8 +439,8 @@ class Translations$login$flags$en {
 	/// en: 'Public sb_publishable_ key for the Supabase server.'
 	String get supabasePublishableKey => 'Public sb_publishable_ key for the Supabase server.';
 
-	/// en: 'Firebase Web API key (override for a self-hosted Firebase project).'
-	String get firebaseApiKey => 'Firebase Web API key (override for a self-hosted Firebase project).';
+	/// en: 'Web API key for your own Firebase project. Use with --server.'
+	String get firebaseApiKey => 'Web API key for your own Firebase project. Use with --server.';
 }
 
 // Path: list.teams
@@ -997,13 +1003,13 @@ extension on Translations {
 			'update.installFailed' => 'Could not update OpenCI CLI. Check the Dart installation output above and try again.',
 			'update.dartUnavailable' => 'Could not start Dart. Make sure the Dart SDK is installed and dart is on PATH.',
 			'update.rerunCommand' => 'Run your command again to use the updated CLI.',
-			'login.description' => 'Log in to a local or remote OpenCI server.',
+			'login.description' => 'Sign in to OpenCI Cloud with a one-time code sent by email.',
 			'login.flags.local' => 'Log in to the local API (http://localhost:8080) with an Auth Emulator user\'s email/password (127.0.0.1:9099).',
-			'login.flags.server' => 'Remote OpenCI server URL (HTTPS).',
+			'login.flags.server' => 'Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.',
 			'login.flags.teamId' => 'Team to select when you belong to more than one team.',
 			'login.flags.supabaseUrl' => 'Supabase URL for email code login. Use with --supabase-publishable-key.',
 			'login.flags.supabasePublishableKey' => 'Public sb_publishable_ key for the Supabase server.',
-			'login.flags.firebaseApiKey' => 'Firebase Web API key (override for a self-hosted Firebase project).',
+			'login.flags.firebaseApiKey' => 'Web API key for your own Firebase project. Use with --server.',
 			'login.loggingIn' => 'Logging in to OpenCI...',
 			'login.savedSuccess' => ({required Object profile}) => 'Successfully saved and activated profile "${profile}".',
 			'login.noArguments' => 'Login does not accept positional arguments.',
@@ -1015,7 +1021,7 @@ extension on Translations {
 			'login.saveFailed' => 'Could not save credentials. Check the local credentials file and its permissions.',
 			'login.localOptionsConflict' => '--local cannot be combined with remote login options.',
 			'login.serverRequired' => '--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.',
-			'login.emptyOptions' => 'Firebase API key and team ID must not be empty.',
+			'login.emptyOptions' => 'Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.',
 			'login.emailPrompt' => 'Email: ',
 			'login.passwordPrompt' => 'Password: ',
 			'login.otpPrompt' => 'Code sent by email: ',
@@ -1029,6 +1035,7 @@ extension on Translations {
 			'login.noTeams' => 'No teams found. Create or join a team in the dashboard first.',
 			'login.teamRequired' => 'Multiple teams found. Run login again with --team-id from the list above.',
 			'login.teamNotFound' => 'You do not belong to the specified team.',
+			'login.emptyTeamId' => '--team-id must not be empty.',
 			'status.description' => 'Show the active profile, server, and current team\'s name and ID.',
 			'status.noArguments' => 'status does not accept positional arguments.',
 			'status.profile' => ({required Object value}) => 'Profile: ${value}',
@@ -1048,6 +1055,7 @@ extension on Translations {
 			'status.fetchFailed' => 'Could not fetch teams. Check the active profile\'s server URL and network connection.',
 			'status.invalidResponse' => 'The server returned an invalid team list. Check that the active profile points to a compatible OpenCI server.',
 			'status.teamName' => ({required Object value}) => 'Team name: ${value}',
+			'status.cloudLoginRequired' => 'OpenCI Cloud now uses email codes. Run openci login to sign in again.',
 			'list.description' => 'List resources in OpenCI.',
 			'list.teams.description' => 'List your teams by name and ID. * marks the current team.',
 			'list.teams.noArguments' => 'list teams does not accept positional arguments.',

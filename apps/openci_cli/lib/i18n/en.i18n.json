@@ -25,14 +25,14 @@
     "rerunCommand": "Run your command again to use the updated CLI."
   },
   "login": {
-    "description": "Log in to a local or remote OpenCI server.",
+    "description": "Sign in to OpenCI Cloud with a one-time code sent by email.",
     "flags": {
       "local": "Log in to the local API (http://localhost:8080) with an Auth Emulator user's email/password (127.0.0.1:9099).",
-      "server": "Remote OpenCI server URL (HTTPS).",
+      "server": "Self-hosted Firebase server URL (HTTPS). Use with --firebase-api-key.",
       "teamId": "Team to select when you belong to more than one team.",
       "supabaseUrl": "Supabase URL for email code login. Use with --supabase-publishable-key.",
       "supabasePublishableKey": "Public sb_publishable_ key for the Supabase server.",
-      "firebaseApiKey": "Firebase Web API key (override for a self-hosted Firebase project)."
+      "firebaseApiKey": "Web API key for your own Firebase project. Use with --server."
     },
     "loggingIn": "Logging in to OpenCI...",
     "savedSuccess": "Successfully saved and activated profile \"${profile}\".",
@@ -45,7 +45,7 @@
     "saveFailed": "Could not save credentials. Check the local credentials file and its permissions.",
     "localOptionsConflict": "--local cannot be combined with remote login options.",
     "serverRequired": "--server must be a valid HTTPS URL without credentials, a query or a fragment. Use --local for local development.",
-    "emptyOptions": "Firebase API key and team ID must not be empty.",
+    "emptyOptions": "Supply your own Firebase Web API key with --server and --firebase-api-key. For OpenCI Cloud, run openci login.",
     "emailPrompt": "Email: ",
     "passwordPrompt": "Password: ",
     "otpPrompt": "Code sent by email: ",
@@ -58,7 +58,8 @@
     "remoteConnectionFailed": "Could not connect to the remote server. Check the server URL and connection.",
     "noTeams": "No teams found. Create or join a team in the dashboard first.",
     "teamRequired": "Multiple teams found. Run login again with --team-id from the list above.",
-    "teamNotFound": "You do not belong to the specified team."
+    "teamNotFound": "You do not belong to the specified team.",
+    "emptyTeamId": "--team-id must not be empty."
   },
   "status": {
     "description": "Show the active profile, server, and current team's name and ID.",
@@ -79,7 +80,8 @@
     "requestFailed": "Could not fetch teams (HTTP ${status}).",
     "fetchFailed": "Could not fetch teams. Check the active profile's server URL and network connection.",
     "invalidResponse": "The server returned an invalid team list. Check that the active profile points to a compatible OpenCI server.",
-    "teamName": "Team name: ${value}"
+    "teamName": "Team name: ${value}",
+    "cloudLoginRequired": "OpenCI Cloud now uses email codes. Run openci login to sign in again."
   },
   "list": {
     "description": "List resources in OpenCI.",

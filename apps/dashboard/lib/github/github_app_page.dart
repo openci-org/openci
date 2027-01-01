@@ -171,7 +171,11 @@ class _GitHubAppPageState extends State<GitHubAppPage> {
     if (busy || selected == null) return;
     setState(() => busy = true);
     try {
-      final result = await widget.api.confirm(selection!.reference, selected!);
+      final result = await widget.api.confirm(
+        selection!.reference,
+        selected!,
+        ciConsent: !renewing,
+      );
       if (!mounted) return;
       selection = null;
       connected = result;

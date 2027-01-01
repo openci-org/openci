@@ -678,11 +678,12 @@ class Translations$githubApp$en {
   /// en: 'Can’t find a repository?'
   String get missing => 'Can’t find a repository?';
 
-  /// en: 'App configuration can be detected after connecting.'
-  String get detect => 'App configuration can be detected after connecting.';
+  /// en: 'Anyone who can push to this repository can use shared team secrets in CI. Builds may incur charges.'
+  String get detect =>
+      'Anyone who can push to this repository can use shared team secrets in CI. Builds may incur charges.';
 
-  /// en: 'Connect this repository'
-  String get link => 'Connect this repository';
+  /// en: 'Connect and allow CI'
+  String get link => 'Connect and allow CI';
 
   /// en: 'Repository access'
   String get repoAccess => 'Repository access';
@@ -1887,8 +1888,8 @@ extension on Translations {
       'githubApp.branch' => ({required Object branch}) => 'Branch · ${branch}',
       'githubApp.missing' => 'Can’t find a repository?',
       'githubApp.detect' =>
-        'App configuration can be detected after connecting.',
-      'githubApp.link' => 'Connect this repository',
+        'Anyone who can push to this repository can use shared team secrets in CI. Builds may incur charges.',
+      'githubApp.link' => 'Connect and allow CI',
       'githubApp.repoAccess' => 'Repository access',
       'githubApp.settings' => 'GitHub App settings',
       'githubApp.checkSettings' =>

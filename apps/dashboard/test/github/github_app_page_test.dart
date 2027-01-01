@@ -24,6 +24,7 @@ const choices = (reference: 'session', repositories: [appRepo, mobileRepo]);
 
 class TestGitHub implements GitHubAppApi {
   final saved = <GitHubRepository>[];
+  final consents = <bool>[];
   final cancelled = <String>[];
   final requests = <int?>[];
   GitHubSelection? result = choices;
@@ -41,10 +42,12 @@ class TestGitHub implements GitHubAppApi {
   @override
   Future<GitHubRepository> confirm(
     String reference,
-    GitHubRepository repo,
-  ) async {
+    GitHubRepository repo, {
+    required bool ciConsent,
+  }) async {
     if (reference != 'session') throw StateError('Invalid reference');
     saved.add(repo);
+    consents.add(ciConsent);
     return repo;
   }
 
@@ -115,7 +118,9 @@ void main() {
       expect(find.text('2 / 4'), findsOneWidget);
       expect(api.saved, isEmpty);
       await tap(tester, mobileRepo.name);
-      await tap(tester, 'このリポジトリを連携');
+      expect(find.textContaining('チームの共有 Secrets'), findsOneWidget);
+      await tap(tester, '連携して CI を許可');
+      expect(api.consents, [true]);
       expect(api.saved, [mobileRepo]);
       await tap(tester, '連携の管理を開く');
       expect(find.text(mobileRepo.name), findsOneWidget);
@@ -160,6 +165,7 @@ void main() {
     await tap(tester, '連携を更新');
     expect(find.text('連携を更新しました'), findsOneWidget);
     expect(api.saved, [appRepo]);
+    expect(api.consents, [false]);
     await tap(tester, '連携の管理に戻る');
     expect(find.text(appRepo.name), findsOneWidget);
   });

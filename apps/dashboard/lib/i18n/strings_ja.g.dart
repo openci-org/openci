@@ -502,9 +502,10 @@ class _Translations$githubApp$ja extends Translations$githubApp$en {
   @override
   String get missing => 'リポジトリが見つからないとき';
   @override
-  String get detect => '連携後にアプリの構成を検出します。';
+  String get detect =>
+      'このリポジトリに push できる人は、CI でチームの共有 Secrets を利用できます。ビルドには料金が発生する場合があります。';
   @override
-  String get link => 'このリポジトリを連携';
+  String get link => '連携して CI を許可';
   @override
   String get repoAccess => 'リポジトリのアクセス権';
   @override
@@ -1385,8 +1386,9 @@ extension on TranslationsJa {
       'githubApp.verified' => 'GitHubで認証済み',
       'githubApp.branch' => ({required Object branch}) => 'ブランチ ・ ${branch}',
       'githubApp.missing' => 'リポジトリが見つからないとき',
-      'githubApp.detect' => '連携後にアプリの構成を検出します。',
-      'githubApp.link' => 'このリポジトリを連携',
+      'githubApp.detect' =>
+        'このリポジトリに push できる人は、CI でチームの共有 Secrets を利用できます。ビルドには料金が発生する場合があります。',
+      'githubApp.link' => '連携して CI を許可',
       'githubApp.repoAccess' => 'リポジトリのアクセス権',
       'githubApp.settings' => 'GitHub App の設定',
       'githubApp.checkSettings' => 'OpenCI に対象のリポジトリへのアクセスが許可されているか確認します。',

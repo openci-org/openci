@@ -92,7 +92,7 @@ class _Translations$login$ja extends Translations$login$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => 'ローカルまたはリモートのOpenCIサーバーにログインします。';
+	@override String get description => 'メールに届く認証コードで OpenCI Cloud にログインします。';
 	@override late final _Translations$login$flags$ja flags = _Translations$login$flags$ja._(_root);
 	@override String get loggingIn => 'OpenCI にログイン中...';
 	@override String savedSuccess({required Object profile}) => 'プロファイル「${profile}」を保存し、有効にしました。';
@@ -105,7 +105,7 @@ class _Translations$login$ja extends Translations$login$en {
 	@override String get saveFailed => '認証情報を保存できませんでした。ローカルの認証情報ファイルと権限を確認してください。';
 	@override String get localOptionsConflict => '--localとリモートログイン用のオプションは同時に指定できません。';
 	@override String get serverRequired => '--serverには認証情報、クエリ、フラグメントを含まない有効なHTTPSのURLを指定してください。ローカル開発には--localを使ってください。';
-	@override String get emptyOptions => 'Firebase APIキーとチームIDには空の値を指定できません。';
+	@override String get emptyOptions => '独自の Firebase プロジェクトには --server と --firebase-api-key を指定してください。OpenCI Cloud には openci login でログインできます。';
 	@override String get emailPrompt => 'メールアドレス: ';
 	@override String get passwordPrompt => 'パスワード: ';
 	@override String get otpPrompt => 'メールで届いた認証コード: ';
@@ -119,6 +119,7 @@ class _Translations$login$ja extends Translations$login$en {
 	@override String get noTeams => '所属チームがありません。先にdashboardでチームを作成するか参加してください。';
 	@override String get teamRequired => '複数のチームがあります。上記のIDを--team-idで指定して再度ログインしてください。';
 	@override String get teamNotFound => '指定されたチームに所属していません。';
+	@override String get emptyTeamId => '--team-id に空の値を指定できません。';
 }
 
 // Path: status
@@ -147,6 +148,7 @@ class _Translations$status$ja extends Translations$status$en {
 	@override String get fetchFailed => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。';
 	@override String get invalidResponse => 'サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。';
 	@override String teamName({required Object value}) => 'チーム名: ${value}';
+	@override String get cloudLoginRequired => 'OpenCI Cloud はメール認証コード方式に移行しました。openci login で再度ログインしてください。';
 }
 
 // Path: list
@@ -264,11 +266,11 @@ class _Translations$login$flags$ja extends Translations$login$flags$en {
 
 	// Translations
 	@override String get local => 'Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。';
-	@override String get server => 'リモートのOpenCIサーバーURL（HTTPS）。';
+	@override String get server => 'セルフホストの Firebase サーバーの URL（HTTPS）。--firebase-api-key と一緒に指定します。';
 	@override String get teamId => '複数チームに所属している場合に選択するチームID。';
 	@override String get supabaseUrl => 'メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。';
 	@override String get supabasePublishableKey => 'Supabaseの公開キー（sb_publishable_で始まるキー）。';
-	@override String get firebaseApiKey => 'Firebase Web APIキー（独自のFirebaseプロジェクトを使う場合に指定）。';
+	@override String get firebaseApiKey => '独自の Firebase プロジェクトの Web API キー。--server と一緒に指定します。';
 }
 
 // Path: list.teams
@@ -542,13 +544,13 @@ extension on TranslationsJa {
 			'update.installFailed' => 'OpenCI CLIを更新できませんでした。上記のDartの出力を確認して再実行してください。',
 			'update.dartUnavailable' => 'Dartを起動できませんでした。Dart SDKがインストールされ、dartがPATHに含まれていることを確認してください。',
 			'update.rerunCommand' => '更新したCLIを使うには、元のコマンドを再実行してください。',
-			'login.description' => 'ローカルまたはリモートのOpenCIサーバーにログインします。',
+			'login.description' => 'メールに届く認証コードで OpenCI Cloud にログインします。',
 			'login.flags.local' => 'Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。',
-			'login.flags.server' => 'リモートのOpenCIサーバーURL（HTTPS）。',
+			'login.flags.server' => 'セルフホストの Firebase サーバーの URL（HTTPS）。--firebase-api-key と一緒に指定します。',
 			'login.flags.teamId' => '複数チームに所属している場合に選択するチームID。',
 			'login.flags.supabaseUrl' => 'メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。',
 			'login.flags.supabasePublishableKey' => 'Supabaseの公開キー（sb_publishable_で始まるキー）。',
-			'login.flags.firebaseApiKey' => 'Firebase Web APIキー（独自のFirebaseプロジェクトを使う場合に指定）。',
+			'login.flags.firebaseApiKey' => '独自の Firebase プロジェクトの Web API キー。--server と一緒に指定します。',
 			'login.loggingIn' => 'OpenCI にログイン中...',
 			'login.savedSuccess' => ({required Object profile}) => 'プロファイル「${profile}」を保存し、有効にしました。',
 			'login.noArguments' => 'loginに位置引数は指定できません。',
@@ -560,7 +562,7 @@ extension on TranslationsJa {
 			'login.saveFailed' => '認証情報を保存できませんでした。ローカルの認証情報ファイルと権限を確認してください。',
 			'login.localOptionsConflict' => '--localとリモートログイン用のオプションは同時に指定できません。',
 			'login.serverRequired' => '--serverには認証情報、クエリ、フラグメントを含まない有効なHTTPSのURLを指定してください。ローカル開発には--localを使ってください。',
-			'login.emptyOptions' => 'Firebase APIキーとチームIDには空の値を指定できません。',
+			'login.emptyOptions' => '独自の Firebase プロジェクトには --server と --firebase-api-key を指定してください。OpenCI Cloud には openci login でログインできます。',
 			'login.emailPrompt' => 'メールアドレス: ',
 			'login.passwordPrompt' => 'パスワード: ',
 			'login.otpPrompt' => 'メールで届いた認証コード: ',
@@ -574,6 +576,7 @@ extension on TranslationsJa {
 			'login.noTeams' => '所属チームがありません。先にdashboardでチームを作成するか参加してください。',
 			'login.teamRequired' => '複数のチームがあります。上記のIDを--team-idで指定して再度ログインしてください。',
 			'login.teamNotFound' => '指定されたチームに所属していません。',
+			'login.emptyTeamId' => '--team-id に空の値を指定できません。',
 			'status.description' => '現在のプロファイル、サーバー、チーム名とIDを表示します。',
 			'status.noArguments' => 'statusに位置引数は指定できません。',
 			'status.profile' => ({required Object value}) => 'プロファイル: ${value}',
@@ -593,6 +596,7 @@ extension on TranslationsJa {
 			'status.fetchFailed' => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。',
 			'status.invalidResponse' => 'サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。',
 			'status.teamName' => ({required Object value}) => 'チーム名: ${value}',
+			'status.cloudLoginRequired' => 'OpenCI Cloud はメール認証コード方式に移行しました。openci login で再度ログインしてください。',
 			'list.description' => 'OpenCIのリソースを一覧表示します。',
 			'list.teams.description' => '所属チームの名前とIDを一覧表示します。*は現在のチームです。',
 			'list.teams.noArguments' => 'list teamsに位置引数は指定できません。',

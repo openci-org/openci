@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../auth/cloud_profile.dart';
 import '../auth/firebase_auth_client.dart';
 import '../auth/supabase_api.dart';
 import 'credential_config.dart';
@@ -8,7 +9,8 @@ import 'credential_store.dart';
 Future<AuthProfile?> readAuthenticatedProfile(CredentialStore store) async {
   final config = await store.get();
   final profile = config.profiles[config.activeProfile];
-  if (profile == null || !profile.hasUserSession) return profile;
+  if (profile == null || isRetiredCloudProfile(profile)) return null;
+  if (!profile.hasUserSession) return profile;
 
   final expiresAt = profile.expiresAt;
   if (profile.token.isNotEmpty &&

@@ -1,15 +1,15 @@
 # GitHub App connections
 
-Use a separate GitHub App for self-hosting while Firebase still runs builds.
-Leave the production App's Webhook URL unchanged. The receiver verifies
-signatures and records access changes. Builds require explicit repository
-opt-in.
+Use one GitHub App for Dashboard connections, Webhooks and Checks. During a
+staged migration, a second App can serve one pinned repository. The receiver
+verifies signatures and records access changes.
 
-1. Apply the migrations through `20270101030000_build_preview.sql`. Keep
-   `private` outside the schemas exposed by the Data API. Give the dedicated
-   GitHub connection login only `genuineci_github_connector` membership with
-   `inherit false`. See the [Dashboard deployment](../runtime/README.md) for the
-   separate service environments.
+1. Apply all migrations, including `20270101123000_dashboard_ci_consent.sql`.
+   Keep `private` outside the schemas exposed by the Data API. Give the
+   dedicated GitHub connection login only `genuineci_github_connector`
+   membership with `inherit false`. See the
+   [Dashboard deployment](../runtime/README.md) for the separate service
+   environments.
 2. Configure the Edge Functions environment below. Use the gateway's public
    HTTPS origin for `<gateway>`.
 3. Set the App's OAuth callback to `<gateway>/functions/v1/github-app/callback`
@@ -118,6 +118,29 @@ primary App. Before removing the three settings, drain both Apps and reconcile
 any remaining App-specific delivery grants. Preserve historical events under
 their original App IDs.
 
+### Return the pinned repository to the primary App
+
+1. Confirm the primary installation is active for the same GitHub owner and
+   repository IDs. Check its event subscriptions, Check permissions and any PR
+   comment permission. Record the old and new installation IDs.
+2. Drain both Apps, including pending Checks, discovery and Golden requests.
+   Temporarily fence the repository's webhook and OAuth traffic. Save the
+   current deployment and grants for rollback.
+3. In one transaction, lock the exact team, host, App, installation, owner and
+   repository row in `public.github_repositories`. Verify it is authorized and
+   there is no conflicting primary connection. Change only its `app_id`,
+   `installation_id` and `verified_at`. Move the same team's matching
+   `private.delivery_secrets` bindings to the primary App. Check the expected
+   row counts before committing. Preserve the workflow lists and past events.
+4. Convert the pinned paths to scoped `GENUINECI_RELEASE_TARGETS` for the new
+   installation, preserving unrelated targets. Use `[]` if none are approved.
+   Remove `GENUINECI_RELEASE_WORKFLOWS` and all three migration settings above.
+   Recreate the webhook, Dashboard API, private runtime and Orchard relay.
+5. Reopen traffic and verify a PR produces one set of Checks from the primary
+   App. Reconcile any missed deliveries against existing jobs before redelivery.
+   Release deduplication is per App. Disable the secondary webhook once
+   verified.
+
 ## Run CI on connection
 
 The self-hosted planner looks in `genuineci/` at the repository root. If that
@@ -141,6 +164,24 @@ owners on that App. Without a matching rule, the existing opt-in process below
 applies. A specific repository enrollment takes precedence. Renewing a
 connection never replaces its CI settings. Release jobs still need explicit
 paths. The Dashboard connection rechecks GitHub push permission before saving.
+
+For a shared App, deploy the updated `github-app` function and Dashboard, then
+enable consent for new connections on the host. With Incus and Orchard running,
+the operator can use a single policy for all owners of that App.
+
+```sql
+insert into private.ci_on_connect (host, app_id, owner_id, macos, require_consent)
+values ('github.com', <app-id>, null, true, true);
+```
+
+The **Connect and allow CI** action confirms that people with push access can
+use shared team secrets and builds may incur charges. The connector binds this
+choice to the selected team and repository for one transaction. A client that
+omits consent receives HTTP 428 and creates no connection. Update the client and
+try again. Existing connections retain their settings even if selected again.
+Owner-specific rules take precedence over the App-wide rule. Explicit repository
+grants, fork isolation, release targets and billing checks still apply. Removing
+the rule only affects future connections.
 
 ## Run OpenCI's Linux CI
 

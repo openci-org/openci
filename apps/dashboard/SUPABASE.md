@@ -14,7 +14,7 @@ const dashboardRelease = DashboardReleaseProfile.supabase(
 ```
 
 Use the external HTTPS origin of the Supabase gateway with no trailing slash.
-These values go into the Web, Android, iOS archive, TestFlight and Android
+These values go into the Web, Android, macOS, iOS archive, TestFlight and Android
 startup test binaries. Keep all private keys and service credentials out of the
 profile. Set `cloudBilling: true` only after configuring
 [Cloud billing](../../supabase/functions/BILLING.md) and its Web return origin.
@@ -34,6 +34,26 @@ live build links against the intended deployment. The startup test stops before
 requesting an email. Preview builds share the selected backend. Merging to
 `develop` publishes Web through Firebase Hosting. TestFlight runs separately on
 release. Custom defines use a full Flutter build for the unsigned iOS archive.
+
+### Native distribution
+
+Increment the Dashboard version before a new Shorebird release. The iOS
+TestFlight workflow takes its build number from the release job. For local
+Android and Mac builds, start in `apps/dashboard` and regenerate the public
+profile from the release commit before invoking Flutter.
+
+```sh
+dart tool/prepare_release.dart
+flutter build apk --release --build-number="$ANDROID_VERSION_CODE" --dart-define-from-file=build/dashboard-defines.json
+flutter build macos --release --config-only --build-number="$MAC_BUILD_NUMBER" --dart-define-from-file=build/dashboard-defines.json
+```
+
+Use a new build number for each platform. Configure `android/key.properties`
+with the release keystore first and check the APK signer before distribution.
+The Android PR job signs with a public test key. For a Mac release, archive
+the Runner scheme in `macos/Runner.xcworkspace` and distribute through
+App Store Connect in Xcode Organizer. The macOS PR archive is unsigned.
+After upgrading from Firebase, sign in again using the email OTP.
 
 For rollback, restore the previous backend and reconcile new jobs and usage
 before restoring `DashboardReleaseProfile.firebase()` and rebuilding clients.

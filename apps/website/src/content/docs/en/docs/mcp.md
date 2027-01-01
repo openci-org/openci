@@ -5,7 +5,7 @@ description: Paste a pull request URL into chat to find the failed step and read
 
 ## Log in to OpenCI
 
-Claude Code and Codex start the Model Context Protocol (MCP) server included in the OpenCI CLI by running `openci mcp`. On the machine where you run your client, install the CLI with Dart 3.11.5 or later and sign in to OpenCI with your email address and password.
+Claude Code and Codex start the Model Context Protocol (MCP) server included in the OpenCI CLI by running `openci mcp`. On the machine where you run your client, install the CLI with Dart 3.11.5 or later and sign in with your email address and the code sent to it. If you used Firebase, update the CLI to 0.13.0 or later, sign in again and restart your MCP client.
 
 ```sh
 dart install openci_cli_plus
@@ -45,11 +45,11 @@ Open a new Claude Code or Codex CLI session and use `/mcp` to check the OpenCI c
 1. `find_jobs` takes the PR URL (`pr_url`) and searches jobs across its commits. To investigate a specific revision, include its full commit SHA (`commit_sha`). For a build without a PR, supply `repository` and the full SHA. Use `owner/repo` for GitHub.com or the HTTPS repository URL for GitHub Enterprise.
 2. `get_job_logs` takes the selected `job_id` and returns an excerpt from the current attempt. If a failed step was recorded, its name appears in `failed_step`. On OpenCI Cloud, `dashboard_url` opens the job.
 
-If a retry passed, try asking, “Show me the iOS logs from the attempt that failed before the retry.” When that attempt appears in `recent_runs`, pass its OpenCI `run_id` along with the `job_id`. To read more, keep the same `job_id` and `run_id`. Pass `first_cursor` as `cursor` to read from the start, or `next_cursor` to continue.
+On OpenCI Cloud each retry has a new `job_id`. Use `find_jobs` to locate the attempt you want. Keep the same `job_id` and `run_id` while paging through logs. Pass `first_cursor` as `cursor` to read from the start, or `next_cursor` to continue.
 
 ## Cancel a job
 
-With OpenCI CLI 0.12.0 or later, use `find_jobs` to select a `QUEUED` or `IN_PROGRESS` job in the active team. Pass its `job_id` and its `retry_count` as `expected_retry_count` to `cancel_job`. A successful call returns `CANCELLED`. Running workers clean up asynchronously. Repeating the request with the same values targets the same attempt.
+With OpenCI CLI 0.12.0 or later, use `find_jobs` to select a `QUEUED` or `IN_PROGRESS` job in the active team. Pass its `job_id` and its `retry_count` as `expected_retry_count` to `cancel_job`. On OpenCI Cloud, `CANCEL_REQUESTED` confirms receipt. Check for `CANCELLED` with `find_jobs` after cleanup. Repeating the request with the same values targets the same attempt.
 
 ## Register a team secret
 

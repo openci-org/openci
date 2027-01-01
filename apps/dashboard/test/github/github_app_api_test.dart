@@ -40,7 +40,18 @@ void main() {
         }
         expect(request.url.path, '/functions/v1/github-app');
         expect(request.headers['authorization'], 'Bearer session');
-        posts.add(jsonDecode(request.body) as Map<String, dynamic>);
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        posts.add(body);
+        if (body['action'] == 'confirm') {
+          return reply({
+            'repository': {
+              'repositoryId': body['repositoryId'],
+              'installationId': body['installationId'],
+              'fullName': 'org/repo',
+              'defaultBranch': 'main',
+            },
+          });
+        }
         return reply({'reference': 'reference', 'repositories': []});
       }),
     );
@@ -91,6 +102,22 @@ void main() {
       expect(result?.reference, 'reference');
     },
   );
+
+  test('only first connection carries CI consent', () async {
+    final api = GitHubAppApi(client, 'team');
+    const repo = (
+      repositoryId: 9,
+      installationId: 8,
+      name: 'org/repo',
+      branch: 'main',
+      needsAuthorization: false,
+    );
+    await api.confirm('first', repo, ciConsent: true);
+    await api.confirm('renew', repo, ciConsent: false);
+    expect(posts.first['ciConsent'], isTrue);
+    expect(posts.first['repositoryId'], 9);
+    expect(posts.last.containsKey('ciConsent'), isFalse);
+  });
 
   if (kIsWeb) {
     GitHubAppApi returning(String target) => GitHubAppApi(
