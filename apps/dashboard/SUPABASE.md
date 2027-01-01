@@ -1,6 +1,7 @@
 # Dashboard release cutover
 
-The public builds use Firebase by default. The [self-hosted web build](../../supabase/runtime/README.md)
+Public builds use Supabase Auth and Cloud billing. Firebase Hosting serves the
+Web Dashboard. The [self-hosted web build](../../supabase/runtime/README.md)
 has its own release process. To switch public builds, change only `dashboardRelease`
 in [release_profile.dart](../../openci/apps/dashboard/release_profile.dart) in a
 reviewed PR after migrating accounts and checking team memberships.
@@ -34,8 +35,9 @@ requesting an email. Preview builds share the selected backend. Merging to
 `develop` publishes Web through Firebase Hosting. TestFlight runs separately on
 release. Custom defines use a full Flutter build for the unsigned iOS archive.
 
-For rollback, restore `DashboardReleaseProfile.firebase()` and rebuild each
-affected client. Installed apps keep their compiled configuration. Keep the
+For rollback, restore the previous backend and reconcile new jobs and usage
+before restoring `DashboardReleaseProfile.firebase()` and rebuilding clients.
+Installed apps keep their compiled configuration. Keep the
 previous services and client build inputs available until older releases have
 been retired. Both profiles still compile the Firebase code and require the
 existing Firebase options and native configuration files.
