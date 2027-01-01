@@ -38,8 +38,8 @@ void main() {
     expect(findWorkflowDirectory(nested)?.path, workflows.path);
   });
 
-  test('prefers the nearest project with an openci directory', () async {
-    await workflows.create();
+  test('prefers a nearer openci directory over an outer genuineci', () async {
+    await Directory('${project.path}/genuineci').create();
     final innerProject = await Directory(
       '${project.path}/examples/nested',
     ).create(recursive: true);
@@ -67,4 +67,19 @@ void main() {
 
     expect(findWorkflowDirectory(project), isNull);
   });
+
+  test(
+    'ignores workflow symlinks and falls back to a real directory',
+    () async {
+      final target = await Directory('${project.path}/elsewhere').create();
+      await Link('${project.path}/genuineci').create(target.path);
+      await workflows.create();
+
+      expect(findWorkflowDirectory(project)?.path, workflows.path);
+
+      await workflows.delete();
+      await Link(workflows.path).create(target.path);
+      expect(findWorkflowDirectory(project), isNull);
+    },
+  );
 }

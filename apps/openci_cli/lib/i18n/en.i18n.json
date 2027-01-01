@@ -247,17 +247,17 @@
     "invalidLanguage": "Invalid language \"${input}\". Supported languages: japanese, english."
   },
   "sync": {
-    "description": "Generate secret definitions and workspace paths in openci/generated.",
+    "description": "Generate secret definitions and workspace paths in genuineci/generated. If genuineci/ is missing, use openci/generated.",
     "paths": {
-      "description": "Generate only openci/generated/paths.g.dart from pubspec.yaml.",
-      "projectRootNotFound": "No project containing pubspec.yaml and an openci directory found. Run this command from your workflow project.",
+      "description": "Generate only paths.g.dart from pubspec.yaml.",
+      "projectRootNotFound": "Run this command in a project containing pubspec.yaml and a genuineci/ or openci/ directory.",
       "fileAccessFailed": "Could not read or write ${path}. Check that the file exists and you have permission to access it.",
       "saved": "Generated workspace paths: ${path}"
     },
     "secrets": {
-      "description": "Generate only openci/generated/secrets.g.dart from the active team's secret names.",
+      "description": "Generate only secrets.g.dart from the active team's secret names.",
       "loginRequired": "Run openci login (or openci login --local) before syncing secrets.",
-      "workflowDirectoryNotFound": "No openci directory found. Run this command from your workflow project.",
+      "workflowDirectoryNotFound": "No genuineci/ or openci/ directory found. Run this command from your workflow project.",
       "requestFailed": "Could not fetch secret names (HTTP ${status}).",
       "fetchFailed": "Could not fetch secret names. Check the server connection and response.",
       "saveFailed": "Could not save secrets.g.dart. Check the destination and file permissions.",
