@@ -1,41 +1,26 @@
 # Dashboard app icons
 
-Use the white **OpenCI** wordmark on the six-color rainbow background from
-[OpenCI Logo — Helvetica Bold on Rainbow, Figma node 2077:2](https://www.figma.com/design/fmTkPD7MY0nHZ1fYNq3ic0/OpenCI-Logos?node-id=2077-2).
-`app_icon.svg` is the complete 500 × 500 vector export. Keep its wordmark paths
-and rainbow colors unchanged.
+Use [GenuineCI Symbol Only v2](https://www.figma.com/design/KBsor1tH7h9KXdou3r8ZpR/GenuineCI?node-id=498-14380)
+with the original 12% padding. `company_logo.png` is the opaque 1024px
+full-bleed artwork. `company_logo_macos.png` is the matching 1024px macOS
+tile with transparent margins and a shadow. Resize each output directly from
+its master in linear light to preserve the fine rays at small sizes.
 
-| Platform      | Asset selection                                                                                                                                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iOS / iPadOS  | One opaque 1024 × 1024 PNG in the universal iOS AppIcon slot, exported directly by Figma. Xcode generates the required device sizes.                                                                                 |
-| macOS         | PNGs at 16, 32, 64, 128, 256, 512, and 1024px, each rendered directly from `app_icon_macos.svg`. The asset catalog maps 1×/2× representations.                                                                       |
-| Android 8+    | A 108dp adaptive icon with a white vector foreground and separate rainbow vector background. The 60dp-wide wordmark fits inside the 66dp safe circle. Android 13+ reuses the foreground for themed monochrome icons. |
-| Older Android | PNG fallback resources at 48, 72, 96, 144, and 192px for the five density buckets.                                                                                                                                   |
-| Web favicon   | The same 64 × 64 PNG as [openci.org](https://openci.org/en/), copied from `apps/website/public/favicon.png` to `web/favicon.png`.                                                                                    |
-| Web app       | The full-wordmark SVG for the loading screen, a dedicated 180px Apple touch icon, and 192/512px regular and maskable PWA PNGs.                                                                                       |
-
-`company_logo.png` retains the native 1024px Figma render as an opaque source
-preview. `company_logo_macos.png` is the 1024px macOS preview. The macOS SVG adds
-an inset rounded tile and shadow around the unchanged artwork.
-
-Android's rainbow bands fill the central 72dp viewport. Its green and blue end
-bands extend into the outer movement area, keeping all six colors visible under
-round and rounded-square launcher masks. The monochrome foreground contains only
-the white wordmark, so themed icons use the system's chosen colors.
-
-Keep the web favicon identical to `apps/website/public/favicon.png`; copy that
-file directly when it changes.
-
-When regenerating platform PNGs, rasterize the appropriate SVG at the
-**destination pixel size**. Do not enlarge a small PNG or repeatedly resize an
-intermediate raster.
-Keep iOS, Android fallback, and web PNGs opaque. Keep transparency outside the
-macOS tile. Check small icons at their actual display size and at 2×/3× density;
-use the 1024px originals for enlarged PR previews.
-
-Platform references: [Apple asset catalogs](https://developer.apple.com/documentation/xcode/configuring-your-app-icon),
-[Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive),
-and [web icon selection](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel#icon).
+- **iOS and iPadOS** use the unmodified full-bleed PNG in the universal
+  AppIcon slot. Xcode generates the device sizes.
+- **macOS** uses the transparent tile at 16, 32, 64, 128, 256, 512 and 1024px.
+- **Android** uses 48, 72, 96, 144 and 192px opaque launcher PNGs for older
+  devices. For [adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive),
+  center the 288px artwork on a transparent 432px canvas at xxxhdpi (72dp
+  inside 108dp) over the black background. Android 13+ uses a separate
+  monochrome alpha mask of the rays with the same bounds.
+- **Web** uses the same 64px favicon as `apps/website/public/favicon.png`.
+  The standalone Next.js site uses 48px. The Apple touch icon is 180px.
+  The 192px and 512px PWA icons each have a maskable variant. Inset the
+  artwork by 1/16 on each side and extend the dark edges so the arrowheads
+  stay inside the [maskable safe zone](https://www.w3.org/TR/appmanifest/#icon-masks).
+  Update the icon URLs in `web/index.html` and `web/manifest.json` when the
+  artwork changes.
 
 ## Dashboard typefaces
 
