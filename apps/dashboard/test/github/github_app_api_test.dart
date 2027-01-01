@@ -67,6 +67,7 @@ void main() {
         },
       );
       final result = await api.authenticate(renewId: 7);
+      expect(start.origin, 'https://host.example.test');
       expect(start.path, '/functions/v1/github-app/authorize');
       expect(
         start.queryParameters.keys,
@@ -88,6 +89,23 @@ void main() {
         'verifier': verifier,
       });
       expect(result?.reference, 'reference');
+    },
+  );
+
+  test(
+    'an HTTPS callback on the API host cannot replace the Web or native return',
+    () async {
+      final api = GitHubAppApi(
+        client,
+        'team',
+        authorize: (url) async => url
+            .resolve('/github-auth.html')
+            .replace(
+              fragment: "state=${url.queryParameters['state']}&code=invalid",
+            ),
+      );
+      await expectLater(api.authenticate(), throwsFormatException);
+      expect(posts, isEmpty);
     },
   );
 

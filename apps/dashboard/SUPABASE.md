@@ -18,6 +18,15 @@ startup test binaries. Keep all private keys and service credentials out of the
 profile. Set `cloudBilling: true` only after configuring
 [Cloud billing](../../supabase/functions/BILLING.md) and its Web return origin.
 
+If Web and Kong have separate origins, set `DASHBOARD_ORIGIN` to Kong and
+`DASHBOARD_WEB_ORIGIN` to the public Web origin. Keep GitHub's OAuth callback
+on Kong at `/functions/v1/github-app/callback`. The browser must return to
+`/github-auth.html` on the same origin that initiated sign-in. Serve that file
+directly before the SPA rewrite. Use the Web origin for
+`BILLING_DASHBOARD_ORIGIN` as well. A preview on another domain cannot complete
+the public Web app's GitHub flow. Use a staging backend with its own Web return
+origin to test the full flow before release.
+
 Before merging, verify email OTP, team access, the GitHub App return URL and
 live build links against the intended deployment. The startup test stops before
 requesting an email. Preview builds share the selected backend. Merging to
