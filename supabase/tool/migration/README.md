@@ -56,8 +56,8 @@ For example, this synthetic bundle has no secret values.
 ```
 
 - Auth accepts `uid` or `localId`. Remove password hashes, provider tokens and
-  custom claims upstream. The converter discards them. Disabled, ambiguous
-  or missing addresses quarantine the associated accounts and teams. Email
+  custom claims upstream. The converter discards them. Disabled, ambiguous or
+  missing addresses quarantine the associated accounts and teams. Email
   comparisons ignore case and surrounding spaces. Verify ownership separately
   before mapping an existing confirmed Supabase user through
   `review.supabaseUserIds[uid]` (target UUID). Account creation uses Auth admin
@@ -70,8 +70,8 @@ For example, this synthetic bundle has no secret values.
   membership. Ensure email confirmation is enabled and OTP works before import.
   The importer creates unconfirmed accounts without passwords, sessions or
   emails, including users with no team. It restores any memberships immediately.
-  These UIDs cannot reuse an existing account or specify `supabaseUserIds`.
-  A retry requires the matching private reservation and Auth metadata.
+  These UIDs cannot reuse an existing account or specify `supabaseUserIds`. A
+  retry requires the matching private reservation and Auth metadata.
 - Confirm the GitHub App and installation IDs, supplying reviewed `appId` and
   `installationId` overrides alongside `defaultBranch` when moving to a new App.
   Suspended/removed connections are ignored. Resolve installation-wide rows to
@@ -84,8 +84,8 @@ For example, this synthetic bundle has no secret values.
   project for each entry. Check the managed secret ID
   `openci-<team prefix>-<UUIDv4>` against the first 16 lowercase hexadecimal
   characters of SHA-256 over the original UTF-8 team ID. Review any legacy
-  exceptions separately before accessing the secrets. For
-  deployment credentials use e.g.
+  exceptions separately before accessing the secrets. For deployment credentials
+  use e.g.
   `{"scope":"release","repository":"example/app","workflows":["genuineci/release.dart"]}`.
   Hosting credentials require `"scope":"hosting"` and the production `branch`
   too. Verify the team and repository for each reference. Apply requires a
@@ -101,8 +101,8 @@ For example, this synthetic bundle has no secret values.
   omitting history, supply a reconciled next team number that accounts for older
   per-job counters. A missing number or one used by multiple attempts within a
   team leaves the displayed number blank while preserving the terminal job.
-  Retain the original export for previous attempts, artifacts,
-  detailed step timing and historical billing records.
+  Retain the original export for previous attempts, artifacts, detailed step
+  timing and historical billing records.
 - Omit `buildLogs` unless independently scrubbed and reviewed. Set
   `review.logsRedacted` to true only after that review. Logs are sorted by
   sequence. Expired logs and runs without an expiration are skipped. Retention

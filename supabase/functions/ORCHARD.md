@@ -46,6 +46,14 @@ apply to [Linux builds](INCUS.md) and macOS.
    }
    ```
 
+   When replacing `build-runtime`, drain jobs first and recreate the relay after
+   the worker. A targeted Compose update with `--no-deps` can leave the relay
+   running in the previous worker's network namespace. Check that the relay's
+   `HostConfig.NetworkMode` matches `container:<current worker ID>`. Before
+   resuming builds, verify that an unauthenticated request to
+   `http://127.0.0.1:19143/v1/vms` from the worker returns HTTP 401. A relay
+   health check should test both the worker port and the relay port.
+
 ## Enable a repository
 
 The existing `linux_ci` flag gates webhook intake for both platforms. The macOS
