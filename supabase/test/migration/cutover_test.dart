@@ -78,12 +78,23 @@ void main() {
       parameters: [team],
     );
   });
-  Future<List<Object?>> state() async => (await db.execute(
+  Future<List<Object?>> state([int id = 12]) async => (await db.execute(
     r'''
     select linux_ci,needs_authorization,linux_workflows,macos_workflows
-    from public.github_repositories where team_id=$1 and repository_id=12''',
-    parameters: [team],
+    from public.github_repositories where team_id=$1 and repository_id=$2''',
+    parameters: [team, id],
   )).single;
+
+  Future<void> addWeb() async {
+    await db.execute(
+      r'''
+      insert into public.github_repositories
+        (host,team_id,app_id,installation_id,repository_id,owner_id,full_name,default_branch,
+         needs_authorization,linux_workflows,macos_workflows)
+        values ($1,$2,10,11,20,13,'org/web','main',true,'{}','{}')''',
+      parameters: [host, team],
+    );
+  }
 
   test(
     'activation is opt-in after reauthorization and rollback restores the hold',
@@ -154,14 +165,7 @@ void main() {
   test(
     'a missing or stale second repository prevents partial activation',
     () async {
-      await db.execute(
-        r'''
-      insert into public.github_repositories
-        (host,team_id,app_id,installation_id,repository_id,owner_id,full_name,default_branch,
-         needs_authorization,linux_workflows,macos_workflows)
-        values ($1,$2,10,11,20,13,'org/web','main',true,'{}','{}')''',
-        parameters: [host, team],
-      );
+      await addWeb();
       await authorize();
       await expectLater(apply(), invalid);
       final second = {...repo, 'repositoryId': 20};
@@ -175,6 +179,64 @@ void main() {
         parameters: [team],
       );
       expect(result, hasLength(2));
+    },
+  );
+
+  test('paused requires explicit empty grants and a boolean flag', () async {
+    await authorize();
+    for (final flag in [true, 'true', null]) {
+      repo['paused'] = flag;
+      await expectLater(apply(), invalid);
+    }
+    repo['linuxWorkflows'] = [];
+    repo['macosWorkflows'] = [];
+    repo.remove('paused');
+    await expectLater(apply(), invalid);
+    repo['paused'] = false;
+    await expectLater(apply(), invalid);
+    repo['paused'] = true;
+    repo.remove('macosWorkflows');
+    await expectLater(apply(), invalid);
+    expect(await state(), [false, false, [], []]);
+  });
+
+  test(
+    'paused repositories stay authorized without CI until rollback',
+    () async {
+      await authorize();
+      await addWeb();
+      final web = {
+        ...repo,
+        'repositoryId': 20,
+        'name': 'org/web',
+        'paused': true,
+        'linuxWorkflows': [],
+        'macosWorkflows': [],
+      };
+      review['repositories'] = [repo, web];
+      await expectLater(apply(), invalid);
+      expect(await state(), [false, false, [], []]);
+      await authorize();
+      await cutover(db, review, Cutover.activate);
+      expect(await state(), [false, false, [], []]);
+      await apply();
+      expect((await state()).first, true);
+      expect(await state(20), [false, false, [], []]);
+      await db.execute(
+        r'''update public.github_repositories set linux_ci=true
+          where team_id=$1 and repository_id=20''',
+        parameters: [team],
+      );
+      await expectLater(apply(Cutover.rollback), invalid);
+      expect((await state()).first, true);
+      await db.execute(
+        r'''update public.github_repositories set linux_ci=false
+          where team_id=$1 and repository_id=20''',
+        parameters: [team],
+      );
+      await apply(Cutover.rollback);
+      expect(await state(), [false, true, [], []]);
+      expect(await state(20), [false, true, [], []]);
     },
   );
 

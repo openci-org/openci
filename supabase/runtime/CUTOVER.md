@@ -44,8 +44,14 @@ Firebase, membership, billing and Vault stay under separate control.
 
 Use paths from `genuineci/`, or `openci/` when the repository still uses the
 fallback. Specify both lists, with `[]` for a platform with no workflows. Each
-repository requires at least one approved path. Review host-level restrictions
-on forks and releases separately.
+enabled repository requires at least one approved path. Review host-level
+restrictions on forks and releases separately.
+
+If a reviewed repository has no workflows, include its full identity and set
+`"paused": true`, `"linuxWorkflows": []` and `"macosWorkflows": []`. Activation
+checks the same identity and authorization as for enabled repositories and
+leaves CI disabled on both platforms. A paused repository cannot have grants.
+Omitting `paused` or setting it to `false` requires at least one path.
 
 ## Activate
 
@@ -88,7 +94,8 @@ dart run tool/migration/cutover.dart rollback < review.json
 dart run tool/migration/cutover.dart rollback --apply < review.json
 ```
 
-Verify CI is disabled, both lists are empty and reauthorization is required.
-Reconcile deployment results and build numbers before restoring the old
-connection and triggers. Preserve delivery IDs and history. Future activation
-requires fresh Dashboard authorization and another legacy drain.
+Verify CI is disabled, both lists are empty and reauthorization is required for
+every repository, including those marked `paused`. Reconcile deployment results
+and build numbers before restoring the old connection and triggers. Preserve
+delivery IDs and history. Future activation requires fresh Dashboard
+authorization and another legacy drain.
