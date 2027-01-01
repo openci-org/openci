@@ -1206,6 +1206,12 @@ class Translations$logs$en {
   /// en: 'CI/CD log details'
   String get detailTitle => 'CI/CD log details';
 
+  /// en: 'Open preview'
+  String get openPreview => 'Open preview';
+
+  /// en: 'Expires ${date}'
+  String previewExpiresAt({required Object date}) => 'Expires ${date}';
+
   /// en: 'Copy all logs'
   String get copyAll => 'Copy all logs';
 
@@ -2080,6 +2086,8 @@ extension on Translations {
         ({required Object error}) => 'Could not load logs: ${error}',
       'logs.jobNotFound' => 'Build job not found',
       'logs.detailTitle' => 'CI/CD log details',
+      'logs.openPreview' => 'Open preview',
+      'logs.previewExpiresAt' => ({required Object date}) => 'Expires ${date}',
       'logs.copyAll' => 'Copy all logs',
       'logs.nothingToCopy' => 'No logs to copy',
       'logs.copiedAll' => 'All logs copied to the clipboard',

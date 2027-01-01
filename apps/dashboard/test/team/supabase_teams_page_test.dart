@@ -13,6 +13,21 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+class _Launcher extends UrlLauncherPlatform {
+  String? url;
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    this.url = url;
+    return true;
+  }
+}
 
 const _email = 'alice@example.test';
 
@@ -88,6 +103,7 @@ void main() {
             '/functions/v1/team-secrets' => secrets!(request),
             '/rest/v1/build_jobs' ||
             '/rest/v1/build_log_chunks' ||
+            '/rest/v1/rpc/build_preview' ||
             '/rest/v1/rpc/retry_build' ||
             '/rest/v1/rpc/cancel_build' => builds!(request),
             '/rest/v1/github_repositories' =>
@@ -725,6 +741,86 @@ void main() {
       expect(find.text(t.settings.sendVerificationEmail), findsOneWidget);
     },
   );
+
+  const link = 'https://dashboard-openci--openci-pr-42-xy34z.web.app';
+  Future<void> openHosting(
+    WidgetTester tester,
+    http.Response Function(http.Request) preview,
+  ) async {
+    await pumpApp(
+      tester,
+      twoTeams,
+      initialUri: checkUrl,
+      viewport: const Size(320, 568),
+      builds: (request) {
+        if (request.url.queryParameters['select'] == 'team_id') {
+          return request.json([
+            {'team_id': 'b'},
+          ]);
+        }
+        if (request.url.path.endsWith('/build_preview')) {
+          expect(jsonDecode(request.body), {'p_job_id': linkedJob});
+          return preview(request);
+        }
+        return request.json({
+          'id': linkedJob,
+          'workflow_name': 'Hosting',
+          'status': 'succeeded',
+          'pull_request_number': 42,
+          'created_at': '2026-12-30T05:42:21Z',
+          'build_runs': [],
+        });
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hosting'), findsOneWidget);
+  }
+
+  testWidgets('A PR preview opens externally and disappears on expiry', (
+    tester,
+  ) async {
+    final original = UrlLauncherPlatform.instance;
+    addTearDown(() => UrlLauncherPlatform.instance = original);
+    final launcher = _Launcher();
+    UrlLauncherPlatform.instance = launcher;
+    final expiry = DateTime.now().toUtc().add(const Duration(minutes: 5));
+    await openHosting(
+      tester,
+      (request) => request.json({
+        'url': link,
+        'expiresAt': expiry.toIso8601String(),
+      }),
+    );
+    expect(find.textContaining('有効期限'), findsOneWidget);
+    await tap(tester, find.text(t.logs.openPreview));
+    expect(launcher.url, link);
+    await tester.pump(const Duration(minutes: 6));
+    expect(find.text(t.logs.openPreview), findsNothing);
+    expect(find.text('Hosting'), findsOneWidget);
+  });
+
+  for (final scenario in ['expired', 'unsafe', 'unavailable']) {
+    testWidgets('Logs stay available with an $scenario preview', (
+      tester,
+    ) async {
+      await openHosting(
+        tester,
+        (request) => switch (scenario) {
+          'expired' => request.json({
+            'url': link,
+            'expiresAt': '2000-01-01T00:00:00Z',
+          }),
+          'unsafe' => request.json({
+            'url': '$link.example.org',
+            'expiresAt': '2100-01-01T00:00:00Z',
+          }),
+          _ => request.json({'message': 'Missing RPC'}, status: 404),
+        },
+      );
+      expect(find.text(t.logs.openPreview), findsNothing);
+      expect(find.text(t.logs.noSteps), findsOneWidget);
+    });
+  }
 
   testWidgets('A hidden build never requests steps or logs', (tester) async {
     var calls = 0;

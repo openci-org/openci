@@ -5,7 +5,7 @@ Leave the production App's Webhook URL unchanged. The receiver verifies
 signatures and records access changes. Builds require explicit repository
 opt-in.
 
-1. Apply the migrations through `20270101013000_live_hosting.sql`. Keep
+1. Apply the migrations through `20270101030000_build_preview.sql`. Keep
    `private` outside the schemas exposed by the Data API. Give the dedicated
    GitHub connection login only `genuineci_github_connector` membership with
    `inherit false`. See the [Dashboard deployment](../runtime/README.md) for the
@@ -228,6 +228,12 @@ absolute expiration to the GitHub Check summary. The Details link still opens
 the Dashboard. This uses Checks write and does not require permission to write
 PR comments. Before checkout, the worker rechecks that the PR is still open at
 the same head commit and targets the same branch.
+
+On successful PR jobs, the Dashboard requests the preview once via
+`build_preview`. Only current team members can retrieve the URL and expiry
+through this RPC. The Hosting channel itself is public to anyone with the link
+and follows the latest deployment for that PR. Expiration hides the link in the
+Dashboard without affecting the logs.
 
 A matching push to `develop` deploys to the live site. Live runs for the same
 site are serialized. If the branch has advanced, a queued run or retry can

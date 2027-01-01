@@ -386,6 +386,8 @@
     "loadFailed": "Could not load logs: ${error}",
     "jobNotFound": "Build job not found",
     "detailTitle": "CI/CD log details",
+    "openPreview": "Open preview",
+    "previewExpiresAt": "Expires ${date}",
     "copyAll": "Copy all logs",
     "nothingToCopy": "No logs to copy",
     "copiedAll": "All logs copied to the clipboard",

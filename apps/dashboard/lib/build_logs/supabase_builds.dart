@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef BuildStep = ({String id, int position, String status, int? exitCode});
+typedef BuildPreview = ({Uri url, DateTime expiresAt});
 
 class BuildJob {
   BuildJob(Map<String, dynamic> row)
@@ -86,6 +87,26 @@ class SupabaseBuilds {
     ]..sort((a, b) => a.position.compareTo(b.position));
     return (job: BuildJob(row), steps: steps);
   }, done: (detail) => !detail.job.active);
+
+  Future<BuildPreview?> preview(String id) async {
+    final row = await _client.rpc<Map<String, dynamic>?>(
+      'build_preview',
+      params: {'p_job_id': id},
+    );
+    if (row case {'url': final String link, 'expiresAt': final String date}) {
+      final url = Uri.tryParse(link);
+      final expiresAt = DateTime.tryParse(date)?.toLocal();
+      if (url != null &&
+          url.scheme == 'https' &&
+          url.host.endsWith('.web.app') &&
+          url.userInfo.isEmpty &&
+          expiresAt != null &&
+          expiresAt.isAfter(DateTime.now())) {
+        return (url: url, expiresAt: expiresAt);
+      }
+    }
+    return null;
+  }
 
   Future<bool> cancel(String id) => _client.rpc<bool>(
     'cancel_build',

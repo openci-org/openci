@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/build_logs/chips/job_status.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
@@ -6,6 +8,7 @@ import 'package:dashboard/utilities/snack_bar_extension.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SupabaseBuildLink extends HookWidget {
   const SupabaseBuildLink({
@@ -137,6 +140,8 @@ class _Detail extends HookWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _JobTile(job: job),
+              if (job.status == 'succeeded' && job.pullRequest != null)
+                _Preview(key: ValueKey(job.id), api: api, jobId: job.id),
               if (job.active ||
                   (job.repository != null && job.status != 'skipped'))
                 Align(
@@ -225,6 +230,61 @@ class _JobTile extends StatelessWidget {
         ].where((s) => s.isNotEmpty).join('\n'),
       ),
       trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+    );
+  }
+}
+
+// Preview metadata is optional. A missing RPC on older installations must
+// never prevent a member from reading the logs.
+class _Preview extends HookWidget {
+  const _Preview({super.key, required this.api, required this.jobId});
+  final SupabaseBuilds api;
+  final String jobId;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = useFuture(
+      useMemoized(() => api.preview(jobId), [api, jobId]),
+      preserveState: false,
+    ).data;
+    final expired = useState(false);
+    useEffect(() {
+      if (preview == null) return null;
+      final timer = Timer(
+        preview.expiresAt.difference(DateTime.now()),
+        () => expired.value = true,
+      );
+      return timer.cancel;
+    }, [preview]);
+    if (preview == null || expired.value) return const SizedBox.shrink();
+    final local = MaterialLocalizations.of(context);
+    final date = local.formatShortDate(preview.expiresAt);
+    final time = local.formatTimeOfDay(
+      TimeOfDay.fromDateTime(preview.expiresAt),
+    );
+    return ListTile(
+      leading: const Icon(Icons.open_in_new),
+      title: Text(context.t.logs.openPreview),
+      subtitle: Text(context.t.logs.previewExpiresAt(date: '$date $time')),
+      onTap: () async {
+        if (!preview.expiresAt.isAfter(DateTime.now())) {
+          expired.value = true;
+          return;
+        }
+        try {
+          final opened = await launchUrl(
+            preview.url,
+            mode: LaunchMode.externalApplication,
+            webOnlyWindowName: '_blank',
+          );
+          if (opened) return;
+        } catch (_) {
+          // The platform could not launch a browser.
+        }
+        if (context.mounted) {
+          context.showSnackBarMessage(context.t.common.operationFailed);
+        }
+      },
     );
   }
 }
