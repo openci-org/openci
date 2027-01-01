@@ -1,7 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-/// Stand-in for the generated lib/firebase_options.dart on fork PRs.
+/// Non-secret stand-in for the generated lib/firebase_options.dart on fork PRs.
 abstract final class DefaultFirebaseOptions {
   static final web = _options('web');
   static final android = _options('android');
