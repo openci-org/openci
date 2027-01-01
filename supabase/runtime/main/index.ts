@@ -22,6 +22,7 @@ const envVars = [
   "GENUINECI_FORK_WORKFLOWS",
   "GENUINECI_RELEASE_TARGETS",
   "GENUINECI_RELEASE_WORKFLOWS",
+  "GENUINECI_PR_QR_TARGETS",
   "INCUS_ORIGIN",
   "INCUS_PROJECT",
   "INCUS_TOKEN",
@@ -86,7 +87,7 @@ Deno.serve(async (request) => {
         k !== "BUILD_LOG_SECRETS" &&
         k !== "BUILD_CACHE_URL" && k !== "BUILD_ARTIFACT_URL" &&
         k !== "GOLDEN_STEP_SOURCE" && !k.startsWith("LIGHTNING_") &&
-        k !== "BUILD_WORKER_DB_URL"
+        k !== "BUILD_WORKER_DB_URL" && k !== "GENUINECI_PR_QR_TARGETS"
       )
       : envVars.filter(([k]) =>
         k !== "GITHUB_DASHBOARD_URL" &&

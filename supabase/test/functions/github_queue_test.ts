@@ -5,6 +5,8 @@ import type { Check } from "../../functions/_shared/github_build.ts";
 import type { Exec } from "../../functions/_shared/incus.ts";
 import { type Claim, runBuild } from "../../functions/build-worker/build.ts";
 import { workflowSteps } from "../../functions/build-worker/workflow.ts";
+import { postQr } from "../../functions/build-worker/qr_comment.ts";
+import { qrDir } from "../../functions/build-worker/qr_output.ts";
 import { sync } from "../../functions/github-builds/index.ts";
 import { handle } from "../../functions/github-webhook/index.ts";
 
@@ -45,6 +47,12 @@ async function signedPR(root: string, migrating = false) {
     BUILD_CACHE_URL: "https://ci.example.test/functions/v1/build-cache",
     LIGHTNING_WORKFLOWS: root + "/supabase/ci.dart",
     GENUINECI_FORK_WORKFLOWS: root + "/supabase/ci.dart",
+    GENUINECI_PR_QR_TARGETS: JSON.stringify({
+      ["77:" + team + ":9:42:" + root + "/macos.dart"]: ["tester.example.test"],
+      ["77:" + team + ":9:42:" + root + "/supabase/ci.dart"]: [
+        "tester.example.test",
+      ],
+    }),
     LIGHTNING_APK_SHA256: "f".repeat(64),
   };
   const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
@@ -240,6 +248,17 @@ async function signedPR(root: string, migrating = false) {
     await flush();
     const commands: string[][] = [];
     const exec: Exec = (argv, output, options) => {
+      if (argv.includes(qrDir)) {
+        deepStrictEqual(argv.slice(0, 4), [
+          "/usr/sbin/runuser",
+          "-u",
+          "admin",
+          "--",
+        ]);
+        equal(options?.environment, undefined);
+        ok(argv.includes("/bin/mkdir") || argv.includes("/usr/bin/find"));
+        return Promise.resolve(0);
+      }
       if (argv.includes("/usr/bin/getent")) {
         deepStrictEqual(argv, [
           "/usr/sbin/runuser",
@@ -267,6 +286,7 @@ async function signedPR(root: string, migrating = false) {
       equal(env?.DEPLOY_TOKEN, argv.includes(path) ? "sample" : undefined);
       if (!argv.includes(path)) equal(env?.OPENCI_CACHE_TOKEN, undefined);
       if (argv.includes(path)) {
+        equal(env?.OPENCI_PR_QR_OUTPUT, qrDir);
         equal(env?.OPENCI_CACHE_BACKEND, "supabase");
         equal(env?.OPENCI_CACHE_URL, settings.BUILD_CACHE_URL);
         equal(env?.OPENCI_LIGHTNING_SHA256, settings.LIGHTNING_APK_SHA256);
@@ -369,6 +389,8 @@ async function signedPR(root: string, migrating = false) {
       baseSha,
     ]);
     equal(forkSteps[2].fetch, "anonymous");
+    equal(forkSteps.at(-1)?.environment?.OPENCI_PR_QR_OUTPUT, "");
+    equal(forkSteps.at(-1)?.qr, undefined);
     equal(
       forkSteps[2].argv.some((arg) => arg.includes("GIT_AUTH_HEADER")),
       false,
@@ -433,9 +455,41 @@ async function signedPR(root: string, migrating = false) {
     equal(last.environment?.JAVA_HOME, undefined);
     equal(last.environment?.GRADLE_OPTS, undefined);
     equal(last.environment?.HOME, "/Users/admin");
+    equal(last.environment?.OPENCI_PR_QR_OUTPUT, qrDir);
+    ok(last.qr);
+    const post = () =>
+      postQr(worker, mac, last.qr!, [{
+        url: "https://tester.example.test/app",
+        lang: "en",
+        width: 180,
+        height: 180,
+      }], new AbortController().signal);
+    let issued = 0;
+    globalThis.fetch = (input, init) => {
+      const { pathname } = new URL(String(input));
+      if (pathname === "/api/v3/app/installations/9/access_tokens") {
+        issued++;
+        deepStrictEqual(JSON.parse(init!.body as string), {
+          repository_ids: [42],
+          permissions: { contents: "write", pull_requests: "write" },
+        });
+        return Promise.resolve(Response.json({ token: "qr-only" }));
+      }
+      equal(new Headers(init?.headers).get("authorization"), "Bearer qr-only");
+      if (pathname === "/api/v3/repos/org/app/pulls/3") {
+        return Promise.resolve(Response.json({ state: "closed" }));
+      }
+      equal(pathname, "/api/v3/installation/token");
+      equal(init?.method, "DELETE");
+      return Promise.resolve(new Response(null, { status: 204 }));
+    };
+    await post();
+    equal(issued, 1);
     await sql`update public.github_repositories set macos_workflows='{}',
       linux_workflows=null where team_id=${team}`;
     equal(await secretCount(), 0);
+    await rejects(post(), /grant expired/);
+    equal(issued, 1);
     await rejects(workflowSteps(worker, mac), /expired/);
     await cancel(mac);
     await rejects(retry(member, mac.job_id), { code: "42501" });

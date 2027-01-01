@@ -97,11 +97,25 @@ function appJwt(repo: Repo) {
     sign("sha256", Buffer.from(data), key).toString("base64url");
 }
 
-async function api(token: string, path: string, method = "GET", body?: object) {
+export class GitHubError extends Error {
+  constructor(readonly status: number) {
+    super("GitHub API returned " + status);
+  }
+}
+
+async function api(
+  token: string,
+  path: string,
+  method = "GET",
+  body?: object,
+  signal?: AbortSignal,
+) {
   const response = await fetch(githubApp().api + path, {
     method,
     redirect: "error",
-    signal: AbortSignal.timeout(15000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000),
     headers: {
       accept: "application/vnd.github+json",
       authorization: "Bearer " + token,
@@ -112,7 +126,7 @@ async function api(token: string, path: string, method = "GET", body?: object) {
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error("GitHub API returned " + response.status);
+    throw new GitHubError(response.status);
   }
   return response.status === 204 ? null : await response.json();
 }
@@ -214,12 +228,20 @@ export async function currentPush(
   return plan.length === 1 && plan[0].path === path && plan[0].skipped === true;
 }
 
-async function readPull(repo: Repo, token: string, source: Source) {
+async function readPull(
+  repo: Repo,
+  token: string,
+  source: Source,
+  signal?: AbortSignal,
+) {
   const { pullNumber, branch, headBranch, forkRepositoryId } = source;
   if (!positiveId(pullNumber)) throw new Error("Invalid PR number");
   const pr = await api(
     token,
     "/repos/" + repo.fullName + "/pulls/" + pullNumber,
+    "GET",
+    undefined,
+    signal,
   );
   if (
     pr.state !== "open" || pr.number !== pullNumber ||
@@ -230,6 +252,53 @@ async function readPull(repo: Repo, token: string, source: Source) {
     (headBranch && headBranch !== pr.head.ref)
   ) return null;
   return pr;
+}
+
+export const mediaBranch = "openci/pr-qr";
+export type QrRequest = (
+  path: string,
+  method?: string,
+  body?: object,
+) => Promise<unknown>;
+
+// Only the control plane receives this token. Bind every request to the
+// installation's single repository and recheck the PR before publishing.
+export async function withQrAccess(
+  repo: Repo,
+  source: Source,
+  signal: AbortSignal,
+  publish: (
+    request: QrRequest,
+    current: () => Promise<boolean>,
+  ) => Promise<void>,
+) {
+  if (
+    source.forkRepositoryId !== undefined || !positiveId(source.pullNumber) ||
+    source.releaseId !== undefined || source.branch === mediaBranch ||
+    source.headBranch === mediaBranch || !source.headBranch
+  ) {
+    throw new Error("Expected a same-repository PR");
+  }
+  signal.throwIfAborted();
+  const token = await tokenFor(repo, {
+    contents: "write",
+    pull_requests: "write",
+  });
+  try {
+    const current = async () => {
+      const pull = await readPull(repo, token, source, signal);
+      return !!pull && pull.base.repo.default_branch !== mediaBranch;
+    };
+    if (await current()) {
+      await publish(
+        (path, method, body) =>
+          api(token, "/repos/" + repo.fullName + path, method, body, signal),
+        current,
+      );
+    }
+  } finally {
+    await revokeToken(token);
+  }
 }
 
 // Preview channels are reused across commits. Never send a PR token to Git.

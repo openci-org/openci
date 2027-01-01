@@ -11,6 +11,8 @@ import {
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
 import { collectLogs } from "./logs.ts";
+import { qrDir, readQr } from "./qr_output.ts";
+import { postQr } from "./qr_comment.ts";
 
 export type Sql = ReturnType<typeof database>;
 export type Claim = {
@@ -174,20 +176,46 @@ async function steps(
           ),
         );
       } else {
-        code = await exec(
-          mac ? command.argv : [...asAdmin, ...command.argv],
-          logs.output,
-          {
-            cwd: command.cwd,
-            ...(command.stdin ? { stdin: command.stdin } : {}),
-            environment: basic
-              ? {
-                GIT_AUTH_HEADER: "Authorization: Basic " + basic,
-                GIT_TERMINAL_PROMPT: "0",
-              }
-              : environment,
-          },
-        );
+        // Keep the existing lease-bound Dart step number. Preparation and
+        // collection run without workflow credentials, never as root.
+        const guest: Exec = (argv, output) =>
+          exec(mac ? argv : [...asAdmin, ...argv], output);
+        if (command.qr) {
+          code = await guest(["/bin/mkdir", "-m", "700", qrDir], () => {});
+        }
+        if (code === 0) {
+          code = await exec(
+            mac ? command.argv : [...asAdmin, ...command.argv],
+            logs.output,
+            {
+              cwd: command.cwd,
+              ...(command.stdin ? { stdin: command.stdin } : {}),
+              environment: basic
+                ? {
+                  GIT_AUTH_HEADER: "Authorization: Basic " + basic,
+                  GIT_TERMINAL_PROMPT: "0",
+                }
+                : environment,
+            },
+          );
+        }
+        if (code === 0 && command.qr) {
+          try {
+            const codes = await readQr(guest, command.qr.hosts, [
+              ...secrets,
+              ...masks,
+            ]);
+            await postQr(sql, claim, command.qr, codes, abort.signal);
+          } catch {
+            code = 1;
+            logs.output(
+              "stderr",
+              new TextEncoder().encode(
+                "Cannot publish PR QR output. Check allowed hosts, GitHub App permissions and the openci/pr-qr branch rules.\n",
+              ),
+            );
+          }
+        }
         if (code === 0 && command.preview) {
           try {
             preview = await readPreview(

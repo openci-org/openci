@@ -275,6 +275,30 @@ A fork PR receives no team secrets, cache grants or publishing credentials.
 Verify that a fork PR changing Dashboard code against `develop` runs only
 `ci: fork PR dashboard`, even when the PR also edits the workflow.
 
+### Pull request QR comments
+
+For trusted Linux and macOS workflows that call `ci.pullRequest.postQrCode`,
+grant the GitHub App Contents and Pull requests write access. Reserve
+`openci/pr-qr` for images. Configure an exact mapping in `supabase/.env.build`
+and restart the private build runtime.
+
+```dotenv
+GENUINECI_PR_QR_TARGETS='{"77:00000000-0000-4000-8000-000000000001:42:7:openci/ios.dart":["appdistribution.firebase.google.com"]}'
+```
+
+Each key joins the App ID, team UUID, installation ID, repository ID and full
+workflow path with colons. Values list the HTTPS hosts that workflow may publish
+to the PR. Include the actual `genuineci/` or `openci/` prefix. Use public links
+only. The App Distribution tester URL includes the Firebase app ID. Avoid signed
+download URLs and credentials in QR records.
+
+After a successful command the worker validates up to eight SDK records, checks
+that the same-repository PR still points to this revision and renders the SVGs
+locally. The App updates its own comment for that workflow. The write token
+stays with the worker and is revoked after use. Forks, pushes and releases skip
+publication. The two OpenCI Hosting previews below keep their existing Check
+summaries.
+
 ### Web previews and production
 
 Add `openci/apps/dashboard/web/hosting.dart` and
