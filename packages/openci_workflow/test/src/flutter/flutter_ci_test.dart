@@ -46,6 +46,9 @@ void main() {
         flutter.buildWeb(dir: dir),
     'flutter build web --release --wasm --no-pub': (flutter, {dir}) =>
         flutter.buildWeb(dir: dir, noPub: true),
+    'flutter build web --release --wasm --web-content-hash --no-pub':
+        (flutter, {dir}) =>
+            flutter.buildWeb(dir: dir, webContentHash: true, noPub: true),
     "flutter build web --release --wasm --no-pub --dart-define 'PUBLIC_NAME=Test App'":
         (flutter, {dir}) => flutter.buildWeb(
           dir: dir,

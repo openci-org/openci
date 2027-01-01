@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `webContentHash` to `ci.flutter.buildWeb()` for content-hashed web assets and entrypoints.
 - **Breaking** `CITrigger` now uses Dart object identity and keeps the supplied path lists directly. Use `type` and `tag` to inspect triggers. Custom implementations must provide both getters.
 - **Breaking** Removed the `CITriggerPatterns` extension and its `map`, `maybeMap`, `mapOrNull`, `when`, `maybeWhen` and `whenOrNull` methods.
 

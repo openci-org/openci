@@ -54,6 +54,8 @@ Future<void> main() async {
   await ci.flutter.buildWeb(
     dartDefines: dashboardRelease.defines,
     wasm: true,
+    // Hosting caches assets for a year. The icon subset changes between builds.
+    webContentHash: true,
     noPub: true,
   );
   switch (ci.context) {
