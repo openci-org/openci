@@ -16,6 +16,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import '../admin/admin_dashboard_scenarios.dart';
+
 class _Launcher extends UrlLauncherPlatform {
   String? url;
 
@@ -72,6 +74,7 @@ void main() {
     http.Response Function(http.Request)? builds,
     http.Response Function(http.Request)? secrets,
     http.Response Function(http.Request)? billing,
+    http.Response Function(http.Request)? admin,
     bool signedIn = true,
     Uri? initialUri,
   }) async {
@@ -93,6 +96,10 @@ void main() {
         postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
         httpClient: MockClient((request) async {
           return switch (request.url.path) {
+            '/rest/v1/rpc/is_platform_admin' => request.json(admin != null),
+            '/rest/v1/rpc/admin_dashboard' ||
+            '/rest/v1/rpc/admin_set_notifications' ||
+            '/rest/v1/rpc/admin_reset_usage' => admin!(request),
             '/auth/v1/otp' || '/auth/v1/logout' => request.json({}),
             '/auth/v1/verify' => request.json({
               'access_token': 'test-session',
@@ -146,6 +153,17 @@ void main() {
     return client;
   }
 
+  adminDashboardScenarios((tester, viewport, load) async {
+    await pumpApp(
+      tester,
+      (request) async => request.json([
+        {'id': 'a', 'name': 'First'},
+      ], range: '0-0/1'),
+      viewport: viewport,
+      admin: (request) => request.json(load(request)),
+    );
+  });
+
   testWidgets(
     'OTP loads all visible teams and reload reflects membership removal',
     (tester) async {
@@ -180,6 +198,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(requests, hasLength(2));
+      expect(find.text('運営管理'), findsNothing);
       expect(requests.first.method, 'GET');
       expect(requests.first.headers['Authorization'], 'Bearer test-session');
       expect(requests.first.url.queryParameters, {
