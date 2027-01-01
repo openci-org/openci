@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/billing/supabase_billing_page.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
 import 'package:dashboard/build_logs/supabase_builds_page.dart';
 import 'package:dashboard/github/github_team_section.dart';
@@ -109,6 +110,35 @@ class SupabaseTeamsPage extends HookConsumerWidget {
     final selected =
         visible.where((team) => team.id == selectedId.value).firstOrNull ??
         visible.firstOrNull;
+
+    final billing = ref.watch(supabaseBillingUriProvider);
+    void openBilling(SupabaseTeam team, {bool returned = false}) {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => SupabaseBillingPage(
+            client: client,
+            teamId: team.id,
+            teamName: team.name,
+            returnedFromStripe: returned,
+          ),
+        ),
+      );
+    }
+
+    final processedReturn = useRef(false);
+    useEffect(() {
+      final target = billing?.queryParametersAll['billing']?.singleOrNull;
+      if (target == null || loading || processedReturn.value) return null;
+      final team = visible.where((team) => team.id == target).firstOrNull;
+      if (team == null) return null;
+      processedReturn.value = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted && client.auth.currentUser?.id == user.id) {
+          openBilling(team, returned: true);
+        }
+      });
+      return null;
+    }, [billing, teams.data, loading]);
 
     Future<void> openTeamForm([SupabaseTeam? team]) async {
       final id = await Navigator.of(context).push<String>(
@@ -300,6 +330,23 @@ class SupabaseTeamsPage extends HookConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (billing != null) ...[
+                SupabaseTeamCard(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.credit_card_outlined,
+                      color: colors.primary,
+                    ),
+                    title: Text(
+                      t.billing.title,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openBilling(selected),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               Text(t.team.settings, style: theme.textTheme.titleMedium),
               const SizedBox(height: 12),
               SupabaseTeamCard(
