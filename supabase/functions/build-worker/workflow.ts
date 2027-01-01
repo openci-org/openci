@@ -1,16 +1,29 @@
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
 import { githubApp } from "../_shared/github.ts";
-import type { Repo, Source } from "../_shared/github_build.ts";
+import {
+  previewDir,
+  type PreviewTarget,
+  previewTarget,
+} from "../_shared/hosting_preview.ts";
+import {
+  forkWorkflows,
+  releaseWorkflows,
+  type Repo,
+  type Source,
+} from "../_shared/github_build.ts";
 import type { Claim, Sql } from "./build.ts";
 
 export type Step = {
   argv: string[];
   cwd?: string;
   environment?: Record<string, string>;
-  fetch?: Repo;
+  fetch?: Repo | "anonymous";
+  livePush?: { source: Source; path: string };
+  previewPull?: Source;
   useSecrets?: true;
   lightning?: true;
+  preview?: PreviewTarget;
 };
 
 export type Secret = { name: string; value: string };
@@ -124,6 +137,13 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
   };
   const [owner, name] = repo.fullName.split("/");
   const source: Source = job.source;
+  if (
+    source.releaseId !== undefined && (
+      !releaseWorkflows().includes(job.workflow_path) ||
+      source.pullNumber !== null ||
+      job.checkout_sha !== source.headSha
+    )
+  ) throw new Error("Release workflow unavailable");
   const runNumber = Number(job.run_number);
   const context = {
     schemaVersion: 1,
@@ -132,7 +152,14 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     runId: claim.run_id,
     runNumber,
     checkoutSha: job.checkout_sha,
-    ...(source.pullNumber === null
+    ...(source.releaseId !== undefined
+      ? {
+        event: "push",
+        branch: "refs/tags/" + source.branch,
+        tagName: source.branch,
+        commitSha: source.headSha,
+      }
+      : source.pullNumber === null
       ? { event: "push", branch: source.branch, commitSha: source.headSha }
       : {
         event: "pull_request",
@@ -144,6 +171,15 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
       }),
   };
   const mac = claim.machine === "macos-latest";
+  const preview = mac
+    ? undefined
+    : previewTarget(host, repo.fullName, job.workflow_path, source);
+  const fork = source.forkRepositoryId !== undefined;
+  if (
+    fork && (mac || source.pullNumber === null ||
+      !/^[0-9a-f]{40}$/.test(job.base_sha) ||
+      !forkWorkflows().includes(job.workflow_path))
+  ) throw new Error("Fork workflow unavailable");
   const home = mac ? "/Users/admin" : "/home/admin";
   const cwd = home + "/openci-build";
   const flutter = home + "/fvm/" +
@@ -165,7 +201,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     PATH: [
       flutter + "/bin",
       home + "/.pub-cache/bin",
-      ...(mac ? ["/opt/homebrew/bin"] : [
+      ...(mac ? [home + "/.shorebird/bin", "/opt/homebrew/bin"] : [
         android + "/emulator",
         android + "/platform-tools",
         android + "/cmdline-tools/latest/bin",
@@ -197,28 +233,55 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     },
     {
       cwd,
-      fetch: repo,
+      fetch: fork ? "anonymous" : repo,
+      ...(claim.live_site
+        ? { livePush: { source, path: job.workflow_path } }
+        : {}),
+      ...(preview ? { previewPull: source } : {}),
+      ...(fork ? { environment: { GIT_TERMINAL_PROMPT: "0" } } : {}),
       argv: [
         "git",
         "-c",
         "credential.helper=",
         "-c",
         "http.followRedirects=false",
-        "--config-env=http.extraHeader=GIT_AUTH_HEADER",
+        ...(fork ? [] : ["--config-env=http.extraHeader=GIT_AUTH_HEADER"]),
         "fetch",
         "--no-tags",
         "--depth=1",
         "origin",
         job.checkout_sha,
+        ...(fork ? [job.base_sha] : []),
       ],
     },
     { cwd, argv: ["git", "checkout", "--detach", job.checkout_sha] },
+    // Keep the code under test at the verified merge, but run the same
+    // trusted workflow tree the planner saw, including its relative imports.
+    ...(fork
+      ? [{
+        cwd,
+        argv: [
+          "git",
+          "restore",
+          "--source=" + job.base_sha,
+          "--worktree",
+          "--",
+          "openci",
+        ],
+      }]
+      : []),
     { cwd, environment, argv: [flutter + "/bin/flutter", "pub", "get"] },
+    ...(preview ? [{ argv: ["/usr/bin/mkdir", "-m", "700", previewDir] }] : []),
     {
       cwd,
-      environment,
-      useSecrets: true,
-      ...(source.pullNumber !== null &&
+      ...(preview
+        ? {
+          preview,
+          environment: { ...environment, OPENCI_PR_QR_OUTPUT: previewDir },
+        }
+        : { environment }),
+      ...(fork ? {} : { useSecrets: true as const }),
+      ...(!fork && source.pullNumber !== null &&
           Deno.env.get("LIGHTNING_WORKFLOWS")?.split(",").includes(
             job.workflow_path,
           )

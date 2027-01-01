@@ -30,7 +30,7 @@ export async function handle(request: Request) {
       return reply(401);
     }
     const payload = JSON.parse(new TextDecoder().decode(body));
-    if (event === "push" || event === "pull_request") {
+    if (event === "push" || event === "pull_request" || event === "release") {
       return reply(await receiveBuild(sql, delivery, event, payload));
     }
     const all = event === "installation" &&

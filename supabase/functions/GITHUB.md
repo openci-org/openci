@@ -5,7 +5,7 @@ Leave the production App's Webhook URL unchanged. The receiver verifies
 signatures and records access changes. Builds require explicit repository
 opt-in.
 
-1. Apply the migrations through `20261231143009_orchard_builds.sql`. Keep
+1. Apply the migrations through `20270101013000_live_hosting.sql`. Keep
    `private` outside the schemas exposed by the Data API. Give the dedicated
    GitHub connection login only `genuineci_github_connector` membership with
    `inherit false`. See the [Dashboard deployment](../runtime/README.md) for the
@@ -94,20 +94,22 @@ head commit alongside the existing Firebase Check.
    need Node, npm and Docker inside the guest. Never mount the host Docker
    socket.
 2. Give the separate GitHub App Contents read, Pull requests read and Checks
-   write. Subscribe to Push and Pull request as well as the access events. Use
-   the same app ID and API base URL in the webhook and dedicated runtime. In
-   `supabase/.env.build` set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (PEM,
-   newlines may be escaped as `\n`) and optionally `GITHUB_API_BASE_URL`. Keep
-   the signing key off the public webhook and out of the image.
+   write. Subscribe to Push and Pull request as well as the access events. Add
+   Release when enabling publication. Use the same app ID and API base URL in
+   the webhook and dedicated runtime. In `supabase/.env.build` set
+   `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (PEM, newlines may be escaped as
+   `\n`) and optionally `GITHUB_API_BASE_URL`. Keep the signing key off the
+   public webhook and out of the image.
 3. Start the Compose services from the repository root as described in
    [the worker setup](INCUS.md). The Dart service on the internal planning
    network parses the workflow sources without running them. Only the Edge
    Functions have database access. The same Incus profile serves Linux Medium
    and Linux Large. Size it for the largest enabled workflow.
 4. From a trusted database session, enable only the intended team, repository
-   and workflows. Every enabled workflow receives [team secrets](SECRETS.md). To
-   enable CI on the first connection, register the immutable GitHub IDs and the
-   team's approved workflow paths before connecting in the Dashboard.
+   and workflows. Review [team secrets](SECRETS.md) before allowing trusted
+   builds. To enable CI on the first connection, register the immutable GitHub
+   IDs and the team's approved workflow paths before connecting in the
+   Dashboard.
 
 ```sql
 update private.github_dispatch
@@ -136,17 +138,17 @@ where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
   and full_name = 'openci-org/openci' and not needs_authorization;
 ```
 
-A null `linux_workflows` permits all matching Linux workflows. Keep an explicit
-list to avoid starting deployment workflows during migration. Disable new work
-with `linux_ci = false`. Drain jobs before stopping the runtime. The worker
-rechecks access before preparing a checkout.
+A null `linux_workflows` permits matching Linux PR and push workflows. Keep an
+explicit list to avoid starting deployment workflows during migration. Disable
+new work with `linux_ci = false`. Drain jobs before stopping the runtime. The
+worker rechecks access before preparing a checkout.
 
 ### OpenCI pull request checks
 
 For the OpenCI repository, keep the Dashboard, Supabase and mobile approvals
 above and below. Add the following eight paths to the existing Linux list on the
-intended team and installation. Leave web previews, publishing and deployment
-workflows out of this list.
+intended team and installation. Add the fork and delivery paths below only after
+configuring network isolation and scoped credentials.
 
 ```sql
 update public.github_repositories
@@ -184,14 +186,81 @@ the team's Builds page for `ci: firebase functions dart`, open the last step and
 compare its output and exit code with the Check on the PR head. A change under
 `supabase/migrations/` should select both Supabase workflows on a PR. Push
 builds use the pushed SHA. PRs use the verified GitHub test merge with the
-current base and exact head as its parents. Forks, tags and releases are outside
-this path. See [Orchard](ORCHARD.md) to enable macOS jobs separately.
+current base and exact head as its parents. Tag pushes do not publish packages.
+Forks and releases require the settings below. See [Orchard](ORCHARD.md) to
+enable macOS jobs separately.
 
 The credential used for Git fetch is scoped to one repository, masked in logs
 and revoked before checkout. The worker selects the SDK, runs `flutter pub get`
 and executes the selected Dart file with `OPENCI_CONTEXT`. A retry creates a new
 job for the same SHA and file. If GitHub no longer serves that commit, checkout
 fails. A closed PR cancels queued and running jobs.
+
+### External pull requests
+
+Forks are disabled by default and require a public repository. First isolate the
+disposable Incus guests from the host, other guests and private networks,
+including metadata and management endpoints. Use a clean image without
+credentials or shared volumes. Treat all code in the guest as untrusted,
+including dependencies and tests.
+
+To enable the Dashboard fork checks, add `openci/apps/dashboard/fork_ci.dart` to
+the repository's Linux list and set
+`GENUINECI_FORK_WORKFLOWS=openci/apps/dashboard/fork_ci.dart` in
+`supabase/.env.build`. This comma-separated list applies to all repositories on
+the runtime. Redeploy the planner and build runtime before enabling it.
+
+Only a matching `ForkCITrigger.pullRequest` in the base revision can schedule
+the check. The guest fetches anonymously and restores the base revision's
+`openci/` tree over GitHub's verified test merge before resolving dependencies.
+A fork PR receives no team secrets, cache grants or publishing credentials.
+Verify that a fork PR changing Dashboard code against `develop` runs only
+`ci: fork PR dashboard`, even when the PR also edits the workflow.
+
+### Web previews and production
+
+Add `openci/apps/dashboard/web/hosting.dart` and
+`openci/apps/website/website_cicd.dart` to the Linux list. Use the existing
+Firebase Hosting configuration and Node version in the repository. On a matching
+same-repository PR, the SDK deploys to `openci-pr-<number>` for seven days.
+After success the worker reads the SDK output and attaches the validated URL and
+absolute expiration to the GitHub Check summary. The Details link still opens
+the Dashboard. This uses Checks write and does not require permission to write
+PR comments. Before checkout, the worker rechecks that the PR is still open at
+the same head commit and targets the same branch.
+
+A matching push to `develop` deploys to the live site. Live runs for the same
+site are serialized. If the branch has advanced, a queued run or retry can
+proceed only when GitHub confirms a complete descendant diff, the workflow file
+is unchanged and the Dart planner skips this site for those changes. This keeps
+an unrelated push from dropping a pending deployment.
+
+### Published releases
+
+Add these paths to the approved lists on the repository. Set
+`GENUINECI_RELEASE_WORKFLOWS` in `supabase/.env.build` to the same five paths
+joined by commas. Use explicit Linux and macOS lists for delivery. Restart the
+private runtime after changing the environment.
+
+- Linux: `openci/apps/openci_cli/openci_cli_cicd.dart` and
+  `openci/packages/<package>/<package>_cicd.dart` for `openci_shared`,
+  `openci_integration_test` and `openci_workflow`.
+- macOS: `openci/apps/dashboard/ios/testflight.dart`. The Orchard image must
+  provide Xcode, Shorebird and Codemagic CLI tools. The VM builds, signs and
+  uploads the IPA using the existing Dart workflow.
+
+Before the first delivery, restrict [delivery credentials](SECRETS.md). For an
+existing app, set `private.build_number_floors(team_id, first_number)` above the
+previous CI's last build number before enabling release events. The team's next
+job uses at least that number. Release jobs have two hours.
+
+Only `release.published` with a non-draft release can start these workflows. As
+in the previous planner, this includes published pre-releases. The worker checks
+the release ID and tag against GitHub, resolves lightweight or annotated tags to
+commits, and pins that SHA in the plan and SDK context. The release ID is unique
+per GitHub App and repository. A manual retry uses the pinned commit. The old
+[Firebase planner](../../firebase/dart_functions/README.md) retains the
+Functions and SQL Connect deployment.
 
 ### Dashboard mobile builds
 

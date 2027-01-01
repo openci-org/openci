@@ -15,6 +15,7 @@ Future<Response> request(
   List<Object> files, {
   String event = 'pull_request',
   String branch = 'develop',
+  Object? fork,
   List<Object>? changes,
 }) => plan(
   Request(
@@ -23,6 +24,7 @@ Future<Response> request(
     body: jsonEncode({
       'event': event,
       'branch': branch,
+      'fork': ?fork,
       'workflows': files,
       'changedFiles': changes,
     }),
@@ -58,18 +60,32 @@ void main() {
     });
   });
 
+  const packages = [
+    'apps/openci_cli/openci_cli_cicd.dart',
+    'packages/openci_integration_test/openci_integration_test_cicd.dart',
+    'packages/openci_shared/openci_shared_cicd.dart',
+    'packages/openci_workflow/openci_workflow_cicd.dart',
+  ];
+  const hosting = [
+    'apps/dashboard/web/hosting.dart',
+    'apps/website/website_cicd.dart',
+  ];
+  const fork = 'apps/dashboard/fork_ci.dart';
+  const testFlight = 'apps/dashboard/ios/testflight.dart';
+  final delivery = [
+    for (final path in [...packages, ...hosting, fork, testFlight])
+      file('openci/$path'),
+  ];
+
   test('SDK and queue changes run PR checks and skip previews', () async {
     const linux = [
       'apps/dashboard/android/apk.dart',
       'apps/dashboard/ci.dart',
       'apps/dashboard/integration_test/dashboard_e2e.dart',
       'apps/dashboard/test/goldens.dart',
-      'apps/openci_cli/openci_cli_cicd.dart',
+      ...packages,
       'firebase/dart_functions/ci.dart',
       'firebase/functions/ci.dart',
-      'packages/openci_integration_test/openci_integration_test_cicd.dart',
-      'packages/openci_shared/openci_shared_cicd.dart',
-      'packages/openci_workflow/openci_workflow_cicd.dart',
       'supabase/ci.dart',
       'supabase/rls.dart',
     ];
@@ -77,16 +93,12 @@ void main() {
       'apps/dashboard/ios/archive.dart',
       'apps/dashboard/macos/ci.dart',
     ];
-    const previews = [
-      'apps/dashboard/web/hosting.dart',
-      'apps/website/website_cicd.dart',
-    ];
     final response = await request(
       [
-        for (final path in [...linux, ...macos, ...previews])
+        for (final path in [...linux, ...macos, ...hosting])
           file('openci/$path'),
-        file('openci/apps/dashboard/fork_ci.dart'),
-        file('openci/apps/dashboard/ios/testflight.dart'),
+        file('openci/$fork'),
+        file('openci/$testFlight'),
         file('openci/firebase/functions_cd.dart'),
       ],
       changes: [
@@ -101,7 +113,68 @@ void main() {
       unorderedEquals([
         for (final path in linux) ('openci/$path', 'linux-medium', false),
         for (final path in macos) ('openci/$path', 'macos-latest', false),
-        for (final path in previews) ('openci/$path', 'linux-medium', true),
+        for (final path in hosting) ('openci/$path', 'linux-medium', true),
+      ]),
+    );
+  });
+
+  test('fork PRs only select fork triggers on the base branch', () async {
+    for (final (change, skipped) in [
+      ('apps/dashboard/lib/main.dart', false),
+      ('apps/website/index.html', true),
+    ]) {
+      final result = await request(delivery, fork: true, changes: [change]);
+      expect(jsonDecode(await result.readAsString()), {
+        'workflows': [
+          {
+            'path': 'openci/$fork',
+            'name': 'ci: fork PR dashboard',
+            'machine': 'linux-medium',
+            'flutterVersion': '3.50.3',
+            'cancelPreviousRuns': true,
+            'skipped': skipped,
+          },
+        ],
+      });
+    }
+    final result = await request(delivery, fork: true, branch: 'feature');
+    expect(jsonDecode(await result.readAsString()), {'workflows': <Object>[]});
+  });
+
+  test('both sites preview on PRs and deploy only on develop pushes', () async {
+    const changes = ['apps/dashboard/lib/main.dart', 'apps/website/index.html'];
+    for (final event in ['pull_request', 'push']) {
+      final result = await request(delivery, event: event, changes: changes);
+      final jobs = jsonDecode(await result.readAsString())['workflows'] as List;
+      expect(
+        jobs.where((job) => job['skipped'] == false).map((job) => job['path']),
+        unorderedEquals([for (final path in hosting) 'openci/$path']),
+      );
+    }
+    final push = await request(delivery, event: 'push', branch: 'feature');
+    expect(jsonDecode(await push.readAsString()), {'workflows': <Object>[]});
+  });
+
+  test('published releases select TestFlight and pub.dev by tag', () async {
+    final result = await request(
+      [
+        ...delivery,
+        file('openci/release.dart', """
+          void main() {
+            OpenCI.init(workflowName: 'other',
+              ciTriggers: [CITrigger.release(tag: 'nightly-*')]);
+          }
+        """),
+      ],
+      event: 'release',
+      branch: 'v1.2.3',
+    );
+    final jobs = jsonDecode(await result.readAsString())['workflows'] as List;
+    expect(
+      jobs.map((job) => (job['path'], job['machine'], job['skipped'])),
+      unorderedEquals([
+        ('openci/$testFlight', 'macos-latest', false),
+        for (final path in packages) ('openci/$path', 'linux-medium', false),
       ]),
     );
   });
@@ -263,6 +336,14 @@ void main() {
       }
       expect((await request([ci], changes: [1])).statusCode, 400);
       expect((await request([ci], event: 'fork_pull_request')).statusCode, 400);
+      expect((await request([ci], fork: 'true')).statusCode, 400);
+      for (final event in ['push', 'release']) {
+        expect((await request([ci], event: event, fork: true)).statusCode, 400);
+      }
+      expect(
+        (await request([ci], event: 'release', changes: [])).statusCode,
+        400,
+      );
       final huge = await request([
         file('openci/ci.dart', 'x' * (4 * 1024 * 1024)),
       ]);

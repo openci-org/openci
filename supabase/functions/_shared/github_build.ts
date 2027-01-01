@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { sign } from "node:crypto";
 import { env, githubApp, positiveId } from "./github.ts";
+import { type Preview, previewOutput } from "./hosting_preview.ts";
 
 export type Repo = {
   fullName: string;
@@ -13,12 +14,28 @@ export type Source = {
   beforeSha: string | null;
   branch: string;
   headBranch?: string;
+  forkRepositoryId?: number;
+  releaseId?: number;
 };
+
+// Opt in only on workers with an isolated Incus network. This is in addition
+// to the repository's Linux allowlist and the base branch's ForkCITrigger.
+export function forkWorkflows() {
+  return (Deno.env.get("GENUINECI_FORK_WORKFLOWS") ?? "").split(",")
+    .map((path) => path.trim()).filter(Boolean);
+}
+
+export function releaseWorkflows() {
+  return (Deno.env.get("GENUINECI_RELEASE_WORKFLOWS") ?? "").split(",")
+    .map((path) => path.trim()).filter(Boolean);
+}
+
 export type Check = {
   name: string;
   headSha: string;
   jobId: string;
   checkId: number | null;
+  preview?: Preview | null;
   status:
     | "queued"
     | "running"
@@ -85,6 +102,109 @@ async function tokenFor(repo: Repo, permissions: Record<string, string>) {
 
 export function checkoutToken(repo: Repo) {
   return tokenFor(repo, { contents: "read" });
+}
+
+// The private planner receives pinned source and paths, never GitHub credentials.
+export async function planWorkflows(
+  source: Source,
+  workflows: { path: string; source: string }[],
+  changedFiles: string[] | null,
+): Promise<{
+  path: string;
+  name: string;
+  machine: "linux-medium" | "linux-large" | "macos-latest";
+  flutterVersion: string | null;
+  cancelPreviousRuns: boolean;
+  skipped: boolean;
+}[]> {
+  const response = await fetch(env("PLANNER_URL"), {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      event: source.releaseId !== undefined
+        ? "release"
+        : source.pullNumber === null
+        ? "push"
+        : "pull_request",
+      branch: source.branch,
+      ...(source.forkRepositoryId !== undefined ? { fork: true } : {}),
+      workflows,
+      changedFiles,
+    }),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error("Planner rejected input");
+  }
+  return (await response.json()).workflows;
+}
+
+// A manual retry or a delayed webhook must not overwrite a later deployment.
+export async function currentPush(
+  repo: Repo,
+  token: string,
+  source: Source,
+  path: string,
+) {
+  if (source.releaseId !== undefined || source.pullNumber !== null) {
+    return false;
+  }
+  const branch = source.branch.split("/").map(encodeURIComponent).join("/");
+  const read = (path: string) => api(token, "/repos/" + repo.fullName + path);
+  const ref = await read("/git/ref/heads/" + branch);
+  if (
+    ref.ref !== "refs/heads/" + source.branch || ref.object?.type !== "commit"
+  ) {
+    return false;
+  }
+  const tip = sha(ref.object.sha);
+  if (tip === sha(source.headSha)) return true;
+
+  // A later, unrelated push has no replacement deployment. Require a complete
+  // descendant diff and an explicit path skip from this very workflow.
+  const paths = await changedFiles(
+    read,
+    { ...source, headSha: tip },
+    source.headSha,
+  );
+  if (!paths || paths.includes(path)) return false;
+  const commit = await read("/git/commits/" + tip);
+  if (commit.sha !== tip) return false;
+  const files = await workflows(read, commit.tree.sha, [path]);
+  if (files.length !== 1) return false;
+  const plan = await planWorkflows(source, files, paths);
+  return plan.length === 1 && plan[0].path === path && plan[0].skipped === true;
+}
+
+async function readPull(repo: Repo, token: string, source: Source) {
+  const { pullNumber, branch, headBranch, forkRepositoryId } = source;
+  if (!positiveId(pullNumber)) throw new Error("Invalid PR number");
+  const pr = await api(
+    token,
+    "/repos/" + repo.fullName + "/pulls/" + pullNumber,
+  );
+  if (
+    pr.state !== "open" || pr.number !== pullNumber ||
+    pr.head?.repo?.id !== (forkRepositoryId ?? repo.repositoryId) ||
+    pr.base?.repo?.id !== repo.repositoryId ||
+    (forkRepositoryId !== undefined && pr.base.repo.private !== false) ||
+    pr.head.sha !== source.headSha || branch !== pr.base.ref ||
+    (headBranch && headBranch !== pr.head.ref)
+  ) return null;
+  return pr;
+}
+
+// Preview channels are reused across commits. Never send a PR token to Git.
+export async function currentPreview(repo: Repo, source: Source) {
+  if (source.forkRepositoryId !== undefined || !source.pullNumber) return false;
+  const token = await tokenFor(repo, { pull_requests: "read" });
+  try {
+    return (await readPull(repo, token, source)) !== null;
+  } finally {
+    await revokeToken(token);
+  }
 }
 
 export async function revokeToken(token: string) {
@@ -203,13 +323,52 @@ async function workflows(read: Read, root: string, enabled: string[] | null) {
   return sources;
 }
 
+// GitHub publishes a tag name, not a commit. Verify the published release
+// and peel annotated tags using only the installation's read permission.
+async function releaseCommit(read: Read, id: number, tag: string) {
+  if (
+    !positiveId(id) ||
+    tag.split("/").some((part) => !part || part === "." || part === "..")
+  ) {
+    throw new Error("Invalid release");
+  }
+  const release = await read("/releases/" + id);
+  if (
+    release.id !== id || release.tag_name !== tag || release.draft !== false ||
+    !release.published_at
+  ) {
+    throw new Error("Unpublished or changed release");
+  }
+  const ref = await read(
+    "/git/ref/tags/" + tag.split("/").map(encodeURIComponent).join("/"),
+  );
+  if (ref.ref !== "refs/tags/" + tag) throw new Error("Unexpected release ref");
+  let object = ref.object;
+  for (let depth = 0; depth < 8 && object?.type === "tag"; depth++) {
+    const annotation = await read("/git/tags/" + sha(object.sha));
+    if (annotation.sha !== object.sha) throw new Error("Unexpected tag");
+    object = annotation.object;
+  }
+  if (object?.type !== "commit") throw new Error("Expected a commit");
+  return sha(object.sha);
+}
+
 export async function discover(
   repo: Repo,
   source: Source,
   enabled: string[] | null = null,
 ) {
-  const { pullNumber, branch, headBranch } = source;
-  let checkoutSha = sha(source.headSha), baseSha = source.beforeSha;
+  const { pullNumber, branch, forkRepositoryId } = source;
+  if (
+    forkRepositoryId !== undefined &&
+    (!positiveId(forkRepositoryId) || forkRepositoryId === repo.repositoryId ||
+      pullNumber === null)
+  ) throw new Error("Invalid fork source");
+  let baseSha = source.beforeSha;
+  const release = source.releaseId;
+  if (release !== undefined && (pullNumber !== null || baseSha !== null)) {
+    throw new Error("Invalid release source");
+  }
   let count: number | undefined;
   const token = await tokenFor(repo, {
     contents: "read",
@@ -217,19 +376,29 @@ export async function discover(
   });
   const read = (path: string) => api(token, "/repos/" + repo.fullName + path);
   try {
+    let checkoutSha = release === undefined
+      ? sha(source.headSha)
+      : await releaseCommit(read, release, branch);
     if (pullNumber !== null) {
-      if (!positiveId(pullNumber)) throw new Error("Invalid PR number");
-      const pr = await read("/pulls/" + pullNumber);
-      if (
-        pr.state !== "open" || pr.number !== pullNumber ||
-        pr.head?.repo?.id !== repo.repositoryId ||
-        pr.base?.repo?.id !== repo.repositoryId ||
-        pr.head.sha !== source.headSha || branch !== pr.base.ref ||
-        (headBranch && headBranch !== pr.head.ref)
-      ) throw new Error("Stale or untrusted PR");
+      const pr = await readPull(repo, token, source);
+      if (!pr) throw new Error("Stale or untrusted PR");
       if (pr.mergeable !== true) throw new Error("PR test merge unavailable");
       checkoutSha = sha(pr.merge_commit_sha);
       baseSha = sha(pr.base.sha);
+      if (forkRepositoryId !== undefined) {
+        // GitHub may retain an older base SHA on the PR. Only authorize
+        // workflows from the live target branch and a merge with that parent.
+        const ref = await read(
+          "/git/ref/heads/" +
+            branch.split("/").map(encodeURIComponent).join("/"),
+        );
+        if (
+          ref.ref !== "refs/heads/" + branch || ref.object?.type !== "commit"
+        ) {
+          throw new Error("Unexpected fork base ref");
+        }
+        baseSha = sha(ref.object.sha);
+      }
       count = pr.changed_files;
     }
     const commit = await read("/git/commits/" + checkoutSha);
@@ -239,8 +408,16 @@ export async function discover(
           commit.parents[1].sha !== source.headSha))
     ) throw new Error("Unexpected checkout revision");
 
+    // External contributors can change the merge tree, never the definition
+    // of what a fork is allowed to run. The first parent was verified above.
+    const workflowCommit = forkRepositoryId === undefined
+      ? commit
+      : await read("/git/commits/" + sha(baseSha));
+    if (forkRepositoryId !== undefined && workflowCommit.sha !== baseSha) {
+      throw new Error("Unexpected fork workflow revision");
+    }
     return {
-      workflows: await workflows(read, commit.tree.sha, enabled),
+      workflows: await workflows(read, workflowCommit.tree.sha, enabled),
       changedFiles: await changedFiles(read, source, baseSha, count),
       checkoutSha,
       baseSha,
@@ -317,6 +494,9 @@ export async function publishCheck(repo: Repo, check: Check): Promise<number> {
         ...(id ? {} : { name: check.name, head_sha, external_id: check.jobId }),
         details_url,
         status,
+        ...(check.status === "succeeded" && check.preview
+          ? { output: previewOutput(check.preview) }
+          : {}),
         ...(status === "completed" ? { conclusion } : {}),
       },
     );

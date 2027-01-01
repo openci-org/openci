@@ -28,6 +28,7 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     PLANNER_URL: "http://planner.test/plan",
     BUILD_CACHE_URL: "https://ci.example.test/functions/v1/build-cache",
     LIGHTNING_WORKFLOWS: "openci/supabase/ci.dart",
+    GENUINECI_FORK_WORKFLOWS: "openci/supabase/ci.dart",
     LIGHTNING_APK_SHA256: "f".repeat(64),
   };
   const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
@@ -36,7 +37,7 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
   const headSha = "a".repeat(40),
     baseSha = "b".repeat(40),
     checkoutSha = "c".repeat(40);
-  const repository = { id: 42, full_name: "org/app" };
+  const repository = { id: 42, full_name: "org/app", private: false };
   const path = "openci/supabase/ci.dart", name = "ci: Supabase";
   const macPath = "openci/macos.dart";
   const workflows = [path, macPath].map((path) => ({
@@ -46,13 +47,15 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
   const changedFiles = ["supabase/config.toml"];
   const token = "test-checkout-token", basic = btoa("x-access-token:" + token);
   let revoked = false, probes = 0;
+  let planningFork = false;
   globalThis.fetch = (input, init) => {
     const url = new URL(String(input));
     if (url.href === settings.PLANNER_URL) {
       deepStrictEqual(JSON.parse(init!.body as string), {
         event: "pull_request",
+        ...(planningFork ? { fork: true } : {}),
         branch: "develop",
-        workflows,
+        workflows: planningFork ? workflows.slice(0, 1) : workflows,
         changedFiles,
       });
       return Promise.resolve(
@@ -128,8 +131,14 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
   const flush = (expected: string[] | null = null) =>
     sync(sql, (_repo, source, enabled) => {
       equal(source.headSha, headSha);
+      equal(source.forkRepositoryId, planningFork ? 43 : undefined);
       deepStrictEqual(enabled, expected);
-      return Promise.resolve({ workflows, changedFiles, checkoutSha, baseSha });
+      return Promise.resolve({
+        workflows: planningFork ? workflows.slice(0, 1) : workflows,
+        changedFiles,
+        checkoutSha,
+        baseSha,
+      });
     }, (_repo, check) => {
       checks.push(check);
       return Promise.resolve(15);
@@ -175,10 +184,6 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
       (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_ci)
       values (${team},${host},77,9,42,1,'org/app','develop',true)`;
     await sql`select private.manage_team_secret(${member},${team},'create',null,'DEPLOY_TOKEN','sample')`;
-    await send(fork);
-    const [event] =
-      await sql`select 1 from private.github_events where delivery_id=${fork}`;
-    equal(event, undefined);
     await send();
     await flush();
     await rejects(
@@ -291,9 +296,68 @@ Deno.test("Signed PR to Linux and macOS, Checks, pinned retry and revocation", a
     await rejects(workflowSteps(sql, next), /expired/);
     await rejects(retry(member, run.job_id), { code: "42501" });
 
+    await cancel(next);
+    // Even if the planner also returns an approved macOS path, only the
+    // explicitly enabled fork job runs. Check both worker and SQL guards.
+    await sql`update public.github_repositories set needs_authorization=false,
+      linux_workflows=array[${path}],macos_workflows=array[${macPath}] where team_id=${team}`;
+    planningFork = true;
+    await send(fork);
+    await flush([path]);
+    planningFork = false;
+    const outside = await claim();
+    equal(outside.machine, "linux-large");
+    const forkSteps = await workflowSteps(worker, outside);
+    deepStrictEqual(forkSteps[2].argv.slice(-3), [
+      "origin",
+      checkoutSha,
+      baseSha,
+    ]);
+    equal(forkSteps[2].fetch, "anonymous");
+    equal(
+      forkSteps[2].argv.some((arg) => arg.includes("GIT_AUTH_HEADER")),
+      false,
+    );
+    deepStrictEqual(forkSteps[4].argv, [
+      "git",
+      "restore",
+      "--source=" + baseSha,
+      "--worktree",
+      "--",
+      "openci",
+    ]);
+    equal(forkSteps.at(-1)?.argv.at(-1), path);
+    ok(forkSteps.every((step) => !step.useSecrets && !step.lightning));
+    const { job_id, run_id, owner } = outside;
+    const [leak] =
+      await worker`select name from private.build_secrets(${job_id},${run_id},${owner})`;
+    equal(leak, undefined);
+    Deno.env.delete("GENUINECI_FORK_WORKFLOWS");
+    await rejects(workflowSteps(worker, outside), /Fork workflow unavailable/);
+    Deno.env.set("GENUINECI_FORK_WORKFLOWS", path);
+    const guest: Exec = async (argv, _output, options) => {
+      const env = options?.environment;
+      equal(env?.GIT_AUTH_HEADER, undefined);
+      equal(env?.OPENCI_CACHE_TOKEN, undefined);
+      equal(env?.DEPLOY_TOKEN, undefined);
+      if (argv.includes("pub")) {
+        // Test the grant while step six (normally eligible) is running.
+        const [cache] = await worker`select private.issue_build_cache(
+          ${job_id},${run_id},${owner},${"8".repeat(64)}) as issued`;
+        equal(cache.issued, false);
+      }
+      return 0;
+    };
+    await runBuild(worker, outside, () => ({
+      run: (work) => work(guest),
+      recover: () => Promise.reject(Error("unexpected recovery")),
+    }), []);
+    const [completed] =
+      await sql`select status from public.build_jobs where id=${job_id}`;
+    equal(completed.status, "succeeded");
+
     // A null Linux filter did not opt into macOS. Approve one macOS path,
     // then verify that switching platforms cannot reuse the other's grant.
-    await cancel(next);
     await sql`update public.github_repositories set needs_authorization=false,
       linux_workflows='{}',macos_workflows=array[${macPath}] where team_id=${team}`;
     await send(macDelivery);
@@ -360,8 +424,8 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
   const sql = database(), team = crypto.randomUUID(), host = team + ".test";
   const old = "a".repeat(40),
     head = "b".repeat(40),
-    repository = { id: 8, full_name: "owner/app" };
-  const ids = Array.from({ length: 6 }, () => crypto.randomUUID());
+    repository = { id: 8, full_name: "owner/app", private: false };
+  const ids = Array.from({ length: 11 }, () => crypto.randomUUID());
   const send = (i: number, kind: string, payload: object) =>
     receiveBuild(sql, ids[i], kind, {
       repository,
@@ -381,6 +445,7 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
     GITHUB_APP_ID: "77",
     GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
     PLANNER_URL: "http://planner.test/plan",
+    GENUINECI_FORK_WORKFLOWS: "",
   };
   const saved = Object.keys(settings).map((k) => [k, Deno.env.get(k)] as const);
   for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
@@ -410,6 +475,7 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
       "pull_request",
       pr("opened", head, { ...repository, id: 66 }),
     );
+    await sync(sql, () => Promise.reject(Error("Forks must be opted in")));
     await send(2, "push", { ...push, deleted: true });
     await send(3, "pull_request", pr("opened", old));
     await send(4, "pull_request", pr("synchronize", head));
@@ -437,6 +503,33 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
     ok(
       jobs.every((j) => j.workflow_name === paths[0] && j.status === "skipped"),
     );
+
+    // Only a base change replans an edited PR. Retargeting a fork preserves
+    // its identity, even if the head later disappears before closure.
+    const changes = { base: { ref: { from: "previous" } } };
+    await send(6, "pull_request", {
+      ...pr("edited", head),
+      changes: { title: { from: "old title" } },
+    });
+    await send(7, "pull_request", { ...pr("edited", head), changes });
+    await send(8, "pull_request", {
+      ...pr("edited", head, { ...repository, id: 66 }),
+      changes,
+      number: 2,
+    });
+    const pending = async () =>
+      (await sql`select source from private.active_events
+        where team_id=${team} and due is not null order by source->>'pullNumber'`)
+        .map(({ source }) => [source.pullNumber, source.forkRepositoryId]);
+    deepStrictEqual(await pending(), [[1, undefined], [2, 66]]);
+    await send(9, "pull_request", {
+      action: "closed",
+      number: 2,
+      pull_request: { head: { repo: null }, base: { repo: repository } },
+    });
+    deepStrictEqual(await pending(), [[1, undefined]]);
+    await send(10, "pull_request", pr("closed", head));
+    deepStrictEqual(await pending(), []);
   } finally {
     globalThis.fetch = original;
     for (const [k, v] of saved) {

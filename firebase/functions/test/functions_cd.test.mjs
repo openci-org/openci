@@ -371,6 +371,7 @@ test("CD migrates SQL, publishes the schema and connectors, then deploys and ver
   assert.deepEqual(f.plannerSettings, {
     GITHUB_APP_ID: "1",
     GITHUB_BASE_URL: "https://github.com",
+    OPENCI_GENUINECI_CUTOVER: "all",
     OPENCI_PLANNER_INVOKER: caller,
   });
   assert.equal(
@@ -388,12 +389,13 @@ test("pinned runtime values take precedence over tagged defaults, including empt
   const dotenv = Buffer.from(f.environment[environmentVariable], "base64").toString();
   const executor = `custom-executor@${projectId}.iam.gserviceaccount.com`;
   f.environment[environmentVariable] = encode(
-    `${dotenv}\nOPENCI_EXECUTOR_SERVICE_ACCOUNT=${executor}\nOPENCI_LINUX_PILOT_REPOSITORY_ID=1234\nBASE_VM_NAME=""\n`,
+    `${dotenv}\nOPENCI_EXECUTOR_SERVICE_ACCOUNT=${executor}\nOPENCI_LINUX_PILOT_REPOSITORY_ID=1234\nBASE_VM_NAME=""\nOPENCI_GENUINECI_CUTOVER=web\n`,
   );
   await f.run();
   assert.equal(f.nodeSettings.OPENCI_EXECUTOR_SERVICE_ACCOUNT, executor);
   assert.equal(f.nodeSettings.OPENCI_LINUX_PILOT_REPOSITORY_ID, "1234");
   assert.equal(f.nodeSettings.BASE_VM_NAME, "");
+  assert.equal(f.plannerSettings.OPENCI_GENUINECI_CUTOVER, "web");
 });
 
 test("missing required parameters are reported by name before the production lock", async (t) => {

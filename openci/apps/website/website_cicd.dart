@@ -19,6 +19,7 @@ Future<void> main() async {
           '.node-version',
           'openci/apps/website/website_cicd.dart',
           'openci/generated/**',
+          'supabase/functions/_shared/hosting_preview.ts',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.fvmrc',

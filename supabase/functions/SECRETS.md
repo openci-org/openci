@@ -34,9 +34,9 @@ Deleting a key or team deletes its Vault entry.
 ## Which jobs receive secrets?
 
 [Enabled Linux and macOS CI workflows](GITHUB.md) on every repository in the
-team receive all team secrets automatically on branch pushes and same-repository
-pull requests. This includes unprotected branches. Fork pull requests and manual
-commands never receive them.
+team receive ordinary team secrets automatically on branch pushes and
+same-repository pull requests. This includes unprotected branches. Fork pull
+requests and manual commands never receive them.
 
 Treat everyone who can push code to any enabled repository as having access to
 all team secrets. Workflow code, tests and dependencies can read or export the
@@ -49,6 +49,29 @@ renamed or replaced after the original event was received.
 
 Deleting a key stops future access. If a credential may have been exposed,
 cancel running jobs and rotate it at the source.
+
+## Delivery credentials
+
+An operator can restrict individual Vault entries by adding a row to
+`private.delivery_secrets` in the same transaction that creates the secret. Use
+a trusted database connection with parameters for all values. Assign the secret
+ID, GitHub host, App ID, repository ID, exact workflow paths, event and
+production branch. Restrictions follow the secret ID through updates and
+renames. If you delete and recreate a credential, create its restriction again.
+Never register an unrestricted signing key through the team form.
+
+For OpenCI use the following bindings with the workflow paths in
+[the GitHub guide](GITHUB.md).
+
+| Names                                                                                                                                                            | Workflows                  | Event     | Production branch |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------- | ----------------- |
+| `FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON_BASE64`                                                                                                                   | Dashboard Web and Website  | `hosting` | `develop`         |
+| `PUB_DEV_SERVICE_ACCOUNT_JSON_BASE64`                                                                                                                            | CLI and three SDK packages | `release` | null              |
+| `SHOREBIRD_TOKEN`, `OPENCI_GENERATED_ASC_ISSUER_ID`, `OPENCI_GENERATED_ASC_KEY_ID`, `OPENCI_GENERATED_P8_BASE64`, `OPENCI_GENERATED_IOS_CERTIFICATE_PRIVATE_KEY` | TestFlight                 | `release` | null              |
+
+Hosting previews use the same Firebase account as production. Only allow trusted
+contributors to push branches to this repository. Release credentials are
+unavailable to PRs and branch pushes. Forks receive no secrets.
 
 ## Limits and logs
 
