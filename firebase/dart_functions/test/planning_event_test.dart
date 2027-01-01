@@ -317,4 +317,68 @@ void main() {
       throwsStateError,
     );
   });
+
+  Set<String>? legacyPaths(
+    String? stage,
+    String trigger, {
+    String project = 'openci-b1b91',
+    String api = 'https://api.github.com',
+    String base = 'https://github.com',
+    int repositoryId = 809190606,
+    int ownerId = 131457383,
+    String repo = 'openci',
+  }) {
+    final event = PlanningEvent.parse('push', jsonEncode(push))!;
+    return legacyWorkflowPaths(
+      PlanningEvent(
+        event.webhook.copyWith(
+          owner: 'openci-org',
+          repo: repo,
+          triggerType: trigger,
+          eventType: trigger == 'fork_pull_request' ? 'pull_request' : trigger,
+        ),
+        repositoryId,
+        ownerId,
+      ),
+      environment: {
+        'GCLOUD_PROJECT': project,
+        'OPENCI_GENUINECI_CUTOVER': ?stage,
+      },
+      githubApiBaseUrl: api,
+      githubBaseUrl: base,
+    );
+  }
+
+  test('OpenCI can move PRs, hosting and releases in stages', () {
+    for (final trigger in ['pull_request', 'push']) {
+      expect(legacyPaths('ci', trigger), {
+        'openci/apps/dashboard/web/hosting.dart',
+        'openci/apps/website/website_cicd.dart',
+      });
+    }
+    expect(legacyPaths('ci', 'fork_pull_request'), isEmpty);
+    for (final stage in ['web', 'all']) {
+      for (final trigger in ['push', 'pull_request', 'fork_pull_request']) {
+        expect(legacyPaths(stage, trigger), isEmpty);
+      }
+    }
+    for (final stage in ['ci', 'web']) {
+      expect(legacyPaths(stage, 'release'), isNull);
+    }
+    expect(legacyPaths('all', 'release'), {
+      'openci/firebase/functions_cd.dart',
+    });
+  });
+
+  test('other GitHub hosts, repositories and projects keep all workflows', () {
+    for (final stage in [null, '', 'off']) {
+      expect(legacyPaths(stage, 'pull_request'), isNull);
+    }
+    expect(legacyPaths('all', 'push', api: 'https://ghes/api/v3'), isNull);
+    expect(legacyPaths('all', 'push', base: 'https://ghes'), isNull);
+    expect(legacyPaths('all', 'push', project: 'other'), isNull);
+    expect(legacyPaths('all', 'push', repositoryId: 1), isNull);
+    expect(legacyPaths('all', 'push', ownerId: 1), isNull);
+    expect(legacyPaths('all', 'push', repo: 'other'), isNull);
+  });
 }

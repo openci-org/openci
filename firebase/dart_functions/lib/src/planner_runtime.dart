@@ -4,6 +4,38 @@ import 'package:http/http.dart' as http;
 import 'create_build_jobs.dart';
 import 'data_connect.dart';
 import 'github_workflows.dart';
+import 'planning_event.dart';
+
+// Only the Firebase planner filters migrated jobs. An empty set completes the
+// task without loading sources. Null keeps normal discovery and trigger rules.
+Set<String>? legacyWorkflowPaths(
+  PlanningEvent event, {
+  required Map<String, String> environment,
+  required String githubApiBaseUrl,
+  required String githubBaseUrl,
+}) {
+  final project =
+      environment['GCLOUD_PROJECT'] ?? environment['GOOGLE_CLOUD_PROJECT'];
+  if (project != 'openci-b1b91' ||
+      githubApiBaseUrl != 'https://api.github.com' ||
+      githubBaseUrl != 'https://github.com' ||
+      event.repositoryId != 809190606 ||
+      event.ownerId != 131457383 ||
+      event.webhook.owner.toLowerCase() != 'openci-org' ||
+      event.webhook.repo.toLowerCase() != 'openci') {
+    return null;
+  }
+  return switch (environment['OPENCI_GENUINECI_CUTOVER']) {
+    'ci' when event.webhook.triggerType == 'fork_pull_request' => const {},
+    'ci' when !event.isRelease => const {
+      'openci/apps/dashboard/web/hosting.dart',
+      'openci/apps/website/website_cicd.dart',
+    },
+    'web' || 'all' when !event.isRelease => const {},
+    'all' => const {'openci/firebase/functions_cd.dart'},
+    _ => null,
+  };
+}
 
 Uri dataConnectServiceUri(Map<String, String> environment) {
   final project =
@@ -61,7 +93,18 @@ Future<String> runPlanner(
         githubApiBaseUrl: githubApiBaseUrl,
         githubBaseUrl: githubBaseUrl,
       ),
-      fetchWorkflows: workflows.fetch,
+      fetchWorkflows: (event) async {
+        final paths = legacyWorkflowPaths(
+          event,
+          environment: environment,
+          githubApiBaseUrl: githubApiBaseUrl,
+          githubBaseUrl: githubBaseUrl,
+        );
+        if (paths == null) return workflows.fetch(event);
+        if (paths.isEmpty) return const [];
+        final files = await workflows.fetch(event);
+        return files.where((file) => paths.contains(file.path)).toList();
+      },
       fetchChangedFiles: workflows.fetchChangedFiles,
       observePullRequest: workflows.observePullRequest,
       resolveReleaseCommit: workflows.resolveReleaseCommit,

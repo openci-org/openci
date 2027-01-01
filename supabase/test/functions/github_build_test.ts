@@ -47,7 +47,7 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
     merge_commit_sha: merge,
     changed_files: 1,
     head: { repo: { id: 7 }, sha: headSha, ref: "ci" },
-    base: { repo: { id: 7 }, sha: base, ref: "main" },
+    base: { repo: { id: 7, private: false }, sha: base, ref: "main" },
   };
   const parents = [{ sha: base }, { sha: headSha }];
   const source = 'print("CI");';
@@ -146,6 +146,52 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
       );
     });
     await t.step(
+      "published releases peel the exact tag instead of the target branch",
+      async () => {
+        permissions = { contents: "read" };
+        const release = {
+          ...push,
+          branch: "v1.2.3",
+          headSha: "",
+          beforeSha: null,
+          releaseId: 81,
+        };
+        const info = {
+          id: 81,
+          tag_name: release.branch,
+          published_at: "2026-10-01",
+          draft: false,
+          target_commitish: "develop",
+        };
+        const ref = {
+          ref: "refs/tags/v1.2.3",
+          object: { type: "tag", sha: base },
+        };
+        routes.set("/releases/81", info);
+        routes.set("/git/ref/tags/v1.2.3", ref);
+        routes.set("/git/tags/" + base, {
+          sha: base,
+          object: { type: "commit", sha: headSha },
+        });
+        deepStrictEqual(await discover(repo, release), {
+          checkoutSha: headSha,
+          baseSha: null,
+          changedFiles: null,
+          workflows: [{ path: "openci/supabase/ci.dart", source }],
+        });
+        ref.object = { type: "commit", sha: headSha };
+        equal((await discover(repo, release)).checkoutSha, headSha);
+        ref.object.type = "tree";
+        await rejects(discover(repo, release), /Expected a commit/);
+        info.draft = true;
+        await rejects(discover(repo, release), /Unpublished/);
+        await rejects(
+          discover(repo, { ...release, branch: "../main" }),
+          /Invalid release/,
+        );
+      },
+    );
+    await t.step(
       "PR workflow blobs come from the verified test merge",
       async () => {
         permissions = { contents: "read", pull_requests: "read" };
@@ -162,6 +208,52 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
         pr.changed_files = 1;
         pr.head.repo.id = 44;
         await rejects(discover(repo, pull), /untrusted/);
+        const fork = { ...pull, forkRepositoryId: 44 };
+        pr.base.repo.private = true;
+        await rejects(discover(repo, fork), /untrusted/);
+        pr.base.repo.private = false;
+        await rejects(
+          discover(repo, { ...fork, forkRepositoryId: 45 }),
+          /untrusted/,
+        );
+        await rejects(
+          discover(repo, { ...push, forkRepositoryId: 44 }),
+          /Invalid fork/,
+        );
+        await rejects(
+          discover(repo, { ...fork, forkRepositoryId: 7 }),
+          /Invalid fork/,
+        );
+        // The merge has a different workflow tree. A fork must never read it.
+        const trusted = "1".repeat(40);
+        const ref = {
+          ref: "refs/heads/main",
+          object: { type: "commit", sha: trusted },
+        };
+        routes.set("/git/ref/heads/main", ref);
+        await rejects(discover(repo, fork), /checkout revision/);
+        ref.object.sha = base;
+        pr.base.sha = trusted;
+        routes.set("/git/commits/" + base, {
+          sha: base,
+          tree: { sha: trusted },
+        });
+        routes.set("/git/trees/" + trusted, routes.get("/git/trees/" + root));
+        const mergedTree = routes.get("/git/trees/" + root);
+        routes.delete("/git/trees/" + root);
+        deepStrictEqual(await discover(repo, fork), {
+          checkoutSha: merge,
+          baseSha: base,
+          changedFiles: ["new", "old"],
+          workflows: [{ path: "openci/supabase/ci.dart", source }],
+        });
+        routes.set("/git/commits/" + base, {
+          sha: headSha,
+          tree: { sha: trusted },
+        });
+        await rejects(discover(repo, fork), /workflow revision/);
+        routes.set("/git/trees/" + root, mergedTree);
+        pr.base.sha = base;
         pr.head.repo.id = 7;
         parents.reverse();
         await rejects(discover(repo, pull), /checkout revision/);
@@ -247,6 +339,37 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
             details_url,
             status: "completed",
             conclusion: results[status],
+          }]);
+        }
+      },
+    );
+    await t.step(
+      "Only successful Checks link the preview alongside the Dashboard",
+      async () => {
+        permissions = { checks: "write" };
+        const preview = {
+          url: "https://dashboard-openci--openci-pr-5-abc123.web.app",
+          expiresAt: "2027-01-07T16:07:45.000Z",
+        };
+        for (const status of ["succeeded", "cancelled", "failed"] as const) {
+          await publishCheck(repo, { ...check, status, checkId: 88, preview });
+          deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+            details_url: `https://dashboard.example.test/?build=${check.jobId}`,
+            status: "completed",
+            conclusion: status === "succeeded"
+              ? "success"
+              : status === "failed"
+              ? "failure"
+              : "cancelled",
+            ...(status === "succeeded"
+              ? {
+                output: {
+                  title: "Firebase Hosting preview",
+                  summary:
+                    `<${preview.url}>\n\nExpires at 2027-01-07 16:07:45 UTC`,
+                },
+              }
+              : {}),
           }]);
         }
       },

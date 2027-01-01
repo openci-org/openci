@@ -101,5 +101,23 @@ The CLI generates the manifest and compiles the Linux binary locally. No custom
 Docker image or separate Cloud Run definition is needed for this Function.
 Local tests do not deploy it.
 
+### OpenCI repository cutover
+
+`OPENCI_GENUINECI_CUTOVER` applies only to GitHub.com's `openci-org/openci`
+(repository 809190606) in `openci-b1b91`. Set it in the planner's project
+dotenv for a manual deployment. Production [Functions CD](../functions/FUNCTIONS_CD.md)
+defaults to `all` unless overridden in its pinned runtime configuration.
+
+| Value | New jobs still planned by Firebase |
+| --- | --- |
+| `off` or unset on manual deploy | All matching workflows |
+| `ci` | Hosting PRs and pushes, all releases |
+| `web` | All releases |
+| `all` | Only `openci/firebase/functions_cd.dart` on releases |
+
+Verify matching events on the new App before advancing each stage. Restore
+the previous value and redeploy the planner to roll back. In-flight jobs,
+PR closure cancellation and explicit retries are unaffected.
+
 The legacy polling launcher and its API adapters have been removed. This package
 plans FSC webhook tasks through the Firebase Function entry point only.

@@ -193,6 +193,27 @@ and executes the selected Dart file with `OPENCI_CONTEXT`. A retry creates a new
 job for the same SHA and file. If GitHub no longer serves that commit, checkout
 fails. A closed PR cancels queued and running jobs.
 
+### External pull requests
+
+Forks are disabled by default and require a public repository. First isolate the
+disposable Incus guests from the host, other guests and private networks,
+including metadata and management endpoints. Use a clean image without
+credentials or shared volumes. Treat all code in the guest as untrusted,
+including dependencies and tests.
+
+To enable the Dashboard fork checks, add `openci/apps/dashboard/fork_ci.dart` to
+the repository's Linux list and set
+`GENUINECI_FORK_WORKFLOWS=openci/apps/dashboard/fork_ci.dart` in
+`supabase/.env.build`. This comma-separated list applies to all repositories on
+the runtime. Redeploy the planner and build runtime before enabling it.
+
+Only a matching `ForkCITrigger.pullRequest` in the base revision can schedule
+the check. The guest fetches anonymously and restores the base revision's
+`openci/` tree over GitHub's verified test merge before resolving dependencies.
+A fork PR receives no team secrets, cache grants or publishing credentials.
+Verify that a fork PR changing Dashboard code against `develop` runs only
+`ci: fork PR dashboard`, even when the PR also edits the workflow.
+
 ### Dashboard mobile builds
 
 Install Flutter 3.50.3 on both images. The Incus image needs the Android SDK

@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { workflowEnvironment, workflowSteps } from "./workflow.ts";
 import { githubApp } from "../_shared/github.ts";
+import { type Preview, readPreview } from "../_shared/hosting_preview.ts";
 import { checkoutToken, revokeToken } from "../_shared/github_build.ts";
 import type { database } from "../_shared/database.ts";
 import { CleanupPending, type Exec, type incusVm } from "../_shared/incus.ts";
@@ -26,6 +27,7 @@ async function finish(
   claim: Claim,
   success: boolean,
   completed: Date,
+  preview?: Preview,
 ) {
   const { job_id, run_id, recovering } = claim;
   await sql.begin(async (tx) => {
@@ -41,6 +43,11 @@ async function finish(
         else 'failed' end::public.build_status, finished_at=now()
       where id=${job_id} returning status`;
     if (!job) return; // The team was deleted while its VM was running.
+    if (preview && job.status === "succeeded") {
+      await tx`update private.github_builds set preview=${
+        tx.json(preview)
+      } where job_id=${job_id}`;
+    }
     await tx`update public.build_runs set status=${job.status},finished_at=now() where id=${run_id}`;
     await tx`update public.build_steps set status=${job.status},finished_at=now()
       where run_id=${run_id} and status='running'`;
@@ -95,6 +102,7 @@ async function steps(
   const { team_id, run_id } = claim;
   const mac = claim.machine === "macos-latest";
   const steps = await workflowSteps(sql, claim);
+  let preview: Preview | undefined;
   for (const [position, command] of steps.entries()) {
     abort.signal.throwIfAborted();
     const [step] =
@@ -115,7 +123,7 @@ async function steps(
       ? await resolveGitHost(exec, abort.signal, mac)
       : 0;
     abort.signal.throwIfAborted();
-    const token = command.fetch && code === 0
+    const token = command.fetch && command.fetch !== "anonymous" && code === 0
       ? await checkoutToken(command.fetch)
       : null;
     const basic = token ? btoa("x-access-token:" + token) : null;
@@ -152,6 +160,22 @@ async function steps(
               : environment,
           },
         );
+        if (code === 0 && command.preview) {
+          try {
+            preview = await readPreview(
+              (argv, output) => exec([...asAdmin, ...argv], output),
+              command.preview,
+            );
+          } catch {
+            code = 1;
+            logs.output(
+              "stderr",
+              new TextEncoder().encode(
+                "Cannot read the Firebase Hosting preview URL and expiry.\n",
+              ),
+            );
+          }
+        }
       }
     } finally {
       await Promise.all([logs.finish(), token && revokeToken(token)]);
@@ -163,7 +187,7 @@ async function steps(
     } where id=${step.id} and status='running'`;
     if (code !== 0) return false;
   }
-  return true;
+  return { preview };
 }
 
 export async function runBuild(
@@ -197,15 +221,17 @@ export async function runBuild(
     Math.max(0, claim.deadline.getTime() - Date.now()),
   );
   let success = false;
+  let preview: Preview | undefined;
   let completed: Date | undefined;
   try {
     await heartbeat();
     abort.signal.throwIfAborted();
     success = await machine(abort.signal).run(async (exec) => {
       const result = await steps(sql, claim, exec, secrets, abort);
+      if (result) preview = result.preview;
       completed = new Date();
       clearTimeout(deadline);
-      return result;
+      return !!result;
     });
   } catch (error) {
     // A crash, a lost create reply or a failed delete all use the same reaper.
@@ -224,5 +250,6 @@ export async function runBuild(
     claim,
     success && !abort.signal.aborted,
     completed ?? new Date(),
+    preview,
   );
 }

@@ -74,7 +74,11 @@ void _parse((Uint8List, SendPort) input) {
     'workflows': final List<Object?> files,
     'changedFiles': final List<Object?>? changedFiles,
   }) {
-    if ((event != 'push' && event != 'pull_request') ||
+    final fork = data.containsKey('fork') ? data['fork'] : false;
+    if (!const {'push', 'pull_request', 'release'}.contains(event) ||
+        fork is! bool ||
+        (fork && event != 'pull_request') ||
+        (event == 'release' && changedFiles != null) ||
         branch.trim().isEmpty ||
         branch.length > 1024 ||
         files.length > 128 ||
@@ -101,7 +105,7 @@ void _parse((Uint8List, SendPort) input) {
         if (workflow == null) continue;
         final match = matchWorkflow(
           workflow,
-          eventType: event,
+          eventType: fork ? 'fork_pull_request' : event,
           branch: branch,
           changedFiles: changedFiles?.cast<String>(),
         );

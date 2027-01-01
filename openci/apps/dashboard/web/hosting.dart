@@ -22,6 +22,7 @@ Future<void> main() async {
           'packages/openci_shared/**',
           'openci/apps/dashboard/web/hosting.dart',
           'openci/generated/**',
+          'supabase/functions/_shared/hosting_preview.ts',
           '**/pubspec.yaml',
           'pubspec.lock',
           '.node-version',

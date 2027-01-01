@@ -2,6 +2,7 @@ import { database, env, githubApp } from "../_shared/github.ts";
 import {
   type Check,
   discover,
+  forkWorkflows,
   publishCheck,
   type Repo,
 } from "../_shared/github_build.ts";
@@ -48,17 +49,36 @@ async function planNext(sql: Sql, read: typeof discover) {
       returning *`;
   if (!event) return;
   const { source, delivery_id: id, attempts } = event;
+  const fork = source.forkRepositoryId !== undefined;
+  const release = source.releaseId !== undefined;
   try {
     // Discover both platforms before the planner identifies the machine.
     // A null Linux list keeps discovery unrestricted, never macOS execution.
-    const [settings] = await sql`select case when linux_workflows is not null
+    const [settings] =
+      await sql`select linux_workflows, case when linux_workflows is not null
         then linux_workflows || macos_workflows end as paths
         from private.active_events where delivery_id=${id}`;
     if (!settings) return;
+    const enabled = release
+      ? (Deno.env.get("GENUINECI_RELEASE_WORKFLOWS") ?? "").split(",")
+        .map((path) => path.trim()).filter((path) =>
+          path && settings.paths?.includes(path)
+        )
+      : fork
+      ? forkWorkflows().filter((p) =>
+        settings.linux_workflows === null ||
+        settings.linux_workflows.includes(p)
+      )
+      : settings.paths;
+    if ((fork || release) && !enabled.length) {
+      await sql`update private.github_events set due=null
+        where delivery_id=${id} and attempts=${attempts}`;
+      return;
+    }
     const { workflows, changedFiles, checkoutSha, baseSha } = await read(
       repository(event),
       source,
-      settings.paths,
+      enabled,
     );
     const response = await fetch(env("PLANNER_URL"), {
       method: "POST",
@@ -66,8 +86,13 @@ async function planNext(sql: Sql, read: typeof discover) {
       signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        event: source.pullNumber === null ? "push" : "pull_request",
+        event: release
+          ? "release"
+          : source.pullNumber === null
+          ? "push"
+          : "pull_request",
         branch: source.branch,
+        ...(fork ? { fork: true } : {}),
         workflows,
         changedFiles,
       }),
@@ -79,7 +104,12 @@ async function planNext(sql: Sql, read: typeof discover) {
     const result: { workflows: Plan[] } = await response.json();
     const paths = new Set(workflows.map((w) => w.path));
     await sql.begin(async (tx) => {
-      const [valid] = await tx`update private.github_events set due=null
+      // Pin the resolved release SHA atomically with its complete plan.
+      if (release) source.headSha = checkoutSha;
+      const [valid] =
+        await tx`update private.github_events set due=null,source=${
+          tx.json(source)
+        }
         where delivery_id=${id} and attempts=${attempts} and due is not null returning 1`;
       if (!valid) return;
       const [repo] =
@@ -99,6 +129,7 @@ async function planNext(sql: Sql, read: typeof discover) {
         ) {
           throw new Error("Invalid machine");
         }
+        if (fork && machine === "macos-latest") continue;
         const allowed = machine === "macos-latest"
           ? repo.macos_workflows
           : repo.linux_workflows;
@@ -149,9 +180,10 @@ async function syncCheck(
         head_sha: string;
         check_id: string | null;
         status: Check["status"];
+        preview: Check["preview"];
       })[]
     >`
-      select e.*,j.workflow_name,j.head_sha,j.status,b.check_id from private.github_builds b
+      select e.*,j.workflow_name,j.head_sha,j.status,b.check_id,b.preview from private.github_builds b
       join private.linked_events e using(delivery_id) join public.build_jobs j on j.id=b.job_id
       where b.job_id=${jobId} and b.due<=now() and b.attempts<8 and e.host=${host} and e.app_id=${appId}`;
     if (!row) return;
@@ -162,6 +194,7 @@ async function syncCheck(
         jobId,
         checkId: row.check_id ? Number(row.check_id) : null,
         status: row.status,
+        ...(row.preview ? { preview: row.preview } : {}),
       });
       // Read status in a fresh snapshot after any racing trigger commits.
       await tx`select 1 from private.github_builds where job_id=${jobId} for update`;

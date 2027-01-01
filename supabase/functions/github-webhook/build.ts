@@ -10,8 +10,8 @@ function revision(value: unknown): value is string {
   return typeof value === "string" && /^(?!0{40}$)[0-9a-f]{40}$/.test(value);
 }
 
-// Fork PRs need a separate trusted workflow policy. Ignore tags, deletes and
-// bot check updates as well. Never enqueue arbitrary webhook-supplied argv.
+// Only a signed repository identity determines whether this is a fork.
+// Never enqueue arbitrary webhook-supplied argv.
 export async function receiveBuild(
   sql: ReturnType<typeof database>,
   delivery: string,
@@ -19,7 +19,11 @@ export async function receiveBuild(
   payload: Record<string, unknown>,
 ) {
   const { host, appId } = githubApp();
-  const repo = payload.repository as { id?: number; full_name?: string } | null;
+  const repo = payload.repository as {
+    id?: number;
+    full_name?: string;
+    private?: boolean;
+  } | null;
   const installation = payload.installation as
     | { id?: number; app_id?: number }
     | null;
@@ -30,7 +34,22 @@ export async function receiveBuild(
   ) return 400;
   let source: BuildSource;
   const closed = event === "pull_request" && payload.action === "closed";
-  if (event === "push") {
+  if (event === "release") {
+    const release = payload.release as
+      | { id?: number; tag_name?: string; draft?: boolean }
+      | null;
+    if (payload.action !== "published" || release?.draft !== false) return 204;
+    if (!positiveId(release.id) || !branch(release.tag_name)) return 400;
+    // Only the private planner can resolve the published tag. Never build
+    // target_commitish, which is often just a moving branch name.
+    source = {
+      releaseId: release.id,
+      branch: release.tag_name,
+      headSha: "",
+      pullNumber: null,
+      beforeSha: null,
+    };
+  } else if (event === "push") {
     if (
       payload.deleted || typeof payload.ref !== "string" ||
       !payload.ref.startsWith("refs/heads/")
@@ -50,9 +69,10 @@ export async function receiveBuild(
     ) return 204;
     type Ref = { repo?: { id?: number }; ref?: string; sha?: string };
     const pr = payload.pull_request as { head?: Ref; base?: Ref } | null;
-    if (pr?.head?.repo?.id !== repo.id || pr?.base?.repo?.id !== repo.id) {
+    if (pr?.base?.repo?.id !== repo.id || !positiveId(pr?.head?.repo?.id)) {
       return 204;
     }
+    if (pr.head.repo.id !== repo.id && repo.private !== false) return 204;
     if (
       !positiveId(payload.number) || !branch(pr.base.ref) ||
       !branch(pr.head.ref) ||
@@ -62,6 +82,9 @@ export async function receiveBuild(
       branch: pr.base.ref,
       headBranch: pr.head.ref,
       headSha: pr.head.sha,
+      ...(pr.head.repo.id !== repo.id
+        ? { forkRepositoryId: pr.head.repo.id }
+        : {}),
       pullNumber: payload.number,
       beforeSha: null,
     };
@@ -101,7 +124,9 @@ export async function receiveBuild(
     await tx`insert into private.github_events
       (delivery_id,team_id,host,app_id,repository_id,installation_id,full_name,source)
       values (${delivery},${target.team_id},${host},${appId},${repo.id!},
-              ${installation.id!},${repo.full_name!},${tx.json(source)})`;
+              ${installation.id!},${repo.full_name!},${
+      tx.json(source)
+    }) on conflict do nothing`;
   });
   return 204;
 }
