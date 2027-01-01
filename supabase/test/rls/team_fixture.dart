@@ -194,6 +194,53 @@ class TeamFixture {
     return job;
   }
 
+  Future<String> createPreview(
+    String teamId,
+    Map<String, String> preview, {
+    String status = 'succeeded',
+    int? pull = 7,
+    bool fork = false,
+  }) async {
+    final job = uuid.v4();
+    final delivery = uuid.v4();
+    await _db.execute(
+      r'''with delivery as (
+        insert into private.github_deliveries(delivery_id) values ($1) returning delivery_id
+      ), event as (
+        insert into private.github_events
+          (delivery_id,team_id,host,app_id,installation_id,repository_id,full_name,source,due)
+        select delivery_id,$2,'github.com',1,2,3,'org/app',$3,null from delivery returning delivery_id
+      ), job as (
+        insert into public.build_jobs(id,team_id,status,pull_request_number)
+        values ($4,$2,$5,$6) returning id
+      )
+      insert into private.github_builds(job_id,delivery_id,workflow_path,checkout_sha,preview,due)
+      select id,delivery_id,'openci/hosting.dart',repeat('a',40),$7,null from job,event''',
+      parameters: [
+        delivery,
+        teamId,
+        TypedValue(Type.jsonb, {
+          'pullNumber': pull,
+          if (fork) 'forkRepositoryId': 4,
+        }),
+        job,
+        status,
+        pull,
+        TypedValue(Type.jsonb, preview),
+      ],
+    );
+    addTearDown(() async {
+      await _db.execute(
+        r'''with removed as (
+          delete from private.github_events where delivery_id=$1 returning delivery_id
+        )
+        delete from private.github_deliveries where delivery_id in (select delivery_id from removed)''',
+        parameters: [delivery],
+      );
+    });
+    return job;
+  }
+
   Future<void> removeMemberships(String userId) async {
     await _db.execute(
       r'delete from public.team_members where user_id = $1',

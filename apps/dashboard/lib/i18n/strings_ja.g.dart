@@ -859,6 +859,10 @@ class _Translations$logs$ja extends Translations$logs$en {
   @override
   String get detailTitle => 'CI/CD詳細ログ';
   @override
+  String get openPreview => 'プレビューを開く';
+  @override
+  String previewExpiresAt({required Object date}) => '有効期限 ${date}';
+  @override
   String get copyAll => '全体のログをコピー';
   @override
   String get nothingToCopy => 'コピーするログがありません';
@@ -1562,6 +1566,8 @@ extension on TranslationsJa {
         ({required Object error}) => 'ログの取得中にエラーが発生しました: ${error}',
       'logs.jobNotFound' => 'ビルドジョブが見つかりません',
       'logs.detailTitle' => 'CI/CD詳細ログ',
+      'logs.openPreview' => 'プレビューを開く',
+      'logs.previewExpiresAt' => ({required Object date}) => '有効期限 ${date}',
       'logs.copyAll' => '全体のログをコピー',
       'logs.nothingToCopy' => 'コピーするログがありません',
       'logs.copiedAll' => '全体のログをクリップボードにコピーしました',

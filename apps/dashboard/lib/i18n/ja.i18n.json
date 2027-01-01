@@ -385,6 +385,8 @@
     "loadFailed": "ログの取得中にエラーが発生しました: ${error}",
     "jobNotFound": "ビルドジョブが見つかりません",
     "detailTitle": "CI/CD詳細ログ",
+    "openPreview": "プレビューを開く",
+    "previewExpiresAt": "有効期限 ${date}",
     "copyAll": "全体のログをコピー",
     "nothingToCopy": "コピーするログがありません",
     "copiedAll": "全体のログをクリップボードにコピーしました",
