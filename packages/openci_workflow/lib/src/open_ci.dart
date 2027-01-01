@@ -177,8 +177,10 @@ class OpenCI {
   ///
   /// [cacheBaseApk] opts into reuse of the unsigned Android base per [flavor]
   /// on supported Flutter 3.50.3 runners. PRs targeting the same branch share
-  /// a base for matching workflows and build inputs. Default branch pushes
-  /// can reuse bases saved by PRs targeting that branch, even before merge.
+  /// a base for matching workflows and build inputs. On Firebase, default
+  /// branch pushes can reuse bases saved by PRs targeting that branch,
+  /// even before merge. Enabling this also reuses installed Android CLI
+  /// tools from the isolated Linux runner while keeping a fresh test HOME.
   /// Only enable this if you trust those PRs to supply native code and assets.
   /// Other runners build with Gradle.
   Future<void> runIntegrationTest({

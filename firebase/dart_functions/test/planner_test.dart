@@ -58,6 +58,54 @@ void main() {
     });
   });
 
+  test('SDK and queue changes run PR checks and skip previews', () async {
+    const linux = [
+      'apps/dashboard/android/apk.dart',
+      'apps/dashboard/ci.dart',
+      'apps/dashboard/integration_test/dashboard_e2e.dart',
+      'apps/dashboard/test/goldens.dart',
+      'apps/openci_cli/openci_cli_cicd.dart',
+      'firebase/dart_functions/ci.dart',
+      'firebase/functions/ci.dart',
+      'packages/openci_integration_test/openci_integration_test_cicd.dart',
+      'packages/openci_shared/openci_shared_cicd.dart',
+      'packages/openci_workflow/openci_workflow_cicd.dart',
+      'supabase/ci.dart',
+      'supabase/rls.dart',
+    ];
+    const macos = [
+      'apps/dashboard/ios/archive.dart',
+      'apps/dashboard/macos/ci.dart',
+    ];
+    const previews = [
+      'apps/dashboard/web/hosting.dart',
+      'apps/website/website_cicd.dart',
+    ];
+    final response = await request(
+      [
+        for (final path in [...linux, ...macos, ...previews])
+          file('openci/$path'),
+        file('openci/apps/dashboard/fork_ci.dart'),
+        file('openci/apps/dashboard/ios/testflight.dart'),
+        file('openci/firebase/functions_cd.dart'),
+      ],
+      changes: [
+        'packages/openci_workflow/lib/src/apksim.dart',
+        'supabase/migrations/20261231160000_build_capacity.sql',
+      ],
+    );
+    expect(response.statusCode, 200);
+    final jobs = jsonDecode(await response.readAsString())['workflows'] as List;
+    expect(
+      jobs.map((job) => (job['path'], job['machine'], job['skipped'])),
+      unorderedEquals([
+        for (final path in linux) ('openci/$path', 'linux-medium', false),
+        for (final path in macos) ('openci/$path', 'macos-latest', false),
+        for (final path in previews) ('openci/$path', 'linux-medium', true),
+      ]),
+    );
+  });
+
   test('honors branch, event and machine and runs on unknown diff', () async {
     const source = """
     void main() {

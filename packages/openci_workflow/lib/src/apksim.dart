@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import 'apk_builder.dart';
 import 'cache/cache_client.dart';
+import 'cache/lightning_helper.dart';
 import 'flutter/flutter_version.dart';
 import 'open_ci.dart';
 import 'workflow_context.dart';
@@ -32,12 +33,51 @@ Future<void> runIntegrationTest(
   final home = await Directory.systemTemp.createTemp('openci-apksim-');
   try {
     timer.reset();
+    if (cacheBaseApk && ci.context is CIContext) {
+      await seedApksimTools(home, Platform.environment['HOME']);
+    }
     await _runTest(home, apk, targets);
     if (cacheBaseApk) {
       stdout.writeln('APK cache | tests ${timer.elapsedMilliseconds} ms');
     }
   } finally {
     await home.delete(recursive: true);
+  }
+}
+
+// Reuse the disposable Linux VM's installed tools. Keep CLI credentials,
+// settings, lock files and simulator state out of the fresh test HOME.
+Future<void> seedApksimTools(Directory home, String? runnerHome) async {
+  if (runnerHome == null || !p.isAbsolute(runnerHome)) return;
+  final cli = '$runnerHome/.android/cli';
+  Future<bool> directory(String path) async =>
+      await FileSystemEntity.type(path, followLinks: false) ==
+      FileSystemEntityType.directory;
+
+  try {
+    if (!await directory('$runnerHome/.android') || !await directory(cli)) {
+      return;
+    }
+    for (final (group, version, suffix, marker) in [
+      ('bundles', RegExp(r'^[a-f0-9]{40}$'), '', 'main.jar'),
+      ('packs', RegExp(r'^\d+\.\d+\.\d+$'), '/apksim', 'bin/apksim'),
+    ]) {
+      final source = Directory('$cli/$group');
+      if (!await directory(source.path)) continue;
+      await for (final entry in source.list(followLinks: false)) {
+        final name = p.basename(entry.path);
+        if (entry is! Directory || !version.hasMatch(name)) continue;
+        final path = '${entry.path}$suffix';
+        if (!await directory(path) || !await File('$path/$marker').exists()) {
+          continue;
+        }
+        await Link(
+          '${home.path}/.android/cli/$group/$name$suffix',
+        ).create(path, recursive: true);
+      }
+    }
+  } on FileSystemException {
+    // Android CLI can install missing tools in the temporary home as usual.
   }
 }
 
@@ -84,12 +124,14 @@ Future<String> buildApk(
       ];
 
       final env = environment ?? Platform.environment;
+      final client = CacheClient.fromEnvironment(environment: env);
       if (cacheBaseApk &&
           ci.flutterVersion == FlutterVersion.v3_50_3 &&
           ci.context is CIContext &&
           env['ANDROID_HOME'] != null &&
-          CacheClient.fromEnvironment(environment: env) != null) {
-        // The executor issues push sessions only on the default branch.
+          client != null &&
+          (!client.usesSupabase || ci.context is PullRequestContext)) {
+        // The Firebase executor also issues sessions on default branch pushes.
         // Pass only metadata and the usual Flutter options. Secret values
         // stay in the existing define file for the lifetime of this build.
         final metadata = jsonEncode({
@@ -98,11 +140,16 @@ Future<String> buildApk(
           'targets': targets.map((entry) => entry.$1).toList(),
           'bundleRunnerCa': bundleRunnerCa,
         });
-        final built = await runApkBuilder(
-          runnerBuilder,
-          ['v1', metadata, ...options],
-          project: project,
-          environment: environment,
+        final built = await withLightningHelper(
+          client: client,
+          installed: runnerBuilder,
+          sha256: env['OPENCI_LIGHTNING_SHA256'],
+          run: (path) => runApkBuilder(
+            path,
+            ['v1', metadata, ...options],
+            project: project,
+            environment: environment,
+          ),
         );
         if (built) {
           if (!await File(apk).exists()) {

@@ -141,6 +141,42 @@ list to avoid starting deployment workflows during migration. Disable new work
 with `linux_ci = false`. Drain jobs before stopping the runtime. The worker
 rechecks access before preparing a checkout.
 
+### OpenCI pull request checks
+
+For the OpenCI repository, keep the Dashboard, Supabase and mobile approvals
+above and below. Add the following eight paths to the existing Linux list on the
+intended team and installation. Leave web previews, publishing and deployment
+workflows out of this list.
+
+```sql
+update public.github_repositories
+set linux_workflows = array(
+  select distinct path from unnest(linux_workflows || array[
+    'openci/apps/openci_cli/openci_cli_cicd.dart',
+    'openci/packages/openci_integration_test/openci_integration_test_cicd.dart',
+    'openci/packages/openci_shared/openci_shared_cicd.dart',
+    'openci/packages/openci_workflow/openci_workflow_cicd.dart',
+    'openci/firebase/dart_functions/ci.dart',
+    'openci/firebase/functions/ci.dart',
+    'openci/apps/dashboard/integration_test/dashboard_e2e.dart',
+    'openci/apps/dashboard/test/goldens.dart'
+  ]) as path order by path
+)
+where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
+  and full_name = 'openci-org/openci' and linux_ci and not needs_authorization
+  and linux_workflows is not null;
+```
+
+The files still control path filters and push triggers. Check that the Incus
+image includes the pinned Node.js version, Android CLI with apksim, Mesa EGL and
+GLES. The Dashboard startup test checks the sign-in screen without using account
+credentials. Use the Firebase client configuration matching the native app. The
+fork fixture only supports checks that do not start Firebase.
+[Lightning](LIGHTNING.md) can cache the debug APK. Reserve
+[separate Linux and macOS slots](CAPACITY.md) and check that a busy Linux queue
+does not block Orchard. The planner test for SDK and queue changes exercises all
+twelve Linux and two macOS checks without publishing previews.
+
 ### Verify a push or pull request
 
 Change a file under `firebase/dart_functions/` in a same-repository PR. Check

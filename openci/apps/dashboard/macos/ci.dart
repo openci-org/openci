@@ -17,6 +17,7 @@ Future<void> main() async {
         triggerPaths: [
           'apps/dashboard/macos/**',
           'openci/apps/dashboard/macos/ci.dart',
+          'packages/openci_workflow/**',
           'supabase/functions/_shared/orchard*.ts',
           'supabase/functions/build-worker/orchard_step.dart',
         ],

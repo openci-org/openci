@@ -18,6 +18,7 @@ Future<void> main() async {
           'apps/dashboard/**',
           'apps/website/src/assets/fonts/**',
           'packages/openci_shared/**',
+          'packages/openci_workflow/**',
           'openci/apps/dashboard/test/goldens.dart',
           'pubspec.yaml',
           'pubspec.lock',

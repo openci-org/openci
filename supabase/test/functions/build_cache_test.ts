@@ -4,6 +4,7 @@ import { prune, transfer } from "../../functions/build-cache/index.ts";
 
 const token = "a".repeat(64), scope = "b".repeat(64);
 const apk = "release-apk-v1-" + "c".repeat(64);
+const debug = "apksim-android-x64-debug-v1-" + "c".repeat(64);
 const archive = "ios-archive-v1-" + "d".repeat(64);
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 const sha256 = digest("base");
@@ -65,6 +66,10 @@ Deno.test("Only live leases can read platform-specific bases and read-only helpe
     equal((await submit(anonymous)).status, 401);
     equal((await submit(request(apk), null)).status, 403);
     equal((await submit(request(apk), "ios")).status, 403);
+    equal((await submit(request(debug), "ios")).status, 403);
+    equal((await submit(request(debug, true), "ios")).status, 403);
+    equal((await submit(request(debug.replace("x64", "arm64")))).status, 403);
+    equal((await submit(request(debug.slice(0, -1), true))).status, 403);
     equal((await submit(request(archive, true))).status, 403);
     equal((await submit(request(helper, true))).status, 403);
     equal((await submit(request("../" + apk))).status, 403);
@@ -84,11 +89,13 @@ Deno.test("Only live leases can read platform-specific bases and read-only helpe
 });
 
 Deno.test("Restore checks private object metadata before streaming only the file", async () => {
-  const objects = [[archive, "bases/" + scope + "-" + archive], [
-    helper,
-    "tools/ios-" + sha256,
-  ]];
-  for (const [key, path] of objects) {
+  const objects = [
+    ["ios", archive, "bases/" + scope + "-" + archive],
+    ["ios", helper, "tools/ios-" + sha256],
+    ["android", debug, "bases/" + scope + "-" + debug],
+    ["android", helper, "tools/android-" + sha256],
+  ] as const;
+  for (const [platform, key, path] of objects) {
     const calls: string[] = [];
     await storage((url) => {
       calls.push(String(url));
@@ -103,7 +110,7 @@ Deno.test("Restore checks private object metadata before streaming only the file
           }),
       );
     }, async () => {
-      const response = await submit(request(key), "ios");
+      const response = await submit(request(key), platform);
       equal(await response.text(), "base");
       equal(response.headers.get("cache-control"), "private, no-store");
       equal(response.headers.get("x-openci-cache-size"), "4");
@@ -116,6 +123,24 @@ Deno.test("Restore checks private object metadata before streaming only the file
       ]);
     });
   }
+});
+
+Deno.test("Debug APKs never overwrite a release base with the same digest", async () => {
+  const paths: string[] = [];
+  await storage(async (url, init) => {
+    paths.push(String(url));
+    equal(new Headers(init?.headers).get("x-upsert"), "false");
+    equal(await new Response(init?.body).text(), "base");
+    return new Response(null);
+  }, async () => {
+    for (const key of [apk, debug]) {
+      equal((await submit(request(key, true))).status, 200);
+    }
+  });
+  deepStrictEqual(
+    paths,
+    [apk, debug].map((key) => root + bucket + "bases/" + scope + "-" + key),
+  );
 });
 
 Deno.test("Invalid helper digest and private Storage errors stay out of the response", async () => {
@@ -185,13 +210,18 @@ Deno.test("Pruning removes only expired mobile bases through the Storage API", a
       equal(body.prefix, "bases/");
       return Promise.resolve(Response.json([
         { name: scope + "-" + apk, created_at: old },
+        { name: scope + "-" + debug, created_at: old },
+        { name: scope + "-" + debug.slice(0, -1), created_at: old },
         { name: scope + "-" + archive, created_at: now },
         { name: "../tools/android-" + sha256, created_at: old },
       ]));
     }
     equal(init?.method, "DELETE");
     equal(String(url), root + "genuineci-lightning");
-    deepStrictEqual(body.prefixes, ["bases/" + scope + "-" + apk]);
+    deepStrictEqual(body.prefixes, [
+      "bases/" + scope + "-" + apk,
+      "bases/" + scope + "-" + debug,
+    ]);
     deleted = true;
     return Promise.resolve(new Response(null));
   }, () => prune(service, Date.parse(now)));

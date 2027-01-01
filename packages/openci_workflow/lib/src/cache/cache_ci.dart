@@ -14,8 +14,8 @@ import 'cache_save.dart';
 /// hyphens and must start with a letter or digit. The Android runner reserves
 /// `release-apk-v1-` and `apksim-android-x64-debug-v1-` for base APKs
 /// shared across pull requests. The macOS runner reserves `ios-archive-v1-`
-/// for iOS archives. Only Android debug bases also support pushes to the
-/// repository's default branch.
+/// for iOS archives. Firebase also supports Android debug bases on pushes to
+/// the repository's default branch. Supabase grants access only on PRs.
 final class CacheCI {
   CacheCI(this._directory);
 
