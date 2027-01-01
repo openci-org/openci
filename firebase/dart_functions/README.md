@@ -1,5 +1,10 @@
 # Dart build job planner Functions
 
+The self-hosted [Dart planner](bin/planner.dart) receives files from the
+Supabase Edge Function. It accepts workflows from `genuineci/` or, when that
+directory is absent, `openci/`. Each request uses one directory. The planner
+keeps the directory prefix in the returned paths.
+
 The private Firebase HTTP Function `process-webhook-task` receives only a task
 ID. It reads the saved webhook from FSC, validates GitHub metadata, resolves the
 active GitHub connection, obtains a repository-scoped installation token, fetches

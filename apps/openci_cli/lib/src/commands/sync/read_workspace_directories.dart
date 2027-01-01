@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
+import 'find_workflow_directory.dart';
+
 Future<List<String>> readWorkspaceDirectories(
   Directory root,
   Iterable<String> packagePaths,
@@ -38,10 +40,9 @@ Future<List<String>> readDirectoryPaths(
     if (entry is! Directory) continue;
     final name = p.basename(entry.path);
     if (name.startsWith('.') || excludedDirectories.contains(name)) continue;
-    if (p.equals(
-      entry.path,
-      p.join(workspaceRoot.path, 'openci', 'generated'),
-    )) {
+    if (name == 'generated' &&
+        workflowDirectoryNames.contains(p.basename(directory.path)) &&
+        p.equals(directory.parent.path, workspaceRoot.path)) {
       continue;
     }
     paths.addAll(await readDirectoryPaths(entry, workspaceRoot: workspaceRoot));

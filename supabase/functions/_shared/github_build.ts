@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { sign } from "node:crypto";
 import { env, githubApp, positiveId } from "./github.ts";
 import { type Preview, previewOutput } from "./hosting_preview.ts";
+import { workflowRoot, workflowRoots } from "./workflow_path.ts";
 
 export type Repo = {
   fullName: string;
@@ -277,17 +278,17 @@ async function workflows(read: Read, root: string, enabled: string[] | null) {
     }
     return result.tree;
   }
-  const directory = (await tree(root)).find((e) =>
-    e.type === "tree" && e.path === "openci"
-  );
+  const entries = await tree(root);
+  const directory = workflowRoots.map((name) =>
+    entries.find((entry) => entry.type === "tree" && entry.path === name)
+  ).find((entry) => entry !== undefined);
   if (!directory) return [];
   // Same workflow layout as the Dart planner. Never follow symlinks.
-  const files = (await tree(directory.sha, true)).filter((entry) =>
-    (!enabled || enabled.includes("openci/" + entry.path)) &&
-    entry.type === "blob" && ["100644", "100755"].includes(entry.mode) &&
-    /^(?!(?:generated|lib|test|tool)\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.dart$/
-      .test(entry.path)
-  );
+  const files = (await tree(directory.sha, true)).filter((entry) => {
+    const path = directory.path + "/" + entry.path;
+    return entry.type === "blob" && ["100644", "100755"].includes(entry.mode) &&
+      (!enabled || enabled.includes(path)) && workflowRoot(path);
+  });
   let total = 0;
   if (files.length > 128) throw new Error("Too many workflows");
   for (const { size } of files) {
@@ -313,7 +314,7 @@ async function workflows(read: Read, root: string, enabled: string[] | null) {
           throw new Error("Incomplete workflow blob");
         }
         return {
-          path: "openci/" + entry.path,
+          path: directory.path + "/" + entry.path,
           source: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
         };
       }),

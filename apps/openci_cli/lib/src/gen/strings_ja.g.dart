@@ -222,7 +222,7 @@ class _Translations$sync$ja extends Translations$sync$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => 'シークレット定義とワークスペースパスをopenci/generatedに生成します。';
+	@override String get description => 'シークレット定義とワークスペースパスをgenuineci/generated/に生成します。genuineci/がなければopenci/generated/を使います。';
 	@override late final _Translations$sync$paths$ja paths = _Translations$sync$paths$ja._(_root);
 	@override late final _Translations$sync$secrets$ja secrets = _Translations$sync$secrets$ja._(_root);
 	@override String get noArguments => 'syncに位置引数は指定できません。生成対象を選ぶには--secretsまたは--pathsを指定してください。';
@@ -470,8 +470,8 @@ class _Translations$sync$paths$ja extends Translations$sync$paths$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => 'pubspec.yamlからopenci/generated/paths.g.dartだけを生成します。';
-	@override String get projectRootNotFound => 'pubspec.yamlとopenciディレクトリのあるプロジェクトが見つかりません。ワークフローのあるプロジェクト内で実行してください。';
+	@override String get description => 'pubspec.yamlからpaths.g.dartだけを生成します。';
+	@override String get projectRootNotFound => 'pubspec.yamlと、genuineci/またはopenci/があるプロジェクト内で実行してください。';
 	@override String fileAccessFailed({required Object path}) => '${path}を読み書きできませんでした。ファイルの有無とアクセス権限を確認してください。';
 	@override String saved({required Object path}) => 'ワークスペースのパスを生成しました: ${path}';
 }
@@ -483,9 +483,9 @@ class _Translations$sync$secrets$ja extends Translations$sync$secrets$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '現在のチームのシークレット名からopenci/generated/secrets.g.dartだけを生成します。';
+	@override String get description => '現在のチームのシークレット名からsecrets.g.dartだけを生成します。';
 	@override String get loginRequired => 'openci login（ローカルならopenci login --local）を実行してからシークレットを同期してください。';
-	@override String get workflowDirectoryNotFound => 'openciディレクトリが見つかりません。ワークフローのあるプロジェクト内で実行してください。';
+	@override String get workflowDirectoryNotFound => 'genuineci/もopenci/も見つかりません。ワークフローのあるプロジェクト内で実行してください。';
 	@override String requestFailed({required Object status}) => 'シークレット名を取得できませんでした（HTTP ${status}）。';
 	@override String get fetchFailed => 'シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。';
 	@override String get saveFailed => 'secrets.g.dartを保存できませんでした。保存先とファイルの権限を確認してください。';
@@ -722,14 +722,14 @@ extension on TranslationsJa {
 			'use.description' => '表示言語を設定します（japanese, english）。',
 			'use.success' => ({required Object language}) => '言語を${language}に設定しました。',
 			'use.invalidLanguage' => ({required Object input}) => '無効な言語です: 「${input}」。対応言語: japanese, english',
-			'sync.description' => 'シークレット定義とワークスペースパスをopenci/generatedに生成します。',
-			'sync.paths.description' => 'pubspec.yamlからopenci/generated/paths.g.dartだけを生成します。',
-			'sync.paths.projectRootNotFound' => 'pubspec.yamlとopenciディレクトリのあるプロジェクトが見つかりません。ワークフローのあるプロジェクト内で実行してください。',
+			'sync.description' => 'シークレット定義とワークスペースパスをgenuineci/generated/に生成します。genuineci/がなければopenci/generated/を使います。',
+			'sync.paths.description' => 'pubspec.yamlからpaths.g.dartだけを生成します。',
+			'sync.paths.projectRootNotFound' => 'pubspec.yamlと、genuineci/またはopenci/があるプロジェクト内で実行してください。',
 			'sync.paths.fileAccessFailed' => ({required Object path}) => '${path}を読み書きできませんでした。ファイルの有無とアクセス権限を確認してください。',
 			'sync.paths.saved' => ({required Object path}) => 'ワークスペースのパスを生成しました: ${path}',
-			'sync.secrets.description' => '現在のチームのシークレット名からopenci/generated/secrets.g.dartだけを生成します。',
+			'sync.secrets.description' => '現在のチームのシークレット名からsecrets.g.dartだけを生成します。',
 			'sync.secrets.loginRequired' => 'openci login（ローカルならopenci login --local）を実行してからシークレットを同期してください。',
-			'sync.secrets.workflowDirectoryNotFound' => 'openciディレクトリが見つかりません。ワークフローのあるプロジェクト内で実行してください。',
+			'sync.secrets.workflowDirectoryNotFound' => 'genuineci/もopenci/も見つかりません。ワークフローのあるプロジェクト内で実行してください。',
 			'sync.secrets.requestFailed' => ({required Object status}) => 'シークレット名を取得できませんでした（HTTP ${status}）。',
 			'sync.secrets.fetchFailed' => 'シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。',
 			'sync.secrets.saveFailed' => 'secrets.g.dartを保存できませんでした。保存先とファイルの権限を確認してください。',

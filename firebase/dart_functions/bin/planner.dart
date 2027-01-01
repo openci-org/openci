@@ -89,14 +89,18 @@ void _parse((Uint8List, SendPort) input) {
     }
     final paths = <String>{};
     final workflows = <Map<String, Object?>>[];
+    // The Edge Function selects one directory per revision. Never combine
+    // sources from both roots, even if their relative paths differ.
+    String? root;
     for (final file in files) {
       if (file case {
         'path': final String path,
         'source': final String source,
       }) {
+        root ??= path.startsWith('genuineci/') ? 'genuineci/' : 'openci/';
         if (path.length > 1024 ||
-            !path.startsWith('openci/') ||
-            !isWorkflowSourcePath(path.substring('openci/'.length)) ||
+            !path.startsWith(root) ||
+            !isWorkflowSourcePath(path.substring(root.length)) ||
             !paths.add(path) ||
             utf8.encode(source).length > 256 * 1024) {
           return;

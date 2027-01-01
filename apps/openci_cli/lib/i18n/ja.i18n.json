@@ -247,17 +247,17 @@
     "invalidLanguage": "無効な言語です: 「${input}」。対応言語: japanese, english"
   },
   "sync": {
-    "description": "シークレット定義とワークスペースパスをopenci/generatedに生成します。",
+    "description": "シークレット定義とワークスペースパスをgenuineci/generated/に生成します。genuineci/がなければopenci/generated/を使います。",
     "paths": {
-      "description": "pubspec.yamlからopenci/generated/paths.g.dartだけを生成します。",
-      "projectRootNotFound": "pubspec.yamlとopenciディレクトリのあるプロジェクトが見つかりません。ワークフローのあるプロジェクト内で実行してください。",
+      "description": "pubspec.yamlからpaths.g.dartだけを生成します。",
+      "projectRootNotFound": "pubspec.yamlと、genuineci/またはopenci/があるプロジェクト内で実行してください。",
       "fileAccessFailed": "${path}を読み書きできませんでした。ファイルの有無とアクセス権限を確認してください。",
       "saved": "ワークスペースのパスを生成しました: ${path}"
     },
     "secrets": {
-      "description": "現在のチームのシークレット名からopenci/generated/secrets.g.dartだけを生成します。",
+      "description": "現在のチームのシークレット名からsecrets.g.dartだけを生成します。",
       "loginRequired": "openci login（ローカルならopenci login --local）を実行してからシークレットを同期してください。",
-      "workflowDirectoryNotFound": "openciディレクトリが見つかりません。ワークフローのあるプロジェクト内で実行してください。",
+      "workflowDirectoryNotFound": "genuineci/もopenci/も見つかりません。ワークフローのあるプロジェクト内で実行してください。",
       "requestFailed": "シークレット名を取得できませんでした（HTTP ${status}）。",
       "fetchFailed": "シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。",
       "saveFailed": "secrets.g.dartを保存できませんでした。保存先とファイルの権限を確認してください。",

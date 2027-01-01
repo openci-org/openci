@@ -136,6 +136,34 @@ void main() {
     });
   }
 
+  for (final keepLegacy in [false, true]) {
+    test(
+      'syncs into genuineci with legacy directory present: $keepLegacy',
+      () async {
+        if (!keepLegacy) await workflows.delete();
+        workflows = await Directory(p.join(root.path, 'genuineci')).create();
+        final generated = p.join(workflows.path, 'generated');
+        final currentPaths = File(p.join(generated, 'paths.g.dart'));
+        final currentSecrets = File(p.join(generated, 'secrets.g.dart'));
+
+        expect(await runSync(), 0);
+        final source = await currentPaths.readAsString();
+        expect(
+          source,
+          contains('get genuineci => const WorkspaceDirectory("genuineci");'),
+        );
+        expect(
+          await currentSecrets.readAsString(),
+          contains("Secret('API_KEY')"),
+        );
+        expect(await runSync(), 0);
+        expect(await currentPaths.readAsString(), source);
+        expect(await paths.exists(), isFalse);
+        expect(await secrets.exists(), isFalse);
+      },
+    );
+  }
+
   test('default generation creates the directory and is repeatable', () async {
     expect(await paths.parent.exists(), isFalse);
 

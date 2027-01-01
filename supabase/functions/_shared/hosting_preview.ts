@@ -1,4 +1,5 @@
 import type { Exec } from "./incus.ts";
+import { workflowRoot } from "./workflow_path.ts";
 
 export type Preview = { url: string; expiresAt: string };
 export type PreviewTarget = { site: string; pull: number };
@@ -6,8 +7,8 @@ export const previewDir = "/tmp/genuineci-preview";
 
 // Only OpenCI's two Hosting workflows emit this particular SDK record.
 const sites = new Map([
-  ["openci/apps/dashboard/web/hosting.dart", "dashboard-openci"],
-  ["openci/apps/website/website_cicd.dart", "openci-b1b91"],
+  ["apps/dashboard/web/hosting.dart", "dashboard-openci"],
+  ["apps/website/website_cicd.dart", "openci-b1b91"],
 ]);
 
 export function previewTarget(
@@ -16,7 +17,8 @@ export function previewTarget(
   path: string,
   source: { pullNumber: number | null; forkRepositoryId?: number },
 ): PreviewTarget | undefined {
-  const site = sites.get(path);
+  const root = workflowRoot(path);
+  const site = root && sites.get(path.slice(root.length + 1));
   if (
     host !== "github.com" || repo !== "openci-org/openci" || !site ||
     source.forkRepositoryId !== undefined || !source.pullNumber

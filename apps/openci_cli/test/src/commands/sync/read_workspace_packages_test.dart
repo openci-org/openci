@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:openci_cli_plus/src/commands/sync/find_workflow_directory.dart';
 import 'package:openci_cli_plus/src/commands/sync/read_workspace_packages.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -17,7 +18,7 @@ void main() {
 
   tearDown(() => root.delete(recursive: true));
 
-  group('findWorkspaceRoot', () {
+  group('findWorkflowDirectory with a pubspec', () {
     test(
       'finds the root from a package with the same name as openci',
       () async {
@@ -30,24 +31,27 @@ void main() {
         ).writeAsString('name: openci');
 
         for (final start in [root, workflows, sdk, sdk.parent]) {
-          expect(findWorkspaceRoot(start)?.path, root.path);
+          expect(
+            findWorkflowDirectory(start, requirePubspec: true)?.path,
+            workflows.path,
+          );
         }
       },
     );
 
     test('requires both a pubspec and a workflow directory', () async {
-      expect(findWorkspaceRoot(root), isNull);
+      expect(findWorkflowDirectory(root, requirePubspec: true), isNull);
       await Directory(p.join(root.path, 'openci')).create();
       await pubspec.delete();
 
-      expect(findWorkspaceRoot(root), isNull);
+      expect(findWorkflowDirectory(root, requirePubspec: true), isNull);
     });
 
     for (final directory in ['genuine_ci', '.openci']) {
       test('does not accept $directory as the workflow root marker', () async {
         await Directory(p.join(root.path, directory)).create();
 
-        expect(findWorkspaceRoot(root), isNull);
+        expect(findWorkflowDirectory(root, requirePubspec: true), isNull);
       });
     }
   });

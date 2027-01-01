@@ -6,19 +6,6 @@ import 'package:yaml/yaml.dart';
 
 import 'generate_workspace_paths.dart';
 
-Directory? findWorkspaceRoot([Directory? startDirectory]) {
-  var directory = (startDirectory ?? Directory.current).absolute;
-  while (true) {
-    if (File(p.join(directory.path, 'pubspec.yaml')).existsSync() &&
-        Directory(p.join(directory.path, 'openci')).existsSync()) {
-      return directory;
-    }
-    final parent = directory.parent;
-    if (parent.path == directory.path) return null;
-    directory = parent;
-  }
-}
-
 Future<Map<String, String>> readWorkspacePackages(Directory root) async {
   final pubspecFile = File(p.join(root.path, 'pubspec.yaml'));
   final pubspec = await _readPubspec(pubspecFile);

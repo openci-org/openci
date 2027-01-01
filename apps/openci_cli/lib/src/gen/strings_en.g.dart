@@ -352,8 +352,8 @@ class Translations$sync$en {
 
 	// Translations
 
-	/// en: 'Generate secret definitions and workspace paths in openci/generated.'
-	String get description => 'Generate secret definitions and workspace paths in openci/generated.';
+	/// en: 'Generate secret definitions and workspace paths in genuineci/generated. If genuineci/ is missing, use openci/generated.'
+	String get description => 'Generate secret definitions and workspace paths in genuineci/generated. If genuineci/ is missing, use openci/generated.';
 
 	late final Translations$sync$paths$en paths = Translations$sync$paths$en.internal(_root);
 	late final Translations$sync$secrets$en secrets = Translations$sync$secrets$en.internal(_root);
@@ -876,11 +876,11 @@ class Translations$sync$paths$en {
 
 	// Translations
 
-	/// en: 'Generate only openci/generated/paths.g.dart from pubspec.yaml.'
-	String get description => 'Generate only openci/generated/paths.g.dart from pubspec.yaml.';
+	/// en: 'Generate only paths.g.dart from pubspec.yaml.'
+	String get description => 'Generate only paths.g.dart from pubspec.yaml.';
 
-	/// en: 'No project containing pubspec.yaml and an openci directory found. Run this command from your workflow project.'
-	String get projectRootNotFound => 'No project containing pubspec.yaml and an openci directory found. Run this command from your workflow project.';
+	/// en: 'Run this command in a project containing pubspec.yaml and a genuineci/ or openci/ directory.'
+	String get projectRootNotFound => 'Run this command in a project containing pubspec.yaml and a genuineci/ or openci/ directory.';
 
 	/// en: 'Could not read or write ${path}. Check that the file exists and you have permission to access it.'
 	String fileAccessFailed({required Object path}) => 'Could not read or write ${path}. Check that the file exists and you have permission to access it.';
@@ -897,14 +897,14 @@ class Translations$sync$secrets$en {
 
 	// Translations
 
-	/// en: 'Generate only openci/generated/secrets.g.dart from the active team's secret names.'
-	String get description => 'Generate only openci/generated/secrets.g.dart from the active team\'s secret names.';
+	/// en: 'Generate only secrets.g.dart from the active team's secret names.'
+	String get description => 'Generate only secrets.g.dart from the active team\'s secret names.';
 
 	/// en: 'Run openci login (or openci login --local) before syncing secrets.'
 	String get loginRequired => 'Run openci login (or openci login --local) before syncing secrets.';
 
-	/// en: 'No openci directory found. Run this command from your workflow project.'
-	String get workflowDirectoryNotFound => 'No openci directory found. Run this command from your workflow project.';
+	/// en: 'No genuineci/ or openci/ directory found. Run this command from your workflow project.'
+	String get workflowDirectoryNotFound => 'No genuineci/ or openci/ directory found. Run this command from your workflow project.';
 
 	/// en: 'Could not fetch secret names (HTTP ${status}).'
 	String requestFailed({required Object status}) => 'Could not fetch secret names (HTTP ${status}).';
@@ -1165,14 +1165,14 @@ extension on Translations {
 			'use.description' => 'Set the default display language (japanese, english).',
 			'use.success' => ({required Object language}) => 'Language set to ${language}.',
 			'use.invalidLanguage' => ({required Object input}) => 'Invalid language "${input}". Supported languages: japanese, english.',
-			'sync.description' => 'Generate secret definitions and workspace paths in openci/generated.',
-			'sync.paths.description' => 'Generate only openci/generated/paths.g.dart from pubspec.yaml.',
-			'sync.paths.projectRootNotFound' => 'No project containing pubspec.yaml and an openci directory found. Run this command from your workflow project.',
+			'sync.description' => 'Generate secret definitions and workspace paths in genuineci/generated. If genuineci/ is missing, use openci/generated.',
+			'sync.paths.description' => 'Generate only paths.g.dart from pubspec.yaml.',
+			'sync.paths.projectRootNotFound' => 'Run this command in a project containing pubspec.yaml and a genuineci/ or openci/ directory.',
 			'sync.paths.fileAccessFailed' => ({required Object path}) => 'Could not read or write ${path}. Check that the file exists and you have permission to access it.',
 			'sync.paths.saved' => ({required Object path}) => 'Generated workspace paths: ${path}',
-			'sync.secrets.description' => 'Generate only openci/generated/secrets.g.dart from the active team\'s secret names.',
+			'sync.secrets.description' => 'Generate only secrets.g.dart from the active team\'s secret names.',
 			'sync.secrets.loginRequired' => 'Run openci login (or openci login --local) before syncing secrets.',
-			'sync.secrets.workflowDirectoryNotFound' => 'No openci directory found. Run this command from your workflow project.',
+			'sync.secrets.workflowDirectoryNotFound' => 'No genuineci/ or openci/ directory found. Run this command from your workflow project.',
 			'sync.secrets.requestFailed' => ({required Object status}) => 'Could not fetch secret names (HTTP ${status}).',
 			'sync.secrets.fetchFailed' => 'Could not fetch secret names. Check the server connection and response.',
 			'sync.secrets.saveFailed' => 'Could not save secrets.g.dart. Check the destination and file permissions.',
