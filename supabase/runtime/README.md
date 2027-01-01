@@ -1,5 +1,9 @@
 # Self-hosted CI Dashboard
 
+For a fresh installation, automated deployment, monitoring and recovery, use
+[the operator guide](OPERATIONS.md). The manual steps below describe an existing
+database. For an imported team see [the cutover procedure](CUTOVER.md).
+
 The `dashboard` profile runs Kong, Flutter web, Auth, REST, Realtime, the
 Dashboard API and the signed GitHub webhook alongside Postgres, the planner and
 the build runtime. It assumes an existing
@@ -29,7 +33,8 @@ file-backed Supabase Storage for Android release and iOS archive bases.
 Export `SUPABASE_NETWORK` (existing private Docker network), `INCUS_CA_FILE`
 (absolute PEM path) and `DASHBOARD_ORIGIN` (HTTPS origin without a path or
 trailing slash). Compose passes this origin to GitHub Checks as
-`GITHUB_DASHBOARD_URL`. Keep the [worker](../functions/INCUS.md) and
+`GITHUB_DASHBOARD_URL` unless `DASHBOARD_WEB_ORIGIN` overrides the browser
+origin. Keep the [worker](../functions/INCUS.md) and
 [GitHub](../functions/GITHUB.md) settings in `supabase/.env.build` and
 `supabase/.env.webhook`. Protect all server env files with mode `0600`.
 
@@ -80,9 +85,10 @@ The two functions share `supabase/.env.dashboard-api`. Configure it as follows.
 
 Grant `genuineci_github_connector` to the GitHub login and
 `genuineci_secret_writer` to the writer login, both `with inherit false`. Use
-direct PostgreSQL connections that support `SET ROLE` at startup. Before linking
-a repository, register the approved team, repository and Linux workflows in
-`private.github_ci_enrollments` if CI should start on connection.
+direct PostgreSQL connections that support `SET ROLE` at startup. Use an owner
+policy in `private.ci_on_connect` for new repositories or register an explicit
+team, repository and Linux workflow list in `private.github_ci_enrollments`
+before connecting.
 
 ## Deploy and verify
 

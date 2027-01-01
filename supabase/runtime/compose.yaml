@@ -27,7 +27,7 @@ services:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
       API_EXTERNAL_URL: ${DASHBOARD_ORIGIN:-}/auth/v1
-      GOTRUE_SITE_URL: ${DASHBOARD_ORIGIN:-}
+      GOTRUE_SITE_URL: ${DASHBOARD_WEB_ORIGIN:-${DASHBOARD_ORIGIN:-}}
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DISABLE_SIGNUP: ${GOTRUE_DISABLE_SIGNUP:-true}
       GOTRUE_JWT_ISSUER: ${DASHBOARD_ORIGIN:-}/auth/v1
@@ -168,7 +168,7 @@ services:
       - --max-parallelism=4
     env_file: ../.env.dashboard-api
     environment:
-      GITHUB_DASHBOARD_URL: ${DASHBOARD_ORIGIN:-}
+      GITHUB_DASHBOARD_URL: ${DASHBOARD_WEB_ORIGIN:-${DASHBOARD_ORIGIN:-}}
       GITHUB_OAUTH_REDIRECT_URI: ${DASHBOARD_ORIGIN:-}/functions/v1/github-app/callback
     volumes:
       - ./dashboard-api:/srv/supabase/runtime/dashboard-api:ro
@@ -211,7 +211,7 @@ services:
     env_file: ../.env.build
     environment:
       DENO_TLS_CA_STORE: mozilla,system
-      GITHUB_DASHBOARD_URL: ${DASHBOARD_ORIGIN:-}
+      GITHUB_DASHBOARD_URL: ${DASHBOARD_WEB_ORIGIN:-${DASHBOARD_ORIGIN:-}}
       PLANNER_URL: http://planner:8080/plan
       SSL_CERT_FILE: /run/incus-ca.pem
     volumes:

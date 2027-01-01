@@ -1,0 +1,14 @@
+[Unit]
+Description=GenuineCI host %i
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=genuineci
+WorkingDirectory=/srv/genuineci/source/supabase
+Environment=PATH=/opt/flutter/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/etc/genuineci/backup.conf
+UMask=0077
+TimeoutStartSec=2h
+ExecStart=/usr/bin/flock -w 300 .env.operation.lock /opt/flutter/bin/dart tool/host.dart %i
