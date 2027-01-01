@@ -54,6 +54,73 @@ be deleted until an operator checks any open sessions, subscriptions and unpaid
 balances, settles and archives the account. Deletion of an active Cloud account
 is intentionally blocked.
 
+## Bring over Firebase Customers
+
+Keep admissions paused and drain old and new jobs. Use the isolated Stripe
+sandbox for rehearsal. Before committing a production import, reconcile the old
+ledger, outstanding sessions, charges and credits. For a mid-month switch,
+combine the old and new measured usage before rounding. Importing job history
+does not carry over usage or close an invoice.
+
+1. Match the project, original team ID and target team UUID against
+   `private.firebase_teams`. For the existing OpenCI team the operator uses the
+   restricted `genuineci_admin.legacy_jobs` ledger instead. The consenting
+   Firebase UID must map to a verified, active member in
+   `private.firebase_users`.
+2. Review the original `BillingCardSetup` in state `registered`. Verify mode,
+   Customer, completed setup Checkout, off-session consent, original consent
+   time and terms `ci-jpy1-tax-included-monthly-v1`. Check the Customer's
+   `metadata.team_id` and Checkout reference against the source team, and
+   `metadata.postpaid_card_session` against the recorded session. Check the
+   current default card with Stripe. Hold discrepancies for review. Never
+   replace a Customer or replay an old SetupIntent.
+3. Use an operator connection and bound parameters. Keep statement and parameter
+   logging off. In one transaction per reviewed batch, call
+   `private.import_firebase_billing(project, source_team_id, team_uuid, firebase_uid, customer_id, session_id, consent_at, terms, mode)`
+   with the original timestamp and mode (`test` or `live`). Roll back the first
+   pass. An identical import is safe to repeat. Conflicting bindings fail. A
+   committed account blocks free admission even in self-hosted mode.
+4. Confirm every binding before switching the whole host to Cloud mode. The
+   import records consent with `verified_at` unset. Check the member's billing
+   status against Stripe before resuming CI. The verifier reads the original
+   ownership and Checkout evidence and checks the current card. The Portal
+   returns to the new team UUID. There is no automatic charge.
+
+For a verified **expired** Checkout, pass the same original evidence and the
+additional final argument `p_expired => true`. Confirm the session expired in
+Stripe and in Firebase. This reserves the existing Customer without carrying
+over consent, an active session or any admission. A member must explicitly
+accept the current terms. The handler verifies the old Checkout is expired
+before starting another setup for that Customer. Hold pending or ambiguous
+sessions until reconciliation.
+
+## Transfer current-month usage
+
+1. Drain both systems. Verify the current Japan month is still open on both
+   sides. Export every page of `GetTeamMonthlyUsage` and reconcile with
+   `BillingExecution`, postpaid periods, successful `prepare_vm` timestamps, job
+   runner selection and the original consent. Record credits separately. Exclude
+   zero-duration runs from the transfer and reconcile their count. Hold
+   incomplete observations and conflicting or overlapping evidence for manual
+   review. Do not close or collect the same usage in Firebase.
+2. With bound parameters, call
+   `private.import_firebase_usage(project, team_uuid, mode, month, execution)`
+   for each reviewed run. Use the first day of the current Japan month. Supply
+   the original `teamId`, `jobId`, `runId`, `periodType`, `runsOn`, `outcome`,
+   `startedAtMs`, `observedAtMs`, `finishedAtMs`, `vmReadyAt` (ISO with zone),
+   `measuredMillis`, and the booleans `measurementIncomplete` and
+   `statementClosed` in a JSON object. Both booleans must be false. The operator
+   must confirm these facts with the source before passing them. Only reviewed,
+   mapped postpaid jobs qualify. The default preview returns `ready` or
+   `existing` without writing.
+3. Rehearse the whole approved batch in a transaction with `p_apply => true` and
+   roll back. Compare the imported run count and exact milliseconds per runner
+   against the source. After approval repeat in a fresh transaction, reconcile
+   the same totals and commit. A run spanning month start contributes only its
+   current-month overlap. Native and transferred measurements are rounded
+   together. An exact replay returns `existing`. Changed evidence fails. This
+   operation never closes a statement, creates an invoice or contacts Stripe.
+
 ## Close a month
 
 Follow the [previous monthly policy](../../firebase/functions/BILLING.md). The

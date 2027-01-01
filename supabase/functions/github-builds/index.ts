@@ -14,32 +14,46 @@ import type { Source as BuildSource } from "../_shared/github_build.ts";
 type Sql = ReturnType<typeof database>;
 type Event = {
   delivery_id: string;
+  app_id: string;
   team_id: string;
   full_name: string;
   installation_id: string;
   repository_id: string;
   source: BuildSource;
 };
-function repository(
-  row: Pick<Event, "full_name" | "repository_id" | "installation_id">,
-): Repo {
+function repository(row: Event): Repo {
   return {
+    appId: String(row.app_id),
+    teamId: row.team_id,
     fullName: row.full_name,
     installationId: Number(row.installation_id),
     repositoryId: Number(row.repository_id),
   };
 }
 
+// Filter before LIMIT so a different installation cannot starve this worker.
+// The event joins the enabled repository on the full identity in PostgreSQL.
+function scope(sql: Sql) {
+  const { host, appId, migration } = githubApp();
+  if (!migration) return sql`e.host=${host} and e.app_id=${appId}`;
+  return sql`e.host=${host} and (
+    (e.app_id=${appId} and e.repository_id<>${migration.repositoryId}
+      and e.installation_id<>${migration.installationId}) or
+    (e.app_id=${migration.appId} and e.repository_id=${migration.repositoryId}
+      and e.installation_id=${migration.installationId} and e.team_id=${migration.teamId})
+  )`;
+}
+
 // Claim briefly. Do not hold a transaction across GitHub discovery and parsing.
 // The final UPDATE fences out a superseded delivery or an expired lease.
 async function planNext(sql: Sql, read: typeof discover) {
-  const { appId, host } = githubApp();
+  const { host } = githubApp();
   const [event] = await sql<
     (Event & { attempts: number })[]
   >`update private.github_events set
     attempts=attempts+1, due=now()+interval '3 minutes' where delivery_id=(
-      select delivery_id from private.active_events where due<=now() and attempts<8
-        and host=${host} and app_id=${appId} order by due limit 1 for update of active_events skip locked)
+      select delivery_id from private.active_events e where due<=now() and attempts<8
+        and ${scope(sql)} order by due limit 1 for update of e skip locked)
       returning *`;
   if (!event) return;
   const { source, delivery_id: id, attempts } = event;
@@ -116,7 +130,7 @@ async function planNext(sql: Sql, read: typeof discover) {
             status=case when status='queued' then 'cancelled' else status end,
             finished_at=case when status='queued' then now() end
             from private.github_builds b join private.active_events e using(delivery_id)
-            where b.job_id=j.id and e.host=${host} and e.app_id=${appId}
+            where b.job_id=j.id and e.host=${host} and e.app_id=${event.app_id}
               and e.repository_id=${event.repository_id} and j.team_id=${event.team_id}
               and e.received_at < (select received_at from private.github_events where delivery_id=${id})
               and j.pull_request_number=${source.pullNumber} and b.workflow_path=${path}
@@ -140,7 +154,6 @@ async function syncCheck(
   jobId: string,
   publish: typeof publishCheck,
 ) {
-  const { appId, host } = githubApp();
   await sql.begin(async (tx) => {
     const [lock] =
       await tx`select pg_try_advisory_xact_lock(hashtextextended(${jobId},0)) acquired`;
@@ -156,7 +169,8 @@ async function syncCheck(
     >`
       select e.*,j.workflow_name,j.head_sha,j.status,b.check_id,b.preview from private.github_builds b
       join private.linked_events e using(delivery_id) join public.build_jobs j on j.id=b.job_id
-      where b.job_id=${jobId} and b.due<=now() and b.attempts<8 and e.host=${host} and e.app_id=${appId}`;
+      where b.job_id=${jobId} and b.due<=now() and b.attempts<8
+        and ${scope(sql)}`;
     if (!row) return;
     try {
       const checkId = await publish(repository(row), {
@@ -181,10 +195,9 @@ async function syncCheck(
 }
 export async function sync(sql: Sql, read = discover, publish = publishCheck) {
   await planNext(sql, read);
-  const { appId, host } = githubApp();
   const jobs =
     await sql`select job_id from private.github_builds b join private.linked_events e using(delivery_id)
-    where b.due<=now() and b.attempts<8 and e.host=${host} and e.app_id=${appId}
+    where b.due<=now() and b.attempts<8 and ${scope(sql)}
     order by b.due limit 5`;
   for (const row of jobs) await syncCheck(sql, row.job_id, publish);
 }

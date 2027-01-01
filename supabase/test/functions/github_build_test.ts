@@ -10,7 +10,13 @@ import {
   revokeToken,
 } from "../../functions/_shared/github_build.ts";
 
-const repo = { fullName: "org/app", repositoryId: 7, installationId: 42 };
+const repo = {
+  appId: "77",
+  teamId: crypto.randomUUID(),
+  fullName: "org/app",
+  repositoryId: 7,
+  installationId: 42,
+};
 const headSha = "a".repeat(40), base = "b".repeat(40), merge = "c".repeat(40);
 const root = "d".repeat(40), directory = "e".repeat(40), file = "f".repeat(40);
 const pull = {
@@ -441,6 +447,60 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
             status: "completed",
             conclusion: results[status],
           }]);
+        }
+      },
+    );
+    await t.step(
+      "Delivery-only App signs its own JWT and recovers only its own Checks",
+      async () => {
+        const running = { ...check, status: "running" } as const;
+        const binding = "GITHUB_MIGRATION_APP";
+        const key = "GITHUB_MIGRATION_APP_PRIVATE_KEY";
+        const originalScope = Deno.env.get(binding);
+        const originalKey = Deno.env.get(key);
+        try {
+          permissions = { checks: "write" };
+          Deno.env.set(binding, "78:9:73:" + repo.teamId);
+          // The primary retains unrelated repos with its original key.
+          await publishCheck(repo, running);
+          writes.pop();
+          Deno.env.set("GITHUB_APP_ID", "78");
+          Deno.env.set("GITHUB_APP_PRIVATE_KEY", "unused-primary-key");
+          Deno.env.set(binding, "77:42:7:" + repo.teamId);
+          Deno.env.set(key, settings.GITHUB_APP_PRIVATE_KEY);
+          for (
+            const change of [
+              { teamId: crypto.randomUUID() },
+              { repositoryId: 6 },
+              { installationId: 41 },
+              { appId: "78" },
+              { appId: "79" },
+            ]
+          ) {
+            await rejects(
+              checkoutToken({ ...repo, ...change }),
+              /scope mismatch/,
+            );
+          }
+          await publishCheck(repo, running);
+          deepStrictEqual(writes.pop(), ["PATCH", "/check-runs/88", {
+            details_url: `https://dashboard.example.test/?build=${check.jobId}`,
+            status: "in_progress",
+          }]);
+          Deno.env.set(binding, "78:42:7:" + repo.teamId);
+          await rejects(checkoutToken(repo), /migration scope/);
+          Deno.env.set(binding, "77:42:7");
+          await rejects(checkoutToken(repo), /migration scope/);
+        } finally {
+          Deno.env.set("GITHUB_APP_ID", settings.GITHUB_APP_ID);
+          Deno.env.set(
+            "GITHUB_APP_PRIVATE_KEY",
+            settings.GITHUB_APP_PRIVATE_KEY,
+          );
+          if (originalScope === undefined) Deno.env.delete(binding);
+          else Deno.env.set(binding, originalScope);
+          if (originalKey === undefined) Deno.env.delete(key);
+          else Deno.env.set(key, originalKey);
         }
       },
     );

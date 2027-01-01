@@ -122,18 +122,20 @@ async function pages(
 }
 
 export async function candidates(token: string) {
-  const { appId } = githubApp();
+  const { appId, migration } = githubApp();
   const result: Repository[] = [];
   for (
     const app of await pages(token, "/user/installations", "installations")
   ) {
     if (
       String(app.app_id) !== appId || app.suspended_at !== null ||
-      !positiveId(app.id) || !positiveId(app.account?.id)
+      !positiveId(app.id) || !positiveId(app.account?.id) ||
+      app.id === migration?.installationId
     ) continue;
     const path = "/user/installations/" + app.id + "/repositories";
     for (const repo of await pages(token, path, "repositories")) {
       if (
+        repo.id === migration?.repositoryId ||
         repo.permissions?.push !== true || repo.archived || repo.disabled ||
         repo.owner?.id !== app.account.id || !positiveId(repo.id) ||
         typeof repo.full_name !== "string" || !repo.full_name ||

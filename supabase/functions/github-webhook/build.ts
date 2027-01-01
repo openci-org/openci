@@ -1,4 +1,9 @@
-import { type database, githubApp, positiveId } from "../_shared/github.ts";
+import {
+  type database,
+  githubApp,
+  permitsBuild,
+  positiveId,
+} from "../_shared/github.ts";
 import type { Source as BuildSource } from "../_shared/github_build.ts";
 
 function branch(name: unknown): name is string {
@@ -14,11 +19,12 @@ function revision(value: unknown): value is string {
 // Never enqueue arbitrary webhook-supplied argv.
 export async function receiveBuild(
   sql: ReturnType<typeof database>,
+  appId: string,
   delivery: string,
   event: string,
   payload: Record<string, unknown>,
 ) {
-  const { host, appId } = githubApp();
+  const { host } = githubApp();
   const repo = payload.repository as {
     id?: number;
     full_name?: string;
@@ -108,7 +114,15 @@ export async function receiveBuild(
       where host=${host} and app_id=${appId} and repository_id=${repo.id!}
       and installation_id=${installation.id!} and full_name=${repo.full_name!}
       for update`;
-    if (!target) return;
+    if (
+      !target ||
+      !permitsBuild({
+        appId,
+        teamId: target.team_id,
+        installationId: installation.id!,
+        repositoryId: repo.id!,
+      })
+    ) return;
     // Remember only the ID of a matched delivery received while CI is paused.
     // Redelivery after a cutover must not run a past release or stale commit.
     const [first] = await tx`insert into private.github_deliveries(delivery_id)

@@ -4,6 +4,8 @@ import { env } from "../_shared/database.ts";
 export const terms = "ci-jpy1-tax-included-monthly-v1";
 export type Account = {
   team_id: string;
+  firebase_team_id: string | null;
+  firebase_expired_session_id: string | null;
   mode: string;
   customer_id: string | null;
   creation_key: string;
@@ -55,6 +57,7 @@ export class Cards {
 
   async create(a: Account) {
     // Do not POST again after Stripe may have expired the idempotency key.
+    check(a.firebase_team_id === null);
     check(!a.customer_id && Date.now() - a.created_at.getTime() < 23 * 3600000);
     const customer = await this.stripe.customers.create(
       { metadata: { team_id: a.team_id } },
@@ -72,33 +75,54 @@ export class Cards {
     const c = await this.stripe.customers.retrieve(a.customer_id);
     check(
       !c.deleted && c.id === a.customer_id &&
-        c.metadata.team_id === a.team_id && c.livemode === this.live,
+        c.metadata.team_id === (a.firebase_team_id ?? a.team_id) &&
+        c.livemode === this.live,
     );
+    // Never replay the setup intent of an imported account. The Portal may
+    // have replaced its original payment method since the recorded consent.
+    if (a.firebase_expired_session_id && !a.session_id) {
+      const s = await this.stripe.checkout.sessions.retrieve(
+        a.firebase_expired_session_id,
+      );
+      check(s.id === a.firebase_expired_session_id && s.status === "expired");
+      this.validate(a, s);
+    } else if (a.firebase_team_id !== null && !a.firebase_expired_session_id) {
+      check(
+        a.registered && a.session_id &&
+          c.metadata.postpaid_card_session === a.session_id,
+      );
+      const s = await this.stripe.checkout.sessions.retrieve(a.session_id);
+      check(s.id === a.session_id && s.status === "complete");
+      this.validate(a, s);
+    }
     return c;
   }
 
   private validate(a: Account, s: Stripe.Checkout.Session) {
+    const owner = a.firebase_team_id ?? a.team_id;
     check(
       s.mode === "setup" && s.livemode === this.live &&
         id(s.customer) === a.customer_id &&
-        s.client_reference_id === a.team_id &&
-        s.metadata?.team_id === a.team_id && s.metadata.card_terms === terms,
+        s.client_reference_id === owner &&
+        s.metadata?.team_id === owner && s.metadata.card_terms === terms,
     );
   }
 
   async setup(a: Account) {
+    check(a.firebase_team_id === null || a.firebase_expired_session_id);
     const customer = await this.owned(a);
     const url = this.returnUrl(a.team_id);
+    const owner = a.firebase_team_id ?? a.team_id;
     const session = await this.stripe.checkout.sessions.create({
       mode: "setup",
       ui_mode: "hosted_page",
       currency: "jpy",
       allowed_payment_method_types: ["card"],
       customer: customer.id,
-      client_reference_id: a.team_id,
+      client_reference_id: owner,
       success_url: url,
       cancel_url: url,
-      metadata: { team_id: a.team_id, card_terms: terms },
+      metadata: { team_id: owner, card_terms: terms },
     }, { idempotencyKey: "genuineci-card:" + (a.session_id ?? customer.id) });
     this.validate(a, session);
     check(session.status === "open");

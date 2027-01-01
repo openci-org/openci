@@ -92,6 +92,39 @@ void main() {
     },
   );
 
+  if (kIsWeb) {
+    GitHubAppApi returning(String target) => GitHubAppApi(
+      client,
+      'team',
+      authorize: (url) async => Uri.base
+          .resolve(target)
+          .replace(
+            fragment: "state=${url.queryParameters['state']}&code=test",
+          ),
+    );
+
+    test('Firebase Hosting clean URL completes the Web exchange', () async {
+      final result = await returning('/github-auth').authenticate();
+      expect(result?.reference, 'reference');
+      expect(posts.single['code'], 'test');
+    });
+
+    for (final target in [
+      '/github-auth/',
+      '/other/github-auth',
+      '/github-auth.html.extra',
+      'https://other.example.test/github-auth',
+    ]) {
+      test('Web rejects a matching state from $target', () async {
+        await expectLater(
+          returning(target).authenticate(),
+          throwsFormatException,
+        );
+        expect(posts, isEmpty);
+      });
+    }
+  }
+
   test(
     'an HTTPS callback on the API host cannot replace the Web or native return',
     () async {

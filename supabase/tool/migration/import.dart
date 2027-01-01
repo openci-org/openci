@@ -9,7 +9,8 @@ import 'package:postgres/postgres.dart';
 import 'package:supabase/supabase.dart'
     show GoTrueAdminApi, AdminUserAttributes;
 
-import 'export.dart' show fromFirebase;
+import 'export.dart'
+    show FirebaseSecretReferences, fromFirebase, reviewedPendingOtpUids;
 
 typedef Json = Map<String, dynamic>;
 
@@ -59,8 +60,13 @@ class Report {
   };
 }
 
-void _validateTeam(Json team, Json secrets, bool apply) {
-  _str(team['id']);
+void _validateTeam(
+  Json team,
+  Json secrets,
+  FirebaseSecretReferences references,
+  bool apply,
+) {
+  final id = _str(team['id']);
   _str(team['name']);
   final members = (team['members'] as List).map(_str).toList();
   _check(members.isNotEmpty && members.toSet().length == members.length);
@@ -86,8 +92,8 @@ void _validateTeam(Json team, Json secrets, bool apply) {
   final names = <String>{};
   for (final s in _rows(team['secrets'])) {
     _check(names.add(_str(s['name'])) && !s.containsKey('value'));
-    _str(s['version']);
     final key = _str(s['ref']);
+    _check(references.claim(id, key) == s['version']);
     if (apply) {
       final value = secrets[key];
       _check(
@@ -170,21 +176,22 @@ Future<String?> _user(
   String project,
   Json row,
   bool apply,
+  bool pendingOtp,
 ) async {
   final uid = _str(row['uid']), email = _str(row['email']).trim().toLowerCase();
   final approved = row['supabaseId'];
+  if (pendingOtp && approved != null) return null;
   final args = [project, uid];
   final mapped = await db.execute(
-    r'''select reservation,user_id from private.firebase_users
+    r'''select reservation,user_id,provisioned from private.firebase_users
     where project=$1 and firebase_uid=$2''',
     parameters: args,
   );
   String? reservation = mapped.firstOrNull?[0] as String?;
   final previous = mapped.firstOrNull?[1] as String?;
   final candidates = await db.execute(
-    r'''select id, email_confirmed_at is not null
-    and (banned_until is null or banned_until<=now()) and not coalesce(is_anonymous,false),
-    raw_app_meta_data->>'genuineci_import' from auth.users
+    r'''select id, (banned_until is null or banned_until<=now()) and not coalesce(is_anonymous,false),
+    raw_app_meta_data->>'genuineci_import', email_confirmed_at is not null from auth.users
     where lower(email)=$1 and deleted_at is null''',
     parameters: [email],
   );
@@ -193,10 +200,21 @@ Future<String?> _user(
   if (candidates.isNotEmpty) {
     if (candidates.length != 1 || candidates.single[1] != true) return null;
     id = candidates.single[0] as String;
+    created = reservation != null && candidates.single[2] == reservation;
+    // A user may have completed OTP since the first attempt. Still require
+    // proof this exact reservation created the account, even on replay.
+    if (pendingOtp) {
+      if (!created ||
+          (previous == null && candidates.single[3] == true) ||
+          (previous != null && mapped.single[2] != true)) {
+        return null;
+      }
+    } else if (candidates.single[3] != true) {
+      return null;
+    }
     if (previous != null) {
       return previous == id && (approved == null || approved == id) ? id : null;
     }
-    created = reservation != null && candidates.single[2] == reservation;
     if ((approved != null && approved != id) ||
         (approved == null && !created)) {
       return null;
@@ -224,7 +242,7 @@ Future<String?> _user(
     final response = await admin!.createUser(
       AdminUserAttributes(
         email: email,
-        emailConfirm: true,
+        emailConfirm: !pendingOtp,
         appMetadata: {'genuineci_import': reservation},
       ),
     );
@@ -232,13 +250,18 @@ Future<String?> _user(
     created = true;
   }
   final linked = await db.execute(
-    r'''update private.firebase_users m set user_id=u.id,provisioned=$4
-    from auth.users u where m.reservation=$1 and m.user_id is null and u.id=$2
-    and lower(u.email)=$3 and u.deleted_at is null and u.email_confirmed_at is not null
-    and not coalesce(u.is_anonymous,false) and (u.banned_until is null or u.banned_until<=now())
+    r'''with account as (
+      select id,raw_app_meta_data from auth.users
+      where id=$2 and lower(email)=$3 and deleted_at is null
+        and case when $5 then $4 and email_confirmed_at is null else email_confirmed_at is not null end
+        and not coalesce(is_anonymous,false) and (banned_until is null or banned_until<=now())
+      for share
+    )
+    update private.firebase_users m set user_id=u.id,provisioned=$4
+    from account u where m.reservation=$1 and m.user_id is null
     and (not $4 or u.raw_app_meta_data->>'genuineci_import'=m.reservation::text)
     returning user_id''',
-    parameters: [reservation, id, email, created],
+    parameters: [reservation, id, email, created, pendingOtp],
   );
   return linked.isEmpty ? null : id;
 }
@@ -325,6 +348,7 @@ Future<void> _team(
   Map<String, String> users,
   Map<String, String> emails,
   Json values,
+  Set<String> pending,
 ) async {
   final row = await tx.execute(
     r'insert into public.teams(name) values($1) returning id',
@@ -340,10 +364,21 @@ Future<void> _team(
   for (final uid in uids) {
     final membership = await tx.execute(
       r'''insert into public.team_members(team_id,user_id)
-      select $1,id from auth.users where id=$2 and lower(email)=$3 and email_confirmed_at is not null
-        and deleted_at is null and (banned_until is null or banned_until<=now())
-        and not coalesce(is_anonymous,false) returning user_id''',
-      parameters: [teamId, users[uid], emails[uid]],
+      select $1,u.id from auth.users u join private.firebase_users f on f.user_id=u.id
+        where u.id=$2 and lower(u.email)=$3 and f.project=$4 and f.firebase_uid=$5
+        and case when $6 then f.provisioned and u.raw_app_meta_data->>'genuineci_import'=f.reservation::text
+          else u.email_confirmed_at is not null end
+        and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
+        and not coalesce(u.is_anonymous,false)
+        for share of u,f returning user_id''',
+      parameters: [
+        teamId,
+        users[uid],
+        emails[uid],
+        project,
+        uid,
+        pending.contains(uid),
+      ],
     );
     _check(membership.length == 1);
   }
@@ -420,7 +455,9 @@ Future<Report> migrate(
   final secrets = (envelope['secrets'] ?? <String, dynamic>{}) as Json;
   _check(manifest['version'] == 1);
   final project = _str(manifest['project']);
+  final references = FirebaseSecretReferences(project);
   final users = _rows(manifest['users']);
+  final pending = reviewedPendingOtpUids(envelope, users);
   final teams = _rows(manifest['teams']);
   final counts = <String, int>{};
   void count(String key) => counts[key] = (counts[key] ?? 0) + 1;
@@ -434,7 +471,7 @@ Future<Report> migrate(
     count('email:${(row['email'] as String? ?? '').trim().toLowerCase()}');
   }
   for (final team in teams) {
-    _validateTeam(team, secrets, apply);
+    _validateTeam(team, secrets, references, apply);
     count('team:${_str(team['id'])}');
     for (final r in _rows(team['repositories'])) {
       count('repo:${r['host']}:${r['appId']}:${r['repositoryId']}');
@@ -449,7 +486,8 @@ Future<Report> migrate(
   for (final (i, row) in users.indexed) {
     final uid = _str(row['uid']),
         email = (row['email'] as String? ?? '').trim().toLowerCase();
-    if (row['emailVerified'] != true ||
+    final pendingOtp = pending.contains(uid);
+    if ((!pendingOtp && row['emailVerified'] != true) ||
         row['disabled'] != false ||
         email.length > 320 ||
         !_email.hasMatch(email) ||
@@ -460,7 +498,7 @@ Future<Report> migrate(
       report.quarantine.add('users[$i] unavailable or ambiguous');
       continue;
     }
-    final id = await _user(db, admin, project, row, apply);
+    final id = await _user(db, admin, project, row, apply, pendingOtp);
     if (id == null) {
       report.quarantine.add('users[$i] identity conflict');
       continue;
@@ -513,7 +551,9 @@ Future<Report> migrate(
     }
     if (apply) {
       try {
-        await db.runTx((tx) => _team(tx, project, team, ids, emails, secrets));
+        await db.runTx(
+          (tx) => _team(tx, project, team, ids, emails, secrets, pending),
+        );
       } on ServerException catch (e) {
         if (!{'23505', '23514', '23503', '22023', '54000'}.contains(e.code)) {
           rethrow;

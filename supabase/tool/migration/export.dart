@@ -3,6 +3,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 typedef _Row = Map<String, dynamic>;
 Never _invalid() =>
     throw const FormatException('Incomplete or ambiguous Firebase export');
@@ -44,6 +46,24 @@ List<_Row> _accounts(_Row input) {
   ];
 }
 
+/// Only the operator review may opt in a specific unverified Firebase UID.
+/// Reject stale approvals before creating any accounts.
+Set<String> reviewedPendingOtpUids(
+  Map<String, dynamic> input,
+  List<Map<String, dynamic>> users,
+) {
+  final selected = _object(input['review'])['pendingOtpUids'] ?? const [];
+  if (selected is! List) _invalid();
+  final ids = selected.map(_id).toSet();
+  if (ids.length != selected.length) _invalid();
+  final unverified = {
+    for (final user in users)
+      if (user['emailVerified'] == false) user['uid'],
+  };
+  if (!unverified.containsAll(ids)) _invalid();
+  return ids;
+}
+
 _Row _repo(_Row item, _Row review) {
   final api = Uri.parse(_id(item['githubApiBaseUrl']));
   if (api.scheme != 'https' ||
@@ -70,17 +90,43 @@ _Row _repo(_Row item, _Row review) {
   };
 }
 
-_Row _secret(_Row row, _Row review) {
+/// Match the Secret Manager resource created by ManagedSecretVault, including
+/// its team prefix. Validate before collecting values and again on import.
+class FirebaseSecretReferences {
+  FirebaseSecretReferences(this.project);
+
+  final String project;
+  final _claimed = <String>{};
+  static final _path = RegExp(
+    r'^projects/([a-z0-9-]+)/(?:locations/[a-z0-9-]+/)?secrets/'
+    r'openci-([0-9a-f]{16})-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
+    r'/versions/([1-9][0-9]*)$',
+  );
+
+  String claim(String teamId, String reference) {
+    final match = _path.firstMatch(reference);
+    final team = sha256
+        .convert(utf8.encode(teamId))
+        .toString()
+        .substring(0, 16);
+    if (match == null ||
+        match[1] != project ||
+        match[2] != team ||
+        !_claimed.add(reference)) {
+      _invalid();
+    }
+    return match[3]!;
+  }
+}
+
+_Row _secret(_Row row, _Row review, FirebaseSecretReferences references) {
   final reference = _id(row['secretVersionPath']);
-  final match = RegExp(
-    r'^projects/[^/]+/(?:locations/[^/]+/)?secrets/[^/]+/versions/([1-9][0-9]*)$',
-  ).firstMatch(reference);
-  if (match == null) _invalid();
+  final version = references.claim(_id(row['teamId']), reference);
   final policy = _object(_object(review['secretScopes'])[reference]);
   final scope = _id(policy['scope']);
   return {
     'name': _id(row['name']),
-    'version': match[1],
+    'version': version,
     'ref': reference,
     'scope': scope,
     if (scope != 'team') ...{
@@ -139,9 +185,12 @@ _Row _history(_Row job, _Row? run, List<_Row> logs) {
 /// Converts only the whitelisted schema fields. Raw hashes, provider claims,
 /// OAuth sessions, custom attributes and raw deployment credentials stay out.
 Map<String, dynamic> fromFirebase(Map<String, dynamic> bundle) {
+  final project = _id(bundle['project']);
+  final references = FirebaseSecretReferences(project);
   final data = bundle['dataConnect'] as _Row;
   final review = _object(bundle['review']);
   final users = _accounts(bundle);
+  final pending = reviewedPendingOtpUids(bundle, users);
   final teams = <String, _Row>{};
   for (final row in _rows(data['teams'])) {
     final id = _id(row['id']);
@@ -168,7 +217,7 @@ Map<String, dynamic> fromFirebase(Map<String, dynamic> bundle) {
     (team(repo)['repositories'] as List).add(_repo(repo, review));
   }
   for (final secret in _rows(data['secretReferences'])) {
-    (team(secret)['secrets'] as List).add(_secret(secret, review));
+    (team(secret)['secrets'] as List).add(_secret(secret, review, references));
   }
   final jobs = <String, _Row>{};
   for (final job in _rows(data['buildJobs'])) {
@@ -177,6 +226,7 @@ Map<String, dynamic> fromFirebase(Map<String, dynamic> bundle) {
     jobs[id] = job;
   }
   final runs = <String, _Row>{};
+  final numbers = <(String, int)>{}, ambiguous = <(String, int)>{};
   for (final run in _rows(data['buildRuns'])) {
     final id = _id(run['id']);
     if (runs.containsKey(id)) _invalid();
@@ -184,6 +234,8 @@ Map<String, dynamic> fromFirebase(Map<String, dynamic> bundle) {
     final owner = team(jobs[_id(run['buildJobId'])] ?? _invalid());
     if (run['runNumber'] != null) {
       final n = _number(run['runNumber']);
+      final key = (owner['id'] as String, n);
+      if (!numbers.add(key)) ambiguous.add(key);
       if (n > (owner['lastRunNumber'] as int)) owner['lastRunNumber'] = n;
     }
   }
@@ -196,31 +248,23 @@ Map<String, dynamic> fromFirebase(Map<String, dynamic> bundle) {
   for (final job in jobs.values) {
     final runId = job['latestRunId'];
     final run = runId == null ? null : runs[runId] ?? _invalid();
-    (team(job)['history'] as List).add(
-      _history(job, run, logs[runId] ?? []),
-    );
-  }
-  // Early Firebase runs were numbered within a job, not across the team.
-  // Keep history without inventing new numbers for collisions. The floor
-  // above still includes every attempt.
-  for (final team in teams.values) {
-    final history = _rows(team['history']);
-    final seen = <int>{}, ambiguous = <int>{};
-    for (final item in history) {
-      final number = item['number'];
-      if (number is int && !seen.add(number)) ambiguous.add(number);
+    final item = _history(job, run, logs[runId] ?? []);
+    // Early numbers were per job. A previous attempt may also have used
+    // this number, even though only the latest attempt will be displayed.
+    final owner = team(job);
+    if (ambiguous.contains((owner['id'], item['number']))) {
+      item.remove('number');
     }
-    for (final item in history) {
-      if (ambiguous.contains(item['number'])) item.remove('number');
-    }
+    (owner['history'] as List).add(item);
   }
   return {
     'manifest': {
       'version': 1,
-      'project': _id(bundle['project']),
+      'project': project,
       'users': users,
       'teams': teams.values.toList(),
     },
+    if (pending.isNotEmpty) 'review': {'pendingOtpUids': pending.toList()},
     if (bundle.containsKey('secrets')) 'secrets': bundle['secrets'],
   };
 }
@@ -231,7 +275,8 @@ Future<void> main() async {
   try {
     final source =
         jsonDecode(await stdin.transform(utf8.decoder).join()) as _Row;
-    final data = fromFirebase(source)['manifest'] as _Row;
+    final envelope = fromFirebase(source);
+    final data = envelope['manifest'] as _Row;
     final users = _rows(data['users']), teams = _rows(data['teams']);
     final counts = <String, int>{};
     for (final row in users) {
@@ -245,6 +290,9 @@ Future<void> main() async {
         'users': users.length,
         'disabled': users.where((u) => u['disabled'] != false).length,
         'unverified': users.where((u) => u['emailVerified'] != true).length,
+        if (envelope.containsKey('review'))
+          'pendingOtpReviewed':
+              (envelope['review']['pendingOtpUids'] as List).length,
         'missingEmail': users.where((u) => u['email'] == '').length,
         'duplicateEmailRows': users
             .where((u) => u['email'] != '' && counts[u['email']]! > 1)

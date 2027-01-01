@@ -56,13 +56,22 @@ For example, this synthetic bundle has no secret values.
 ```
 
 - Auth accepts `uid` or `localId`. Remove password hashes, provider tokens and
-  custom claims upstream. The converter discards them. Disabled, ambiguous,
-  unverified and missing addresses are quarantined along with their teams. Email
+  custom claims upstream. The converter discards them. Disabled, ambiguous or
+  missing addresses quarantine the associated accounts and teams. Email
   comparisons ignore case and surrounding spaces. Verify ownership separately
   before mapping an existing confirmed Supabase user through
   `review.supabaseUserIds[uid]` (target UUID). Account creation uses Auth admin
   with a confirmed email, no password, and an operator-only reservation in
   `app_metadata` for interrupted imports. Users sign in via email OTP.
+- Unverified users and their teams are quarantined by default. To require
+  first-login verification for specific unverified users, include their exact
+  Firebase UIDs in `review.pendingOtpUids`, for example `["user-b"]`. Review
+  ownership carefully since the holder of that mailbox can claim the team's
+  membership. Ensure email confirmation is enabled and OTP works before import.
+  The importer creates unconfirmed accounts without passwords, sessions or
+  emails, including users with no team. It restores any memberships immediately.
+  These UIDs cannot reuse an existing account or specify `supabaseUserIds`. A
+  retry requires the matching private reservation and Auth metadata.
 - Confirm the GitHub App and installation IDs, supplying reviewed `appId` and
   `installationId` overrides alongside `defaultBranch` when moving to a new App.
   Suspended/removed connections are ignored. Resolve installation-wide rows to
@@ -70,8 +79,13 @@ For example, this synthetic bundle has no secret values.
   Every imported repository starts with CI disabled and needs reauthorization.
 - For each `secretReferences` row provide `teamId`, `name` and the pinned
   `secretVersionPath` from Secret Manager. Under `review.secretScopes`, map each
-  full version path to `{"scope":"team"}` for an ordinary team secret. For
-  deployment credentials use e.g.
+  full version path to `{"scope":"team"}` for an ordinary team secret. The
+  converter and importer require a distinct numeric version path in the source
+  project for each entry. Check the managed secret ID
+  `openci-<team prefix>-<UUIDv4>` against the first 16 lowercase hexadecimal
+  characters of SHA-256 over the original UTF-8 team ID. Review any legacy
+  exceptions separately before accessing the secrets. For deployment credentials
+  use e.g.
   `{"scope":"release","repository":"example/app","workflows":["genuineci/release.dart"]}`.
   Hosting credentials require `"scope":"hosting"` and the production `branch`
   too. Verify the team and repository for each reference. Apply requires a
@@ -85,8 +99,10 @@ For example, this synthetic bundle has no secret values.
   no run. The next number is at least the source team's `runNumber` and greater
   than every supplied attempt. Ambiguous historical numbers stay empty. If
   omitting history, supply a reconciled next team number that accounts for older
-  per-job counters. Retain the original export for previous attempts, artifacts,
-  detailed step timing and historical billing records.
+  per-job counters. A missing number or one used by multiple attempts within a
+  team leaves the displayed number blank while preserving the terminal job.
+  Retain the original export for previous attempts, artifacts, detailed step
+  timing and historical billing records.
 - Omit `buildLogs` unless independently scrubbed and reviewed. Set
   `review.logsRedacted` to true only after that review. Logs are sorted by
   sequence. Expired logs and runs without an expiration are skipped. Retention

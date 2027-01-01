@@ -20,6 +20,7 @@ const redirects = [
 const githubEnv = [
   "SUPABASE_DB_URL",
   "GITHUB_APP_ID",
+  "GITHUB_MIGRATION_APP",
   "GITHUB_APP_SLUG",
   "GITHUB_APP_CLIENT_ID",
   "GITHUB_APP_CLIENT_SECRET",

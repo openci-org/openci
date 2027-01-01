@@ -149,4 +149,59 @@ void main() {
     services.last['GITHUB_API_BASE_URL'] = 'https://github.example.test/api/v3';
     expect(matchesInstallation(repos, services), isFalse);
   });
+
+  test(
+    'a single migration repo stays reserved and both keys stay isolated',
+    () {
+      const scope = '456:9:42:ee176b07-27ad-49a8-86cb-ed9cae6e140a';
+      const secret = 'GITHUB_MIGRATION_WEBHOOK_SECRET';
+      const key = 'GITHUB_MIGRATION_APP_PRIVATE_KEY';
+      const app = 'GITHUB_MIGRATION_APP';
+      (setup['github'] as Map<String, dynamic>).addAll({
+        app: scope,
+        secret: 'second-hook',
+        key: 'second\nkey',
+      });
+      generate();
+      final services = ['webhook', 'dashboard-api', 'build'].map(load).toList();
+      final [webhook, dashboard, worker] = services;
+      expect(webhook[secret], 'second-hook');
+      expect(worker[key], r'second\nkey');
+      expect(
+        dashboard.containsKey(secret) || dashboard.containsKey(key),
+        isFalse,
+      );
+      expect(worker.containsKey(secret) || webhook.containsKey(key), isFalse);
+      expect(checkGitHubServices(services), (
+        repositoryId: 42,
+        installationId: 9,
+      ));
+      bool eligible(int id, int installation) => matchesInstallation([
+        {
+          'host': 'github.com',
+          'appId': 123,
+          'repositoryId': id,
+          'installationId': installation,
+        },
+      ], services);
+      expect(eligible(42, 8), isFalse);
+      expect(eligible(41, 9), isFalse);
+      expect(eligible(41, 8), isTrue);
+      dashboard.remove(app);
+      expect(eligible(41, 8), isFalse);
+      dashboard[app] = scope;
+      webhook[secret] = webhook['GITHUB_WEBHOOK_SECRET']!;
+      expect(eligible(41, 8), isFalse);
+      webhook[secret] = 'second-hook';
+      worker.remove(key);
+      expect(eligible(41, 8), isFalse);
+    },
+  );
+
+  test('incomplete migration config fails before writing credentials', () {
+    setup['github']['GITHUB_MIGRATION_APP'] =
+        '456:9:42:ee176b07-27ad-49a8-86cb-ed9cae6e140a';
+    expect(generate, throwsFormatException);
+    expect(sandbox.listSync(), hasLength(1));
+  });
 }

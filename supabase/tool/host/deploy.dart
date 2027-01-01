@@ -143,6 +143,7 @@ Future<void> verifyHost({bool active = true}) async {
 }
 
 Future<void> deploy() async {
+  checkGitHubServices(gitHubServices());
   await dc(['config', '-q']);
   await dc(['build', 'planner']);
   await drain();
