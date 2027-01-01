@@ -4,6 +4,7 @@ import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../../generated/paths.g.dart';
 import '../../../generated/secrets.g.dart';
+import '../release_profile.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -19,10 +20,15 @@ Future<void> main() async {
         triggerPaths: [
           'apps/dashboard/android/**',
           'apps/dashboard/integration_test/**',
+          'apps/dashboard/lib/auth/**',
+          'apps/dashboard/lib/main.dart',
+          'apps/dashboard/lib/root.dart',
+          'apps/dashboard/lib/supabase/**',
           'apps/dashboard/test/**/*.dart',
           'packages/openci_integration_test/**',
           'packages/openci_workflow/**',
           'openci/apps/dashboard/integration_test/dashboard_e2e.dart',
+          'openci/apps/dashboard/release_profile.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.yaml',
@@ -34,10 +40,15 @@ Future<void> main() async {
         triggerPaths: [
           'apps/dashboard/android/**',
           'apps/dashboard/integration_test/**',
+          'apps/dashboard/lib/auth/**',
+          'apps/dashboard/lib/main.dart',
+          'apps/dashboard/lib/root.dart',
+          'apps/dashboard/lib/supabase/**',
           'apps/dashboard/test/**/*.dart',
           'packages/openci_integration_test/**',
           'packages/openci_workflow/**',
           'openci/apps/dashboard/integration_test/dashboard_e2e.dart',
+          'openci/apps/dashboard/release_profile.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.yaml',
@@ -68,6 +79,7 @@ Future<void> main() async {
   }
 
   await ci.runIntegrationTest(
+    dartDefines: dashboardRelease.defines,
     cacheBaseApk: true,
     targets: const [('integration_test/app_startup_test.dart', [])],
   );

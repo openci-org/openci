@@ -57,6 +57,21 @@ void main() {
       },
     );
 
+    test('rejects a public define shadowing a secret', () async {
+      await expectLater(
+        buildApk(
+          ci,
+          project: '${root.path}/app',
+          targets: const [
+            ('integration_test/home.dart', [Secret('HOME')]),
+          ],
+          dartDefines: const {'HOME': 'replacement'},
+          bundleRunnerCa: false,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('builds one ordered suite and combines secrets by key', () async {
       final app = '${root.path}/app';
       final flutter = await File('$app/flutter').writeAsString(r'''#!/bin/sh
@@ -79,6 +94,7 @@ printf '%s' "$defines" > defines-path
           (r'integration_test/$player.dart', [Secret('HOME'), Secret('PATH')]),
         ],
         flavor: 'prod',
+        dartDefines: const {'API_URL': 'https://example.test'},
         bundleRunnerCa: false,
         flutter: flutter.path,
       );
@@ -98,7 +114,8 @@ printf '%s' "$defines" > defines-path
       );
       final defines =
           jsonDecode(await File('$app/defines').readAsString()) as Map;
-      expect(defines.keys, unorderedEquals(['PATH', 'HOME']));
+      expect(defines.keys, unorderedEquals(['PATH', 'HOME', 'API_URL']));
+      expect(defines['API_URL'], 'https://example.test');
       expect(
         File(await File('$app/defines-path').readAsString()).existsSync(),
         isFalse,

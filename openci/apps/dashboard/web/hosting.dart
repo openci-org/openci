@@ -2,6 +2,7 @@ import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../../generated/paths.g.dart';
 import '../../../generated/secrets.g.dart';
+import '../release_profile.dart';
 
 Future<void> main() async {
   final ci = await OpenCI.init(
@@ -21,6 +22,7 @@ Future<void> main() async {
           'firebase/.firebaserc',
           'packages/openci_shared/**',
           'openci/apps/dashboard/web/hosting.dart',
+          'openci/apps/dashboard/release_profile.dart',
           'openci/generated/**',
           'supabase/functions/_shared/hosting_preview.ts',
           '**/pubspec.yaml',
@@ -39,6 +41,7 @@ Future<void> main() async {
           'firebase/.firebaserc',
           'packages/openci_shared/**',
           'openci/apps/dashboard/web/hosting.dart',
+          'openci/apps/dashboard/release_profile.dart',
           'openci/generated/**',
           '**/pubspec.yaml',
           'pubspec.lock',
@@ -54,7 +57,11 @@ Future<void> main() async {
     fileName: 'firebase_options.dart',
     base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
-  await ci.flutter.buildWeb(wasm: true, noPub: true);
+  await ci.flutter.buildWeb(
+    dartDefines: dashboardRelease.defines,
+    wasm: true,
+    noPub: true,
+  );
   switch (ci.context) {
     case PullRequestContext(:final number):
       final preview = await ci.firebaseHosting.deployPreview(

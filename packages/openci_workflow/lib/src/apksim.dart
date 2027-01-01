@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'apk_builder.dart';
 import 'cache/cache_client.dart';
 import 'cache/lightning_helper.dart';
+import 'define_file.dart';
 import 'flutter/flutter_version.dart';
 import 'open_ci.dart';
 import 'workflow_context.dart';
@@ -15,6 +16,7 @@ Future<void> runIntegrationTest(
   required String project,
   required List<IntegrationTestTarget> targets,
   String? flavor,
+  Map<String, String> dartDefines = const {},
   required bool bundleRunnerCa,
   required bool cacheBaseApk,
 }) async {
@@ -24,6 +26,7 @@ Future<void> runIntegrationTest(
     project: project,
     targets: targets,
     flavor: flavor,
+    dartDefines: dartDefines,
     bundleRunnerCa: bundleRunnerCa,
     cacheBaseApk: cacheBaseApk,
   );
@@ -86,6 +89,7 @@ Future<String> buildApk(
   required String project,
   required List<IntegrationTestTarget> targets,
   String? flavor,
+  Map<String, String> dartDefines = const {},
   required bool bundleRunnerCa,
   bool cacheBaseApk = false,
   String flutter = 'flutter',
@@ -96,7 +100,15 @@ Future<String> buildApk(
   final suffix = flavor == null ? '' : '-${flavor.toLowerCase()}';
   final apk = '$project/build/app/outputs/flutter-apk/app$suffix-debug.apk';
   final secrets = targets.expand((entry) => entry.$2).toList();
-  final defines = secrets.isEmpty ? null : await ci.createEnvFile(secrets);
+  if (secrets.any((secret) => dartDefines.containsKey(secret.key))) {
+    throw ArgumentError('A Dart define cannot override a secret.');
+  }
+  final defines = secrets.isEmpty && dartDefines.isEmpty
+      ? null
+      : await createDefineFile({
+          ...dartDefines,
+          for (final secret in secrets) secret.key: secret.value,
+        });
   Directory? suite;
   try {
     var target = targets.first.$1;

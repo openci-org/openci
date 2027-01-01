@@ -3,6 +3,8 @@ import 'dart:isolate';
 
 import 'package:test/test.dart';
 
+import '../../../../apps/dashboard/release_profile.dart';
+
 void main() {
   test(
     'builds an unsigned Dashboard archive without a Lightning runner',
@@ -18,7 +20,7 @@ test -s lib/firebase_options.dart
 test -s ios/Runner/GoogleService-Info.plist
 case "$*" in
   'pub get --enforce-lockfile') touch .resolved ;;
-  'build ipa --release --no-codesign --build-number 42')
+  "build ipa --release --no-codesign --build-number 42$EXPECTED_DEFINES")
     test -f .resolved
     app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
     mkdir -p "$app"
@@ -42,6 +44,9 @@ esac
         environment: {
           'PATH': '${dir.path}:/usr/bin:/bin',
           'OPENCI_RUN_NUMBER': '42',
+          'EXPECTED_DEFINES': dashboardRelease.defines.entries
+              .map((e) => ' --dart-define ${e.key}=${e.value}')
+              .join(),
           'FIREBASE_OPTIONS_DART_BASE64': 'e30=',
           'GOOGLE_SERVICE_INFO_PLIST_BASE64': 'e30=',
         },
