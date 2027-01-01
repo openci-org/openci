@@ -113,7 +113,7 @@ class StatusCommand extends Command<int> {
         return null;
       }
       if (profile != null &&
-          profile.authType == 'firebase' &&
+          profile.hasUserSession &&
           profile.token.trim().isNotEmpty &&
           _isValidServer(profile.serverUrl)) {
         return profile;

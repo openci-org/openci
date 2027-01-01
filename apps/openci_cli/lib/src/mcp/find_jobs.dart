@@ -101,6 +101,16 @@ Future<Map<String, Object?>> findJobs(
   final search = _JobSearch.parse(args);
   final cursor = (args['cursor'] as String?)?.split(':');
   final offset = cursor == null ? 0 : int.parse(cursor.last);
+  if (api.supabase case final supabase?) {
+    final rows = await supabase.find(
+      origin: search.origin,
+      repository: '${search.owner}/${search.repo}',
+      pull: search.pullRequest,
+      commit: search.commit,
+      offset: offset,
+    );
+    return _page(rows, offset);
+  }
   if (cursor?.first == 'team') return _searchTeamPage(api, search, offset);
 
   try {
@@ -115,19 +125,21 @@ Future<Map<String, Object?>> findJobs(
       'limit': _resultLimit + 1,
     });
     final matches = (data['jobs'] as List).cast<Map<String, dynamic>>();
-    return {
-      'jobs': [
-        for (final job in matches.take(_resultLimit))
-          JobSummary.fromJson(job).toJson(),
-      ],
-      if (matches.length > _resultLimit)
-        'next_cursor': 'jobs:${offset + _resultLimit}',
-    };
+    return _page(matches, offset);
   } on BuildQueryUnavailable {
     if (cursor != null) rethrow;
     return _searchTeamPage(api, search, 0);
   }
 }
+
+Map<String, Object?> _page(List<Map<String, dynamic>> matches, int offset) => {
+  'jobs': [
+    for (final job in matches.take(_resultLimit))
+      JobSummary.fromJson(job).toJson(),
+  ],
+  if (matches.length > _resultLimit)
+    'next_cursor': 'jobs:${offset + _resultLimit}',
+};
 
 /// Older deployments only offer the paginated team list. Preserve the first
 /// unread offset even if one team page contains more matches than we return.

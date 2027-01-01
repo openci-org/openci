@@ -43,6 +43,32 @@ class _Output implements Stdout {
 }
 
 void main() {
+  test('sends the email before reading the OTP without echo', () async {
+    final input = _Input();
+    addTearDown(input.controller.close);
+    var sent = false;
+    final result = await readLoginCredentials(
+      input: input,
+      interruptSignals: const Stream.empty(),
+      sendOtp: (email) async {
+        expect(email, 'user@example.test');
+        sent = true;
+      },
+      output: _Output((message) {
+        if (message == t.login.emailPrompt) {
+          input.controller.add(utf8.encode('user@example.test\n'));
+        } else if (message == t.login.otpPrompt) {
+          expect(sent, isTrue);
+          expect(input.echoMode, isFalse);
+          input.controller.add(utf8.encode('001205\n'));
+        }
+        expect(message.toString(), isNot(contains('001205')));
+      }),
+    );
+    expect(result?.password, '001205');
+    expect(input.echoMode, isTrue);
+  });
+
   test(
     'hides the password, trims the email and restores terminal echo',
     () async {

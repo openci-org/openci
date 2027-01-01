@@ -1,13 +1,14 @@
 import 'package:http/http.dart' as http;
 
 import '../auth/firebase_auth_client.dart';
+import '../auth/supabase_api.dart';
 import 'credential_config.dart';
 import 'credential_store.dart';
 
 Future<AuthProfile?> readAuthenticatedProfile(CredentialStore store) async {
   final config = await store.get();
   final profile = config.profiles[config.activeProfile];
-  if (profile == null || profile.authType != 'firebase') return profile;
+  if (profile == null || !profile.hasUserSession) return profile;
 
   final expiresAt = profile.expiresAt;
   if (profile.token.isNotEmpty &&
@@ -16,6 +17,21 @@ Future<AuthProfile?> readAuthenticatedProfile(CredentialStore store) async {
         DateTime.now().toUtc().add(const Duration(minutes: 1)),
       )) {
     return profile;
+  }
+  if (profile.isSupabase) {
+    final client = http.Client();
+    try {
+      final updated = await SupabaseApi(profile, client).refresh();
+      final latest = await store.get();
+      if (latest.activeProfile != config.activeProfile ||
+          latest.profiles[config.activeProfile] != profile) {
+        throw const SupabaseRequestException(401);
+      }
+      await store.saveProfile(config.activeProfile, updated, setActive: false);
+      return updated;
+    } finally {
+      client.close();
+    }
   }
   if (profile.firebaseApiKey.isEmpty || profile.refreshToken.isEmpty) {
     throw const FirebaseAuthException();
