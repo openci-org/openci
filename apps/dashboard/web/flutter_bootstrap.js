@@ -2,6 +2,17 @@
 {{flutter_build_config}}
 
 (() => {
+  // An older WebAssembly binary can keep the previous login flow alive for
+  // an hour. Load the compiler's matching Wasm and JS runtime as a pair.
+  const { builds, wasmHashes } = _flutter.buildConfig;
+  for (const build of builds) {
+    const hash = wasmHashes?.[build.mainWasmPath];
+    if (hash && build.jsSupportRuntimePath) {
+      build.mainWasmPath += "?v=" + hash;
+      build.jsSupportRuntimePath += "?v=" + hash;
+    }
+  }
+
   const loader = document.getElementById("app-loader");
   let loaderHidden = false;
 
