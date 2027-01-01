@@ -311,12 +311,40 @@ void main() {
     }
   });
 
+  test('preserves genuineci paths and their trigger filters', () async {
+    const path = 'genuineci/apps/mobile/ci.dart';
+    const source =
+        """
+      void main() {
+        OpenCI.init(
+          workflowName: 'mobile',
+          ciTriggers: [CITrigger.push(branch: 'develop', triggerPaths: ['$path'])],
+        );
+      }
+    """;
+    final response = await request(
+      [file(path, source)],
+      event: 'push',
+      changes: [path],
+    );
+    expect(response.statusCode, 200);
+    final jobs = jsonDecode(await response.readAsString())['workflows'] as List;
+    expect(jobs.single['path'], path);
+    expect(jobs.single['skipped'], isFalse);
+  });
+
   test(
     'rejects ambiguous paths, malformed contents and excessive sizes',
     () async {
       final ci = file('openci/ci.dart', 'void main() {}');
+      final primary = file('genuineci/check.dart', 'void main() {}');
       for (final files in [
         [ci, ci],
+        [ci, primary],
+        [primary, ci],
+        [file('genuineci/../escape.dart', '')],
+        [file('genuineci/generated/paths.g.dart', '')],
+        [file('genuineci-extra/ci.dart', '')],
         [file('openci/../escape.dart', '')],
         [file('openci/generated/paths.g.dart', '')],
         [file('openci/ci.dart', 'x' * (256 * 1024 + 1))],
