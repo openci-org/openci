@@ -1,7 +1,12 @@
 // Every field is embedded in public binaries. Change this profile in a reviewed
 // release PR only after migrating accounts and validating the intended origin.
 // Revert to DashboardReleaseProfile.firebase() to build the existing client.
-const dashboardRelease = DashboardReleaseProfile.firebase();
+const dashboardRelease = DashboardReleaseProfile.supabase(
+  origin: 'https://countryroad.tail4beb18.ts.net',
+  publishableKey:
+      'sb_publishable_e6813b224d17a45d4cf5066b105b0a0cf07d3a0867ffa763',
+  cloudBilling: true,
+);
 
 class DashboardReleaseProfile {
   const DashboardReleaseProfile.firebase()
