@@ -2,7 +2,14 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-typedef BuildStep = ({String id, int position, String status, int? exitCode});
+typedef BuildStep = ({
+  String id,
+  int position,
+  String status,
+  int? exitCode,
+  DateTime? started,
+  DateTime? finished,
+});
 typedef BuildPreview = ({Uri url, DateTime expiresAt});
 
 class BuildJob {
@@ -16,15 +23,20 @@ class BuildJob {
       pullRequest = row['pull_request_number'],
       runNumber = row['run_number'],
       sha = row['head_sha'],
-      created = DateTime.parse(row['created_at']).toLocal();
+      created = DateTime.parse(row['created_at']).toLocal(),
+      finished = _timestamp(row['finished_at']);
 
   final String id, status, name;
   final String? repository, branch, sha;
   final int? pullRequest, runNumber;
   final DateTime created;
+  final DateTime? finished;
   final bool cancelling;
   bool get active => status == 'queued' || status == 'running';
 }
+
+DateTime? _timestamp(String? value) =>
+    value == null ? null : DateTime.tryParse(value)?.toLocal();
 
 typedef BuildDetail = ({BuildJob job, List<BuildStep> steps});
 typedef LogPage = ({int? before, List<Map<String, dynamic>> entries});
@@ -51,7 +63,7 @@ class SupabaseBuilds {
   final String _teamId;
   static const _fields =
       'id,status,cancel_requested_at,repository_full_name,workflow_name,'
-      'branch,pull_request_number,head_sha,created_at,run_number';
+      'branch,pull_request_number,head_sha,created_at,finished_at,run_number';
 
   Stream<List<BuildJob>> recent() => _watch(() async {
     final rows = await _client
@@ -67,7 +79,7 @@ class SupabaseBuilds {
     final row = await _client
         .from('build_jobs')
         .select(
-          '$_fields,build_runs(build_steps(id,position,status,exit_code))',
+          '$_fields,build_runs(build_steps(id,position,status,exit_code,started_at,finished_at))',
         )
         .eq('team_id', _teamId)
         .eq('id', id)
@@ -83,6 +95,8 @@ class SupabaseBuilds {
           position: step['position'] as int,
           status: step['status'] as String,
           exitCode: step['exit_code'] as int?,
+          started: _timestamp(step['started_at']),
+          finished: _timestamp(step['finished_at']),
         ),
     ]..sort((a, b) => a.position.compareTo(b.position));
     return (job: BuildJob(row), steps: steps);

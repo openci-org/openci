@@ -130,6 +130,7 @@ extension type const WorkspaceRoot$Apps$Dashboard$Lib._(String _path) implements
   WorkspaceDirectory get auth => const WorkspaceDirectory("apps/dashboard/lib/auth");
   WorkspaceDirectory get billing => const WorkspaceDirectory("apps/dashboard/lib/billing");
   WorkspaceRoot$Apps$Dashboard$Lib$BuildLogs get buildLogs => const WorkspaceRoot$Apps$Dashboard$Lib$BuildLogs._("apps/dashboard/lib/build_logs");
+  WorkspaceDirectory get dashboard => const WorkspaceDirectory("apps/dashboard/lib/dashboard");
   WorkspaceDirectory get github => const WorkspaceDirectory("apps/dashboard/lib/github");
   WorkspaceDirectory get i18n => const WorkspaceDirectory("apps/dashboard/lib/i18n");
   WorkspaceDirectory get secretManager => const WorkspaceDirectory("apps/dashboard/lib/secret_manager");
@@ -189,8 +190,11 @@ extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcworkspace$Xcshar
 extension type const WorkspaceRoot$Apps$Dashboard$Test._(String _path) implements WorkspaceDirectory {
   WorkspaceRoot$Apps$Dashboard$Test$Auth get auth => const WorkspaceRoot$Apps$Dashboard$Test$Auth._("apps/dashboard/test/auth");
   WorkspaceDirectory get billing => const WorkspaceDirectory("apps/dashboard/test/billing");
+  WorkspaceDirectory get buildLogs => const WorkspaceDirectory("apps/dashboard/test/build_logs");
+  WorkspaceDirectory get dashboard => const WorkspaceDirectory("apps/dashboard/test/dashboard");
   WorkspaceDirectory get github => const WorkspaceDirectory("apps/dashboard/test/github");
   WorkspaceDirectory get helpers => const WorkspaceDirectory("apps/dashboard/test/helpers");
+  WorkspaceDirectory get secretManager => const WorkspaceDirectory("apps/dashboard/test/secret_manager");
   WorkspaceDirectory get team => const WorkspaceDirectory("apps/dashboard/test/team");
   WorkspaceDirectory get utilities => const WorkspaceDirectory("apps/dashboard/test/utilities");
 }
@@ -422,6 +426,7 @@ extension type const WorkspaceRoot$Supabase$Functions._(String _path) implements
   WorkspaceDirectory get githubWebhook => const WorkspaceDirectory("supabase/functions/github-webhook");
   WorkspaceDirectory get health => const WorkspaceDirectory("supabase/functions/health");
   WorkspaceDirectory get teamSecrets => const WorkspaceDirectory("supabase/functions/team-secrets");
+  WorkspaceDirectory get workflowAi => const WorkspaceDirectory("supabase/functions/workflow-ai");
 }
 
 extension type const WorkspaceRoot$Supabase$Planner._(String _path) implements WorkspaceDirectory {

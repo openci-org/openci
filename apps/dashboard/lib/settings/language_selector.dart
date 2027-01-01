@@ -4,6 +4,19 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+Future<void> showLanguageSelector(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    content: const SizedBox(width: 320, child: LanguageSelector()),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.t.common.close),
+      ),
+    ],
+  ),
+);
+
 class LanguageSelector extends HookConsumerWidget {
   const LanguageSelector({super.key});
 

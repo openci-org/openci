@@ -27,7 +27,37 @@ class SecretLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final inset = list == null ? 20.0 : 16.0;
+    final listing = list != null;
+    final team = Padding(
+      padding: listing
+          ? const EdgeInsets.fromLTRB(16, 0, 24, 8)
+          : EdgeInsets.fromLTRB(20, 12, 20, modal ? 16 : 24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: listing ? 48 : 28),
+        child: Row(
+          children: [
+            Icon(Icons.groups_outlined, color: colors.primary, size: 22),
+            SizedBox(width: listing ? 12 : 10),
+            Expanded(
+              child: Text(
+                teamName,
+                style: theme.textTheme.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final footer = Padding(
+      padding: EdgeInsets.fromLTRB(20, listing ? 8 : 16, 20, modal ? 12 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: actions,
+      ),
+    );
+
     return PopScope(
       canPop: !busy,
       child: Scaffold(
@@ -39,7 +69,7 @@ class SecretLayout extends StatelessWidget {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
                     child: Row(
                       children: [
                         SizedBox.square(
@@ -64,63 +94,49 @@ class SecretLayout extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(inset, 12, inset, 0),
-                          sliver: SliverList.list(
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.groups_outlined,
-                                    color: colors.primary,
-                                    size: 22,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      teamName,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(height: 1.75),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: modal || list != null ? 16 : 24),
-                              ...children,
-                            ],
-                          ),
-                        ),
-                        ?list,
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (center != null)
-                                Expanded(child: Center(child: center))
-                              else
-                                const Spacer(),
-                              Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  20,
-                                  16,
-                                  20,
-                                  modal ? 12 : 24,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Keep the team and Add action visible for long lists.
+                        // Forms and short windows scroll as a unit with the keyboard.
+                        final pinned = listing && constraints.maxHeight >= 280;
+                        final scroll = CustomScrollView(
+                          slivers: [
+                            if (!pinned) SliverToBoxAdapter(child: team),
+                            if (children.isNotEmpty)
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
                                 ),
+                                sliver: SliverList.list(children: children),
+                              ),
+                            ?list,
+                            if (center != null || !pinned)
+                              SliverFillRemaining(
+                                hasScrollBody: false,
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
-                                  children: actions,
+                                  children: [
+                                    if (center != null)
+                                      Expanded(child: Center(child: center))
+                                    else
+                                      const Spacer(),
+                                    if (!pinned) footer,
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
+                          ],
+                        );
+                        if (!pinned) return scroll;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            team,
+                            Expanded(child: scroll),
+                            footer,
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],

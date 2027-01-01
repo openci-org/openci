@@ -85,6 +85,9 @@ class TranslationsJa extends Translations
   late final _Translations$language$ja language = _Translations$language$ja._(
     _root,
   );
+  @override
+  late final _Translations$flowEditor$ja flowEditor =
+      _Translations$flowEditor$ja._(_root);
 }
 
 // Path: common
@@ -134,15 +137,47 @@ class _Translations$auth$ja extends Translations$auth$en {
   @override
   String get signInSubtitle => 'アカウントにサインイン';
   @override
-  String get otpTeamHint => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。';
+  String get otpTeamHint => '6桁の認証コードをメールで送ります。\n認証が完了するとチームを作成します。';
   @override
   String get email => 'メールアドレス';
   @override
-  String get login => 'ログイン';
+  String get login => 'サインイン';
   @override
   String get termsOfService => '利用規約';
   @override
   String get operationFailed => '認証を完了できませんでした。もう一度お試しください。';
+  @override
+  String get createAccount => 'アカウントを作成';
+  @override
+  String get register => 'アカウント登録';
+  @override
+  String get welcomeBack => 'おかえりなさい';
+  @override
+  String get signInHint => '登録したメールアドレスに\n6桁の認証コードを送ります。';
+  @override
+  String get switchToLogin => '登録済みの方はサインイン';
+  @override
+  String get switchToRegister => '初めての方はアカウント登録';
+  @override
+  String termsAgreement({required Object terms}) => '${terms}に同意する';
+  @override
+  String get enterCode => '認証コードを入力';
+  @override
+  String get codeSent => '6桁のコードを次のアドレスに送りました。';
+  @override
+  String get changeEmail => '変更';
+  @override
+  String get verifyRegistration => '認証して登録';
+  @override
+  String get codeExpiry => 'コードの有効期限は送信から10分です。';
+  @override
+  String get invalidCode => 'コードが違うか、有効期限が切れています。';
+  @override
+  String get codeResent => '新しいコードを送りました。10分間有効です。';
+  @override
+  String get resendCode => 'コードを再送';
+  @override
+  String get checkInbox => '受信トレイをご確認ください';
 }
 
 // Path: secrets
@@ -316,7 +351,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   String get emailVerificationRequired =>
       '他のチームに参加するにはメールアドレスの確認が必要です。確認メール内のリンクを開いてください。';
   @override
-  String get sendVerificationEmail => '確認メールを送信';
+  String get sendVerificationEmail => '認証コードを送信';
   @override
   String get refreshEmailVerification => '確認状態を更新';
   @override
@@ -332,7 +367,7 @@ class _Translations$settings$ja extends Translations$settings$en {
   @override
   String get appVersion => 'アプリバージョン';
   @override
-  String get logout => 'ログアウト';
+  String get logout => 'サインアウト';
   @override
   String get logoutSuccess => 'ログアウトしました';
   @override
@@ -364,6 +399,24 @@ class _Translations$settings$ja extends Translations$settings$en {
   String get logoutDescription => '現在のアカウントからサインアウト';
   @override
   String get teamLoadFailed => 'チーム情報を読み込めませんでした';
+  @override
+  String get flows => 'フロー';
+  @override
+  String get repositories => 'フローとリポジトリ';
+  @override
+  String get connections => '接続';
+  @override
+  String get services => 'サービスとシークレット';
+  @override
+  String get appAccount => 'アプリとアカウント';
+  @override
+  String get confirmLogout => 'サインアウトしますか？';
+  @override
+  String get logoutHint => 'サインアウトしても、チームの接続と実行中のフローはそのまま維持されます。';
+  @override
+  String get flowHint => 'フローの作成・編集と実行結果';
+  @override
+  String get connectionHint => 'GitHubと連携すると、このチームのフローを確認できます。';
 }
 
 // Path: githubApp
@@ -803,7 +856,7 @@ class _Translations$logs$ja extends Translations$logs$en {
   @override
   String get jobNotFound => 'ビルドジョブが見つかりません';
   @override
-  String get detailTitle => 'CI/CD詳細ログ';
+  String get detailTitle => '実行ログ';
   @override
   String get openPreview => 'プレビューを開く';
   @override
@@ -848,6 +901,28 @@ class _Translations$logs$ja extends Translations$logs$en {
   @override
   String get retryWaitingPreviousLogs =>
       '再実行の開始を待っています。前回のログを表示中です。新しい実行が始まると自動で切り替わります。';
+  @override
+  String get history => '実行履歴';
+  @override
+  String get recent => '最近の実行';
+  @override
+  String get earlier => 'これまでの実行';
+  @override
+  String get usage => '利用状況';
+  @override
+  String get live => 'ライブ';
+  @override
+  String get expand => '全画面で表示';
+  @override
+  String get expandAll => 'すべて展開';
+  @override
+  String get collapseAll => 'すべて閉じる';
+  @override
+  String stepCount({required Object count}) => '${count}ステップ';
+  @override
+  String get search => '表示中のログを検索';
+  @override
+  String get noMatches => '一致するログがありません';
 }
 
 // Path: billing
@@ -860,7 +935,7 @@ class _Translations$billing$ja extends Translations$billing$en {
 
   // Translations
   @override
-  String get title => '課金';
+  String get title => '利用状況と料金';
   @override
   String get signInRequired => 'Cloudにサインインすると、このページを利用できます。';
   @override
@@ -935,6 +1010,18 @@ class _Translations$billing$ja extends Translations$billing$en {
   String get launchFailed => 'Stripeを開けませんでした。もう一度お試しください。';
   @override
   String get operationFailed => '課金処理を完了できませんでした。時間をおいてもう一度お試しください。';
+  @override
+  String get hint => '利用料・支払い方法';
+  @override
+  String get estimateLabel => '税込見込額';
+  @override
+  String estimateValue({required Object amount}) => '${amount}円';
+  @override
+  String get breakdown => '料金の内訳';
+  @override
+  String get timeLabel => '課金対象の利用時間';
+  @override
+  String timeValue({required Object minutes}) => '${minutes}分';
 }
 
 // Path: language
@@ -952,6 +1039,149 @@ class _Translations$language$ja extends Translations$language$en {
   String get system => '端末の設定に合わせる';
   @override
   String get saveFailed => '言語設定を保存できませんでした。もう一度お試しください。';
+}
+
+// Path: flowEditor
+class _Translations$flowEditor$ja extends Translations$flowEditor$en {
+  _Translations$flowEditor$ja._(TranslationsJa root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsJa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get create => 'フローを作成';
+  @override
+  String get drafts => 'チームの下書き';
+  @override
+  String get selectRepo => 'リポジトリを選択';
+  @override
+  String get draftLoadFailed => '下書きを取得できませんでした。';
+  @override
+  String get recent => '最近実行したフロー';
+  @override
+  String get name => 'フロー名';
+  @override
+  String get path => 'ファイルの保存先';
+  @override
+  String get pathHint =>
+      '既存のフォルダに合わせてください。genuineci/ を作ると openci/ のフローは読み込まれなくなります。';
+  @override
+  String get pathError => 'genuineci/ または openci/ 配下の有効な .dart ファイル名を指定してください。';
+  @override
+  String get branch => '対象ブランチ';
+  @override
+  String get branchError => '英数字と . _ / - で有効なブランチ名を入力してください。';
+  @override
+  String get nameError => '1〜64文字の名前を入力してください。';
+  @override
+  String get details => 'フローの設定';
+  @override
+  String get save => '下書きを保存';
+  @override
+  String get saved => '保存済み';
+  @override
+  String get conflict =>
+      '同じパスの下書きが既にあるか、他のメンバーが変更しました。コードをコピーしてから一覧を再読み込みしてください。';
+  @override
+  String get deleteDraft => '下書きを削除';
+  @override
+  String get deleteHint => 'チームの下書きを削除します。GitHubのファイルはそのまま残ります。';
+  @override
+  String get discardTitle => '変更を破棄しますか？';
+  @override
+  String get discardHint => '保存していない変更は失われます。';
+  @override
+  String get discard => '破棄';
+  @override
+  String get diagram => 'フロー';
+  @override
+  String get code => 'コード';
+  @override
+  String get copy => 'コードをコピー';
+  @override
+  String get copied => 'コードをコピーしました。';
+  @override
+  String get publishHint =>
+      'リポジトリのルートで flutter pub add --dev openci_workflow を実行し、上のファイルと依存関係をPRに含めます。マージ前に実行権限とブランチを確認してください。';
+  @override
+  String get openRepo => 'GitHubで開く';
+  @override
+  String get draftHint => '下書きはチームで共有されます。GitHubへの反映手順は「コード」で確認できます。';
+  @override
+  String get push => 'プッシュ時';
+  @override
+  String get pr => 'プルリクエスト時';
+  @override
+  String get noSteps => '実行しない';
+  @override
+  String get emptySteps => 'ステップを追加すると、このイベントで実行されます。';
+  @override
+  String get addStep => 'ステップを追加';
+  @override
+  String get remove => 'ステップを削除';
+  @override
+  String get up => '上へ移動';
+  @override
+  String get down => '下へ移動';
+  @override
+  String get lastStep => 'フローには1つ以上のステップが必要です。';
+  @override
+  String get mac => 'iOSを含むため、このフローはすべてmacOSで実行されます。';
+  @override
+  String get format => 'フォーマットの確認';
+  @override
+  String get analyze => '静的解析';
+  @override
+  String get test => '単体テスト';
+  @override
+  String get apk => 'Android ビルド（APK）';
+  @override
+  String get web => 'Web ビルド';
+  @override
+  String get ios => 'iOS ビルド（署名なし）';
+  @override
+  String get ai => 'AIで編集';
+  @override
+  String get update => 'フローを更新';
+  @override
+  String get request => '変更したいこと';
+  @override
+  String get example => 'PRに静的解析と単体テストを追加';
+  @override
+  String get webExample => 'プッシュ時にWebビルドを追加';
+  @override
+  String get current => '現在の設定';
+  @override
+  String get share =>
+      '変更の依頼文、対象ブランチ、イベントごとのステップをGoogle Geminiに送ります。認証情報やソースコードを入力しないでください。';
+  @override
+  String get ask => '送信して変更案を確認';
+  @override
+  String get manual => '手動で編集';
+  @override
+  String get thinking => '変更案を作成中…';
+  @override
+  String get review => '変更点を確認';
+  @override
+  String get apply => '下書きに適用';
+  @override
+  String get tryAgain => '依頼内容を変更';
+  @override
+  String get unchanged => '変更しないもの';
+  @override
+  String get aiError => '変更案を取得できませんでした。再試行するか手動で編集してください。';
+  @override
+  String get unavailable => 'AI編集は未設定です。管理者に設定を依頼するか、手動で編集してください。';
+  @override
+  String get quota => '本日のAI利用上限に達しました。手動で編集できます。';
+  @override
+  String get unsupported => 'この依頼には対応できません。対象ブランチやステップの変更を指定してください。';
+  @override
+  String get noChanges => '現在の設定と同じです。依頼内容を変更してください。';
+  @override
+  String get applyHint => '適用後も確認してから保存できます。GitHubのファイルは変更されません。';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -975,11 +1205,27 @@ extension on TranslationsJa {
       'common.networkFailed' => '接続できませんでした。ネットワークを確認して、もう一度お試しください。',
       'common.operationFailed' => '操作を完了できませんでした。もう一度お試しください。',
       'auth.signInSubtitle' => 'アカウントにサインイン',
-      'auth.otpTeamHint' => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。',
+      'auth.otpTeamHint' => '6桁の認証コードをメールで送ります。\n認証が完了するとチームを作成します。',
       'auth.email' => 'メールアドレス',
-      'auth.login' => 'ログイン',
+      'auth.login' => 'サインイン',
       'auth.termsOfService' => '利用規約',
       'auth.operationFailed' => '認証を完了できませんでした。もう一度お試しください。',
+      'auth.createAccount' => 'アカウントを作成',
+      'auth.register' => 'アカウント登録',
+      'auth.welcomeBack' => 'おかえりなさい',
+      'auth.signInHint' => '登録したメールアドレスに\n6桁の認証コードを送ります。',
+      'auth.switchToLogin' => '登録済みの方はサインイン',
+      'auth.switchToRegister' => '初めての方はアカウント登録',
+      'auth.termsAgreement' => ({required Object terms}) => '${terms}に同意する',
+      'auth.enterCode' => '認証コードを入力',
+      'auth.codeSent' => '6桁のコードを次のアドレスに送りました。',
+      'auth.changeEmail' => '変更',
+      'auth.verifyRegistration' => '認証して登録',
+      'auth.codeExpiry' => 'コードの有効期限は送信から10分です。',
+      'auth.invalidCode' => 'コードが違うか、有効期限が切れています。',
+      'auth.codeResent' => '新しいコードを送りました。10分間有効です。',
+      'auth.resendCode' => 'コードを再送',
+      'auth.checkInbox' => '受信トレイをご確認ください',
       'secrets.management' => 'シークレット管理',
       'secrets.managementHint' => 'KeyとValueの追加・編集・削除',
       'secrets.emptyTitle' => 'まだシークレットがありません',
@@ -1059,7 +1305,7 @@ extension on TranslationsJa {
       'settings.emailVerified' => '確認済み',
       'settings.emailVerificationRequired' =>
         '他のチームに参加するにはメールアドレスの確認が必要です。確認メール内のリンクを開いてください。',
-      'settings.sendVerificationEmail' => '確認メールを送信',
+      'settings.sendVerificationEmail' => '認証コードを送信',
       'settings.refreshEmailVerification' => '確認状態を更新',
       'settings.verificationEmailSent' => '確認メールを送信しました。受信トレイを確認してください。',
       'settings.emailStillUnverified' => 'まだ確認できていません。確認メール内のリンクを開いてください。',
@@ -1067,7 +1313,7 @@ extension on TranslationsJa {
       'settings.emailVerificationRateLimited' => '操作が多すぎます。しばらく待ってからお試しください。',
       'settings.returnToCloud' => 'OpenCI Cloudに戻す',
       'settings.appVersion' => 'アプリバージョン',
-      'settings.logout' => 'ログアウト',
+      'settings.logout' => 'サインアウト',
       'settings.logoutSuccess' => 'ログアウトしました',
       'settings.logoutFailed' =>
         ({required Object error}) => 'ログアウトに失敗: ${error}',
@@ -1086,6 +1332,15 @@ extension on TranslationsJa {
       'settings.account' => 'アカウント',
       'settings.logoutDescription' => '現在のアカウントからサインアウト',
       'settings.teamLoadFailed' => 'チーム情報を読み込めませんでした',
+      'settings.flows' => 'フロー',
+      'settings.repositories' => 'フローとリポジトリ',
+      'settings.connections' => '接続',
+      'settings.services' => 'サービスとシークレット',
+      'settings.appAccount' => 'アプリとアカウント',
+      'settings.confirmLogout' => 'サインアウトしますか？',
+      'settings.logoutHint' => 'サインアウトしても、チームの接続と実行中のフローはそのまま維持されます。',
+      'settings.flowHint' => 'フローの作成・編集と実行結果',
+      'settings.connectionHint' => 'GitHubと連携すると、このチームのフローを確認できます。',
       'githubApp.title' => 'GitHub連携',
       'githubApp.connect' => 'GitHubと連携',
       'githubApp.intro' => 'GitHubで認証し、ビルドやテストに使う\nリポジトリを1つ選びます。',
@@ -1303,7 +1558,7 @@ extension on TranslationsJa {
       'logs.loadFailed' =>
         ({required Object error}) => 'ログの取得中にエラーが発生しました: ${error}',
       'logs.jobNotFound' => 'ビルドジョブが見つかりません',
-      'logs.detailTitle' => 'CI/CD詳細ログ',
+      'logs.detailTitle' => '実行ログ',
       'logs.openPreview' => 'プレビューを開く',
       'logs.previewExpiresAt' => ({required Object date}) => '有効期限 ${date}',
       'logs.copyAll' => '全体のログをコピー',
@@ -1328,7 +1583,18 @@ extension on TranslationsJa {
       'logs.retryWaiting' => '再実行の開始を待っています。開始するとログが自動で表示されます。',
       'logs.retryWaitingPreviousLogs' =>
         '再実行の開始を待っています。前回のログを表示中です。新しい実行が始まると自動で切り替わります。',
-      'billing.title' => '課金',
+      'logs.history' => '実行履歴',
+      'logs.recent' => '最近の実行',
+      'logs.earlier' => 'これまでの実行',
+      'logs.usage' => '利用状況',
+      'logs.live' => 'ライブ',
+      'logs.expand' => '全画面で表示',
+      'logs.expandAll' => 'すべて展開',
+      'logs.collapseAll' => 'すべて閉じる',
+      'logs.stepCount' => ({required Object count}) => '${count}ステップ',
+      'logs.search' => '表示中のログを検索',
+      'logs.noMatches' => '一致するログがありません',
+      'billing.title' => '利用状況と料金',
       'billing.signInRequired' => 'Cloudにサインインすると、このページを利用できます。',
       'billing.teamLoadFailed' => 'チームを読み込めませんでした。',
       'billing.teamAccessDenied' => 'このチームにアクセスできません。ダッシュボードでチームを確認してください。',
@@ -1372,9 +1638,84 @@ extension on TranslationsJa {
       'billing.customerMissing' => '管理できる請求アカウントがありません。再読み込みしてください。',
       'billing.launchFailed' => 'Stripeを開けませんでした。もう一度お試しください。',
       'billing.operationFailed' => '課金処理を完了できませんでした。時間をおいてもう一度お試しください。',
+      'billing.hint' => '利用料・支払い方法',
+      'billing.estimateLabel' => '税込見込額',
+      'billing.estimateValue' => ({required Object amount}) => '${amount}円',
+      'billing.breakdown' => '料金の内訳',
+      'billing.timeLabel' => '課金対象の利用時間',
+      'billing.timeValue' => ({required Object minutes}) => '${minutes}分',
       'language.label' => '言語 / Language',
       'language.system' => '端末の設定に合わせる',
       'language.saveFailed' => '言語設定を保存できませんでした。もう一度お試しください。',
+      'flowEditor.create' => 'フローを作成',
+      'flowEditor.drafts' => 'チームの下書き',
+      'flowEditor.selectRepo' => 'リポジトリを選択',
+      'flowEditor.draftLoadFailed' => '下書きを取得できませんでした。',
+      'flowEditor.recent' => '最近実行したフロー',
+      'flowEditor.name' => 'フロー名',
+      'flowEditor.path' => 'ファイルの保存先',
+      'flowEditor.pathHint' =>
+        '既存のフォルダに合わせてください。genuineci/ を作ると openci/ のフローは読み込まれなくなります。',
+      'flowEditor.pathError' =>
+        'genuineci/ または openci/ 配下の有効な .dart ファイル名を指定してください。',
+      'flowEditor.branch' => '対象ブランチ',
+      'flowEditor.branchError' => '英数字と . _ / - で有効なブランチ名を入力してください。',
+      'flowEditor.nameError' => '1〜64文字の名前を入力してください。',
+      'flowEditor.details' => 'フローの設定',
+      'flowEditor.save' => '下書きを保存',
+      'flowEditor.saved' => '保存済み',
+      'flowEditor.conflict' =>
+        '同じパスの下書きが既にあるか、他のメンバーが変更しました。コードをコピーしてから一覧を再読み込みしてください。',
+      'flowEditor.deleteDraft' => '下書きを削除',
+      'flowEditor.deleteHint' => 'チームの下書きを削除します。GitHubのファイルはそのまま残ります。',
+      'flowEditor.discardTitle' => '変更を破棄しますか？',
+      'flowEditor.discardHint' => '保存していない変更は失われます。',
+      'flowEditor.discard' => '破棄',
+      'flowEditor.diagram' => 'フロー',
+      'flowEditor.code' => 'コード',
+      'flowEditor.copy' => 'コードをコピー',
+      'flowEditor.copied' => 'コードをコピーしました。',
+      'flowEditor.publishHint' =>
+        'リポジトリのルートで flutter pub add --dev openci_workflow を実行し、上のファイルと依存関係をPRに含めます。マージ前に実行権限とブランチを確認してください。',
+      'flowEditor.openRepo' => 'GitHubで開く',
+      'flowEditor.draftHint' => '下書きはチームで共有されます。GitHubへの反映手順は「コード」で確認できます。',
+      'flowEditor.push' => 'プッシュ時',
+      'flowEditor.pr' => 'プルリクエスト時',
+      'flowEditor.noSteps' => '実行しない',
+      'flowEditor.emptySteps' => 'ステップを追加すると、このイベントで実行されます。',
+      'flowEditor.addStep' => 'ステップを追加',
+      'flowEditor.remove' => 'ステップを削除',
+      'flowEditor.up' => '上へ移動',
+      'flowEditor.down' => '下へ移動',
+      'flowEditor.lastStep' => 'フローには1つ以上のステップが必要です。',
+      'flowEditor.mac' => 'iOSを含むため、このフローはすべてmacOSで実行されます。',
+      'flowEditor.format' => 'フォーマットの確認',
+      'flowEditor.analyze' => '静的解析',
+      'flowEditor.test' => '単体テスト',
+      'flowEditor.apk' => 'Android ビルド（APK）',
+      'flowEditor.web' => 'Web ビルド',
+      'flowEditor.ios' => 'iOS ビルド（署名なし）',
+      'flowEditor.ai' => 'AIで編集',
+      'flowEditor.update' => 'フローを更新',
+      'flowEditor.request' => '変更したいこと',
+      'flowEditor.example' => 'PRに静的解析と単体テストを追加',
+      'flowEditor.webExample' => 'プッシュ時にWebビルドを追加',
+      'flowEditor.current' => '現在の設定',
+      'flowEditor.share' =>
+        '変更の依頼文、対象ブランチ、イベントごとのステップをGoogle Geminiに送ります。認証情報やソースコードを入力しないでください。',
+      'flowEditor.ask' => '送信して変更案を確認',
+      'flowEditor.manual' => '手動で編集',
+      'flowEditor.thinking' => '変更案を作成中…',
+      'flowEditor.review' => '変更点を確認',
+      'flowEditor.apply' => '下書きに適用',
+      'flowEditor.tryAgain' => '依頼内容を変更',
+      'flowEditor.unchanged' => '変更しないもの',
+      'flowEditor.aiError' => '変更案を取得できませんでした。再試行するか手動で編集してください。',
+      'flowEditor.unavailable' => 'AI編集は未設定です。管理者に設定を依頼するか、手動で編集してください。',
+      'flowEditor.quota' => '本日のAI利用上限に達しました。手動で編集できます。',
+      'flowEditor.unsupported' => 'この依頼には対応できません。対象ブランチやステップの変更を指定してください。',
+      'flowEditor.noChanges' => '現在の設定と同じです。依頼内容を変更してください。',
+      'flowEditor.applyHint' => '適用後も確認してから保存できます。GitHubのファイルは変更されません。',
       _ => null,
     };
   }

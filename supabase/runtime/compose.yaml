@@ -175,6 +175,7 @@ services:
       - ../deno.json:/srv/supabase/deno.json:ro
       - ../functions/github-app:/srv/supabase/functions/github-app:ro
       - ../functions/team-secrets:/srv/supabase/functions/team-secrets:ro
+      - ../functions/workflow-ai:/srv/supabase/functions/workflow-ai:ro
       - ../functions/build-cache:/srv/supabase/functions/build-cache:ro
       - ../functions/build-artifacts:/srv/supabase/functions/build-artifacts:ro
       - ../functions/billing:/srv/supabase/functions/billing:ro

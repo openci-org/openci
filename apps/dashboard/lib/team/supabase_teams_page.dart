@@ -6,7 +6,10 @@ import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/billing/supabase_billing_page.dart';
 import 'package:dashboard/build_logs/supabase_builds.dart';
 import 'package:dashboard/build_logs/supabase_builds_page.dart';
-import 'package:dashboard/github/github_team_section.dart';
+import 'package:dashboard/dashboard/connections.dart';
+import 'package:dashboard/dashboard/flows.dart';
+import 'package:dashboard/dashboard/navigation.dart';
+import 'package:dashboard/dashboard/settings.dart';
 import 'package:dashboard/secret_manager/supabase_secrets_page.dart';
 import 'package:dashboard/settings/language_selector.dart';
 import 'package:dashboard/team/supabase_team_card.dart';
@@ -50,6 +53,8 @@ class SupabaseTeamsPage extends HookConsumerWidget {
     final preferences = ref.watch(sharedPreferencesProvider);
     final selectionKey = 'genuineci.selectedTeam.${client.rest.url}.${user.id}';
     final selectedId = useState(preferences.getString(selectionKey));
+    final tab = useState(DashboardTab.settings);
+    final managingTeams = useState(false);
     final setup = useRef(true);
     final refresh = useState(0);
     final permission = useMemoized(
@@ -99,6 +104,18 @@ class SupabaseTeamsPage extends HookConsumerWidget {
 
     Future<void> signOut() async {
       if (signingOut.value) return;
+      final confirmed = await showTeamConfirmationDialog(
+        context,
+        title: t.settings.confirmLogout,
+        message: '$displayName\n${t.settings.logoutHint}',
+        confirmLabel: t.settings.logout,
+        destructive: false,
+      );
+      if (confirmed != true ||
+          !context.mounted ||
+          client.auth.currentUser?.id != user.id) {
+        return;
+      }
       signingOut.value = true;
       try {
         await client.auth.signOut();
@@ -213,6 +230,78 @@ class SupabaseTeamsPage extends HookConsumerWidget {
       context.showSnackBarMessage(t.team.teamDeleted);
     }
 
+    // Keep one selection and one team list while the management screen is open.
+    // The route handles both the app bar and system back actions.
+    void manageTeams() {
+      if (managingTeams.value) return;
+      managingTeams.value = true;
+      ModalRoute.of(context)!.addLocalHistoryEntry(
+        LocalHistoryEntry(
+          onRemove: () {
+            if (context.mounted) managingTeams.value = false;
+          },
+        ),
+      );
+    }
+
+    void navigate(DashboardTab destination) => tab.value = destination;
+
+    final api = useMemoized(
+      () => selected == null ? null : SupabaseBuilds(client, selected.id),
+      [client, selected?.id],
+    );
+
+    if (!managingTeams.value && selected != null && api != null) {
+      void openSecrets() => Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => SupabaseSecretsPage(client: client, team: selected),
+        ),
+      );
+
+      final usage = billing == null ? null : () => openBilling(selected);
+      return DashboardNavigation(
+        key: ValueKey(selected.id),
+        tab: tab.value,
+        onChanged: navigate,
+        child: switch (tab.value) {
+          DashboardTab.settings => DashboardSettings(
+            teamName: selected.name,
+            onTeams: manageTeams,
+            onBilling: usage,
+            onSecrets: openSecrets,
+            onSignOut: signingOut.value ? null : signOut,
+            onNavigate: navigate,
+            adminEntry: admin ? AdminEntry(client: client) : null,
+          ),
+          DashboardTab.connections => DashboardConnections(
+            client: client,
+            team: selected,
+            onTeams: manageTeams,
+            onSecrets: openSecrets,
+          ),
+          DashboardTab.runs => SupabaseBuildsPage(
+            api: api,
+            teamName: selected.name,
+            embedded: true,
+            onUsage: usage,
+          ),
+          DashboardTab.flows => DashboardFlows(
+            api: api,
+            client: client,
+            team: selected,
+            onConnections: () => navigate(DashboardTab.connections),
+            onRuns: () => navigate(DashboardTab.runs),
+          ),
+        },
+      );
+    }
+
+    if (loading && !managingTeams.value) {
+      return const Scaffold(
+        body: SafeArea(child: LinearProgressIndicator()),
+      );
+    }
+
     final content = CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
@@ -263,6 +352,7 @@ class SupabaseTeamsPage extends HookConsumerWidget {
                 last: index == visible.length - 1,
                 child: ListTile(
                   key: ValueKey(team.id),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   minTileHeight: 60,
                   horizontalTitleGap: 12,
                   selected: team.id == selected.id,
@@ -279,23 +369,7 @@ class SupabaseTeamsPage extends HookConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: team.id == selected.id
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.check, color: colors.primary),
-                            TextButton(
-                              onPressed: () => Navigator.of(context).push<void>(
-                                MaterialPageRoute(
-                                  builder: (_) => SupabaseBuildsPage(
-                                    api: SupabaseBuilds(client, team.id),
-                                    teamName: team.name,
-                                  ),
-                                ),
-                              ),
-                              child: Text(t.logs.builds),
-                            ),
-                          ],
-                        )
+                      ? Icon(Icons.check, color: colors.primary)
                       : null,
                   onTap: () => selectTeam(team.id),
                 ),
@@ -311,51 +385,9 @@ class SupabaseTeamsPage extends HookConsumerWidget {
           ),
           SliverList.list(
             children: [
-              GitHubTeamSection(
-                key: ValueKey(selected.id),
-                client: client,
-                team: selected,
-              ),
-              const SizedBox(height: 16),
-              SupabaseTeamCard(
-                child: ListTile(
-                  minTileHeight: 72,
-                  leading: Icon(Icons.lock_outline, color: colors.primary),
-                  title: Text(
-                    t.secrets.management,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  subtitle: Text(t.secrets.managementHint),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          SupabaseSecretsPage(client: client, team: selected),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (billing != null) ...[
-                SupabaseTeamCard(
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.credit_card_outlined,
-                      color: colors.primary,
-                    ),
-                    title: Text(
-                      t.billing.title,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openBilling(selected),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
+              const SizedBox(height: 20),
               Text(t.team.settings, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               SupabaseTeamCard(
                 last: false,
                 child: ListTile(
@@ -405,49 +437,37 @@ class SupabaseTeamsPage extends HookConsumerWidget {
             ],
           ),
         ],
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: LanguageSelector(),
+        if (selected == null && !loading)
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 24),
+                const LanguageSelector(),
+                if (admin) AdminEntry(client: client),
+              ],
+            ),
           ),
-        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
       ],
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(admin ? t.settings.title : t.team.management),
-        centerTitle: false,
-        toolbarHeight: 64,
+        title: Text(t.team.management),
+        titleSpacing: managingTeams.value ? 8 : 20,
+        actionsPadding: const EdgeInsets.only(right: 8),
         actions: [
-          if (admin) ...[
-            AdminEntry(client: client),
-            PopupMenuButton<VoidCallback>(
-              onSelected: (action) => action(),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: reload,
-                  enabled: !loading,
-                  child: Text(t.common.reload),
-                ),
-                PopupMenuItem(
-                  value: signOut,
-                  enabled: !signingOut.value && !deleting.value,
-                  child: Text(t.settings.logout),
-                ),
-              ],
-            ),
-          ] else ...[
-            IconButton(
-              tooltip: t.common.reload,
-              onPressed: loading ? null : reload,
-              icon: const Icon(Icons.refresh),
-            ),
+          IconButton(
+            tooltip: t.common.reload,
+            onPressed: loading ? null : reload,
+            icon: const Icon(Icons.refresh),
+          ),
+          if (selected == null && !loading)
             TextButton(
-              onPressed: signingOut.value || deleting.value ? null : signOut,
+              onPressed: signingOut.value ? null : signOut,
               child: Text(t.settings.logout),
             ),
-          ],
         ],
       ),
       body: SafeArea(

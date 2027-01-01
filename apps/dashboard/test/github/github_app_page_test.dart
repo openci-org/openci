@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dashboard/app_strings.dart';
+import 'package:dashboard/dashboard_theme.dart';
 import 'package:dashboard/github/github_app_api.dart';
 import 'package:dashboard/github/github_app_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ const appRepo = (
   branch: 'develop',
   repositoryId: 7,
   installationId: 1,
+  host: null,
   needsAuthorization: false,
 );
 const mobileRepo = (
@@ -18,6 +20,7 @@ const mobileRepo = (
   branch: 'develop',
   repositoryId: 8,
   installationId: 1,
+  host: null,
   needsAuthorization: false,
 );
 const choices = (reference: 'session', repositories: [appRepo, mobileRepo]);
@@ -66,6 +69,7 @@ Widget githubTestApp(TestGitHub api, {GitHubRepository? repository}) {
   LocaleSettings.setLocaleSync(AppLocale.ja);
   return TranslationProvider(
     child: MaterialApp(
+      theme: dashboardTheme(),
       debugShowCheckedModeBanner: false,
       locale: AppLocale.ja.flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
@@ -192,4 +196,43 @@ void main() {
     await tap(tester, '一覧を更新');
     expect(find.text(mobileRepo.name), findsOneWidget);
   });
+
+  testWidgets(
+    'Switch team closes GitHub setup before opening team management',
+    (
+      tester,
+    ) async {
+      final api = TestGitHub();
+      var switched = false;
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: dashboardTheme(),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => GitHubAppPage(
+                      api: api,
+                      team: (id: 'a', name: 'First'),
+                      onSwitchTeam: () {
+                        expect(ModalRoute.of(context)!.isCurrent, isTrue);
+                        switched = true;
+                      },
+                    ),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, 'Open');
+      await tap(tester, 'チームの管理・切り替え');
+      expect(switched, isTrue);
+      expect(api.requests, isEmpty);
+      expect(find.byType(GitHubAppPage), findsNothing);
+    },
+  );
 }

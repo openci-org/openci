@@ -1,11 +1,11 @@
 {
-  "name": "OpenCI",
-  "short_name": "OpenCI",
+  "name": "GenuineCI",
+  "short_name": "GenuineCI",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#2563EB",
-  "description": "OpenCI - Open Source CI/CD Platform",
+  "background_color": "#FEF7FF",
+  "theme_color": "#6750A4",
+  "description": "GenuineCI - Open Source CI/CD Platform",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
