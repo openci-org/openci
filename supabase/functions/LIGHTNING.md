@@ -13,9 +13,10 @@ where everyone who can push to the repository is trusted to supply native code
 to other PR builds. An unmerged PR can populate a base. Keep store signing
 credentials out of the team.
 
-1. Apply `20261231151500_build_cache.sql`. Create a dedicated Postgres login and
-   grant it only `genuineci_cache_reader` with `inherit false`. This login can
-   look up the scope of a live cache token. It cannot issue one.
+1. Apply migrations through `20270101040000_lightning_delivery_scope.sql`.
+   Create a dedicated Postgres login and grant it only `genuineci_cache_reader`
+   with `inherit false`. This login can look up the scope of a live cache token.
+   It cannot issue one.
 2. Provision a password for `supabase_storage_admin`. In `supabase/.env.storage`
    set `DATABASE_URL` for this role, `AUTH_JWT_SECRET`, `ANON_KEY` and
    `SERVICE_KEY`. Use separate Storage signing material and matching anon and
@@ -90,6 +91,11 @@ GitHub access on every GET and PUT. The server chooses the namespace from the
 team, GitHub installation and repository, PR base branch, workflow, machine,
 Flutter version and the secret versions delivered to the job. Pushes, forks,
 manual jobs and cancelled runs cannot obtain new transfers.
+
+After upgrading, teams with restricted delivery credentials may see a one-time
+cache miss. Rotating a release-only key or a Hosting credential for a different
+workflow no longer invalidates a PR's native build. Rotating a credential the PR
+actually receives still changes the cache key.
 
 Base writes are create-only. After each successful save the service checks up to
 32 oldest objects under `bases/` and removes recognized bases older than seven
