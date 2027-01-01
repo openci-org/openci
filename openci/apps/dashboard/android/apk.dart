@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../../generated/paths.g.dart';
-import '../../../generated/secrets.g.dart';
 import '../release_profile.dart';
 
 Future<void> main() async {
@@ -24,17 +23,6 @@ Future<void> main() async {
         ],
       ),
     ],
-  );
-
-  await ci.placeFileFromBase64(
-    dir: dashboard.android.app,
-    fileName: 'google-services.json',
-    base64Content: Secrets.googleServicesJsonBase64.value,
-  );
-  await ci.placeFileFromBase64(
-    dir: dashboard.lib,
-    fileName: 'firebase_options.dart',
-    base64Content: Secrets.firebaseOptionsDartBase64.value,
   );
 
   // Lightning needs the same signer on fresh VMs. PR builds use Flutter's

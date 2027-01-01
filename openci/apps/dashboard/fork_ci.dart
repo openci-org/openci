@@ -30,9 +30,6 @@ Future<void> main() async {
   );
 
   await ci.dart.checkFormat();
-  await ci.run(
-    'cp test/firebase/fork_options.dart lib/firebase_options.dart',
-  );
   await ci.dart.analyze(fatalInfos: true);
   await ci.flutter.unitTests(noPub: true, excludeTags: 'golden');
 }

@@ -18,6 +18,9 @@ void main() {
         await File(
           '${dir.path}/engine/src/flutter/testing/android/native_activity/debug.keystore',
         ).create(recursive: true);
+        await Directory(
+          '${dir.path}/apps/dashboard/android',
+        ).create(recursive: true);
         final flutter = File('${dir.path}/flutter');
         await flutter.writeAsString('''#!${Platform.resolvedExecutable}
 import 'dart:io';
@@ -33,8 +36,6 @@ void main(List<String> arguments) {
     }
   }
   if (args.join(' ') != 'build apk --release --build-number=42' ||
-      !File('lib/firebase_options.dart').existsSync() ||
-      !File('android/app/google-services.json').existsSync() ||
       !File('android/key.properties').readAsStringSync().contains('debug.keystore')) {
     exit(1);
   }
@@ -62,10 +63,7 @@ void main(List<String> arguments) {
             'PATH': '${dir.path}:/usr/bin:/bin',
             'FLUTTER_ROOT': dir.path,
             'OPENCI_RUN_NUMBER': '42',
-            if (dashboardRelease.defines.isNotEmpty)
-              'EXPECTED_DEFINES': jsonEncode(dashboardRelease.defines),
-            'FIREBASE_OPTIONS_DART_BASE64': 'e30=',
-            'GOOGLE_SERVICES_JSON_BASE64': 'e30=',
+            'EXPECTED_DEFINES': jsonEncode(dashboardRelease.defines),
           },
         );
         if (producesApk) {

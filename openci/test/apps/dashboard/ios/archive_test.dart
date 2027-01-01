@@ -16,8 +16,6 @@ void main() {
       await flutter.writeAsString(r'''
 #!/bin/sh
 set -eu
-test -s lib/firebase_options.dart
-test -s ios/Runner/GoogleService-Info.plist
 case "$*" in
   'pub get --enforce-lockfile') touch .resolved ;;
   "build ipa --release --no-codesign --build-number 42$EXPECTED_DEFINES")
@@ -47,8 +45,6 @@ esac
           'EXPECTED_DEFINES': dashboardRelease.defines.entries
               .map((e) => ' --dart-define ${e.key}=${e.value}')
               .join(),
-          'FIREBASE_OPTIONS_DART_BASE64': 'e30=',
-          'GOOGLE_SERVICE_INFO_PLIST_BASE64': 'e30=',
         },
       );
       expect(result.exitCode, 0, reason: result.stderr.toString());

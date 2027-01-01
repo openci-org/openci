@@ -1,8 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-Future<SupabaseClient?> initializeSupabase() async {
+Future<SupabaseClient> initializeSupabase() async {
   final config = _readSupabaseConfig();
-  if (config == null) return null;
 
   final supabase = await Supabase.initialize(
     url: config.url,
@@ -17,10 +16,9 @@ Future<SupabaseClient?> initializeSupabase() async {
   return supabase.client;
 }
 
-({String url, String publishableKey})? _readSupabaseConfig() {
+({String url, String publishableKey}) _readSupabaseConfig() {
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  if (url.isEmpty && key.isEmpty) return null;
 
   final uri = Uri.tryParse(url);
   const localHosts = {'localhost', '127.0.0.1', '::1', '10.0.2.2'};

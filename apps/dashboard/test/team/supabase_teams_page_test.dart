@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dashboard/app_strings.dart';
-import 'package:dashboard/auth/auth_provider.dart';
 import 'package:dashboard/billing/supabase_billing_page.dart';
 import 'package:dashboard/root.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
@@ -58,9 +57,6 @@ void main() {
       overrides: [
         supabaseBillingUriProvider.overrideWith((_) => billingUri),
         sharedPreferencesProvider.overrideWithValue(prefs),
-        firebaseAuthProvider.overrideWith(
-          (_) => fail('Unexpected Firebase login'),
-        ),
       ],
     );
   });
@@ -234,7 +230,6 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text(t.team.noTeams), findsOneWidget);
-      expect(container.read(firebaseAuthProvider.exists), isFalse);
     },
   );
 
@@ -263,7 +258,6 @@ void main() {
 
     expect(find.text('Old team'), findsNothing);
     expect(find.text('Current team'), findsNWidgets(2));
-    expect(container.read(firebaseAuthProvider.exists), isFalse);
   });
 
   testWidgets(

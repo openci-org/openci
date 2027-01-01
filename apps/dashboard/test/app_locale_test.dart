@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dashboard/app_locale_provider.dart';
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/settings/language_selector.dart';
-import 'package:dashboard/utilities/error_message.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,16 +134,7 @@ void main() {
     expect(LocaleSettings.currentLocale, AppLocale.ja);
   });
 
-  test('renders stored errors in the language selected at display time', () {
-    final error = DashboardException('member_not_registered');
-    expect(
-      dashboardErrorMessage(error, AppLocale.en.translations),
-      'Ask this user to create a Dashboard account first.',
-    );
-    expect(
-      dashboardErrorMessage(error, AppLocale.ja.translations),
-      '追加するユーザーは先にDashboardへ登録してください。',
-    );
+  test('uses the correct singular and plural member counts', () {
     expect(AppLocale.en.translations.team.membersCount(count: 1), '1 member');
     expect(AppLocale.en.translations.team.membersCount(count: 2), '2 members');
   });

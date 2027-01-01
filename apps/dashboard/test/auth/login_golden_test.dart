@@ -5,17 +5,14 @@ import 'dart:io';
 
 import 'package:alchemist/alchemist.dart';
 import 'package:dashboard/app_strings.dart';
-import 'package:dashboard/auth/auth_page.dart';
-import 'package:dashboard/connections/connection_profile.dart';
-import 'package:dashboard/connections/connection_store.dart';
-import 'package:dashboard/connections/connection_store_provider.dart';
-import 'package:dashboard/connections/local_development_connection.dart';
+import 'package:dashboard/auth/email_otp_page.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../helpers/golden_viewport.dart';
 
@@ -31,20 +28,10 @@ Future<void> main() async {
     await loader.load();
   });
 
-  late ConnectionStore store;
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    store = ConnectionStore(
-      prefs,
-      const ConnectionProfile(
-        id: 'cloud',
-        name: 'Cloud',
-        apiUrl: 'https://example.com',
-        firebase: {},
-      ),
-    );
-  });
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final auth = GoTrueClient(autoRefreshToken: false);
+  tearDownAll(auth.dispose);
 
   await AlchemistConfig.runWithConfig(
     config: const AlchemistConfig(
@@ -63,7 +50,7 @@ Future<void> main() async {
             pumpWidget: viewport.pumpWidget,
             pumpBeforeTest: (tester) async {
               await tester.pumpAndSettle();
-              final page = find.byType(AuthPage);
+              final page = find.byType(EmailOtpPage);
               final context = tester.element(page);
               expect(tester.getSize(page), viewport.size);
               expect(
@@ -71,9 +58,12 @@ Future<void> main() async {
                 viewport.displayFeatures,
               );
               expect(Localizations.localeOf(context), locale.flutterLocale);
-              expect(find.text(locale.translations.auth.login), findsOneWidget);
+              expect(
+                find.text(locale.translations.settings.sendVerificationEmail),
+                findsOneWidget,
+              );
             },
-            builder: () => _buildLoginPage(store, locale),
+            builder: () => _buildLoginPage(auth, prefs, locale),
           );
         }
       }
@@ -81,14 +71,16 @@ Future<void> main() async {
   );
 }
 
-Widget _buildLoginPage(ConnectionStore store, AppLocale locale) {
+Widget _buildLoginPage(
+  GoTrueClient auth,
+  SharedPreferences prefs,
+  AppLocale locale,
+) {
   LocaleSettings.setLocaleSync(locale);
   return TranslationProvider(
     child: ProviderScope(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(store.prefs),
-        connectionStoreProvider.overrideWithValue(store),
-        localDevelopmentConnectionProvider.overrideWithValue(null),
+        sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -96,7 +88,7 @@ Widget _buildLoginPage(ConnectionStore store, AppLocale locale) {
         supportedLocales: AppLocaleUtils.supportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(fontFamily: _fontFamily),
-        home: const AuthPage(),
+        home: EmailOtpPage(auth: auth),
       ),
     ),
   );
