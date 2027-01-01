@@ -34,8 +34,6 @@ openci login --team-id TEAM_ID
 openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
 ```
 
-セルフホストの Firebase を使っている場合は、`--server` と `--firebase-api-key` の両方を指定します。
-
 ## 現在の状態を確認する
 
 現在のプロファイル、サーバー、チームを確認します。

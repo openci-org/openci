@@ -1,33 +1,25 @@
 ---
 title: Self-hosting
-description: Own your build environment. Learn how OpenCI uses Firebase, GCP and Apple Silicon Macs.
+description: Run Supabase with Docker Compose and connect Linux and macOS build machines.
 ---
 
-## Run in your own environment
+## Requirements
 
-OpenCI is open-source CI. Its control plane uses Firebase and GCP; Apple Silicon Macs provide build capacity through Orchard.
+Prepare a dedicated Linux host with Docker Compose, an SMTP service for email sign-in codes and a GitHub App. To try a Dart workflow locally, see the [quickstart](/en/docs/quickstart/).
 
-The source code and configuration files are available in the [GitHub repository](https://github.com/openci-org/openci).
+| Component                            | Role                                                   |
+| ------------------------------------ | ------------------------------------------------------ |
+| Supabase Auth, Postgres and Realtime | Sign users in, store teams and builds, and stream logs |
+| Supabase Vault and Storage           | Protect secrets and store artifacts and caches         |
+| GitHub App and Edge Functions        | Receive webhooks, run jobs and update Checks           |
+| Dart planner                         | Parse repository workflows and select jobs             |
+| Incus and ZFS                        | Provision VMs for Linux jobs                           |
+| Orchard and Apple Silicon Macs       | Provision VMs for macOS jobs                           |
 
-## Main components
+## Setup
 
-| Component                          | Role                                             |
-| ---------------------------------- | ------------------------------------------------ |
-| Dashboard and Firebase Auth        | Sign in and manage teams and builds              |
-| Firebase SQL Connect               | Store teams, jobs, logs and billing state        |
-| Firebase Functions                 | Receive webhooks, plan jobs and dispatch builds  |
-| Cloud Run executor                 | Run workflows through Orchard and record results |
-| Orchard Controller and Mac workers | Allocate and run macOS VMs                       |
-| GitHub App                         | Connect repositories and receive events          |
+1. Follow the [installation guide](https://github.com/openci-org/openci/blob/develop/supabase/runtime/OPERATIONS.md) to configure Supabase and the Dashboard. Keep build VMs isolated from the database and management network.
+2. Prepare the [Linux runner](https://github.com/openci-org/openci/blob/develop/supabase/functions/INCUS.md). For macOS jobs, connect [Orchard](https://github.com/openci-org/openci/blob/develop/supabase/functions/ORCHARD.md).
+3. Configure the [GitHub App](https://github.com/openci-org/openci/blob/develop/supabase/functions/GITHUB.md), then connect a repository from the Dashboard. Open a test pull request and follow the GitHub Check to see live logs.
 
-You do not need to deploy these components to run Dart workflows locally. Start with the [Quickstart](/en/docs/quickstart/).
-
-## Development and deployment
-
-The former API servers, PostgreSQL Compose stack and the old CLI's `dev start` command have been retired. The repository still provides a standalone Firebase Auth Emulator. Functions, Data Connect and build execution require their own setup.
-
-- [Firebase development and emulator setup](https://github.com/openci-org/openci/blob/develop/firebase/README.md)
-- [Functions and Cloud Run deployment](https://github.com/openci-org/openci/blob/develop/firebase/functions/DEPLOYMENT.md)
-- [Orchard Controller deployment](https://github.com/openci-org/openci/blob/develop/infra/orchard/README.md)
-
-For your deployment, configure project-specific identities, GitHub and Stripe settings, network access, secrets and Mac workers. The deployment record describes OpenCI's production project; use your own resource identifiers.
+To connect the [CLI and MCP](/en/docs/cli/), use the Supabase HTTPS URL and publishable key from your administrator.

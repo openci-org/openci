@@ -1,33 +1,25 @@
 ---
 title: セルフホスト
-description: Firebase、GCP、Apple SiliconのMacを使ったOpenCIの構成を知る。
+description: Supabase を Docker Compose で起動し、Linux と macOS のビルド環境を接続します。
 ---
 
-## 自分の環境で動かす
+## 必要なもの
 
-OpenCIはオープンソースのCIです。FirebaseとGCPでジョブを管理し、Orchard経由でApple SiliconのMac上にビルド用VMを起動します。
+OpenCI の管理用に Linux ホスト、Docker Compose、メール認証コードを送る SMTP サーバー、GitHub App を用意します。ビルドだけを手元で試す場合は、[クイックスタート](/ja/docs/quickstart/)を参照してください。
 
-ソースコードと構成ファイルは、[GitHubリポジトリ](https://github.com/openci-org/openci)で公開しています。
+| コンポーネント                    | 役割                                             |
+| --------------------------------- | ------------------------------------------------ |
+| Supabase Auth・Postgres・Realtime | ログイン、チーム管理、ビルド履歴とログの配信     |
+| Supabase Vault・Storage           | シークレットの保管、成果物とキャッシュの保存     |
+| GitHub App・Edge Functions        | Webhook の受信、ジョブの実行、Checks の更新      |
+| Dart Planner                      | リポジトリのワークフローを解析し、実行対象を決定 |
+| Incus・ZFS                        | Linux ジョブ用の VM を作成                       |
+| Orchard・Apple Silicon 搭載 Mac   | macOS ジョブ用の VM を作成                       |
 
-## 主な構成
+## セットアップ
 
-| コンポーネント                  | 役割                                      |
-| ------------------------------- | ----------------------------------------- |
-| ダッシュボード・Firebase Auth   | サインイン、チームとビルドの管理          |
-| Firebase SQL Connect            | チーム、ジョブ、ログ、課金状態の保存      |
-| Firebase Functions              | Webhookの受信、ジョブ作成、実行の割り当て |
-| Cloud Run executor              | Orchard経由のワークフロー実行と結果の記録 |
-| Orchard Controller・Macワーカー | macOS VMの割り当てと起動                  |
-| GitHub App                      | 対象リポジトリとの連携とイベントの受信    |
+1. [専用ホストの導入手順](https://github.com/openci-org/openci/blob/develop/supabase/runtime/OPERATIONS.md)に沿って Supabase と Dashboard を設定します。データベースと管理用のネットワークはビルド用 VM から分離します。
+2. [Linux の設定](https://github.com/openci-org/openci/blob/develop/supabase/functions/INCUS.md)を行います。macOS ジョブも実行する場合は [Orchard](https://github.com/openci-org/openci/blob/develop/supabase/functions/ORCHARD.md) を接続します。
+3. [GitHub App](https://github.com/openci-org/openci/blob/develop/supabase/functions/GITHUB.md) を設定し、Dashboard からリポジトリを連携します。テスト用の PR を作成し、GitHub Checks から実行中のログを確認します。
 
-ローカルでDartワークフローを実行するだけなら、これらのデプロイは不要です。[クイックスタート](/ja/docs/quickstart/)から試せます。
-
-## 開発とデプロイ
-
-旧APIサーバー、PostgreSQLのCompose構成、旧CLIの `dev start` コマンドは廃止しました。単独で起動できるFirebase Auth Emulatorは引き続き利用できます。Functions、Data Connect、ビルド実行環境はそれぞれ設定します。
-
-- [Firebaseの開発・エミュレーター設定](https://github.com/openci-org/openci/blob/develop/firebase/README.md)
-- [FunctionsとCloud Runのデプロイ](https://github.com/openci-org/openci/blob/develop/firebase/functions/DEPLOYMENT.md)
-- [Orchard Controllerの配置](https://github.com/openci-org/openci/blob/develop/infra/orchard/README.md)
-
-自分の環境では、サービスアカウント、GitHub・Stripe連携、ネットワーク、シークレット、Macワーカーを設定してください。デプロイ記録内のプロジェクトIDなどはOpenCI本番環境の値なので、自分のリソースに置き換えます。
+[CLI と MCP](/ja/docs/cli/) から接続するには、管理者が用意した Supabase の HTTPS URL と公開キーを使います。

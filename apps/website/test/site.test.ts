@@ -538,7 +538,16 @@ for (const locale of ["en", "ja"] as const) {
       home.closest(".expressive-code").find("button[title]").length,
       1,
     );
+    const selfHosting = pages.get(`/${locale}/docs/self-hosting/`)!;
+    const guide = selfHosting(".sl-markdown-content").text();
+    for (const component of ["Supabase", "Incus", "Orchard"]) {
+      assert.ok(guide.includes(component));
+    }
     const cli = pages.get(`/${locale}/docs/cli/`)!;
+    assert.match(
+      cli(".sl-markdown-content").text(),
+      /--supabase-publishable-key/,
+    );
     const installLines = cli(".sl-markdown-content pre code")
       .first()
       .find(".ec-line .code")
