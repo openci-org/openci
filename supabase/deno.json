@@ -2,6 +2,7 @@
   "imports": {
     "postgres": "npm:postgres@3.4.9",
     "stripe": "npm:stripe@23.1.0",
+    "uqr": "npm:uqr@0.1.3",
     "ws": "npm:ws@8.23.4"
   },
   "exclude": [".branches", ".temp", ".vscode", ".dart_tool"]

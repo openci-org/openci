@@ -14,6 +14,7 @@ import {
   type Source,
 } from "../_shared/github_build.ts";
 import type { Claim, Sql } from "./build.ts";
+import { qrDir, type QrTarget, qrTarget } from "./qr_output.ts";
 
 export type Step = {
   argv: string[];
@@ -27,6 +28,7 @@ export type Step = {
   useSecrets?: true;
   lightning?: true;
   preview?: PreviewTarget;
+  qr?: QrTarget;
 };
 
 export type Secret = { name: string; value: string };
@@ -165,7 +167,7 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     ];
   }
   const [job] =
-    await sql`select j.repository_full_name,j.run_number,b.checkout_sha,b.workflow_path,
+    await sql`select j.repository_full_name,j.run_number,j.workflow_name,b.checkout_sha,b.workflow_path,
     b.base_sha,b.flutter_version,e.installation_id,e.repository_id,e.source,e.host,e.app_id
     from public.build_jobs j left join private.github_builds b on b.job_id=j.id
     left join private.active_events e on b.delivery_id=e.delivery_id and e.team_id=j.team_id
@@ -227,6 +229,9 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
   const preview = mac
     ? undefined
     : previewTarget(host, repo.fullName, job.workflow_path, source);
+  const qr = preview
+    ? undefined
+    : qrTarget(repo, source, job.workflow_path, job.workflow_name, runNumber);
   const fork = source.forkRepositoryId !== undefined;
   if (
     fork && (mac || source.pullNumber === null ||
@@ -327,12 +332,19 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     ...(preview ? [{ argv: ["/usr/bin/mkdir", "-m", "700", previewDir] }] : []),
     {
       cwd,
-      ...(preview
-        ? {
-          preview,
-          environment: { ...environment, OPENCI_PR_QR_OUTPUT: previewDir },
-        }
-        : { environment }),
+      ...(preview ? { preview } : {}),
+      ...(qr ? { qr } : {}),
+      environment: {
+        ...environment,
+        // Empty means skip publication. Leave unapproved same-repository
+        // PRs unset so postQrCode reports the missing operator grant.
+        ...(preview || qr || fork || source.pullNumber === null
+          ? {
+            OPENCI_PR_QR_OUTPUT: preview ? previewDir : qr ? qrDir : "",
+          }
+          : {}),
+        OPENCI_FAD_PR_OUTPUT: "",
+      },
       ...(fork ? {} : { useSecrets: true as const }),
       ...(!fork && source.pullNumber !== null &&
           Deno.env.get("LIGHTNING_WORKFLOWS")?.split(",").includes(
