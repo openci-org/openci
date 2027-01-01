@@ -39,6 +39,38 @@ void main() {
   );
 
   test(
+    'Certificate setup is create-only and never returns key material',
+    () async {
+      final team = fixture.aliceTeam;
+      const action = 'generateCertificateKey';
+      const name = 'OPENCI_GENERATED_IOS_CERTIFICATE_PRIVATE_KEY';
+      await expectLater(
+        write(fixture.alice, team, action, value: 'injected'),
+        rejected(400, 'invalid_request'),
+      );
+      await expectLater(
+        write(fixture.bob, team, action),
+        rejected(403, 'forbidden'),
+      );
+      final id = await write(fixture.alice, team, action);
+      try {
+        final row = await fixture.alice
+            .from('team_secrets')
+            .select('name')
+            .eq('id', id)
+            .single();
+        expect(row['name'], name);
+        await expectLater(
+          write(fixture.alice, team, action),
+          rejected(409, 'duplicate_name'),
+        );
+      } finally {
+        await write(fixture.alice, team, 'delete', id: id);
+      }
+    },
+  );
+
+  test(
     'Members can create, rename, replace and delete without reading a value',
     () async {
       final team = fixture.sharedTeam;
