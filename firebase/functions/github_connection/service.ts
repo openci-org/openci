@@ -108,7 +108,11 @@ export class GitHubConnections {
         },
       };
     const token = await this.vault.read(session.accessTokenSecretVersionPath);
-    const candidates = await this.github.candidates(token, session.githubUserId);
+    // Reconfirmation would reactivate a suspended legacy connection and let
+    // old clients retry jobs. Use only the identities returned by GitHub.
+    const candidates = (await this.github.candidates(token, session.githubUserId)).filter(
+      (candidate) => !this.config.isRetired(candidate.accountId, candidate.repositoryId),
+    );
     if (action === "candidates") {
       const unavailable = await this.store.unavailableRepositories(teamId, userId, candidates);
       // Membership may have changed while GitHub requests were in flight.

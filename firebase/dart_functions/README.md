@@ -108,7 +108,7 @@ Local tests do not deploy it.
 
 ### OpenCI repository cutover
 
-`OPENCI_GENUINECI_CUTOVER` applies only to GitHub.com's `openci-org/openci`
+The first four `OPENCI_GENUINECI_CUTOVER` settings apply only to GitHub.com's `openci-org/openci`
 (repository 809190606) in `openci-b1b91`. Set it in the planner's project
 dotenv for a manual deployment. Production [Functions CD](../functions/FUNCTIONS_CD.md)
 defaults to `all` unless overridden in its pinned runtime configuration.
@@ -119,10 +119,48 @@ defaults to `all` unless overridden in its pinned runtime configuration.
 | `ci` | Hosting PRs and pushes, all releases |
 | `web` | All releases |
 | `all` | Only `openci/firebase/functions_cd.dart` on releases |
+| `retired` | None, for **every GitHub.com repository** in this Cloud project |
 
 Verify matching events on the new App before advancing each stage. Restore
-the previous value and redeploy the planner to roll back. In-flight jobs,
-PR closure cancellation and explicit retries are unaffected.
+the previous value and redeploy the planner to roll back. The first four
+settings leave explicit retries unchanged.
+
+### Retiring a repository
+
+These switches are restricted to `openci-b1b91` and GitHub.com. They have no
+effect on other projects or GitHub Enterprise. They never delete jobs, teams
+or credentials.
+
+1. Verify the new App and team mapping before routing new jobs there. Record
+   the legacy GitHub App, installation, account, repository and team IDs.
+   Require a repository-specific legacy connection. If the installation covers
+   multiple repositories, do not suspend the entire installation. Resolve
+   transferred repositories, old installation IDs and historical jobs missing
+   a repository ID before proceeding.
+2. Set `OPENCI_GENUINECI_RETIRED_REPOSITORIES` to comma-separated, positive
+   decimal GitHub account ID/repository ID pairs, for example `34/120,45/210`.
+   Each repository may appear once. Deploy the same settings to both the Dart
+   planner and Node Functions. Functions CD validates the list before taking
+   the deployment lock. The planner completes delayed deliveries and GitHub
+   Check reruns without creating work. PR closure cleanup continues. Legacy
+   OAuth cannot reconnect a matching repository.
+3. Let queued and active jobs, outstanding Check publications and executor
+   cleanup finish. Confirm all previous planner and OAuth revisions have
+   drained. **Direct Data Connect retries require a separate step.**
+   In a maintenance window, suspend the exact legacy `GitHubConnection` by
+   setting its status to `suspended` with an administrative operation scoped
+   to the recorded IDs and GitHub.com host. Keep the row. An inactive explicit
+   row blocks the installation-wide fallback in `RetryBuildJob`. Verify a retry
+   against a terminal job is denied and recheck for racing jobs before enabling
+   the new Check. Never stop the dispatcher or cleanup while any work remains.
+4. Only after all Cloud repositories including Functions CD have moved, clear
+   the list and set `OPENCI_GENUINECI_CUTOVER=retired`. Suspend remaining
+   GitHub.com installation-wide connections after their final drain. Keep
+   delivery and cleanup handlers available for late notifications.
+
+To roll back, pause the new trigger and drain its jobs. Restore the previous
+configuration on both runtimes, then reauthorize only the verified legacy
+connections. Redeliver any events completed during the pause as needed.
 
 The legacy polling launcher and its API adapters have been removed. This package
 plans FSC webhook tasks through the Firebase Function entry point only.

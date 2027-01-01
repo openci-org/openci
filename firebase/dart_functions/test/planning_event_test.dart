@@ -349,6 +349,52 @@ void main() {
     );
   }
 
+  test(
+    'retirement requires both IDs, the Cloud project and canonical GitHub hosts',
+    () {
+      bool retired({
+        String? stage,
+        String? targets,
+        String project = 'openci-b1b91',
+        String base = 'https://github.com',
+        String api = 'https://api.github.com',
+      }) => isRetiredRepository(
+        PlanningEvent.parse('push', jsonEncode(push))!,
+        environment: {
+          'GOOGLE_CLOUD_PROJECT': project,
+          'OPENCI_GENUINECI_CUTOVER': ?stage,
+          'OPENCI_GENUINECI_RETIRED_REPOSITORIES': ?targets,
+        },
+        githubApiBaseUrl: api,
+        githubBaseUrl: base,
+      );
+      for (final stage in [null, 'off', 'ci', 'web', 'all']) {
+        expect(retired(stage: stage), isFalse);
+        expect(retired(stage: stage, targets: '31/9,20/10'), isTrue);
+      }
+      expect(retired(targets: '21/10,20/11'), isFalse);
+      expect(retired(targets: '20/10', project: 'other'), isFalse);
+      expect(retired(targets: '20/10', api: 'https://ghes/api/v3'), isFalse);
+      expect(retired(stage: 'retired'), isTrue);
+      expect(retired(stage: 'retired', base: 'https://ghes'), isFalse);
+      expect(
+        () => retired(stage: 'retired', targets: '20/10'),
+        throwsStateError,
+      );
+      for (final invalid in [
+        '*',
+        '0/10',
+        '1/02',
+        '1/2/3',
+        '1/9007199254740992',
+        '20/10,21/10',
+        '20/10,',
+      ]) {
+        expect(() => retired(targets: invalid), throwsStateError);
+      }
+    },
+  );
+
   test('OpenCI can move PRs, hosting and releases in stages', () {
     for (final trigger in ['pull_request', 'push']) {
       expect(legacyPaths('ci', trigger), {

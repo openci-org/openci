@@ -46,7 +46,7 @@ const chosen = {
   repositoryName: "app",
 };
 
-function fixture() {
+function fixture(settings = config) {
   const f = {
     member: true,
     requests: new Map(),
@@ -87,7 +87,7 @@ function fixture() {
     },
     async unavailableRepositories(team, user, candidates) {
       await authorize(team, user);
-      assert.deepEqual(candidates, f.candidates);
+      assert.deepEqual(candidates, f.expectedCandidates ?? f.candidates);
       if (f.lookupFailure) throw new ConnectionError("unavailable", "Storage unavailable");
       if (f.revokeDuringLookup) f.member = false;
       return f.unavailable;
@@ -138,7 +138,7 @@ function fixture() {
       return f.candidates;
     },
   };
-  f.service = new GitHubConnections(config, store, vault, github, (reason) =>
+  f.service = new GitHubConnections(settings, store, vault, github, (reason) =>
     f.reports.push(reason),
   );
   f.store = store;
@@ -150,6 +150,46 @@ async function connect(f) {
   const result = await f.service.callback(new URLSearchParams({ state, code: "oauth-code" }));
   return new URLSearchParams(new URL(result).hash.slice(1)).get("reference");
 }
+
+test("retired GitHub.com repositories cannot be reconnected through legacy OAuth", async () => {
+  const cloud = { ...env, GCLOUD_PROJECT: "openci-b1b91" };
+  const targeted = { ...cloud, OPENCI_GENUINECI_RETIRED_REPOSITORIES: "9/8,34/120" };
+  const retired = { ...cloud, OPENCI_GENUINECI_CUTOVER: "retired" };
+  assert.equal(connectionConfig(targeted).isRetired(35, 120), false);
+  assert.equal(connectionConfig(targeted).isRetired(34, 121), false);
+  assert.equal(connectionConfig({ ...retired, GCLOUD_PROJECT: "other" }).isRetired(34, 120), false);
+  assert.equal(
+    connectionConfig({ ...retired, GITHUB_BASE_URL: "https://ghes" }).isRetired(34, 120),
+    false,
+  );
+  assert.equal(
+    connectionConfig({
+      ...retired,
+      GITHUB_API_BASE_URL: "https://github.example/api/v3",
+      GITHUB_APP_INSTALLATION_URL: "",
+    }).isRetired(34, 120),
+    false,
+  );
+  for (const settings of [targeted, retired]) {
+    const f = fixture(connectionConfig(settings));
+    const reference = await connect(f);
+    const request = { teamId: "team", reference };
+    f.expectedCandidates = [];
+    const result = await f.service.execute("user", { ...request, action: "candidates" });
+    assert.deepEqual(result.candidates, []);
+    await assert.rejects(
+      f.service.execute("user", {
+        ...request,
+        action: "confirm",
+        installationId: 12,
+        repositoryId: 120,
+        accountId: 35,
+      }),
+      /not available to connect/,
+    );
+    assert.deepEqual(f.confirms, []);
+  }
+});
 
 test("OAuth uses one-time PKCE, hashes and credential references; responses contain no tokens", async () => {
   const f = fixture();
