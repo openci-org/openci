@@ -31,6 +31,7 @@ const envVars = [
   "ORCHARD_IMAGE",
   "BUILD_LOG_SECRETS",
   "BUILD_CACHE_URL",
+  "BUILD_ARTIFACT_URL",
   "LIGHTNING_WORKFLOWS",
   "LIGHTNING_APK_SHA256",
   "LIGHTNING_IOS_SHA256",
@@ -38,6 +39,15 @@ const envVars = [
   const value = Deno.env.get(key);
   return value ? [[key, value]] : [];
 });
+
+if (Deno.env.get("BUILD_ARTIFACT_URL")) {
+  envVars.push([
+    "GOLDEN_STEP_SOURCE",
+    await Deno.readTextFile(
+      "/srv/supabase/functions/build-worker/golden_step.dart",
+    ),
+  ]);
+}
 
 if (Deno.env.get("ORCHARD_ORIGIN")) {
   envVars.push([
@@ -69,7 +79,8 @@ Deno.serve(async (request) => {
       ? envVars.filter(([k]) =>
         !k.startsWith("INCUS_") && !k.startsWith("ORCHARD_") &&
         k !== "BUILD_LOG_SECRETS" &&
-        k !== "BUILD_CACHE_URL" && !k.startsWith("LIGHTNING_") &&
+        k !== "BUILD_CACHE_URL" && k !== "BUILD_ARTIFACT_URL" &&
+        k !== "GOLDEN_STEP_SOURCE" && !k.startsWith("LIGHTNING_") &&
         k !== "BUILD_WORKER_DB_URL"
       )
       : envVars.filter(([k]) =>

@@ -55,3 +55,8 @@ verify_jwt = false
 [functions.build-artifacts]
 import_map = "./deno.json"
 verify_jwt = false
+
+# The worker checks the user session, Stripe signature or private callback token.
+[functions.billing]
+import_map = "./deno.json"
+verify_jwt = false

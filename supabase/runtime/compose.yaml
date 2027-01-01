@@ -29,7 +29,7 @@ services:
       API_EXTERNAL_URL: ${DASHBOARD_ORIGIN:-}/auth/v1
       GOTRUE_SITE_URL: ${DASHBOARD_ORIGIN:-}
       GOTRUE_DB_DRIVER: postgres
-      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_DISABLE_SIGNUP: ${GOTRUE_DISABLE_SIGNUP:-true}
       GOTRUE_JWT_ISSUER: ${DASHBOARD_ORIGIN:-}/auth/v1
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
@@ -104,7 +104,7 @@ services:
       - ./dashboard.conf:/etc/nginx/conf.d/default.conf:ro
     networks: [supabase]
 
-  # Only build-cache can issue requests on behalf of a running workflow.
+  # Only the cache and artifact handlers access Storage on behalf of a job.
   # Storage has no public route, published port or access to guest networks.
   storage:
     profiles: [lightning]
@@ -176,6 +176,8 @@ services:
       - ../functions/github-app:/srv/supabase/functions/github-app:ro
       - ../functions/team-secrets:/srv/supabase/functions/team-secrets:ro
       - ../functions/build-cache:/srv/supabase/functions/build-cache:ro
+      - ../functions/build-artifacts:/srv/supabase/functions/build-artifacts:ro
+      - ../functions/billing:/srv/supabase/functions/billing:ro
       - ../functions/_shared:/srv/supabase/functions/_shared:ro
     networks: [supabase]
 
@@ -190,7 +192,7 @@ services:
       - --max-parallelism=4
     env_file: ../.env.webhook
     ports:
-      - "${WEBHOOK_BIND:-127.0.0.1}:9840:9000"
+      - "${WEBHOOK_BIND:-127.0.0.1}:${CI_WEBHOOK_PORT:-9840}:9000"
     volumes:
       - ./webhook:/srv/supabase/runtime/webhook:ro
       - ../deno.json:/srv/supabase/deno.json:ro
