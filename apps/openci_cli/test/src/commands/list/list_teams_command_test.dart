@@ -1,6 +1,5 @@
 import '../../../helpers/team_functions.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
@@ -42,12 +41,12 @@ void main() {
   const refreshToken = 'private-refresh-token';
   const responseDetail = 'private-response-detail';
   final profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+    supabasePublishableKey: 'sb_publishable_test',
     serverUrl: 'https://ci.example.com/proxy/',
-    authType: 'firebase',
+    authType: 'supabase',
     token: token,
     refreshToken: refreshToken,
-    firebaseApiKey: 'test-api-key',
+
     teamId: 'team-b',
     expiresAt: DateTime.utc(2100),
   );
@@ -148,15 +147,11 @@ void main() {
     ]);
     expect(logger.errors, isEmpty);
     final request = requests.single;
-    expect(request.method, 'POST');
-    expect(
-      request.url.toString(),
-      'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement',
-    );
+    expect(request.method, 'GET');
+    expect(request.url, teamsUrl('https://ci.example.com/proxy/'));
     expect(request.headers['authorization'], 'Bearer $token');
-    expect(jsonDecode(request.body), {
-      'data': {'action': 'list'},
-    });
+    expect(request.body, isEmpty);
+    expect(request.headers['apikey'], 'sb_publishable_test');
     expect(request.followRedirects, isFalse);
     expect(await File(store.filePath).readAsBytes(), credentials);
     expect(root.listSync().map((entry) => p.basename(entry.path)), [
@@ -230,34 +225,25 @@ void main() {
   }
 
   for (final local in [false, true]) {
-    test('refreshes expired Firebase credentials: local=$local', () async {
+    test('refreshes expired Supabase credentials: local=$local', () async {
       final config = await store.get();
       final selected = local ? 'local' : 'remote';
       final unused = local ? 'remote' : 'local';
       final activeProfile = config.profiles[selected]!.copyWith(
         expiresAt: DateTime.utc(2020),
-        firebaseAuthEmulatorHost: local ? '127.0.0.1:9099' : null,
       );
       await store.saveProfile(selected, activeProfile);
       handler = (request) async {
         if (request.url.path.contains('/token')) {
-          expect(
-            request.url.host,
-            local ? '127.0.0.1' : 'securetoken.googleapis.com',
-          );
+          expect(request.url.host, local ? 'localhost' : 'ci.example.com');
           expect(request.body, contains(refreshToken));
           return response({
-            'id_token': 'new-id-token',
+            'access_token': 'new-id-token',
             'refresh_token': 'rotated-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           });
         }
-        expect(
-          request.url.toString(),
-          local
-              ? 'http://127.0.0.1:5001/test-project/asia-northeast1/teamManagement'
-              : 'https://asia-northeast1-test-project.cloudfunctions.net/teamManagement',
-        );
+        expect(request.url, teamsUrl(activeProfile.serverUrl));
         expect(request.headers['authorization'], 'Bearer new-id-token');
         return response([team(activeProfile.teamId, 'My team')]);
       };
@@ -283,7 +269,7 @@ void main() {
     handler = (_) async => http.Response(responseDetail, 400);
 
     expect(await run(), 1);
-    expect(requests.single.url.host, 'securetoken.googleapis.com');
+    expect(requests.single.url.host, 'ci.example.com');
     expect(logger.output, isEmpty);
     expect(logger.errors, [t.list.teams.loginRequired]);
     expect(await File(store.filePath).readAsBytes(), credentials);

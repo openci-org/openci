@@ -1,7 +1,6 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../generated/paths.g.dart';
-import '../../generated/secrets.g.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -50,13 +49,6 @@ Future<void> main() async {
   );
 
   await ci.dart.checkFormat();
-  // For self-hosted CI verification, set FIREBASE_OPTIONS_DART_BASE64 to the
-  // Base64-encoded contents of apps/dashboard/test/firebase/fork_options.dart.
-  await ci.placeFileFromBase64(
-    dir: dashboard.lib,
-    fileName: 'firebase_options.dart',
-    base64Content: Secrets.firebaseOptionsDartBase64.value,
-  );
   await ci.dart.analyze(fatalInfos: true);
   await ci.flutter.unitTests(noPub: true, excludeTags: 'golden');
 }

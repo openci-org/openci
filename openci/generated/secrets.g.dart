@@ -6,32 +6,8 @@ import 'package:openci_workflow/openci_workflow.dart' show Secret;
 
 /// References to OpenCI secrets, exposing their keys and runtime values.
 abstract final class Secrets {
-  /// The secret with the environment key `DASHBOARD_PATROL_EMAIL`.
-  static const dashboardPatrolEmail = Secret('DASHBOARD_PATROL_EMAIL');
-
-  /// The secret with the environment key `DASHBOARD_PATROL_PASSWORD`.
-  static const dashboardPatrolPassword = Secret('DASHBOARD_PATROL_PASSWORD');
-
   /// The secret with the environment key `FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON_BASE64`.
   static const firebaseHostingServiceAccountJsonBase64 = Secret('FIREBASE_HOSTING_SERVICE_ACCOUNT_JSON_BASE64');
-
-  /// The secret with the environment key `FIREBASE_OPTIONS_DART_BASE64`.
-  static const firebaseOptionsDartBase64 = Secret('FIREBASE_OPTIONS_DART_BASE64');
-
-  /// The secret with the environment key `FIREBASE_SERVICE_ACCOUNT_JSON_BASE64`.
-  static const firebaseServiceAccountJsonBase64 = Secret('FIREBASE_SERVICE_ACCOUNT_JSON_BASE64');
-
-  /// The secret with the environment key `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64`.
-  static const googlePlayServiceAccountJsonBase64 = Secret('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64');
-
-  /// The secret with the environment key `GOOGLE_SERVICES_JSON_BASE64`.
-  static const googleServicesJsonBase64 = Secret('GOOGLE_SERVICES_JSON_BASE64');
-
-  /// The secret with the environment key `GOOGLE_SERVICE_INFO_PLIST_BASE64`.
-  static const googleServiceInfoPlistBase64 = Secret('GOOGLE_SERVICE_INFO_PLIST_BASE64');
-
-  /// The secret with the environment key `KEY_PROPERTIES_BASE64`.
-  static const keyPropertiesBase64 = Secret('KEY_PROPERTIES_BASE64');
 
   /// The secret with the environment key `OPENCI_GENERATED_ASC_ISSUER_ID`.
   static const openciGeneratedAscIssuerId = Secret('OPENCI_GENERATED_ASC_ISSUER_ID');
@@ -50,7 +26,4 @@ abstract final class Secrets {
 
   /// The secret with the environment key `SHOREBIRD_TOKEN`.
   static const shorebirdToken = Secret('SHOREBIRD_TOKEN');
-
-  /// The secret with the environment key `UPLOAD_KEYSTORE_JKS_BASE64`.
-  static const uploadKeystoreJksBase64 = Secret('UPLOAD_KEYSTORE_JKS_BASE64');
 }

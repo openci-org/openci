@@ -17,17 +17,6 @@ JobSummary _$JobSummaryFromJson(Map<String, dynamic> json) => JobSummary(
   recentRuns: JobSummary._readRecentRuns(json['recent_runs']),
 );
 
-const _$JobSummaryFieldMap = <String, String>{
-  'id': 'job_id',
-  'workflowName': 'workflow',
-  'status': 'status',
-  'commitSha': 'commit_sha',
-  'matrixLabel': 'matrix_label',
-  'latestRunId': 'latest_run_id',
-  'retryCount': 'retry_count',
-  'recentRuns': 'recent_runs',
-};
-
 Map<String, dynamic> _$JobSummaryToJson(JobSummary instance) =>
     <String, dynamic>{
       'job_id': instance.id,

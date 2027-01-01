@@ -79,19 +79,6 @@ class _JobSearch {
       commit,
     );
   }
-
-  bool matches(Map job) {
-    final base = (job['githubBaseUrl'] as String?) ?? '';
-    final origin = base.isEmpty
-        ? 'https://github.com'
-        : base.replaceFirst(RegExp(r'/$'), '');
-    return origin.toLowerCase() == this.origin.toLowerCase() &&
-        (job['owner'] as String).toLowerCase() == owner.toLowerCase() &&
-        (job['repo'] as String).toLowerCase() == repo.toLowerCase() &&
-        (pullRequest == null ||
-            job['pullRequestNumber'].toString() == '$pullRequest') &&
-        (commit == null || job['commitSha'] == commit);
-  }
 }
 
 Future<Map<String, Object?>> findJobs(
@@ -101,35 +88,14 @@ Future<Map<String, Object?>> findJobs(
   final search = _JobSearch.parse(args);
   final cursor = (args['cursor'] as String?)?.split(':');
   final offset = cursor == null ? 0 : int.parse(cursor.last);
-  if (api.supabase case final supabase?) {
-    final rows = await supabase.find(
-      origin: search.origin,
-      repository: '${search.owner}/${search.repo}',
-      pull: search.pullRequest,
-      commit: search.commit,
-      offset: offset,
-    );
-    return _page(rows, offset);
-  }
-  if (cursor?.first == 'team') return _searchTeamPage(api, search, offset);
-
-  try {
-    final data = await api.query('builds', 'FindBuildJobs', {
-      'teamId': api.profile.teamId,
-      'githubBaseUrl': search.origin,
-      'owner': search.owner,
-      'repo': search.repo,
-      'pullRequestNumber': ?search.pullRequest?.toString(),
-      'commitSha': ?search.commit,
-      'offset': offset,
-      'limit': _resultLimit + 1,
-    });
-    final matches = (data['jobs'] as List).cast<Map<String, dynamic>>();
-    return _page(matches, offset);
-  } on BuildQueryUnavailable {
-    if (cursor != null) rethrow;
-    return _searchTeamPage(api, search, 0);
-  }
+  final rows = await api.find(
+    origin: search.origin,
+    repository: '${search.owner}/${search.repo}',
+    pull: search.pullRequest,
+    commit: search.commit,
+    offset: offset,
+  );
+  return _page(rows, offset);
 }
 
 Map<String, Object?> _page(List<Map<String, dynamic>> matches, int offset) => {
@@ -140,32 +106,3 @@ Map<String, Object?> _page(List<Map<String, dynamic>> matches, int offset) => {
   if (matches.length > _resultLimit)
     'next_cursor': 'jobs:${offset + _resultLimit}',
 };
-
-/// Older deployments only offer the paginated team list. Preserve the first
-/// unread offset even if one team page contains more matches than we return.
-Future<Map<String, Object?>> _searchTeamPage(
-  BuildApi api,
-  _JobSearch search,
-  int offset,
-) async {
-  const pageSize = 200;
-  final data = await api.query('builds', 'GetBuildJobs', {
-    'teamId': api.profile.teamId,
-    'offset': offset,
-    'limit': pageSize,
-  });
-  final page = (data['buildJobs'] as List).cast<Map<String, dynamic>>();
-  final jobs = <Map<String, Object?>>[];
-  var consumed = 0;
-  for (final job in page) {
-    consumed++;
-    if (job['teamId'] != api.profile.teamId || !search.matches(job)) continue;
-    jobs.add(JobSummary.fromTeamJob(job).toJson());
-    if (jobs.length == _resultLimit) break;
-  }
-  return {
-    'jobs': jobs,
-    if (consumed < page.length || page.length == pageSize)
-      'next_cursor': 'team:${offset + consumed}',
-  };
-}

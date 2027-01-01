@@ -42,9 +42,6 @@ HTTPS is required except for a loopback address in local development.
 openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
 ```
 
-For an existing self-hosted Firebase deployment, pass both `--server` and
-`--firebase-api-key`. Use `--local` for the Firebase emulator.
-
 ## Use Supabase with CLI and MCP
 
 The CLI lists only secret names. Registration and deletion use the

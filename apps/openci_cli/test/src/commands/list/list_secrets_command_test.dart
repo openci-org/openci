@@ -39,8 +39,10 @@ class _TrackingClient extends MockClient {
 void main() {
   const token = 'private-list-token';
   const privateValue = 'private-secret-value';
-  const profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+  final profile = AuthProfile(
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    expiresAt: DateTime.utc(2100),
     serverUrl: 'https://ci.example.com/proxy/',
     token: token,
     teamId: 'selected/team',
@@ -52,30 +54,17 @@ void main() {
   late List<_TrackingClient> clients;
   late MockClientHandler handler;
 
-  http.Response namesResponse(List<String> names) => functionResponse(
-    jsonEncode({
-      'success': true,
-      'secrets': [
-        for (final name in names)
-          {'name': name, 'encryptedValue': privateValue},
-      ],
-    }),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
   setUp(() async {
     root = await Directory.systemTemp.createTemp('openci-list-secrets-');
     store = CredentialStore(
       customFilePath: p.join(root.path, 'credentials.json'),
     );
     await store.set(
-      const CredentialConfig(
+      CredentialConfig(
         activeProfile: 'selected',
         profiles: {
           'selected': profile,
-          'unused': AuthProfile(
-            firebaseProjectId: 'test-project',
+          'unused': const AuthProfile(
             token: 'unused-token',
             teamId: 'unused-team',
           ),
@@ -86,7 +75,7 @@ void main() {
     requests = [];
     clients = [];
     handler = (_) async =>
-        namesResponse(['FIREBASE_OPTIONS_DART_BASE64', 'ASC_KEY']);
+        secretList(['FIREBASE_OPTIONS_DART_BASE64', 'ASC_KEY']);
   });
 
   tearDown(() async {
@@ -118,10 +107,10 @@ void main() {
       expect(await run(), 0);
 
       final request = requests.single;
-      expect(request.method, 'POST');
-      expect(request.url.toString(), secretFunctionUrl);
+      expect(request.method, 'GET');
+      expect(request.url, secretListUrl(profile.teamId));
       expect(request.headers['authorization'], 'Bearer $token');
-      expect(secretData(request), {'action': 'list', 'teamId': profile.teamId});
+      expect(request.body, isEmpty);
       expect(logger.output, ['ASC_KEY', 'FIREBASE_OPTIONS_DART_BASE64']);
       expect(logger.errors, isEmpty);
       expect(await File(store.filePath).readAsBytes(), credentials);
@@ -132,7 +121,7 @@ void main() {
   );
 
   test('reports an empty team successfully', () async {
-    handler = (_) async => namesResponse([]);
+    handler = (_) async => secretList([]);
 
     expect(await run(), 0);
     expect(logger.output, [t.list.secrets.empty]);
@@ -140,36 +129,33 @@ void main() {
   });
 
   test('preserves legacy names and escapes terminal controls', () async {
-    handler = (_) async =>
-        namesResponse(['日本語のキー', 'my-key', 'A\nB', 'C\x1b[2J']);
+    handler = (_) async => secretList(['日本語のキー', 'my-key', 'A\nB', 'C\x1b[2J']);
 
     expect(await run(), 0);
     expect(logger.output, [r'A\x0aB', r'C\x1b[2J', 'my-key', '日本語のキー']);
   });
 
-  test('refreshes Firebase authentication before requesting names', () async {
+  test('refreshes Supabase authentication before requesting names', () async {
     await store.saveProfile(
       'selected',
       profile.copyWith(
-        authType: 'firebase',
-        firebaseApiKey: 'test-api-key',
         refreshToken: 'private-refresh-token',
         expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
       ),
     );
     handler = (request) async {
-      if (request.url.host == 'securetoken.googleapis.com') {
-        return functionResponse(
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        return http.Response(
           jsonEncode({
-            'id_token': 'new-id-token',
+            'access_token': 'new-id-token',
             'refresh_token': 'rotated-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           }),
           200,
         );
       }
       expect(request.headers['authorization'], 'Bearer new-id-token');
-      return namesResponse(['ASC_KEY']);
+      return secretList(['ASC_KEY']);
     };
 
     expect(await run(), 0);
@@ -245,7 +231,7 @@ void main() {
 
   for (final status in [401, 403, 500]) {
     test('reports HTTP $status without exposing the response body', () async {
-      handler = (_) async => functionResponse(privateValue, status);
+      handler = (_) async => http.Response(privateValue, status);
 
       expect(await run(), 1);
       expect(logger.output, isEmpty);
@@ -258,14 +244,11 @@ void main() {
   }
 
   test('does not print a partial list when the response is invalid', () async {
-    handler = (_) async => functionResponse(
-      jsonEncode({
-        'success': true,
-        'secrets': [
-          {'name': 'ASC_KEY'},
-          {'name': null, 'encryptedValue': privateValue},
-        ],
-      }),
+    handler = (_) async => http.Response(
+      jsonEncode([
+        {'name': 'ASC_KEY'},
+        {'name': null, 'encryptedValue': privateValue},
+      ]),
       200,
       headers: {'content-type': 'application/json'},
     );

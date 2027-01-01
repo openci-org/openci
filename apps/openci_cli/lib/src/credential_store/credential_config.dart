@@ -3,7 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'credential_config.freezed.dart';
 part 'credential_config.g.dart';
 
-@freezed
+@Freezed(fromJson: true, toJson: true)
 abstract class AuthProfile with _$AuthProfile {
   const AuthProfile._();
 
@@ -17,23 +17,23 @@ abstract class AuthProfile with _$AuthProfile {
     @JsonKey(name: 'refresh_token') @Default('') String refreshToken,
     @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)
     String? supabasePublishableKey,
-    @JsonKey(name: 'firebase_api_key') @Default('') String firebaseApiKey,
-    @JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false)
-    String? firebaseAuthEmulatorHost,
-    @JsonKey(name: 'firebase_project_id') @Default('') String firebaseProjectId,
-    @JsonKey(name: 'functions_region')
-    @Default('asia-northeast1')
-    String functionsRegion,
-    @JsonKey(name: 'functions_emulator_host', includeIfNull: false)
-    String? functionsEmulatorHost,
+    // Round-trip settings from older CLI profiles without using them for requests.
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    @Default({})
+    Map<String, dynamic> extraSettings,
     @JsonKey(name: 'expires_at') DateTime? expiresAt,
   }) = _AuthProfile;
 
-  factory AuthProfile.fromJson(Map<String, dynamic> json) =>
-      _$AuthProfileFromJson(json);
+  factory AuthProfile.fromJson(Map<String, dynamic> json) {
+    final profile = _$AuthProfileFromJson(json);
+    if (profile.isSupabase) return profile;
+    final known = profile.toJson();
+    final extra = Map<String, dynamic>.from(json)
+      ..removeWhere((key, _) => known.containsKey(key));
+    return profile.copyWith(extraSettings: extra);
+  }
 
   bool get isSupabase => authType == 'supabase';
-  bool get hasUserSession => isSupabase || authType == 'firebase';
 
   @override
   String toString() {
@@ -42,13 +42,21 @@ abstract class AuthProfile with _$AuthProfile {
   }
 }
 
-@freezed
+@Freezed(fromJson: true, toJson: true)
 abstract class CredentialConfig with _$CredentialConfig {
   const factory CredentialConfig({
     @JsonKey(name: 'active_profile') @Default('default') String activeProfile,
-    @Default({}) Map<String, AuthProfile> profiles,
+    @JsonKey(toJson: _encodeProfiles)
+    @Default({})
+    Map<String, AuthProfile> profiles,
   }) = _CredentialConfig;
 
   factory CredentialConfig.fromJson(Map<String, dynamic> json) =>
       _$CredentialConfigFromJson(json);
 }
+
+Map<String, dynamic> _encodeProfiles(Map<String, AuthProfile> profiles) =>
+    profiles.map(
+      (name, profile) =>
+          MapEntry(name, {...profile.extraSettings, ...profile.toJson()}),
+    );

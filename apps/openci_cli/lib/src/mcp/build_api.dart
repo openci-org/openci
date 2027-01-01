@@ -1,10 +1,8 @@
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
-import '../auth/firebase_project_id.dart';
+import '../auth/cloud_profile.dart';
+import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
-import 'supabase_builds.dart';
 
 /// A message safe to return to an MCP client.
 class BuildReadException implements Exception {
@@ -12,189 +10,220 @@ class BuildReadException implements Exception {
   final String message;
 }
 
-class BuildQueryUnavailable extends BuildReadException {
-  BuildQueryUnavailable(String operation)
-    : super('The OpenCI connector does not yet provide $operation.');
-}
+String _status(String value) => switch (value) {
+  'running' => 'IN_PROGRESS',
+  'succeeded' => 'SUCCESS',
+  'failed' => 'FAILURE',
+  _ => value.toUpperCase(),
+};
 
 class BuildApi {
-  BuildApi(this.profile, this.client)
-    : project = profile.isSupabase ? '' : firebaseProjectId(profile),
-      supabase = profile.isSupabase ? SupabaseBuilds(profile, client) : null;
+  BuildApi(AuthProfile profile, http.Client client)
+    : _api = SupabaseApi(profile, client);
 
-  final AuthProfile profile;
-  final http.Client client;
-  final String project;
-  final SupabaseBuilds? supabase;
-
-  String? dashboardUrl(String jobId) {
-    if (supabase != null) return supabase!.dashboardUrl(jobId);
-    if (project != 'openci-b1b91' || profile.firebaseAuthEmulatorHost != null) {
-      return null;
-    }
-    return Uri(
-      scheme: 'https',
-      host: 'dashboard.openci.org',
-      pathSegments: ['runs', jobId],
-    ).toString();
+  final SupabaseApi _api;
+  String get _team => _api.profile.teamId;
+  String dashboardUrl(String job) {
+    final base = supabaseUri(_api.profile, '/');
+    final dashboard = isCloudSupabase(_api.profile)
+        ? Uri.https('dashboard.openci.org', '/')
+        : base;
+    return dashboard.replace(queryParameters: {'build': job}).toString();
   }
 
-  Future<Map<String, dynamic>> query(
-    String connector,
-    String operation,
-    Map<String, Object?> variables,
-  ) => _execute('executeQuery', connector, operation, variables);
-
-  Future<Map<String, dynamic>> retryInTeam(String id, int count) async {
-    if (supabase == null) {
-      final data = await query('builds', 'GetBuildJob', {'id': id});
-      if (data['job']?['teamId'] != profile.teamId) {
-        throw const BuildReadException(
-          'Job not found in the active OpenCI team.',
-        );
-      }
+  Future<List<Map<String, dynamic>>> find({
+    required String origin,
+    required String repository,
+    required int? pull,
+    required String? commit,
+    required int offset,
+  }) async {
+    final uri = Uri.parse(origin);
+    if (uri.path.isNotEmpty) {
+      throw const BuildReadException(
+        'Use the GitHub host and owner/repository.',
+      );
     }
-    final result = await retryBuildJob(jobId: id, expectedRetryCount: count);
-    if (supabase != null) return result;
-    if (result['retried'] != 1) {
+    final rows =
+        await _api.request(
+              '/rest/v1/rpc/find_build_jobs',
+              body: {
+                'p_team_id': _team,
+                'p_host': uri.authority,
+                'p_repository': repository,
+                'p_pull_number': pull,
+                'p_commit_sha': commit,
+                'p_offset': offset,
+              },
+            )
+            as List;
+    return [
+      for (final row in rows)
+        {
+          'job_id': row['job_id'],
+          'workflow': row['workflow'],
+          'commit_sha': row['commit_sha'],
+          'status': _status(row['status'] as String),
+          'latest_run_id': row['latest_run_id'],
+          // Supabase retries have a new, immutable job ID.
+          'retry_count': 0,
+        },
+    ];
+  }
+
+  Future<Map<String, dynamic>> _job(String id, String fields) async {
+    final rows =
+        await _api.request(
+              '/rest/v1/build_jobs',
+              query: {
+                'select': 'id,team_id,status,$fields',
+                'id': 'eq.$id',
+                'team_id': 'eq.$_team',
+                'limit': '1',
+              },
+            )
+            as List;
+    final row = rows.singleOrNull;
+    if (row == null || row['id'] != id || row['team_id'] != _team) {
+      throw const BuildReadException(
+        'Job not found in the active OpenCI team.',
+      );
+    }
+    return row as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> retryInTeam(String id, int count) =>
+      _mutate(id, count, retry: true);
+
+  Future<Map<String, dynamic>> cancelBuildJob({
+    required String jobId,
+    required int expectedRetryCount,
+  }) => _mutate(jobId, expectedRetryCount, retry: false);
+
+  Future<Map<String, dynamic>> _mutate(
+    String id,
+    int count, {
+    required bool retry,
+  }) async {
+    if (count != 0) {
       throw const BuildReadException('Refresh the job with find_jobs.');
     }
+    final job = await _job(id, 'cancel_requested_at');
+    if (!retry &&
+        (job['status'] == 'cancelled' || job['cancel_requested_at'] != null)) {
+      return _result(
+        id,
+        job['status'] == 'cancelled' ? 'CANCELLED' : 'CANCEL_REQUESTED',
+      );
+    }
+    final result = await _api.request(
+      retry ? '/rest/v1/rpc/retry_build' : '/rest/v1/rpc/cancel_build',
+      body: {'p_job_id': id},
+    );
+    if (retry && result is String && result.isNotEmpty) {
+      return _result(result, 'QUEUED');
+    }
+    if (!retry && result == true) return _result(id, 'CANCEL_REQUESTED');
+    throw const BuildReadException('Job changed. Refresh it with find_jobs.');
+  }
+
+  Map<String, dynamic> _result(String id, String status) => {
+    'job_id': id,
+    'status': status,
+    'retry_count': 0,
+    'dashboard_url': dashboardUrl(id),
+  };
+
+  Future<Map<String, dynamic>> job(String id) async {
+    final row = await _job(id, 'workflow_name,head_sha,build_runs(id)');
+    final runs = row['build_runs'];
+    final run = runs is List ? runs.singleOrNull : runs;
     return {
-      'job_id': id,
-      'status': 'QUEUED',
-      'retry_count': count + 1,
-      'dashboard_url': ?dashboardUrl(id),
+      'teamId': _team,
+      'status': _status(row['status'] as String),
+      'workflowName': row['workflow_name'],
+      'commitSha': row['head_sha'],
+      'latestRunId': run?['id'],
     };
   }
 
-  Future<Map<String, dynamic>> retryBuildJob({
-    required String jobId,
-    required int expectedRetryCount,
-  }) =>
-      supabase?.mutate(jobId, expectedRetryCount, retry: true) ??
-      _execute('executeMutation', 'builds', 'RetryBuildJob', {
-        'id': jobId,
-        'expectedRetryCount': expectedRetryCount,
-      });
-
-  Future<Map<String, Object?>> cancelBuildJob({
-    required String jobId,
-    required int expectedRetryCount,
-  }) async {
-    if (supabase != null) {
-      return supabase!.mutate(jobId, expectedRetryCount, retry: false);
+  Future<Map<String, dynamic>> logState(String jobId, String runId) async {
+    final rows =
+        await _api.request(
+              '/rest/v1/build_runs',
+              query: {
+                'select':
+                    'id,status,finished_at,build_steps(id,status,position,build_log_chunks(count))',
+                'team_id': 'eq.$_team',
+                'job_id': 'eq.$jobId',
+                'id': 'eq.$runId',
+                'build_steps.order': 'position.asc',
+              },
+            )
+            as List;
+    final run = rows.singleOrNull;
+    if (run == null || run['id'] != runId) {
+      throw const BuildReadException('Run not found for this job and team.');
     }
-    final data = await _execute('executeMutation', 'builds', 'CancelBuildJob', {
-      'teamId': profile.teamId,
-      'id': jobId,
-      'expectedRetryCount': expectedRetryCount,
-    });
-    if (data case {
-      'cancelled': 0 || 1,
-      'result': {
-        'job': {
-          'id': final id,
-          'status': 'CANCELLED',
-          'retryCount': final count,
-        },
-      },
-    } when id == jobId && count == expectedRetryCount) {
-      return {
-        'job_id': jobId,
-        'status': 'CANCELLED',
-        'retry_count': expectedRetryCount,
-        'dashboard_url': ?dashboardUrl(jobId),
-      };
+    final steps = run['build_steps'] as List;
+    var count = 0;
+    for (final step in steps) {
+      final total = (step['build_log_chunks'] as List).firstOrNull;
+      if (total != null) count += total['count'] as int;
     }
-    throw const BuildReadException(
-      'OpenCI did not confirm cancellation. Check the job with find_jobs.',
-    );
+    return {
+      'status': _status(run['status'] as String),
+      'lastLogSequence': count,
+      if (count == 0 && run['finished_at'] is String)
+        'logsExpireAt': DateTime.parse(
+          run['finished_at'] as String,
+        ).add(const Duration(days: 14)).toIso8601String(),
+      'allSteps': [
+        for (final step in steps)
+          {
+            'stepId': step['id'],
+            'status': _status(step['status'] as String),
+            'name': 'Step ${step['position']}',
+          },
+      ],
+    };
   }
 
-  Future<Map<String, dynamic>> _execute(
-    String rpcMethod,
-    String connector,
-    String operation,
-    Map<String, Object?> variables,
+  // Chunk numbers start at 1 for each step. The MCP cursor uses the ordered
+  // chunk number across all steps, then a UTF-16 offset within that chunk.
+  Future<List<Map<String, dynamic>>> logs(
+    String runId,
+    int after,
+    int limit,
   ) async {
-    if (supabase != null) {
-      throw const BuildReadException('Unsupported build operation.');
-    }
-    final service = project.startsWith('demo-')
-        ? 'openci-b1b91-service'
-        : '$project-service';
-    final name =
-        'projects/$project/locations/asia-northeast1/services/$service/connectors/$connector';
-    final path = '/v1/$name:$rpcMethod';
-    final uri = profile.firebaseAuthEmulatorHost == null
-        ? Uri.https('firebasedataconnect.googleapis.com', path)
-        : Uri.http('127.0.0.1:9399', path);
-    final request = http.Request('POST', uri)
-      ..followRedirects = false
-      ..headers.addAll({
-        'Content-Type': 'application/json',
-        'X-Firebase-Auth-Token': profile.token,
-      })
-      ..body = jsonEncode({'operationName': operation, 'variables': variables});
-    final response = await client
-        .send(request)
-        .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 20));
-    if (response.statusCode == 401) {
-      throw const BuildReadException('Sign in again with openci login.');
-    }
-    if (response.statusCode == 403) {
-      throw const BuildReadException(
-        'Access denied for the active OpenCI team.',
-      );
-    }
-    if (response.statusCode == 404) {
-      final body = jsonDecode(utf8.decode(response.bodyBytes));
-      if (body case {
-        'error': {'status': 'NOT_FOUND', 'message': final String message},
-      } when message == 'operation "$operation" not found') {
-        throw BuildQueryUnavailable(operation);
+    final rows =
+        await _api.request(
+              '/rest/v1/build_log_chunks',
+              query: {
+                'select': 'step_id,entries,build_steps!inner(position)',
+                'team_id': 'eq.$_team',
+                'run_id': 'eq.$runId',
+                'order': 'build_steps(position).asc,sequence.asc',
+                'offset': '$after',
+                'limit': '$limit',
+              },
+            )
+            as List;
+    final entries = <Map<String, dynamic>>[];
+    for (final (index, chunk) in rows.indexed) {
+      var start = 0;
+      for (final entry in chunk['entries'] as List) {
+        final text = entry['text'] as String;
+        entries.add({
+          'sequence': after + index + 1,
+          'stepId': chunk['step_id'],
+          'message': text,
+          'stream': entry['stream'],
+          'start': start,
+        });
+        start += text.length;
       }
     }
-    if (response.statusCode != 200) {
-      throw BuildReadException(
-        'OpenCI could not run $operation (HTTP ${response.statusCode}).',
-      );
-    }
-    final result = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
-    if (result['errors'] case final List errors when errors.isNotEmpty) {
-      // GraphQL can return partial data alongside an authorization error.
-      // Only relay known messages; raw backend errors may contain request data.
-      for (final error in errors.whereType<Map>()) {
-        final message = error['message'];
-        if (message is String && message.contains('Team access denied')) {
-          throw const BuildReadException(
-            'Access denied for the active OpenCI team.',
-          );
-        }
-        if (message is String && message.contains('Run not found')) {
-          throw const BuildReadException(
-            'Run not found for this job and team.',
-          );
-        }
-        if (operation == 'CancelBuildJob' && message is String) {
-          if (message.contains('Job not found in the active team')) {
-            throw const BuildReadException(
-              'Job not found in the active OpenCI team.',
-            );
-          }
-          if (message.contains('Job changed or cannot be cancelled') ||
-              message.contains(
-                'The executor has already recorded the result',
-              )) {
-            throw const BuildReadException(
-              'This attempt can no longer be cancelled. Refresh the job with find_jobs.',
-            );
-          }
-        }
-      }
-      throw BuildReadException('OpenCI could not complete $operation.');
-    }
-    return result['data'] as Map<String, dynamic>;
+    return entries;
   }
 }

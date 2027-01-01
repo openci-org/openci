@@ -1,10 +1,7 @@
 import 'package:dashboard/app_locale_provider.dart';
 import 'package:dashboard/app_strings.dart';
-import 'package:dashboard/connections/local_development_connection.dart';
 import 'package:dashboard/root.dart';
 import 'package:dashboard/supabase/supabase_init.dart';
-import 'package:dashboard/team/capture_github_connection_return.dart';
-import 'package:dashboard/team/pending_github_connection_return_provider.dart';
 import 'package:dashboard/utilities/sentry_provider_observer.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:flutter/foundation.dart';
@@ -16,15 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   try {
-    final pendingGitHubReturn = PendingGitHubConnectionReturn(
-      kIsWeb ? captureGitHubConnectionReturn() : null,
-    );
     WidgetsFlutterBinding.ensureInitialized();
     if (kIsWeb) {
       usePathUrlStrategy();
     }
-
-    final localDevelopment = LocalDevelopmentConnection.fromEnvironment();
 
     final supabase = await initializeSupabase();
 
@@ -37,10 +29,6 @@ Future<void> main() async {
       ],
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
-        localDevelopmentConnectionProvider.overrideWithValue(localDevelopment),
-        pendingGitHubConnectionReturnProvider.overrideWithValue(
-          pendingGitHubReturn,
-        ),
       ],
       child: TranslationProvider(child: Root(supabase: supabase)),
     );
@@ -60,8 +48,8 @@ Future<void> main() async {
         options.profilesSampleRate = 1.0;
         options.replay.sessionSampleRate = 1.0;
         options.replay.onErrorSampleRate = 1.0;
-        options.attachScreenshot = supabase == null;
-        options.privacy.maskAllText = supabase != null;
+        options.attachScreenshot = false;
+        options.privacy.maskAllText = true;
         options.privacy.maskAllImages = false;
       },
       appRunner: () => runApp(

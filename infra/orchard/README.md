@@ -1,7 +1,7 @@
 # Orchard controller
 
 The production controller runs on countryroad. The [countryroad runbook](countryroad/README.md)
-covers the controller, its persistent data, and the Functions connection. See the
+covers the controller, its persistent data, and the Orchard connection. See the
 [Mac worker runbook](../mac-workers/README.md) for host administration and
 [Terraform operations](TERRAFORM.md) for the Google Cloud resources.
 
@@ -107,8 +107,8 @@ authentication and TLS, and keep the public `orchard-allow-https` rule disabled.
 The runtime identities need access to `ORCHARD_SERVICE_ACCOUNT_TOKEN`. Cloud Run
 can bind `ORCHARD_CA_CERT` as a secret environment variable; the Firebase
 dispatcher currently reads it as a string parameter. See
-[`BUILD_DISPATCH.md`](../../firebase/functions/BUILD_DISPATCH.md) and
-[`BUILD_EXECUTOR.md`](../../firebase/functions/BUILD_EXECUTOR.md).
+[`BUILD_DISPATCH.md`](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/BUILD_DISPATCH.md) and
+[`BUILD_EXECUTOR.md`](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/BUILD_EXECUTOR.md).
 
 To connect a Mac interactively, install Orchard/Tart and supply the bootstrap
 token on stdin (not a command-line argument):
@@ -145,7 +145,7 @@ systemd and restarting the service. The paused worker should advertise
 `vetu`, `amd64`, two `org.openci.vetu-vms` slots, and 12 logical cores.
 The dispatcher explicitly requests 2 vCPUs and 8 GiB for each Linux Medium VM.
 Confirm the dispatch rollout before resuming the worker.
-[Internal Linux dispatch settings](../../firebase/functions/BUILD_DISPATCH.md#configuration-and-rollout)
+[Internal Linux dispatch settings](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/BUILD_DISPATCH.md#configuration-and-rollout)
 
 ## Countryroad Linux worker
 
@@ -236,7 +236,7 @@ temporary Job and its secret IAM bindings after verification.
 
 The network probe only checks connectivity. The subsequent business runtime
 deployment and build verification are recorded in
-[FSC deployment](../../firebase/functions/DEPLOYMENT.md).
+[FSC deployment](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/DEPLOYMENT.md).
 
 As of 2026-10-30, the VPC probe succeeded both before and after closing public 443. A second Job without the allowed network tag could not connect to the
 private endpoint. External probes of ports 443, 22 and 6120 timed out; IAP SSH
@@ -261,10 +261,10 @@ other five workers (`growth`, `hobbydevelop`, `kiai`, `nakama`, `origin`) moved 
 this controller. All six old controller registrations are paused, and production
 webhooks now use FSC. Their previous launchd configuration and bootstrap token
 are backed up in root-only directories on each Mac. See the
-[production cutover record](../../firebase/functions/DEPLOYMENT.md).
+[production cutover record](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/DEPLOYMENT.md).
 
 The old controller container and data volume were backed up and removed later
-on 2026-10-31 JST. See [the retirement record](../../firebase/functions/LEGACY_RETIREMENT.md)
+on 2026-10-31 JST. See [the retirement record](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/LEGACY_RETIREMENT.md)
 for backup locations and restore verification. This does not replace the pending
 backup configuration for this GCP controller's data disk.
 

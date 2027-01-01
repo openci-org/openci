@@ -30,8 +30,7 @@ firebase-debug.*.log
 worker_credentials.json
 create_workers.js
 .env
-firebase/.env.*
-firebase/dart_functions/.env.*
+firebase/**/.env.*
 # Older checkouts may still have local Stacked PR credentials and deployment logs.
 /apps/stacked_pr/
 firebase/.deploy/
@@ -39,7 +38,6 @@ firebase/firebase.*.local.json
 # Deployment-specific configuration is managed locally or in a private repository.
 /infra/environments/
 !firebase/.env.example
-!firebase/dart_functions/.env.example
 firebase-service-account.json
 build_machine_ip_list.json
 **/*.pem

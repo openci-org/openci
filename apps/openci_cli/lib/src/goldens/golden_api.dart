@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
-import '../functions/callable_api.dart';
+import '../functions/function_response.dart';
 import 'apply_result.dart';
 
 class GoldenApi {
@@ -18,10 +18,13 @@ class GoldenApi {
 
   Future<FunctionResponse> _call(Map<String, Object?> data) async {
     final active = await profile();
-    final api = CallableApi(active, 'goldenUpdates', client: client);
-    if (!active.isSupabase) return api.call(data);
+    final api = SupabaseApi(
+      active,
+      client,
+      timeout: const Duration(seconds: 65),
+    );
     try {
-      final result = await api.supabase.request(_endpoint, body: data);
+      final result = await api.request(_endpoint, body: data);
       return FunctionResponse(200, result as Map<String, dynamic>);
     } on SupabaseRequestException catch (error) {
       return FunctionResponse(error.status, null);
@@ -76,23 +79,8 @@ class GoldenApi {
     }
   }
 
-  Uri _url(Object? value) {
-    final uri = value is String ? Uri.tryParse(value) : null;
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host != 'storage.googleapis.com' ||
-        uri.userInfo.isNotEmpty ||
-        uri.port != 443) {
-      throw const FormatException('Invalid golden storage URL.');
-    }
-    return uri;
-  }
-
   Future<http.Request> _transfer(String method, Object? value) async {
     final active = await profile();
-    if (!active.isSupabase) {
-      return http.Request(method, _url(value))..followRedirects = false;
-    }
     if (value is! String ||
         !RegExp(
           r'^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$',
@@ -111,14 +99,9 @@ class GoldenApi {
       });
   }
 
-  Future<void> upload(Object? url, List<int> bytes) async {
-    final request = await _transfer('PUT', url);
-    final supabase = request.headers.containsKey('authorization');
-    if (supabase) {
-      request.headers['x-genuineci-sha256'] = sha256.convert(bytes).toString();
-    } else {
-      request.headers['x-goog-if-generation-match'] = '0';
-    }
+  Future<void> upload(Object? artifactId, List<int> bytes) async {
+    final request = await _transfer('PUT', artifactId);
+    request.headers['x-genuineci-sha256'] = sha256.convert(bytes).toString();
     request.bodyBytes = bytes;
     final response = await client
         .send(request)
@@ -126,15 +109,15 @@ class GoldenApi {
     await response.stream.drain<void>().timeout(const Duration(seconds: 30));
     if (response.statusCode != 200 &&
         response.statusCode != 201 &&
-        response.statusCode != (supabase ? 204 : 412)) {
+        response.statusCode != 204) {
       throw HttpException(
         'Golden upload failed (HTTP ${response.statusCode}).',
       );
     }
   }
 
-  Future<List<int>> download(Object? url) async {
-    final request = await _transfer('GET', url);
+  Future<List<int>> download(Object? artifactId) async {
+    final request = await _transfer('GET', artifactId);
     final response = await client
         .send(request)
         .timeout(const Duration(seconds: 30));
@@ -152,9 +135,8 @@ class GoldenApi {
       result.add(chunk);
     }
     final bytes = result.takeBytes();
-    if (request.headers.containsKey('authorization') &&
-        response.headers['x-genuineci-sha256'] !=
-            sha256.convert(bytes).toString()) {
+    if (response.headers['x-genuineci-sha256'] !=
+        sha256.convert(bytes).toString()) {
       throw const FormatException('Invalid golden result checksum.');
     }
     return bytes;

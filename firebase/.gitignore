@@ -1,41 +1,15 @@
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-firebase-debug.log*
-firebase-debug.*.log*
-
-# The cache is local. The team shares .firebaserc to select the deployment project.
 .firebase/
-
-pids
-*.pid
-*.seed
-*.pid.lock
-
-lib-cov
-coverage
-.nyc_output
-
-.grunt
-bower_components
-.lock-wscript
-build/Release
-
-node_modules/
-.npm
-.eslintcache
-.node_repl_history
-*.tgz
-.yarn-integrity
-
-.env
-
-# Generated Hosting content
+firebase-debug*.log
 public/
-/public_landing/
 
-# Compiled Functions and emulator-only secret values
-lib/
+# Keep local credentials and build output from older worktrees untracked.
+.env
+.env.*
 .secret.local
+*.log
+/deploy/
+/.deploy/
+/lib/
+/public_landing/
+/dart_functions/bin/server
+/dart_functions/planner

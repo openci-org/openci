@@ -7,9 +7,9 @@ environment:
 workspace:
   - apps/dashboard
   - apps/openci_cli
-  - firebase/dart_functions
   - openci
   - packages/openci_integration_test
   - packages/openci_workflow
   - packages/openci_shared
   - supabase
+  - supabase/planner

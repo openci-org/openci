@@ -36,10 +36,6 @@ void main() {
     },
   );
 
-  test('Firebase retains the original build without any Dart defines', () {
-    expect(const DashboardReleaseProfile.firebase().defines, isEmpty);
-  });
-
   test(
     'Supabase uses only public client configuration and optional billing',
     () {

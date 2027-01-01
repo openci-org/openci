@@ -1,6 +1,5 @@
 import 'package:openci_workflow/openci_workflow.dart';
 
-import '../../../generated/paths.g.dart';
 import '../../../generated/secrets.g.dart';
 import '../release_profile.dart';
 
@@ -52,11 +51,6 @@ Future<void> main() async {
     currentWorkingDirectory: 'apps/dashboard',
   );
 
-  await ci.placeFileFromBase64(
-    dir: WorkspacePaths.root.apps.dashboard.lib,
-    fileName: 'firebase_options.dart',
-    base64Content: Secrets.firebaseOptionsDartBase64.value,
-  );
   await ci.flutter.buildWeb(
     dartDefines: dashboardRelease.defines,
     wasm: true,

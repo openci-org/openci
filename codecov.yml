@@ -23,9 +23,9 @@ flags:
   openci_workflow:
     paths:
       - packages/openci_workflow/lib/
-  openci_dart_functions:
+  genuineci_planner:
     paths:
-      - firebase/dart_functions/lib/
+      - supabase/planner/lib/
   openci_shared:
     paths:
       - packages/openci_shared/lib/

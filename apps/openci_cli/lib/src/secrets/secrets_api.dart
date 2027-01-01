@@ -1,30 +1,31 @@
+import 'package:http/http.dart' as http;
+
 import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
-import '../functions/callable_api.dart';
+import '../functions/function_response.dart';
 
 typedef SecretResponse = FunctionResponse;
 
-class SecretsApi extends CallableApi {
-  SecretsApi(AuthProfile profile, {super.client})
-    : super(profile, 'teamSecrets');
-
-  @override
-  Uri get endpoint => secretFunctionEndpoint(profile);
+class SecretsApi extends SupabaseApi {
+  SecretsApi(AuthProfile profile, {http.Client? client})
+    : super(
+        profile,
+        client ?? http.Client(),
+        timeout: const Duration(seconds: 65),
+      );
 
   Future<SecretResponse> getSecrets(String teamId) =>
-      call({'action': 'list', 'teamId': teamId});
+      _call({'action': 'list', 'teamId': teamId});
   Future<SecretResponse> saveSecret(
     String teamId,
     Map<String, dynamic> value,
-  ) => call({'action': 'save', 'teamId': teamId, ...value});
+  ) => _call({...value, 'action': 'save', 'teamId': teamId});
   Future<SecretResponse> deleteSecret(String teamId, String name) =>
-      call({'action': 'delete', 'teamId': teamId, 'name': name});
+      _call({'action': 'delete', 'teamId': teamId, 'name': name});
   Future<SecretResponse> generateCertificateKey(String teamId) =>
-      call({'action': 'generateCertificateKey', 'teamId': teamId});
+      _call({'action': 'generateCertificateKey', 'teamId': teamId});
 
-  @override
-  Future<SecretResponse> call(Map<String, dynamic> data) async {
-    if (!profile.isSupabase) return super.call(data);
+  Future<SecretResponse> _call(Map<String, dynamic> data) async {
     final team = data['teamId'] as String;
     if (team != profile.teamId) return const SecretResponse(403, null);
     final action = data['action'];
@@ -35,16 +36,20 @@ class SecretsApi extends CallableApi {
       } else {
         // Read only visible metadata. Resolve the exact name locally so user
         // input cannot change a PostgREST filter or target another key.
-        final rows =
-            await supabase.request(
-                  '/rest/v1/team_secrets',
-                  query: {
-                    'team_id': 'eq.$team',
-                    'select': 'id,name',
-                    'order': 'name.asc',
-                  },
-                )
-                as List;
+        final rows = await request(
+          '/rest/v1/team_secrets',
+          query: {
+            'team_id': 'eq.$team',
+            'select': 'id,name',
+            'order': 'name.asc',
+          },
+        );
+        if (rows is! List ||
+            rows.any(
+              (row) => row is! Map<String, dynamic> || row['name'] is! String,
+            )) {
+          throw const FormatException('Invalid secrets response');
+        }
         final secrets = rows.cast<Map<String, dynamic>>();
         if (action == 'list') {
           return SecretResponse(200, {
@@ -74,10 +79,7 @@ class SecretsApi extends CallableApi {
           return const SecretResponse(400, null);
         }
       }
-      final result = await supabase.request(
-        '/functions/v1/team-secrets',
-        body: input,
-      );
+      final result = await request('/functions/v1/team-secrets', body: input);
       if (result case {
         'id': final String id,
       } when id.isNotEmpty && (input['id'] == null || input['id'] == id)) {
@@ -90,6 +92,5 @@ class SecretsApi extends CallableApi {
   }
 }
 
-Uri secretFunctionEndpoint(AuthProfile profile) => profile.isSupabase
-    ? supabaseUri(profile, '/functions/v1/team-secrets')
-    : firebaseFunctionEndpoint(profile, 'teamSecrets');
+Uri secretFunctionEndpoint(AuthProfile profile) =>
+    supabaseUri(profile, '/functions/v1/team-secrets');

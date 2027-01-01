@@ -31,11 +31,11 @@ Future<int> loginWithSupabase({
       logger.stderr(t.login.otpFailed);
       return 1;
     }
-    final session = await auth.verifyOtp(input.email, input.password.trim());
+    final session = await auth.verifyOtp(input.email, input.code.trim());
     final api = TeamsApi(session, client: client, timeout: timeout);
     var teams = await fetchTeams(api);
     if (teams.isEmpty && teamId == null) {
-      await api.supabase.request(
+      await api.request(
         '/rest/v1/rpc/ensure_initial_team',
         body: {
           'team_name': t.login.initialTeam(name: input.email.split('@').first),

@@ -37,8 +37,10 @@ void main() {
   const token = 'private-test-token';
   const pem =
       '-----BEGIN PRIVATE KEY-----\ndGVzdA==\n-----END PRIVATE KEY-----\n';
-  const profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+  final profile = AuthProfile(
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    expiresAt: DateTime.utc(2100),
     serverUrl: 'https://ci.example.com/proxy/',
     token: token,
     teamId: 'selected-team',
@@ -54,7 +56,7 @@ void main() {
   late AppLocale originalLocale;
   late bool certificateKeyExists;
 
-  http.Response response(Object body, [int status = 200]) => functionResponse(
+  http.Response response(Object body, [int status = 200]) => http.Response(
     jsonEncode(body),
     status,
     headers: {'content-type': 'application/json'},
@@ -64,17 +66,11 @@ void main() {
     if (secretAction(request) == 'generateCertificateKey') {
       certificateKeyExists = true;
     }
-    return response(
-      secretAction(request) == 'list'
-          ? {
-              'success': true,
-              'secrets': [
-                if (certificateKeyExists)
-                  {'name': iosCertificatePrivateKeySecretName},
-              ],
-            }
-          : {'success': true},
-    );
+    return secretAction(request) == 'list'
+        ? secretList([
+            if (certificateKeyExists) iosCertificatePrivateKeySecretName,
+          ])
+        : savedSecret();
   }
 
   setUp(() async {
@@ -160,24 +156,27 @@ void main() {
         expect(await save(target), 0);
         expect(requests.map(secretAction), [
           'list',
-          'save',
-          'save',
-          'save',
+          'list',
+          'create',
+          'list',
+          'create',
+          'list',
+          'create',
           'list',
           'generateCertificateKey',
           'list',
         ]);
         final saved = <String, String>{};
-        for (final post in requests.skip(1).take(3)) {
+        for (final post in requests.where((r) => secretAction(r) == 'create')) {
           expect(post.url.toString(), secretFunctionUrl);
           expect(post.headers['authorization'], 'Bearer $token');
           final body = secretData(post) as Map;
           expect(
             body.keys,
-            unorderedEquals(['action', 'teamId', 'name', 'value']),
+            unorderedEquals(['action', 'team_id', 'name', 'value']),
           );
-          expect(body['action'], 'save');
-          expect(body['teamId'], profile.teamId);
+          expect(body['action'], 'create');
+          expect(body['team_id'], profile.teamId);
           saved[body['name'] as String] = body['value'] as String;
         }
         expect(saved, {
@@ -190,12 +189,14 @@ void main() {
           await key.privateKeyFile.readAsBytes(),
         );
         expect(logger.errors, isEmpty);
-        final generate = requests[5];
+        final generate = requests.singleWhere(
+          (r) => secretAction(r) == 'generateCertificateKey',
+        );
         expect(generate.url.toString(), secretFunctionUrl);
         expect(generate.headers['authorization'], 'Bearer $token');
         expect(secretData(generate), {
           'action': 'generateCertificateKey',
-          'teamId': profile.teamId,
+          'team_id': profile.teamId,
         });
         expect(logger.output.last, t.setup.iosCertificateKey.ready);
         expect(await key.privateKeyFile.readAsString(), pem);
@@ -211,12 +212,7 @@ void main() {
     ['UNRELATED_SECRET'],
   ]) {
     test('displays replacement only for existing secrets: $existing', () async {
-      handler = (_) async => response({
-        'success': true,
-        'secrets': [
-          for (final name in existing) {'name': name},
-        ],
-      });
+      handler = (_) async => secretList(existing);
       expect(await prepare(), isNotNull);
       expect(logger.output.skip(1), [
         for (final name in ascApiKeySecretNames)
@@ -226,7 +222,7 @@ void main() {
             ? t.setup.ascKeys.certificateKeyWillReuse
             : t.setup.ascKeys.certificateKeyWillCreate,
       ]);
-      expect(requests.single.method, 'POST');
+      expect(requests.single.method, 'GET');
     });
   }
 
@@ -243,14 +239,15 @@ void main() {
     expect(
       requests.every(
         (r) =>
-            [secretFunctionUrl, secretFunctionUrl].contains(r.url.toString()),
+            r.url.origin == 'http://localhost:8080' &&
+            secretTeam(r) == 'team/with space?#',
       ),
       isTrue,
     );
   });
 
   for (final invalid in [
-    const AuthProfile(firebaseProjectId: 'test-project'),
+    const AuthProfile(),
     profile.copyWith(serverUrl: 'not a URL'),
     profile.copyWith(teamId: ''),
     profile.copyWith(token: ''),
@@ -272,17 +269,16 @@ void main() {
             ? t.register.secret.loginRequired
             : t.setup.ascKeys.savePreflightFailed,
       ]);
-      expect(requests.single.method, 'POST');
+      expect(requests.single.method, 'GET');
     });
   }
 
-  for (final body in [
-    {'success': false, 'secrets': []},
-    {'success': true},
-    {
-      'success': true,
-      'secrets': [123],
-    },
+  for (final body in <Object>[
+    {},
+    [123],
+    [
+      {'name': 42},
+    ],
   ]) {
     test('rejects malformed preflight response: $body', () async {
       handler = (_) async => response(body);
@@ -315,21 +311,22 @@ void main() {
     });
   }
 
-  test('refreshes expired Firebase credentials before the save', () async {
+  test('refreshes expired Supabase credentials before the save', () async {
     final expired = profile.copyWith(
-      authType: 'firebase',
-      firebaseApiKey: 'public-firebase-key',
       refreshToken: 'private-refresh-token',
       expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
     );
     await store.saveProfile('remote', expired);
     handler = (request) async {
-      if (request.url.host == 'securetoken.googleapis.com') {
-        expect(request.bodyFields['refresh_token'], 'private-refresh-token');
+      if (request.url.path.endsWith('/auth/v1/token')) {
+        expect(
+          jsonDecode(request.body)['refresh_token'],
+          'private-refresh-token',
+        );
         return response({
-          'id_token': 'refreshed-id-token',
+          'access_token': 'refreshed-id-token',
           'refresh_token': 'rotated-refresh-token',
-          'expires_in': '3600',
+          'expires_in': 3600,
         });
       }
       expect(request.headers['authorization'], 'Bearer refreshed-id-token');
@@ -339,7 +336,7 @@ void main() {
       await save(AscKeySaveTarget(profileName: 'remote', profile: expired)),
       0,
     );
-    expect(requests, hasLength(7));
+    expect(requests, hasLength(10));
     expect((await store.getActiveProfile())!.token, 'refreshed-id-token');
   });
 
@@ -348,12 +345,14 @@ void main() {
       test('stops after save $failureAt fails with $status', () async {
         final target = (await prepare())!;
         var posts = 0;
-        handler = (_) async => ++posts == failureAt
+        handler = (r) async => r.method == 'GET'
+            ? secretList([])
+            : ++posts == failureAt
             ? response({'error': 'private diagnostic'}, status)
-            : response({'success': true});
+            : savedSecret();
         expect(await save(target), 1);
         expect(
-          requests.where((r) => secretAction(r) == 'save'),
+          requests.where((r) => secretAction(r) == 'create'),
           hasLength(failureAt),
         );
         expect(await key.privateKeyFile.readAsString(), pem);
@@ -389,7 +388,7 @@ void main() {
             }
             saved[body['name'] as String] = body['value'] as String;
             if (fails) throw const SocketException('private diagnostic');
-            return response({'success': true});
+            return savedSecret();
           };
           expect(await save(target), 1);
           expect(posts, failureAt);
@@ -402,7 +401,7 @@ void main() {
           shouldFail = false;
           requests.clear();
           expect(await save(target), 0);
-          expect(requests, hasLength(6));
+          expect(requests, hasLength(9));
           expect(saved, {
             'OPENCI_GENERATED_ASC_KEY_ID': 'KEY123',
             'OPENCI_GENERATED_ASC_ISSUER_ID': 'issuer',
@@ -434,9 +433,12 @@ void main() {
           expect(await save(target), 0);
           expect(requests.map(secretAction), [
             'list',
-            'save',
-            'save',
-            'save',
+            'list',
+            'create',
+            'list',
+            'create',
+            'list',
+            'create',
             'list',
           ]);
           expect(
@@ -470,9 +472,9 @@ void main() {
         handler = (request) async {
           if (secretAction(request) == 'list') gets++;
           final fails = switch (phase) {
-            'lookup' => secretAction(request) == 'list' && gets == 1,
+            'lookup' => secretAction(request) == 'list' && gets == 4,
             'generate' => secretAction(request) == 'generateCertificateKey',
-            _ => secretAction(request) == 'list' && gets == 2,
+            _ => secretAction(request) == 'list' && gets == 5,
           };
           return fails
               ? response({'error': 'private diagnostic'}, status)
@@ -526,21 +528,19 @@ void main() {
     );
   }
 
-  for (final body in [
-    {'success': true, 'secrets': <Object>[]},
-    {'success': false, 'secrets': <Object>[]},
-    {
-      'success': true,
-      'secrets': ['private diagnostic'],
-    },
+  for (final body in <Object>[
+    [],
+    {},
+    ['private diagnostic'],
   ]) {
     test(
       'does not report success when the certificate key cannot be verified: $body',
       () async {
         final target = (await prepare())!;
-        handler = (request) async => secretAction(request) == 'list'
+        handler = (request) async =>
+            certificateKeyExists && secretAction(request) == 'list'
             ? response(body)
-            : response({'success': true});
+            : successResponse(request);
 
         expect(await save(target), 1);
         expect(logger.errors, [t.setup.iosCertificateKey.setupFailed]);

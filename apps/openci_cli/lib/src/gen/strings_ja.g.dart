@@ -94,28 +94,15 @@ class _Translations$login$ja extends Translations$login$en {
 	// Translations
 	@override String get description => 'メールに届く認証コードで OpenCI Cloud にログインします。';
 	@override late final _Translations$login$flags$ja flags = _Translations$login$flags$ja._(_root);
-	@override String get loggingIn => 'OpenCI にログイン中...';
 	@override String savedSuccess({required Object profile}) => 'プロファイル「${profile}」を保存し、有効にしました。';
 	@override String get noArguments => 'loginに位置引数は指定できません。';
-	@override String get authenticationFailed => 'Firebase認証に失敗しました。認証情報とAuth Emulatorの設定を確認してください。';
 	@override String requestFailed({required Object status}) => 'チーム一覧を取得できませんでした（HTTP ${status}）。';
-	@override String get localTeamRequired => 'このユーザーはtest-teamを利用できません。チームが初期データとして作成され、このAuth Emulatorユーザーが所属していることを確認してください。';
-	@override String get invalidResponse => 'サーバーから返されたチーム一覧が不正です。';
-	@override String get connectionFailed => 'Auth Emulatorに接続できませんでした。起動状態を確認してください。';
 	@override String get saveFailed => '認証情報を保存できませんでした。ローカルの認証情報ファイルと権限を確認してください。';
-	@override String get localOptionsConflict => '--localとリモートログイン用のオプションは同時に指定できません。';
-	@override String get serverRequired => '--serverには認証情報、クエリ、フラグメントを含まない有効なHTTPSのURLを指定してください。ローカル開発には--localを使ってください。';
-	@override String get emptyOptions => '独自の Firebase プロジェクトには --server と --firebase-api-key を指定してください。OpenCI Cloud には openci login でログインできます。';
 	@override String get emailPrompt => 'メールアドレス: ';
-	@override String get passwordPrompt => 'パスワード: ';
 	@override String get otpPrompt => 'メールで届いた認証コード: ';
 	@override String get supabaseOptions => '--supabase-url（HTTPSまたはローカルのループバック）と--supabase-publishable-keyを両方指定してください。併用できるのは--team-idだけです。';
 	@override String get otpFailed => 'Supabaseへのログインに失敗しました。メールアドレス、認証コード、接続先を確認してください。';
 	@override String initialTeam({required Object name}) => '${name} のチーム';
-	@override String get inputRequired => '対話可能な端末でメールアドレスとパスワードを入力してください。ログインを中止しました。';
-	@override String get firebaseAuthenticationFailed => 'Firebaseへのログインに失敗しました。メールアドレス、パスワード、Firebase APIキー、接続状態を確認してください。';
-	@override String get emulatorAuthenticationFailed => 'Auth Emulatorへのログインに失敗しました。Emulatorが起動していること、demo-openciにユーザーが存在すること、メールアドレスとパスワードが正しいことを確認してください。';
-	@override String get remoteConnectionFailed => 'リモートサーバーに接続できませんでした。サーバーURLと接続状態を確認してください。';
 	@override String get noTeams => '所属チームがありません。先にdashboardでチームを作成するか参加してください。';
 	@override String get teamRequired => '複数のチームがあります。上記のIDを--team-idで指定して再度ログインしてください。';
 	@override String get teamNotFound => '指定されたチームに所属していません。';
@@ -135,12 +122,12 @@ class _Translations$status$ja extends Translations$status$en {
 	@override String server({required Object value}) => 'サーバー: ${value}';
 	@override String team({required Object value}) => '選択中のチームID: ${value}';
 	@override String get notSet => '未設定';
-	@override String get noActiveProfile => 'プロファイルが未設定です。openci login（ローカルなら openci login --local）を実行してください。';
-	@override String profileMissing({required Object profile}) => '現在のプロファイル「${profile}」が見つかりません。openci login（ローカルなら openci login --local）を実行してください。';
+	@override String get noActiveProfile => 'プロファイルが未設定です。openci loginを実行してください。';
+	@override String profileMissing({required Object profile}) => '現在のプロファイル「${profile}」が見つかりません。openci loginを実行してください。';
 	@override String get invalidServer => '不正なサーバーURL';
 	@override String get readFailed => '保存済みのプロファイルを読み取れませんでした。認証情報ファイルの形式と権限を確認してください。';
 	@override String get profileChanged => '確認中に現在のプロファイルまたは選択中のチームが変更されました。openci statusを再実行してください。';
-	@override String get loginRequired => '現在のチームを確認するには、openci login（またはopenci login --local）を実行してください。';
+	@override String get loginRequired => '現在のチームを確認するには、openci loginを実行してください。';
 	@override String get noTeamSelected => 'チームが選択されていません。openci switch teamでチームを選択してください。';
 	@override String get noTeams => '所属するチームがありません。ダッシュボードでチームを作成するか、チームに参加してください。';
 	@override String get teamNotFound => '選択中のチームは利用できなくなりました。openci switch teamで利用可能なチームを選択してください。';
@@ -148,7 +135,6 @@ class _Translations$status$ja extends Translations$status$en {
 	@override String get fetchFailed => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。';
 	@override String get invalidResponse => 'サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。';
 	@override String teamName({required Object value}) => 'チーム名: ${value}';
-	@override String get cloudLoginRequired => 'OpenCI Cloud はメール認証コード方式に移行しました。openci login で再度ログインしてください。';
 }
 
 // Path: list
@@ -265,12 +251,9 @@ class _Translations$login$flags$ja extends Translations$login$flags$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get local => 'Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。';
-	@override String get server => 'セルフホストの Firebase サーバーの URL（HTTPS）。--firebase-api-key と一緒に指定します。';
 	@override String get teamId => '複数チームに所属している場合に選択するチームID。';
 	@override String get supabaseUrl => 'メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。';
 	@override String get supabasePublishableKey => 'Supabaseの公開キー（sb_publishable_で始まるキー）。';
-	@override String get firebaseApiKey => '独自の Firebase プロジェクトの Web API キー。--server と一緒に指定します。';
 }
 
 // Path: list.teams
@@ -282,7 +265,7 @@ class _Translations$list$teams$ja extends Translations$list$teams$en {
 	// Translations
 	@override String get description => '所属チームの名前とIDを一覧表示します。*は現在のチームです。';
 	@override String get noArguments => 'list teamsに位置引数は指定できません。';
-	@override String get loginRequired => 'openci login（ローカルならopenci login --local）を実行してからチームを一覧表示してください。';
+	@override String get loginRequired => 'openci loginを実行してからチームを一覧表示してください。';
 	@override String requestFailed({required Object status}) => 'チーム一覧を取得できませんでした（HTTP ${status}）。';
 	@override String get fetchFailed => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。';
 	@override String get invalidResponse => 'サーバーから返されたチーム一覧が不正です。';
@@ -298,7 +281,7 @@ class _Translations$list$secrets$ja extends Translations$list$secrets$en {
 	// Translations
 	@override String get description => '現在のチームのシークレット名を名前順に一覧表示します。';
 	@override String get noArguments => 'list secretsに位置引数は指定できません。';
-	@override String get loginRequired => 'openci login（ローカルならopenci login --local）を実行してからシークレットを一覧表示してください。';
+	@override String get loginRequired => 'openci loginを実行してからシークレットを一覧表示してください。';
 	@override String requestFailed({required Object status}) => 'シークレット名を取得できませんでした（HTTP ${status}）。';
 	@override String get fetchFailed => 'シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。';
 	@override String get empty => '現在のチームにはシークレットが登録されていません。';
@@ -314,7 +297,7 @@ class _Translations$delete$secret$ja extends Translations$delete$secret$en {
 	@override String get description => '現在のチームのシークレットを名前で指定して削除します。';
 	@override String get nameRequired => '空でないシークレット名を1つ指定してください: openci delete secret SECRET_NAME。';
 	@override String get invalidName => 'URLのパスとして解釈されるため、シークレット名に . と .. は指定できません。';
-	@override String get loginRequired => 'openci login（ローカルならopenci login --local）を実行してからシークレットを削除してください。';
+	@override String get loginRequired => 'openci loginを実行してからシークレットを削除してください。';
 	@override String notFound({required Object teamId, required Object name}) => 'チーム${teamId}にシークレット${name}が見つかりませんでした。';
 	@override String requestFailed({required Object status}) => 'シークレットを削除できませんでした（HTTP ${status}）。';
 	@override String get deleteFailed => 'シークレットを削除できませんでした。サーバーの接続状態を確認してください。';
@@ -331,7 +314,7 @@ class _Translations$register$secret$ja extends Translations$register$secret$en {
 	@override String get description => '現在のチームのシークレットを登録・更新します。名前と値を順に入力します。値は入力中は非表示で、Enterで確定すると******と表示します。';
 	@override String get noArguments => 'register secretに位置引数は指定できません。名前と値は対話入力で指定してください。';
 	@override String get invalidName => 'シークレット名には英数字とアンダースコアを使い、数字で始めないでください。';
-	@override String get loginRequired => 'openci login（ローカルならopenci login --local）を実行してからシークレットを登録してください。';
+	@override String get loginRequired => 'openci loginを実行してからシークレットを登録してください。';
 	@override String get namePrompt => 'シークレット名:';
 	@override String get valuePrompt => 'シークレット値:';
 	@override String get inputRequired => 'シークレットは登録されませんでした。対話可能な端末で名前と空でない値を入力してください。';
@@ -453,8 +436,8 @@ class _Translations$switchCommand$team$ja extends Translations$switchCommand$tea
 	// Translations
 	@override String get description => '現在のプロファイルで使用するチームを対話式で切り替えます。';
 	@override String get noArguments => 'switch teamに位置引数は指定できません。';
-	@override String get loginRequired => 'チームを切り替える前に、openci login（またはopenci login --local）を実行してください。';
-	@override String authenticationFailed({required Object status}) => '認証に失敗しました（HTTP ${status}）。使用中のサーバーにopenci login（またはopenci login --local）で再度ログインしてください。';
+	@override String get loginRequired => 'チームを切り替える前に、openci loginを実行してください。';
+	@override String authenticationFailed({required Object status}) => '認証に失敗しました（HTTP ${status}）。使用中のサーバーにopenci loginで再度ログインしてください。';
 	@override String requestFailed({required Object status}) => 'チーム一覧を取得できませんでした（HTTP ${status}）。';
 	@override String get fetchFailed => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。';
 	@override String get invalidResponse => 'サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。';
@@ -492,7 +475,7 @@ class _Translations$sync$secrets$ja extends Translations$sync$secrets$en {
 
 	// Translations
 	@override String get description => '現在のチームのシークレット名からsecrets.g.dartだけを生成します。';
-	@override String get loginRequired => 'openci login（ローカルならopenci login --local）を実行してからシークレットを同期してください。';
+	@override String get loginRequired => 'openci loginを実行してからシークレットを同期してください。';
 	@override String get workflowDirectoryNotFound => 'genuineci/もopenci/も見つかりません。ワークフローのあるプロジェクト内で実行してください。';
 	@override String requestFailed({required Object status}) => 'シークレット名を取得できませんでした（HTTP ${status}）。';
 	@override String get fetchFailed => 'シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。';
@@ -545,34 +528,18 @@ extension on TranslationsJa {
 			'update.dartUnavailable' => 'Dartを起動できませんでした。Dart SDKがインストールされ、dartがPATHに含まれていることを確認してください。',
 			'update.rerunCommand' => '更新したCLIを使うには、元のコマンドを再実行してください。',
 			'login.description' => 'メールに届く認証コードで OpenCI Cloud にログインします。',
-			'login.flags.local' => 'Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。',
-			'login.flags.server' => 'セルフホストの Firebase サーバーの URL（HTTPS）。--firebase-api-key と一緒に指定します。',
 			'login.flags.teamId' => '複数チームに所属している場合に選択するチームID。',
 			'login.flags.supabaseUrl' => 'メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。',
 			'login.flags.supabasePublishableKey' => 'Supabaseの公開キー（sb_publishable_で始まるキー）。',
-			'login.flags.firebaseApiKey' => '独自の Firebase プロジェクトの Web API キー。--server と一緒に指定します。',
-			'login.loggingIn' => 'OpenCI にログイン中...',
 			'login.savedSuccess' => ({required Object profile}) => 'プロファイル「${profile}」を保存し、有効にしました。',
 			'login.noArguments' => 'loginに位置引数は指定できません。',
-			'login.authenticationFailed' => 'Firebase認証に失敗しました。認証情報とAuth Emulatorの設定を確認してください。',
 			'login.requestFailed' => ({required Object status}) => 'チーム一覧を取得できませんでした（HTTP ${status}）。',
-			'login.localTeamRequired' => 'このユーザーはtest-teamを利用できません。チームが初期データとして作成され、このAuth Emulatorユーザーが所属していることを確認してください。',
-			'login.invalidResponse' => 'サーバーから返されたチーム一覧が不正です。',
-			'login.connectionFailed' => 'Auth Emulatorに接続できませんでした。起動状態を確認してください。',
 			'login.saveFailed' => '認証情報を保存できませんでした。ローカルの認証情報ファイルと権限を確認してください。',
-			'login.localOptionsConflict' => '--localとリモートログイン用のオプションは同時に指定できません。',
-			'login.serverRequired' => '--serverには認証情報、クエリ、フラグメントを含まない有効なHTTPSのURLを指定してください。ローカル開発には--localを使ってください。',
-			'login.emptyOptions' => '独自の Firebase プロジェクトには --server と --firebase-api-key を指定してください。OpenCI Cloud には openci login でログインできます。',
 			'login.emailPrompt' => 'メールアドレス: ',
-			'login.passwordPrompt' => 'パスワード: ',
 			'login.otpPrompt' => 'メールで届いた認証コード: ',
 			'login.supabaseOptions' => '--supabase-url（HTTPSまたはローカルのループバック）と--supabase-publishable-keyを両方指定してください。併用できるのは--team-idだけです。',
 			'login.otpFailed' => 'Supabaseへのログインに失敗しました。メールアドレス、認証コード、接続先を確認してください。',
 			'login.initialTeam' => ({required Object name}) => '${name} のチーム',
-			'login.inputRequired' => '対話可能な端末でメールアドレスとパスワードを入力してください。ログインを中止しました。',
-			'login.firebaseAuthenticationFailed' => 'Firebaseへのログインに失敗しました。メールアドレス、パスワード、Firebase APIキー、接続状態を確認してください。',
-			'login.emulatorAuthenticationFailed' => 'Auth Emulatorへのログインに失敗しました。Emulatorが起動していること、demo-openciにユーザーが存在すること、メールアドレスとパスワードが正しいことを確認してください。',
-			'login.remoteConnectionFailed' => 'リモートサーバーに接続できませんでした。サーバーURLと接続状態を確認してください。',
 			'login.noTeams' => '所属チームがありません。先にdashboardでチームを作成するか参加してください。',
 			'login.teamRequired' => '複数のチームがあります。上記のIDを--team-idで指定して再度ログインしてください。',
 			'login.teamNotFound' => '指定されたチームに所属していません。',
@@ -583,12 +550,12 @@ extension on TranslationsJa {
 			'status.server' => ({required Object value}) => 'サーバー: ${value}',
 			'status.team' => ({required Object value}) => '選択中のチームID: ${value}',
 			'status.notSet' => '未設定',
-			'status.noActiveProfile' => 'プロファイルが未設定です。openci login（ローカルなら openci login --local）を実行してください。',
-			'status.profileMissing' => ({required Object profile}) => '現在のプロファイル「${profile}」が見つかりません。openci login（ローカルなら openci login --local）を実行してください。',
+			'status.noActiveProfile' => 'プロファイルが未設定です。openci loginを実行してください。',
+			'status.profileMissing' => ({required Object profile}) => '現在のプロファイル「${profile}」が見つかりません。openci loginを実行してください。',
 			'status.invalidServer' => '不正なサーバーURL',
 			'status.readFailed' => '保存済みのプロファイルを読み取れませんでした。認証情報ファイルの形式と権限を確認してください。',
 			'status.profileChanged' => '確認中に現在のプロファイルまたは選択中のチームが変更されました。openci statusを再実行してください。',
-			'status.loginRequired' => '現在のチームを確認するには、openci login（またはopenci login --local）を実行してください。',
+			'status.loginRequired' => '現在のチームを確認するには、openci loginを実行してください。',
 			'status.noTeamSelected' => 'チームが選択されていません。openci switch teamでチームを選択してください。',
 			'status.noTeams' => '所属するチームがありません。ダッシュボードでチームを作成するか、チームに参加してください。',
 			'status.teamNotFound' => '選択中のチームは利用できなくなりました。openci switch teamで利用可能なチームを選択してください。',
@@ -596,18 +563,17 @@ extension on TranslationsJa {
 			'status.fetchFailed' => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。',
 			'status.invalidResponse' => 'サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。',
 			'status.teamName' => ({required Object value}) => 'チーム名: ${value}',
-			'status.cloudLoginRequired' => 'OpenCI Cloud はメール認証コード方式に移行しました。openci login で再度ログインしてください。',
 			'list.description' => 'OpenCIのリソースを一覧表示します。',
 			'list.teams.description' => '所属チームの名前とIDを一覧表示します。*は現在のチームです。',
 			'list.teams.noArguments' => 'list teamsに位置引数は指定できません。',
-			'list.teams.loginRequired' => 'openci login（ローカルならopenci login --local）を実行してからチームを一覧表示してください。',
+			'list.teams.loginRequired' => 'openci loginを実行してからチームを一覧表示してください。',
 			'list.teams.requestFailed' => ({required Object status}) => 'チーム一覧を取得できませんでした（HTTP ${status}）。',
 			'list.teams.fetchFailed' => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。',
 			'list.teams.invalidResponse' => 'サーバーから返されたチーム一覧が不正です。',
 			'list.teams.empty' => '所属チームがありません。ダッシュボードでチームを作成するか参加してください。',
 			'list.secrets.description' => '現在のチームのシークレット名を名前順に一覧表示します。',
 			'list.secrets.noArguments' => 'list secretsに位置引数は指定できません。',
-			'list.secrets.loginRequired' => 'openci login（ローカルならopenci login --local）を実行してからシークレットを一覧表示してください。',
+			'list.secrets.loginRequired' => 'openci loginを実行してからシークレットを一覧表示してください。',
 			'list.secrets.requestFailed' => ({required Object status}) => 'シークレット名を取得できませんでした（HTTP ${status}）。',
 			'list.secrets.fetchFailed' => 'シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。',
 			'list.secrets.empty' => '現在のチームにはシークレットが登録されていません。',
@@ -615,7 +581,7 @@ extension on TranslationsJa {
 			'delete.secret.description' => '現在のチームのシークレットを名前で指定して削除します。',
 			'delete.secret.nameRequired' => '空でないシークレット名を1つ指定してください: openci delete secret SECRET_NAME。',
 			'delete.secret.invalidName' => 'URLのパスとして解釈されるため、シークレット名に . と .. は指定できません。',
-			'delete.secret.loginRequired' => 'openci login（ローカルならopenci login --local）を実行してからシークレットを削除してください。',
+			'delete.secret.loginRequired' => 'openci loginを実行してからシークレットを削除してください。',
 			'delete.secret.notFound' => ({required Object teamId, required Object name}) => 'チーム${teamId}にシークレット${name}が見つかりませんでした。',
 			'delete.secret.requestFailed' => ({required Object status}) => 'シークレットを削除できませんでした（HTTP ${status}）。',
 			'delete.secret.deleteFailed' => 'シークレットを削除できませんでした。サーバーの接続状態を確認してください。',
@@ -624,7 +590,7 @@ extension on TranslationsJa {
 			'register.secret.description' => '現在のチームのシークレットを登録・更新します。名前と値を順に入力します。値は入力中は非表示で、Enterで確定すると******と表示します。',
 			'register.secret.noArguments' => 'register secretに位置引数は指定できません。名前と値は対話入力で指定してください。',
 			'register.secret.invalidName' => 'シークレット名には英数字とアンダースコアを使い、数字で始めないでください。',
-			'register.secret.loginRequired' => 'openci login（ローカルならopenci login --local）を実行してからシークレットを登録してください。',
+			'register.secret.loginRequired' => 'openci loginを実行してからシークレットを登録してください。',
 			'register.secret.namePrompt' => 'シークレット名:',
 			'register.secret.valuePrompt' => 'シークレット値:',
 			'register.secret.inputRequired' => 'シークレットは登録されませんでした。対話可能な端末で名前と空でない値を入力してください。',
@@ -719,8 +685,8 @@ extension on TranslationsJa {
 			'switchCommand.description' => 'OpenCIで使用するチームを切り替えます。',
 			'switchCommand.team.description' => '現在のプロファイルで使用するチームを対話式で切り替えます。',
 			'switchCommand.team.noArguments' => 'switch teamに位置引数は指定できません。',
-			'switchCommand.team.loginRequired' => 'チームを切り替える前に、openci login（またはopenci login --local）を実行してください。',
-			'switchCommand.team.authenticationFailed' => ({required Object status}) => '認証に失敗しました（HTTP ${status}）。使用中のサーバーにopenci login（またはopenci login --local）で再度ログインしてください。',
+			'switchCommand.team.loginRequired' => 'チームを切り替える前に、openci loginを実行してください。',
+			'switchCommand.team.authenticationFailed' => ({required Object status}) => '認証に失敗しました（HTTP ${status}）。使用中のサーバーにopenci loginで再度ログインしてください。',
 			'switchCommand.team.requestFailed' => ({required Object status}) => 'チーム一覧を取得できませんでした（HTTP ${status}）。',
 			'switchCommand.team.fetchFailed' => 'チーム一覧を取得できませんでした。現在のプロファイルのサーバーURLとネットワーク接続を確認してください。',
 			'switchCommand.team.invalidResponse' => 'サーバーから不正なチーム一覧が返されました。現在のプロファイルが対応するOpenCIサーバーを指しているか確認してください。',
@@ -744,7 +710,7 @@ extension on TranslationsJa {
 			'sync.paths.fileAccessFailed' => ({required Object path}) => '${path}を読み書きできませんでした。ファイルの有無とアクセス権限を確認してください。',
 			'sync.paths.saved' => ({required Object path}) => 'ワークスペースのパスを生成しました: ${path}',
 			'sync.secrets.description' => '現在のチームのシークレット名からsecrets.g.dartだけを生成します。',
-			'sync.secrets.loginRequired' => 'openci login（ローカルならopenci login --local）を実行してからシークレットを同期してください。',
+			'sync.secrets.loginRequired' => 'openci loginを実行してからシークレットを同期してください。',
 			'sync.secrets.workflowDirectoryNotFound' => 'genuineci/もopenci/も見つかりません。ワークフローのあるプロジェクト内で実行してください。',
 			'sync.secrets.requestFailed' => ({required Object status}) => 'シークレット名を取得できませんでした（HTTP ${status}）。',
 			'sync.secrets.fetchFailed' => 'シークレット名を取得できませんでした。サーバーの接続状態とレスポンスを確認してください。',

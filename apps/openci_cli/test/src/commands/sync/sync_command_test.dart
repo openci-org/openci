@@ -49,8 +49,11 @@ void main() {
     );
     await store.saveProfile(
       'test',
-      const AuthProfile(
-        firebaseProjectId: 'test-project',
+      AuthProfile(
+        authType: 'supabase',
+        supabasePublishableKey: 'sb_publishable_test',
+        serverUrl: '$secretServer/',
+        expiresAt: DateTime.utc(2100),
         token: 'private-token',
         teamId: 'selected-team',
       ),
@@ -75,13 +78,10 @@ void main() {
       () => runner.run(['sync', ...arguments]),
       () => MockClient((request) async {
         requests.add(request);
-        return functionResponse(
-          jsonEncode({
-            'success': true,
-            'secrets': [
-              {'name': 'API_KEY'},
-            ],
-          }),
+        return http.Response(
+          jsonEncode([
+            {'name': 'API_KEY'},
+          ]),
           status,
           headers: {'content-type': 'application/json'},
         );

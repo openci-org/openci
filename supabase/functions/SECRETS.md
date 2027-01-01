@@ -28,8 +28,8 @@ Deleting a key or team deletes its Vault entry.
    privileged URLs, the service role and the Vault key out of clients and
    guests. Use TLS and disable logging of request bodies, SQL parameters and
    Incus exec payloads.
-4. Use the Dashboard to save a test credential. Existing Firebase secrets stay
-   in their original store.
+4. Use the Dashboard to save a test credential and confirm that only its name
+   and update time appear in the list.
 
 ## Which jobs receive secrets?
 

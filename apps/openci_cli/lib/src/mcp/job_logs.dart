@@ -19,16 +19,8 @@ Future<Map<String, Object?>> getJobLogs(
   if (cursor != null && requestedRun == null) {
     throw const BuildReadException('Pass the run_id with a log cursor.');
   }
-  final supabase = api.supabase;
-  final job = supabase != null
-      ? await supabase.job(jobId)
-      : (await api.query('builds', 'GetBuildJob', {'id': jobId}))['job']
-            as Map?;
-  if (job == null || job['teamId'] != api.profile.teamId) {
-    throw const BuildReadException('Job not found in the active OpenCI team.');
-  }
+  final job = await api.job(jobId);
   final pending = job['status'] == 'QUEUED' || job['status'] == 'WAITING';
-  // While a retry is queued, latestRunId still points to the previous attempt.
   final runId =
       requestedRun ?? (pending ? null : job['latestRunId'] as String?);
   final result = <String, Object?>{
@@ -36,19 +28,10 @@ Future<Map<String, Object?>> getJobLogs(
     'workflow': job['workflowName'],
     'commit': job['commitSha'],
     'job_status': job['status'],
-    'dashboard_url': ?api.dashboardUrl(jobId),
-    if (requestedRun == null || requestedRun == job['latestRunId'])
-      if (job['failureSummary'] case final String summary)
-        'failure_summary': summary.substring(0, math.min(summary.length, 768)),
+    'dashboard_url': api.dashboardUrl(jobId),
   };
   if (runId == null) return {...result, 'log_status': 'no_run'};
-  final ids = {'teamId': api.profile.teamId, 'jobId': jobId, 'runId': runId};
-  final run = supabase != null
-      ? await supabase.logState(jobId, runId)
-      : (await api.query('logs', 'GetBuildLogState', ids))['run'] as Map?;
-  if (run == null) {
-    throw const BuildReadException('Run not found for this job and team.');
-  }
+  final run = await api.logState(jobId, runId);
   final steps = (run['allSteps'] as List).cast<Map>();
   final failed = steps
       .where((step) => const {'FAILURE', 'TIMED_OUT'}.contains(step['status']))
@@ -73,18 +56,7 @@ Future<Map<String, Object?>> getJobLogs(
     throw const BuildReadException('Cursor is outside this run.');
   }
   final limit = math.min(_pageSize, last - start + 1);
-  final List<Map> entries;
-  if (supabase != null) {
-    entries = await supabase.logs(runId, start - 1, limit);
-  } else {
-    final logs = await api.query('logs', 'GetBuildLogs', {
-      'teamId': api.profile.teamId,
-      'runId': runId,
-      'afterSequence': (start - 1).toString(),
-      'limit': limit,
-    });
-    entries = ((logs['run'] as Map)['logEntries'] as List).cast<Map>();
-  }
+  final entries = await api.logs(runId, start - 1, limit);
   if (entries.isEmpty) return {...result, 'log_status': 'empty'};
   final (index, requestedOffset) = position == null
       ? _excerptStart(entries, failed?['stepId'] as String?)
@@ -105,8 +77,7 @@ Future<Map<String, Object?>> getJobLogs(
   };
 }
 
-// Supabase may store multiple streams in one chunk. Firebase stores one entry
-// per sequence, so its cursor always starts within the first entry.
+// Offsets span all streams stored in a single log chunk.
 (int, int) _cursorStart(List<Map> entries, int offset) {
   var index = 0;
   while (index + 1 < entries.length &&

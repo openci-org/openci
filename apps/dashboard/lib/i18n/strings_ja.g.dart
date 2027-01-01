@@ -85,11 +85,6 @@ class TranslationsJa extends Translations
   late final _Translations$language$ja language = _Translations$language$ja._(
     _root,
   );
-  @override
-  late final _Translations$connection$ja connection =
-      _Translations$connection$ja._(_root);
-  @override
-  late final _Translations$config$ja config = _Translations$config$ja._(_root);
 }
 
 // Path: common
@@ -143,61 +138,11 @@ class _Translations$auth$ja extends Translations$auth$en {
   @override
   String get email => 'メールアドレス';
   @override
-  String get password => 'パスワード';
-  @override
   String get login => 'ログイン';
-  @override
-  String get createAccount => 'アカウント作成';
-  @override
-  String get useYourFirebase => '自分のFirebaseを使用';
-  @override
-  String get agreePrefix => '利用規約に同意する ';
   @override
   String get termsOfService => '利用規約';
   @override
-  String get enterEmail => 'メールアドレスを入力してください';
-  @override
-  String get enterPassword => 'パスワードを入力してください';
-  @override
-  late final _Translations$auth$firebaseForm$ja firebaseForm =
-      _Translations$auth$firebaseForm$ja._(_root);
-  @override
-  String get stateError => '認証状態を確認できませんでした。';
-  @override
-  String get signOutAndRetry => 'ログアウトして再ログイン';
-  @override
-  String get binaryPlistUnsupported =>
-      'バイナリ形式の plist はサポートしていません。XML形式に変換した GoogleService-Info.plist を選択してください。';
-  @override
-  String get unsupportedConfigFile =>
-      '未対応のファイル形式です。JSON (google-services.json) または plist (GoogleService-Info.plist) を選択してください。';
-  @override
-  String configFileReadFailed({required Object error}) =>
-      'ファイルの読み込みに失敗しました: ${error}';
-  @override
-  String get invalidCredentials => 'メールアドレスまたはパスワードを確認してください。';
-  @override
-  String get emailInUse => 'このメールアドレスはすでに登録されています。ログインしてください。';
-  @override
-  String get weakPassword => 'より強固なパスワードを入力してください。';
-  @override
-  String get accountDisabled => 'このアカウントは無効になっています。';
-  @override
   String get operationFailed => '認証を完了できませんでした。もう一度お試しください。';
-  @override
-  String get advancedOptions => '詳細設定';
-  @override
-  String get continueWithGoogle => 'Google で続行';
-  @override
-  String get continueWithApple => 'Appleで続ける';
-  @override
-  String get googleSignupOnly => '新規登録には Google アカウントを使用します。';
-  @override
-  String get existingEmailAccount => 'メールアドレスとパスワードで登録済みの方';
-  @override
-  String get googleAccountConflict => 'このメールアドレスは登録済みです。これまでと同じ方法でログインしてください。';
-  @override
-  String get googlePopupBlocked => 'このサイトのポップアップを許可して、Google ログインをやり直してください。';
 }
 
 // Path: secrets
@@ -1009,145 +954,6 @@ class _Translations$language$ja extends Translations$language$en {
   String get saveFailed => '言語設定を保存できませんでした。もう一度お試しください。';
 }
 
-// Path: connection
-class _Translations$connection$ja extends Translations$connection$en {
-  _Translations$connection$ja._(TranslationsJa root)
-    : this._root = root,
-      super.internal(root);
-
-  final TranslationsJa _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String get saveFailed => '接続設定を保存できませんでした。';
-  @override
-  String get configMismatch =>
-      '同じ接続先IDで異なるFirebase設定は使用できません。新しい接続先として登録してください。';
-  @override
-  String platformConfigMissing({
-    required Object name,
-    required Object platform,
-  }) => '${name} の ${platform} 用Firebase設定がありません。';
-}
-
-// Path: config
-class _Translations$config$ja extends Translations$config$en {
-  _Translations$config$ja._(TranslationsJa root)
-    : this._root = root,
-      super.internal(root);
-
-  final TranslationsJa _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String jsonParseFailed({required Object error}) =>
-      'JSONのパースに失敗しました: ${error}';
-  @override
-  String xmlParseFailed({required Object error}) => 'XMLのパースに失敗しました: ${error}';
-  @override
-  String missingKeys({required Object file, required Object keys}) =>
-      '${file}の必須キーが不足しています: ${keys}';
-  @override
-  String get unsupportedFormat =>
-      '未対応の形式です。Web用のFirebase設定(JSON)、Android用のgoogle-services.json、あるいはiOS用のGoogleService-Info.plistを選択してください。';
-  @override
-  String get plistDictMissing => 'plist内に <dict> 要素が見つかりません。';
-}
-
-// Path: auth.firebaseForm
-class _Translations$auth$firebaseForm$ja
-    extends Translations$auth$firebaseForm$en {
-  _Translations$auth$firebaseForm$ja._(TranslationsJa root)
-    : this._root = root,
-      super.internal(root);
-
-  final TranslationsJa _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String get title => '自分のFirebaseを使用';
-  @override
-  String get profileName => '接続先名';
-  @override
-  String get profileNameHint => '例：会社用、開発環境、本番環境';
-  @override
-  String get apiKey => 'APIキー';
-  @override
-  String get appId => 'アプリID';
-  @override
-  String get projectId => 'プロジェクトID';
-  @override
-  String get pickConfig => '設定を保存';
-  @override
-  String get profileSaved => '接続設定を保存しました。';
-  @override
-  String get requiredProfileFields =>
-      '接続先名、APIサーバーURL、APIキー、アプリID、プロジェクトIDを入力してください。';
-  @override
-  String get invalidAppId => 'このプラットフォーム用の有効なFirebaseアプリIDを入力してください。';
-  @override
-  String get importFile => 'ファイルから読み込み';
-  @override
-  String get importFileHint =>
-      'JSON (google-services.json) または plist (GoogleService-Info.plist)';
-  @override
-  String get invalidFile => '選択されたファイルを解析できませんでした。形式を確認してください。';
-  @override
-  String get fileLoaded => 'ファイルから設定を読み込みました。内容を確認して保存してください。';
-  @override
-  String get savedProjects => '保存済み接続先';
-  @override
-  String get active => '有効';
-  @override
-  String get useProject => 'この接続先を使用';
-  @override
-  String get setupSubtitle => 'APIサーバーとFirebaseプロジェクトを接続します。';
-  @override
-  String get setupPreview => '入力内容のプレビューです。まだ接続・登録・保存は行いません。';
-  @override
-  String get apiUrl => 'APIサーバーURL';
-  @override
-  String get apiUrlHint => '稼働中のセルフホストAPIサーバーのURL';
-  @override
-  String get invalidApiUrl => '有効なHTTPまたはHTTPSのURLを入力してください。';
-  @override
-  String get serviceAccount => 'サービスアカウントJSON';
-  @override
-  String get selectServiceAccount => 'JSONファイルを選択';
-  @override
-  String get replaceServiceAccount => '別のJSONファイルを選択';
-  @override
-  String get serviceAccountHint => 'Firebaseの「プロジェクトの設定 → サービスアカウント」から取得できます。';
-  @override
-  String get serviceAccountRequired => 'サービスアカウントJSONを選択してください。';
-  @override
-  String get invalidServiceAccount =>
-      'サービスアカウントJSONを読み込めませんでした。google-services.jsonではなく、秘密鍵を含むサービスアカウントのファイルを選択してください。';
-  @override
-  String get removeServiceAccount => '選択したファイルを解除';
-  @override
-  String get credentialsNotSaved => 'サービスアカウントの秘密鍵は接続先に保存しません。';
-  @override
-  String get optionalProfileName => '接続先名（任意）';
-  @override
-  String get automaticProfileName => '未入力の場合はプロジェクトIDを使用します。';
-  @override
-  String get reviewSetup => '入力内容を確認';
-  @override
-  String get reviewTitle => '接続内容の確認';
-  @override
-  String get editSetup => '入力内容を編集';
-  @override
-  String get setupPlatforms => 'まとめて設定するプラットフォーム';
-  @override
-  String get setupExplanation =>
-      '登録済みのアプリを再利用し、不足するアプリを登録して、各プラットフォームの設定を取得します。';
-  @override
-  String get startSetup => 'Firebase設定を取得して保存';
-  @override
-  String get manualSetup => '設定ファイルから手動で追加';
-}
-
 /// The flat map containing all translations for locale <ja>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1171,79 +977,9 @@ extension on TranslationsJa {
       'auth.signInSubtitle' => 'アカウントにサインイン',
       'auth.otpTeamHint' => '6桁の認証コードをメールで送ります。\n初回の認証が完了するとチームを作成します。',
       'auth.email' => 'メールアドレス',
-      'auth.password' => 'パスワード',
       'auth.login' => 'ログイン',
-      'auth.createAccount' => 'アカウント作成',
-      'auth.useYourFirebase' => '自分のFirebaseを使用',
-      'auth.agreePrefix' => '利用規約に同意する ',
       'auth.termsOfService' => '利用規約',
-      'auth.enterEmail' => 'メールアドレスを入力してください',
-      'auth.enterPassword' => 'パスワードを入力してください',
-      'auth.firebaseForm.title' => '自分のFirebaseを使用',
-      'auth.firebaseForm.profileName' => '接続先名',
-      'auth.firebaseForm.profileNameHint' => '例：会社用、開発環境、本番環境',
-      'auth.firebaseForm.apiKey' => 'APIキー',
-      'auth.firebaseForm.appId' => 'アプリID',
-      'auth.firebaseForm.projectId' => 'プロジェクトID',
-      'auth.firebaseForm.pickConfig' => '設定を保存',
-      'auth.firebaseForm.profileSaved' => '接続設定を保存しました。',
-      'auth.firebaseForm.requiredProfileFields' =>
-        '接続先名、APIサーバーURL、APIキー、アプリID、プロジェクトIDを入力してください。',
-      'auth.firebaseForm.invalidAppId' =>
-        'このプラットフォーム用の有効なFirebaseアプリIDを入力してください。',
-      'auth.firebaseForm.importFile' => 'ファイルから読み込み',
-      'auth.firebaseForm.importFileHint' =>
-        'JSON (google-services.json) または plist (GoogleService-Info.plist)',
-      'auth.firebaseForm.invalidFile' => '選択されたファイルを解析できませんでした。形式を確認してください。',
-      'auth.firebaseForm.fileLoaded' => 'ファイルから設定を読み込みました。内容を確認して保存してください。',
-      'auth.firebaseForm.savedProjects' => '保存済み接続先',
-      'auth.firebaseForm.active' => '有効',
-      'auth.firebaseForm.useProject' => 'この接続先を使用',
-      'auth.firebaseForm.setupSubtitle' => 'APIサーバーとFirebaseプロジェクトを接続します。',
-      'auth.firebaseForm.setupPreview' => '入力内容のプレビューです。まだ接続・登録・保存は行いません。',
-      'auth.firebaseForm.apiUrl' => 'APIサーバーURL',
-      'auth.firebaseForm.apiUrlHint' => '稼働中のセルフホストAPIサーバーのURL',
-      'auth.firebaseForm.invalidApiUrl' => '有効なHTTPまたはHTTPSのURLを入力してください。',
-      'auth.firebaseForm.serviceAccount' => 'サービスアカウントJSON',
-      'auth.firebaseForm.selectServiceAccount' => 'JSONファイルを選択',
-      'auth.firebaseForm.replaceServiceAccount' => '別のJSONファイルを選択',
-      'auth.firebaseForm.serviceAccountHint' =>
-        'Firebaseの「プロジェクトの設定 → サービスアカウント」から取得できます。',
-      'auth.firebaseForm.serviceAccountRequired' => 'サービスアカウントJSONを選択してください。',
-      'auth.firebaseForm.invalidServiceAccount' =>
-        'サービスアカウントJSONを読み込めませんでした。google-services.jsonではなく、秘密鍵を含むサービスアカウントのファイルを選択してください。',
-      'auth.firebaseForm.removeServiceAccount' => '選択したファイルを解除',
-      'auth.firebaseForm.credentialsNotSaved' => 'サービスアカウントの秘密鍵は接続先に保存しません。',
-      'auth.firebaseForm.optionalProfileName' => '接続先名（任意）',
-      'auth.firebaseForm.automaticProfileName' => '未入力の場合はプロジェクトIDを使用します。',
-      'auth.firebaseForm.reviewSetup' => '入力内容を確認',
-      'auth.firebaseForm.reviewTitle' => '接続内容の確認',
-      'auth.firebaseForm.editSetup' => '入力内容を編集',
-      'auth.firebaseForm.setupPlatforms' => 'まとめて設定するプラットフォーム',
-      'auth.firebaseForm.setupExplanation' =>
-        '登録済みのアプリを再利用し、不足するアプリを登録して、各プラットフォームの設定を取得します。',
-      'auth.firebaseForm.startSetup' => 'Firebase設定を取得して保存',
-      'auth.firebaseForm.manualSetup' => '設定ファイルから手動で追加',
-      'auth.stateError' => '認証状態を確認できませんでした。',
-      'auth.signOutAndRetry' => 'ログアウトして再ログイン',
-      'auth.binaryPlistUnsupported' =>
-        'バイナリ形式の plist はサポートしていません。XML形式に変換した GoogleService-Info.plist を選択してください。',
-      'auth.unsupportedConfigFile' =>
-        '未対応のファイル形式です。JSON (google-services.json) または plist (GoogleService-Info.plist) を選択してください。',
-      'auth.configFileReadFailed' =>
-        ({required Object error}) => 'ファイルの読み込みに失敗しました: ${error}',
-      'auth.invalidCredentials' => 'メールアドレスまたはパスワードを確認してください。',
-      'auth.emailInUse' => 'このメールアドレスはすでに登録されています。ログインしてください。',
-      'auth.weakPassword' => 'より強固なパスワードを入力してください。',
-      'auth.accountDisabled' => 'このアカウントは無効になっています。',
       'auth.operationFailed' => '認証を完了できませんでした。もう一度お試しください。',
-      'auth.advancedOptions' => '詳細設定',
-      'auth.continueWithGoogle' => 'Google で続行',
-      'auth.continueWithApple' => 'Appleで続ける',
-      'auth.googleSignupOnly' => '新規登録には Google アカウントを使用します。',
-      'auth.existingEmailAccount' => 'メールアドレスとパスワードで登録済みの方',
-      'auth.googleAccountConflict' => 'このメールアドレスは登録済みです。これまでと同じ方法でログインしてください。',
-      'auth.googlePopupBlocked' => 'このサイトのポップアップを許可して、Google ログインをやり直してください。',
       'secrets.management' => 'シークレット管理',
       'secrets.managementHint' => 'KeyとValueの追加・編集・削除',
       'secrets.emptyTitle' => 'まだシークレットがありません',
@@ -1639,22 +1375,6 @@ extension on TranslationsJa {
       'language.label' => '言語 / Language',
       'language.system' => '端末の設定に合わせる',
       'language.saveFailed' => '言語設定を保存できませんでした。もう一度お試しください。',
-      'connection.saveFailed' => '接続設定を保存できませんでした。',
-      'connection.configMismatch' =>
-        '同じ接続先IDで異なるFirebase設定は使用できません。新しい接続先として登録してください。',
-      'connection.platformConfigMissing' =>
-        ({required Object name, required Object platform}) =>
-            '${name} の ${platform} 用Firebase設定がありません。',
-      'config.jsonParseFailed' =>
-        ({required Object error}) => 'JSONのパースに失敗しました: ${error}',
-      'config.xmlParseFailed' =>
-        ({required Object error}) => 'XMLのパースに失敗しました: ${error}',
-      'config.missingKeys' =>
-        ({required Object file, required Object keys}) =>
-            '${file}の必須キーが不足しています: ${keys}',
-      'config.unsupportedFormat' =>
-        '未対応の形式です。Web用のFirebase設定(JSON)、Android用のgoogle-services.json、あるいはiOS用のGoogleService-Info.plistを選択してください。',
-      'config.plistDictMissing' => 'plist内に <dict> 要素が見つかりません。',
       _ => null,
     };
   }

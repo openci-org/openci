@@ -7,7 +7,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openci_cli_plus/openci_cli_plus.dart';
 import 'package:openci_cli_plus/src/auth/cloud_profile.dart';
-import 'package:openci_cli_plus/src/auth/firebase_auth_client.dart';
 import 'package:openci_cli_plus/src/credential_store/read_authenticated_profile.dart';
 import 'package:openci_cli_plus/src/mcp/build_api.dart';
 import 'package:openci_cli_plus/src/mcp/find_jobs.dart';
@@ -62,7 +61,7 @@ void main() {
           logger: log,
           readOtp: (send) async {
             await send('user@example.test');
-            return (email: 'user@example.test', password: '001205');
+            return (email: 'user@example.test', code: '001205');
           },
         ),
       );
@@ -137,7 +136,6 @@ void main() {
     for (final expiry in [DateTime.utc(2000), DateTime.utc(2999)]) {
       final old = previous.copyWith(
         serverUrl: 'https://old.example.test',
-        firebaseApiKey: legacyCloudApiKey,
         refreshToken: 'private-refresh',
         teamId: 'legacy',
         expiresAt: expiry,
@@ -148,7 +146,7 @@ void main() {
         final runner = CommandRunner<int>('openci', 'test')
           ..addCommand(StatusCommand(logger: log, credentialStore: store));
         expect(await runner.run(['status']), 1);
-        expect(log.messages.last, t.status.cloudLoginRequired);
+        expect(log.messages.last, t.status.loginRequired);
         expect(await store.getActiveProfile(), old);
       }, () => MockClient((_) => fail('Unexpected request')));
     }
@@ -239,18 +237,50 @@ void main() {
         options.take(2).toList(),
         options.skip(2).toList(),
         ['--team-id', '  '],
-        [
-          '--server',
-          'https://example.com',
-          '--firebase-api-key',
-          legacyCloudApiKey,
-        ],
+        ['--server', 'https://example.com', '--firebase-api-key', 'ignored'],
       ]) {
         await expectLater(login(client, args), throwsA(isA<UsageException>()));
       }
       expect(await store.getActiveProfile(), previous);
     },
   );
+
+  test('cancelled OTP login preserves the previous profile', () async {
+    var requested = false;
+    final runner = CommandRunner<int>('openci', 'test')
+      ..addCommand(
+        LoginCommand(
+          credentialStore: store,
+          logger: log,
+          client: MockClient((_) async {
+            requested = true;
+            return http.Response('', 500);
+          }),
+          readOtp: (_) async => null,
+        ),
+      );
+    expect(await runner.run(['login']), 1);
+    expect(requested, isFalse);
+    expect(await store.getActiveProfile(), previous);
+  });
+
+  test('OTP login leaves malformed credentials untouched', () async {
+    final file = File(store.filePath);
+    const malformed = '{"token":"private-old"';
+    await file.writeAsString(malformed);
+    final client = MockClient(
+      (request) async => switch (request.url.path) {
+        '/auth/v1/otp' => http.Response('{}', 200),
+        '/auth/v1/verify' => http.Response(jsonEncode(session), 200),
+        '/rest/v1/teams' => http.Response(jsonEncode([team]), 200),
+        _ => throw StateError('Unexpected endpoint'),
+      },
+    );
+    expect(await login(client), 1);
+    expect(log.messages.last, t.login.saveFailed);
+    expect(log.messages.join(), isNot(contains('private-')));
+    expect(await file.readAsString(), malformed);
+  });
 
   test('failed verification does not leak input or change profiles', () async {
     final client = MockClient(

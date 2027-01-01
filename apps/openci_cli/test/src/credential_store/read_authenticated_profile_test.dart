@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:openci_cli_plus/src/auth/firebase_auth_client.dart';
+import 'package:openci_cli_plus/src/auth/supabase_api.dart';
 import 'package:openci_cli_plus/src/credential_store/credential_config.dart';
 import 'package:openci_cli_plus/src/credential_store/credential_store.dart';
 import 'package:openci_cli_plus/src/credential_store/read_authenticated_profile.dart';
@@ -20,10 +20,10 @@ void main() {
     profile = AuthProfile(
       serverUrl: 'https://ci.example.com',
       teamId: 'team-1',
-      authType: 'firebase',
+      authType: 'supabase',
       token: 'old-id-token',
       refreshToken: 'old-refresh-token',
-      firebaseApiKey: 'firebase-api-key',
+      supabasePublishableKey: 'sb_publishable_test',
       expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
     );
     await store.saveProfile('local', const AuthProfile(token: 'local-api-key'));
@@ -38,25 +38,25 @@ void main() {
         () => MockClient(handler),
       );
 
-  for (final host in [null, '127.0.0.1:9099']) {
-    test('refreshes and persists rotated credentials: emulator=$host', () async {
-      profile = profile.copyWith(firebaseAuthEmulatorHost: host);
+  for (final server in ['https://ci.example.com', 'http://localhost:8080']) {
+    test('refreshes and persists rotated credentials for $server', () async {
+      profile = profile.copyWith(serverUrl: server);
       await store.saveProfile('remote', profile);
       final updated = await readWith((request) async {
         expect(
           request.url,
-          Uri.parse(
-            host == null
-                ? 'https://securetoken.googleapis.com/v1/token?key=firebase-api-key'
-                : 'http://127.0.0.1:9099/securetoken.googleapis.com/v1/token?key=firebase-api-key',
-          ),
+          Uri.parse('$server/auth/v1/token?grant_type=refresh_token'),
         );
-        expect(request.bodyFields['refresh_token'], 'old-refresh-token');
+        expect(jsonDecode(request.body), {
+          'refresh_token': 'old-refresh-token',
+        });
+        expect(request.headers['apikey'], 'sb_publishable_test');
+        expect(request.followRedirects, isFalse);
         return http.Response(
           jsonEncode({
-            'id_token': 'new-id-token',
+            'access_token': 'new-id-token',
             'refresh_token': 'new-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           }),
           200,
         );
@@ -66,8 +66,7 @@ void main() {
       expect(updated.refreshToken, 'new-refresh-token');
       expect(updated.serverUrl, profile.serverUrl);
       expect(updated.teamId, 'team-1');
-      expect(updated.firebaseApiKey, 'firebase-api-key');
-      expect(updated.firebaseAuthEmulatorHost, host);
+      expect(updated.supabasePublishableKey, 'sb_publishable_test');
       expect(updated.expiresAt!.isAfter(DateTime.now().toUtc()), isTrue);
       final saved = await store.get();
       expect(saved.activeProfile, 'remote');
@@ -77,7 +76,7 @@ void main() {
   }
 
   test(
-    'keeps an unexpired Firebase session without a network request',
+    'keeps an unexpired Supabase session without a network request',
     () async {
       profile = profile.copyWith(
         expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
@@ -93,18 +92,18 @@ void main() {
     },
   );
 
-  test('keeps local API key profiles without a network request', () async {
+  test('rejects local API key profiles without a network request', () async {
     const local = AuthProfile(token: 'local-api-key');
     await store.saveProfile('local', local);
 
     expect(
       await readWith((_) async => throw StateError('Unexpected request')),
-      local,
+      isNull,
     );
   });
 
   test(
-    'preserves credentials when Firebase rejects the refresh token',
+    'preserves credentials when Supabase rejects the refresh token',
     () async {
       final before = await File(store.filePath).readAsBytes();
 
@@ -112,66 +111,55 @@ void main() {
         readWith(
           (_) async => http.Response('{"error":"INVALID_REFRESH_TOKEN"}', 400),
         ),
-        throwsA(isA<FirebaseAuthException>()),
+        throwsA(isA<SupabaseRequestException>()),
       );
       expect(await File(store.filePath).readAsBytes(), before);
     },
   );
 
-  test(
-    'emulator failure preserves the session without remote fallback',
-    () async {
-      await store.saveProfile(
-        'local',
-        profile.copyWith(firebaseAuthEmulatorHost: 'localhost:9099'),
-      );
-      final before = await File(store.filePath).readAsBytes();
-      final requests = <Uri>[];
+  test('does not overwrite a profile changed during refresh', () async {
+    final changed = profile.copyWith(teamId: 'another-team');
+    await expectLater(
+      readWith((_) async {
+        await store.saveProfile('remote', changed);
+        return http.Response(
+          jsonEncode({
+            'access_token': 'new',
+            'refresh_token': 'rotated',
+            'expires_in': 3600,
+          }),
+          200,
+        );
+      }),
+      throwsA(isA<SupabaseRequestException>()),
+    );
+    expect(await store.getActiveProfile(), changed);
+  });
+  test('rejects an invalid saved URL without changing credentials', () async {
+    await store.saveProfile(
+      'local',
+      profile.copyWith(serverUrl: 'http://other.example.com'),
+    );
+    final before = await File(store.filePath).readAsBytes();
+    var requests = 0;
 
-      await expectLater(
-        readWith((request) async {
-          requests.add(request.url);
-          throw http.ClientException('Connection refused');
-        }),
-        throwsA(isA<FirebaseAuthException>()),
-      );
-      expect(requests, [
-        Uri.parse(
-          'http://localhost:9099/securetoken.googleapis.com/v1/token?key=firebase-api-key',
-        ),
-      ]);
-      expect(await File(store.filePath).readAsBytes(), before);
-    },
-  );
-
-  test(
-    'rejects an invalid saved emulator host without changing credentials',
-    () async {
-      await store.saveProfile(
-        'local',
-        profile.copyWith(firebaseAuthEmulatorHost: ''),
-      );
-      final before = await File(store.filePath).readAsBytes();
-      var requests = 0;
-
-      await expectLater(
-        readWith((_) async {
-          requests++;
-          throw StateError('Unexpected request');
-        }),
-        throwsA(isA<FormatException>()),
-      );
-      expect(requests, 0);
-      expect(await File(store.filePath).readAsBytes(), before);
-    },
-  );
+    await expectLater(
+      readWith((_) async {
+        requests++;
+        throw StateError('Unexpected request');
+      }),
+      throwsA(isA<FormatException>()),
+    );
+    expect(requests, 0);
+    expect(await File(store.filePath).readAsBytes(), before);
+  });
 
   test('rejects expired profiles without a refresh token', () async {
     await store.saveProfile('remote', profile.copyWith(refreshToken: ''));
 
     await expectLater(
       readWith((_) async => throw StateError('Unexpected request')),
-      throwsA(isA<FirebaseAuthException>()),
+      throwsA(isA<SupabaseRequestException>()),
     );
   });
 

@@ -34,8 +34,6 @@ For self-hosted Supabase, specify the public HTTPS URL and publishable key suppl
 openci login --supabase-url "$SUPABASE_URL" --supabase-publishable-key "$SUPABASE_PUBLISHABLE_KEY"
 ```
 
-For a self-hosted Firebase project, provide both `--server` and `--firebase-api-key`.
-
 ## Check your status
 
 View your current profile, server, and team.

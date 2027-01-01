@@ -14,8 +14,9 @@ import '../../helpers/secret_functions.dart';
 
 void main() {
   const profile = AuthProfile(
-    authType: 'firebase',
-    firebaseProjectId: 'test-project',
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    serverUrl: '$secretServer/',
     teamId: 'team<one>',
     token: 'test-auth-token',
   );
@@ -35,7 +36,7 @@ void main() {
     requests = [];
     wire = StringBuffer();
     browser = http.Client();
-    backend = (_) async => functionResponse('{"success":true}', 200);
+    backend = (r) async => r.method == 'GET' ? secretList([]) : savedSecret();
     final api = MockClient((request) {
       requests.add(request);
       return backend(request);
@@ -106,12 +107,13 @@ void main() {
         'team_id': profile.teamId,
         'name': name,
       });
-      final saved = requests.single;
+      expect(requests.map(secretAction), ['list', 'create']);
+      final saved = requests.last;
       expect(saved.url.toString(), secretFunctionUrl);
       expect(saved.headers['authorization'], 'Bearer ${profile.token}');
       expect(secretData(saved), {
-        'action': 'save',
-        'teamId': profile.teamId,
+        'action': 'create',
+        'team_id': profile.teamId,
         'name': name,
         'value': value,
       });
@@ -197,7 +199,7 @@ void main() {
 
   for (final changed in [
     profile.copyWith(teamId: 'another-team'),
-    profile.copyWith(firebaseProjectId: 'another-project'),
+    profile.copyWith(serverUrl: 'https://another.example.com'),
   ]) {
     test(
       'does not save when the confirmed destination changes to $changed',
@@ -219,7 +221,7 @@ void main() {
       'reports a failed or unconfirmed save without echoing HTTP $status body',
       () async {
         backend = (_) async =>
-            functionResponse(jsonEncode({'error': value}), status);
+            http.Response(jsonEncode({'error': value}), status);
         final result = register();
         await submit(await opened.future, {'value': value});
         expect((await result).isError, isTrue);

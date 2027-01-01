@@ -40,8 +40,11 @@ void main() {
   const token = 'private-test-api-key';
   const privateValue = 'private-value-must-not-be-saved';
   const previousSource = '// Previous secret definitions\n';
-  const profile = AuthProfile(
-    firebaseProjectId: 'test-project',
+  final profile = AuthProfile(
+    authType: 'supabase',
+    supabasePublishableKey: 'sb_publishable_test',
+    serverUrl: '$secretServer/',
+    expiresAt: DateTime.utc(2100),
     token: token,
     teamId: 'selected-team',
   );
@@ -54,18 +57,6 @@ void main() {
   late List<http.Request> requests;
   late List<_TrackingClient> clients;
 
-  http.Response namesResponse(List<String> names) => functionResponse(
-    jsonEncode({
-      'success': true,
-      'secrets': [
-        for (final name in names)
-          {'name': name, 'encryptedValue': privateValue},
-      ],
-    }),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
   setUp(() async {
     project = await Directory.systemTemp.createTemp('openci-sync-test-');
     workflows = await Directory('${project.path}/openci').create();
@@ -74,12 +65,11 @@ void main() {
     await output.writeAsString(previousSource);
     store = CredentialStore(customFilePath: '${project.path}/credentials.json');
     await store.set(
-      const CredentialConfig(
+      CredentialConfig(
         activeProfile: 'selected',
         profiles: {
           'selected': profile,
-          'unused': AuthProfile(
-            firebaseProjectId: 'test-project',
+          'unused': const AuthProfile(
             token: 'unused-token',
             teamId: 'unused-team',
           ),
@@ -89,7 +79,7 @@ void main() {
     logger = _RecordingLogger();
     requests = [];
     clients = [];
-    handler = (_) async => namesResponse(['ASC_KEY', 'FIREBASE_OPTIONS']);
+    handler = (_) async => secretList(['ASC_KEY', 'FIREBASE_OPTIONS']);
   });
 
   tearDown(() async {
@@ -150,13 +140,14 @@ void main() {
     await store.saveProfile(
       'remote',
       AuthProfile(
-        firebaseProjectId: 'test-project',
+        authType: 'supabase',
+        supabasePublishableKey: 'sb_publishable_test',
         serverUrl: 'https://ci.example.com',
         token: 'expired-id-token',
         teamId: 'remote-team',
-        authType: 'firebase',
+
         refreshToken: 'private-refresh-token',
-        firebaseApiKey: 'firebase-api-key',
+
         expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
       ),
     );
@@ -174,19 +165,22 @@ void main() {
       () {
         final client = _TrackingClient((request) async {
           requests.add(request);
-          if (request.url.host == 'securetoken.googleapis.com') {
-            return functionResponse(
+          if (request.url.path.endsWith('/auth/v1/token')) {
+            return http.Response(
               jsonEncode({
-                'id_token': 'refreshed-id-token',
+                'access_token': 'refreshed-id-token',
                 'refresh_token': 'rotated-refresh-token',
-                'expires_in': '3600',
+                'expires_in': 3600,
               }),
               200,
             );
           }
-          expect(request.url.toString(), secretFunctionUrl);
+          expect(
+            request.url,
+            secretListUrl('remote-team', server: 'https://ci.example.com'),
+          );
           expect(request.headers['authorization'], 'Bearer refreshed-id-token');
-          return namesResponse(['ASC_KEY']);
+          return secretList(['ASC_KEY']);
         });
         clients.add(client);
         return client;
@@ -219,8 +213,8 @@ void main() {
       expect(await runSync(), 0);
 
       final request = requests.single;
-      expect(request.method, 'POST');
-      expect(request.url, Uri.parse(secretFunctionUrl));
+      expect(request.method, 'GET');
+      expect(request.url, secretListUrl(profile.teamId));
       expect(request.headers['Authorization'], 'Bearer $token');
       final source = await output.readAsString();
       expect(source, contains("static const ascKey = Secret('ASC_KEY');"));
@@ -245,7 +239,7 @@ void main() {
 
       expect(await runSync(workingDirectory: nested), 0);
       final firstSource = await output.readAsString();
-      handler = (_) async => namesResponse(['FIREBASE_OPTIONS', 'ASC_KEY']);
+      handler = (_) async => secretList(['FIREBASE_OPTIONS', 'ASC_KEY']);
       expect(await runSync(workingDirectory: workflows), 0);
 
       expect(await output.readAsString(), firstSource);
@@ -258,7 +252,7 @@ void main() {
   );
 
   test('removes stale references when the team has no secrets', () async {
-    handler = (_) async => namesResponse([]);
+    handler = (_) async => secretList([]);
 
     expect(await runSync(), 0);
 
@@ -281,15 +275,15 @@ void main() {
     ('missing active profile', null),
     (
       'missing token',
-      const AuthProfile(
-        firebaseProjectId: 'test-project',
+      AuthProfile(
+        authType: 'supabase',
+        supabasePublishableKey: 'sb_publishable_test',
+        serverUrl: '$secretServer/',
+        expiresAt: DateTime.utc(2100),
         teamId: 'selected-team',
       ),
     ),
-    (
-      'missing team',
-      const AuthProfile(firebaseProjectId: 'test-project', token: token),
-    ),
+    ('missing team', const AuthProfile(token: token)),
     ('invalid server URL', profile.copyWith(serverUrl: 'http://[')),
     ('relative server URL', profile.copyWith(serverUrl: '/server')),
     (
@@ -333,7 +327,7 @@ void main() {
 
   for (final status in [401, 403, 404, 500]) {
     test('preserves definitions on HTTP $status', () async {
-      handler = (_) async => functionResponse(privateValue, status);
+      handler = (_) async => http.Response(privateValue, status);
 
       expect(await runSync(), 1);
 
@@ -345,13 +339,9 @@ void main() {
     });
   }
 
-  for (final body in [
-    'invalid JSON: $privateValue',
-    '[]',
-    '{"success":true,"secrets":[{}]}',
-  ]) {
+  for (final body in ['invalid JSON: $privateValue', '{}', '[{}]']) {
     test('preserves definitions for an invalid API response: $body', () async {
-      handler = (_) async => functionResponse(
+      handler = (_) async => http.Response(
         body,
         200,
         headers: {'content-type': 'application/json'},
@@ -384,7 +374,7 @@ void main() {
     (['API_KEY', 'apiKey'], 'both map to Secrets.apiKey'),
   ]) {
     test('preserves definitions when generation fails for $names', () async {
-      handler = (_) async => namesResponse(names);
+      handler = (_) async => secretList(names);
 
       expect(await runSync(), 1);
 

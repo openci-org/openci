@@ -51,8 +51,10 @@ void main() {
     );
     await store.saveProfile(
       'test',
-      const AuthProfile(
-        firebaseProjectId: 'test-project',
+      AuthProfile(
+        authType: 'supabase',
+        supabasePublishableKey: 'sb_publishable_test',
+        expiresAt: DateTime.utc(2100),
         serverUrl: 'https://ci.example.com/proxy/',
         token: token,
         teamId: 'selected/team',
@@ -64,20 +66,12 @@ void main() {
     selectFile = () async => file.path;
     savedNames = {'EXISTING_SECRET'};
     handler = (request) async {
-      if (secretAction(request) == 'save') {
+      if (secretAction(request) == 'create') {
         savedNames.add((secretData(request) as Map)['name'] as String);
       }
-      return functionResponse(
-        jsonEncode({
-          'success': true,
-          if (secretAction(request) == 'list')
-            'secrets': [
-              for (final name in savedNames) {'name': name},
-            ],
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
+      return secretAction(request) == 'list'
+          ? secretList(savedNames)
+          : savedSecret();
     };
   });
 
@@ -85,7 +79,7 @@ void main() {
     final output = [...logger.output, ...logger.errors].join('\n');
     expect(output, isNot(contains(token)));
     expect(output, isNot(contains('{"private":')));
-    for (final request in requests.where((r) => secretAction(r) == 'save')) {
+    for (final request in requests.where((r) => secretAction(r) == 'create')) {
       final payload = secretData(request);
       expect(output, isNot(contains(payload['value'] as String)));
       expect(
@@ -134,8 +128,8 @@ void main() {
       final bytes = await file.readAsBytes();
       final credentials = await File(store.filePath).readAsString();
       expect(await run(), 0);
-      expect(requests.map(secretAction), ['save', 'list']);
-      final request = requests.first;
+      expect(requests.map(secretAction), ['list', 'create', 'list']);
+      final request = requests[1];
       expect(request.method, 'POST');
       expect(request.url.toString(), secretFunctionUrl);
       expect(request.headers['authorization'], 'Bearer $token');
@@ -156,7 +150,7 @@ void main() {
       final definitions = await secrets.readAsString();
       expect(definitions, contains("Secret('GOOGLE_SERVICES_JSON_BASE64')"));
       expect(definitions, contains("Secret('EXISTING_SECRET')"));
-      expect(requests.last.url, request.url);
+      expect(requests.last.url, requests.first.url);
       expect(requests.last.headers['authorization'], 'Bearer $token');
     },
   );
@@ -165,34 +159,32 @@ void main() {
     file = File(p.join(root.path, 'signing key.p12'));
     await file.writeAsBytes([0, 255, 128, 13, 10, 0]);
     expect(await run(), 0);
-    expect(secretData(requests.first), {
-      'action': 'save',
-      'teamId': 'selected/team',
+    expect(secretData(requests[1]), {
+      'action': 'create',
+      'team_id': 'selected/team',
       'name': 'SIGNING_KEY_P12_BASE64',
       'value': base64Encode([0, 255, 128, 13, 10, 0]),
     });
   });
 
-  test('refreshes Firebase authentication before showing the picker', () async {
+  test('refreshes Supabase authentication before showing the picker', () async {
     final profile = (await store.getActiveProfile())!;
     await store.saveProfile(
       'test',
       profile.copyWith(
-        authType: 'firebase',
-        firebaseApiKey: 'firebase-api-key',
         refreshToken: 'private-refresh-token',
         expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
       ),
     );
     final saveHandler = handler;
     handler = (request) async {
-      if (request.url.host == 'securetoken.googleapis.com') {
+      if (request.url.path.endsWith('/auth/v1/token')) {
         expect(selections, 0);
-        return functionResponse(
+        return http.Response(
           jsonEncode({
-            'id_token': 'refreshed-id-token',
+            'access_token': 'refreshed-id-token',
             'refresh_token': 'private-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           }),
           200,
         );
@@ -201,19 +193,20 @@ void main() {
       return saveHandler(request);
     };
     expect(await run(), 0);
-    expect(requests, hasLength(3));
+    expect(requests, hasLength(4));
   });
 
   test('reports a sync failure after successfully saving the file', () async {
     final saveHandler = handler;
-    handler = (request) async => secretAction(request) == 'list'
-        ? functionResponse('private-file-contents', 500)
+    handler = (request) async =>
+        secretAction(request) == 'list' && savedNames.length > 1
+        ? http.Response('private-file-contents', 500)
         : saveHandler(request);
 
     expect(await run(), 1);
 
     expect(savedNames, contains('GOOGLE_SERVICES_JSON_BASE64'));
-    expect(requests.map(secretAction), ['save', 'list']);
+    expect(requests.map(secretAction), ['list', 'create', 'list']);
     expect(await paths.exists(), isTrue);
     expect(await secrets.exists(), isFalse);
     expect(
@@ -249,7 +242,7 @@ void main() {
     expect(await run(), 1);
 
     expect(savedNames, contains('GOOGLE_SERVICES_JSON_BASE64'));
-    expect(requests.single.method, 'POST');
+    expect(requests.map(secretAction), ['list', 'create']);
     expect(logger.errors, [
       t.sync.paths.projectRootNotFound,
       t.sync.secrets.workflowDirectoryNotFound,
@@ -259,10 +252,7 @@ void main() {
   test(
     'requires authentication before selecting or reading any file',
     () async {
-      await store.saveProfile(
-        'test',
-        const AuthProfile(firebaseProjectId: 'test-project'),
-      );
+      await store.saveProfile('test', const AuthProfile());
       expect(await run(), 1);
       expect(selections, 0);
       expect(requests, isEmpty);
@@ -315,7 +305,7 @@ void main() {
   }
 
   test('server errors do not print an echoed encoded file', () async {
-    handler = (request) async => functionResponse(request.body, 500);
+    handler = (request) async => http.Response(request.body, 500);
     expect(await run(), 1);
     expect(logger.output, isEmpty);
     expect(logger.errors, [t.register.secret.requestFailed(status: 500)]);

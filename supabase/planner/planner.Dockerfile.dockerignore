@@ -1,0 +1,7 @@
+**
+!pubspec.lock
+!supabase/planner/pubspec.yaml
+!supabase/planner/lib/**
+!supabase/planner/bin/planner.dart
+!packages/openci_workflow/pubspec.yaml
+!packages/openci_workflow/lib/**

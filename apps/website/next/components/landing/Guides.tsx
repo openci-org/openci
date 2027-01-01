@@ -140,10 +140,10 @@ export function Guides({ locale }: { locale: Locale }) {
       path: "self-hosting/",
       category: t("セルフホスト", "SELF-HOSTING"),
       meta: "APPLE SILICON",
-      title: t("自分のMacでCIを運用する", "Run CI on your own Mac"),
+      title: t("自分の環境でCIを運用する", "Run CI on your own infrastructure"),
       text: t(
-        "Apple SiliconのMacとFirebaseを使うセルフホストの構成。",
-        "Set up a self-hosted runner with an Apple Silicon Mac and Firebase.",
+        "SupabaseにLinuxやMacのビルド環境を接続する手順。",
+        "Connect Linux and Mac runners to your self-hosted Supabase instance.",
       ),
     },
   ];

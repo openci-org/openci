@@ -11,9 +11,9 @@ abstract final class WorkspacePaths {
 
 extension type const WorkspaceRoot._(String _path) implements WorkspaceDirectory {
   WorkspaceRoot$Apps get apps => const WorkspaceRoot$Apps._("apps");
-  WorkspaceRoot$Firebase get firebase => const WorkspaceRoot$Firebase._("firebase");
   WorkspaceRoot$Openci get openci => const WorkspaceRoot$Openci._("openci");
   WorkspaceRoot$Packages get packages => const WorkspaceRoot$Packages._("packages");
+  WorkspaceRoot$Supabase get supabase => const WorkspaceRoot$Supabase._("supabase");
 }
 
 extension type const WorkspaceRoot$Apps._(String _path) implements WorkspaceDirectory {
@@ -28,8 +28,8 @@ extension type const WorkspaceRoot$Apps$Dashboard._(String _path) implements Wor
   WorkspaceRoot$Apps$Dashboard$Ios get ios => const WorkspaceRoot$Apps$Dashboard$Ios._("apps/dashboard/ios");
   WorkspaceRoot$Apps$Dashboard$Lib get lib => const WorkspaceRoot$Apps$Dashboard$Lib._("apps/dashboard/lib");
   WorkspaceRoot$Apps$Dashboard$Macos get macos => const WorkspaceRoot$Apps$Dashboard$Macos._("apps/dashboard/macos");
-  WorkspaceDirectory get scripts => const WorkspaceDirectory("apps/dashboard/scripts");
   WorkspaceRoot$Apps$Dashboard$Test get test => const WorkspaceRoot$Apps$Dashboard$Test._("apps/dashboard/test");
+  WorkspaceDirectory get tool => const WorkspaceDirectory("apps/dashboard/tool");
   WorkspaceRoot$Apps$Dashboard$Web get web => const WorkspaceRoot$Apps$Dashboard$Web._("apps/dashboard/web");
 }
 
@@ -49,21 +49,8 @@ extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src._(String _path
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java get java => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java._("apps/dashboard/android/app/src/main/java");
   WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Kotlin get kotlin => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Kotlin._("apps/dashboard/android/app/src/main/kotlin");
   WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Res get res => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Res._("apps/dashboard/android/app/src/main/res");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java$Io get io => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java$Io._("apps/dashboard/android/app/src/main/java/io");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java$Io._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java$Io$Flutter get flutter => const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java$Io$Flutter._("apps/dashboard/android/app/src/main/java/io/flutter");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Java$Io$Flutter._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get plugins => const WorkspaceDirectory("apps/dashboard/android/app/src/main/java/io/flutter/plugins");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Android$App$Src$Main$Kotlin._(String _path) implements WorkspaceDirectory {
@@ -124,11 +111,7 @@ extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcodeproj$ProjectXcw
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata$Swiftpm get swiftpm => const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata$Swiftpm._("apps/dashboard/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata$Swiftpm._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get configuration => const WorkspaceDirectory("apps/dashboard/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration");
+  WorkspaceDirectory get swiftpm => const WorkspaceDirectory("apps/dashboard/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcodeproj$Xcshareddata._(String _path) implements WorkspaceDirectory {
@@ -140,48 +123,24 @@ extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcworkspace._(String
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcworkspace$Xcshareddata._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcworkspace$Xcshareddata$Swiftpm get swiftpm => const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcworkspace$Xcshareddata$Swiftpm._("apps/dashboard/ios/Runner.xcworkspace/xcshareddata/swiftpm");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Ios$RunnerXcworkspace$Xcshareddata$Swiftpm._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get configuration => const WorkspaceDirectory("apps/dashboard/ios/Runner.xcworkspace/xcshareddata/swiftpm/configuration");
+  WorkspaceDirectory get swiftpm => const WorkspaceDirectory("apps/dashboard/ios/Runner.xcworkspace/xcshareddata/swiftpm");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Lib._(String _path) implements WorkspaceDirectory {
   WorkspaceDirectory get auth => const WorkspaceDirectory("apps/dashboard/lib/auth");
   WorkspaceDirectory get billing => const WorkspaceDirectory("apps/dashboard/lib/billing");
   WorkspaceRoot$Apps$Dashboard$Lib$BuildLogs get buildLogs => const WorkspaceRoot$Apps$Dashboard$Lib$BuildLogs._("apps/dashboard/lib/build_logs");
-  WorkspaceRoot$Apps$Dashboard$Lib$CicdLog get cicdLog => const WorkspaceRoot$Apps$Dashboard$Lib$CicdLog._("apps/dashboard/lib/cicd_log");
-  WorkspaceDirectory get connections => const WorkspaceDirectory("apps/dashboard/lib/connections");
-  WorkspaceDirectory get deepLink => const WorkspaceDirectory("apps/dashboard/lib/deep_link");
-  WorkspaceDirectory get extensions => const WorkspaceDirectory("apps/dashboard/lib/extensions");
-  WorkspaceDirectory get firebase => const WorkspaceDirectory("apps/dashboard/lib/firebase");
-  WorkspaceRoot$Apps$Dashboard$Lib$Generated get generated => const WorkspaceRoot$Apps$Dashboard$Lib$Generated._("apps/dashboard/lib/generated");
+  WorkspaceDirectory get github => const WorkspaceDirectory("apps/dashboard/lib/github");
   WorkspaceDirectory get i18n => const WorkspaceDirectory("apps/dashboard/lib/i18n");
-  WorkspaceDirectory get l10n => const WorkspaceDirectory("apps/dashboard/lib/l10n");
-  WorkspaceDirectory get responsive => const WorkspaceDirectory("apps/dashboard/lib/responsive");
-  WorkspaceDirectory get root => const WorkspaceDirectory("apps/dashboard/lib/root");
-  WorkspaceDirectory get router => const WorkspaceDirectory("apps/dashboard/lib/router");
   WorkspaceDirectory get secretManager => const WorkspaceDirectory("apps/dashboard/lib/secret_manager");
   WorkspaceDirectory get settings => const WorkspaceDirectory("apps/dashboard/lib/settings");
+  WorkspaceDirectory get supabase => const WorkspaceDirectory("apps/dashboard/lib/supabase");
   WorkspaceDirectory get team => const WorkspaceDirectory("apps/dashboard/lib/team");
   WorkspaceDirectory get utilities => const WorkspaceDirectory("apps/dashboard/lib/utilities");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Lib$BuildLogs._(String _path) implements WorkspaceDirectory {
   WorkspaceDirectory get chips => const WorkspaceDirectory("apps/dashboard/lib/build_logs/chips");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Lib$CicdLog._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get detail => const WorkspaceDirectory("apps/dashboard/lib/cicd_log/detail");
-  WorkspaceDirectory get widgets => const WorkspaceDirectory("apps/dashboard/lib/cicd_log/widgets");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Lib$Generated._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get builds => const WorkspaceDirectory("apps/dashboard/lib/generated/builds");
-  WorkspaceDirectory get logs => const WorkspaceDirectory("apps/dashboard/lib/generated/logs");
-  WorkspaceDirectory get secrets => const WorkspaceDirectory("apps/dashboard/lib/generated/secrets");
-  WorkspaceDirectory get teams => const WorkspaceDirectory("apps/dashboard/lib/generated/teams");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Macos._(String _path) implements WorkspaceDirectory {
@@ -212,11 +171,7 @@ extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcodeproj$ProjectX
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata$Swiftpm get swiftpm => const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata$Swiftpm._("apps/dashboard/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcodeproj$ProjectXcworkspace$Xcshareddata$Swiftpm._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get configuration => const WorkspaceDirectory("apps/dashboard/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration");
+  WorkspaceDirectory get swiftpm => const WorkspaceDirectory("apps/dashboard/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcodeproj$Xcshareddata._(String _path) implements WorkspaceDirectory {
@@ -228,27 +183,24 @@ extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcworkspace._(Stri
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcworkspace$Xcshareddata._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcworkspace$Xcshareddata$Swiftpm get swiftpm => const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcworkspace$Xcshareddata$Swiftpm._("apps/dashboard/macos/Runner.xcworkspace/xcshareddata/swiftpm");
-}
-
-extension type const WorkspaceRoot$Apps$Dashboard$Macos$RunnerXcworkspace$Xcshareddata$Swiftpm._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get configuration => const WorkspaceDirectory("apps/dashboard/macos/Runner.xcworkspace/xcshareddata/swiftpm/configuration");
+  WorkspaceDirectory get swiftpm => const WorkspaceDirectory("apps/dashboard/macos/Runner.xcworkspace/xcshareddata/swiftpm");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Test._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get auth => const WorkspaceDirectory("apps/dashboard/test/auth");
+  WorkspaceRoot$Apps$Dashboard$Test$Auth get auth => const WorkspaceRoot$Apps$Dashboard$Test$Auth._("apps/dashboard/test/auth");
   WorkspaceDirectory get billing => const WorkspaceDirectory("apps/dashboard/test/billing");
-  WorkspaceDirectory get buildLogs => const WorkspaceDirectory("apps/dashboard/test/build_logs");
-  WorkspaceDirectory get connections => const WorkspaceDirectory("apps/dashboard/test/connections");
-  WorkspaceDirectory get firebase => const WorkspaceDirectory("apps/dashboard/test/firebase");
-  WorkspaceDirectory get generated => const WorkspaceDirectory("apps/dashboard/test/generated");
+  WorkspaceDirectory get github => const WorkspaceDirectory("apps/dashboard/test/github");
   WorkspaceDirectory get helpers => const WorkspaceDirectory("apps/dashboard/test/helpers");
-  WorkspaceDirectory get root => const WorkspaceDirectory("apps/dashboard/test/root");
-  WorkspaceDirectory get router => const WorkspaceDirectory("apps/dashboard/test/router");
-  WorkspaceDirectory get secretManager => const WorkspaceDirectory("apps/dashboard/test/secret_manager");
-  WorkspaceDirectory get settings => const WorkspaceDirectory("apps/dashboard/test/settings");
   WorkspaceDirectory get team => const WorkspaceDirectory("apps/dashboard/test/team");
   WorkspaceDirectory get utilities => const WorkspaceDirectory("apps/dashboard/test/utilities");
+}
+
+extension type const WorkspaceRoot$Apps$Dashboard$Test$Auth._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Apps$Dashboard$Test$Auth$Goldens get goldens => const WorkspaceRoot$Apps$Dashboard$Test$Auth$Goldens._("apps/dashboard/test/auth/goldens");
+}
+
+extension type const WorkspaceRoot$Apps$Dashboard$Test$Auth$Goldens._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get ci => const WorkspaceDirectory("apps/dashboard/test/auth/goldens/ci");
 }
 
 extension type const WorkspaceRoot$Apps$Dashboard$Web._(String _path) implements WorkspaceDirectory {
@@ -276,8 +228,10 @@ extension type const WorkspaceRoot$Apps$OpenciCli$Lib$Src._(String _path) implem
   WorkspaceDirectory get extensions => const WorkspaceDirectory("apps/openci_cli/lib/src/extensions");
   WorkspaceDirectory get functions => const WorkspaceDirectory("apps/openci_cli/lib/src/functions");
   WorkspaceDirectory get gen => const WorkspaceDirectory("apps/openci_cli/lib/src/gen");
+  WorkspaceDirectory get goldens => const WorkspaceDirectory("apps/openci_cli/lib/src/goldens");
   WorkspaceDirectory get i18n => const WorkspaceDirectory("apps/openci_cli/lib/src/i18n");
   WorkspaceDirectory get jsonFileStore => const WorkspaceDirectory("apps/openci_cli/lib/src/json_file_store");
+  WorkspaceDirectory get mcp => const WorkspaceDirectory("apps/openci_cli/lib/src/mcp");
   WorkspaceDirectory get secrets => const WorkspaceDirectory("apps/openci_cli/lib/src/secrets");
   WorkspaceDirectory get teams => const WorkspaceDirectory("apps/openci_cli/lib/src/teams");
   WorkspaceDirectory get terminal => const WorkspaceDirectory("apps/openci_cli/lib/src/terminal");
@@ -301,13 +255,14 @@ extension type const WorkspaceRoot$Apps$OpenciCli$Test._(String _path) implement
 
 extension type const WorkspaceRoot$Apps$OpenciCli$Test$Src._(String _path) implements WorkspaceDirectory {
   WorkspaceDirectory get asc => const WorkspaceDirectory("apps/openci_cli/test/src/asc");
-  WorkspaceDirectory get auth => const WorkspaceDirectory("apps/openci_cli/test/src/auth");
   WorkspaceRoot$Apps$OpenciCli$Test$Src$Commands get commands => const WorkspaceRoot$Apps$OpenciCli$Test$Src$Commands._("apps/openci_cli/test/src/commands");
   WorkspaceDirectory get completion => const WorkspaceDirectory("apps/openci_cli/test/src/completion");
   WorkspaceDirectory get config => const WorkspaceDirectory("apps/openci_cli/test/src/config");
   WorkspaceDirectory get credentialStore => const WorkspaceDirectory("apps/openci_cli/test/src/credential_store");
   WorkspaceDirectory get extensions => const WorkspaceDirectory("apps/openci_cli/test/src/extensions");
+  WorkspaceDirectory get goldens => const WorkspaceDirectory("apps/openci_cli/test/src/goldens");
   WorkspaceDirectory get jsonFileStore => const WorkspaceDirectory("apps/openci_cli/test/src/json_file_store");
+  WorkspaceDirectory get mcp => const WorkspaceDirectory("apps/openci_cli/test/src/mcp");
   WorkspaceDirectory get secrets => const WorkspaceDirectory("apps/openci_cli/test/src/secrets");
   WorkspaceDirectory get terminal => const WorkspaceDirectory("apps/openci_cli/test/src/terminal");
   WorkspaceDirectory get update => const WorkspaceDirectory("apps/openci_cli/test/src/update");
@@ -323,24 +278,10 @@ extension type const WorkspaceRoot$Apps$OpenciCli$Test$Src$Commands._(String _pa
   WorkspaceDirectory get sync => const WorkspaceDirectory("apps/openci_cli/test/src/commands/sync");
 }
 
-extension type const WorkspaceRoot$Firebase._(String _path) implements WorkspaceDirectory {
-  WorkspaceRoot$Firebase$DartFunctions get dartFunctions => const WorkspaceRoot$Firebase$DartFunctions._("firebase/dart_functions");
-}
-
-extension type const WorkspaceRoot$Firebase$DartFunctions._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get bin => const WorkspaceDirectory("firebase/dart_functions/bin");
-  WorkspaceRoot$Firebase$DartFunctions$Lib get lib => const WorkspaceRoot$Firebase$DartFunctions$Lib._("firebase/dart_functions/lib");
-  WorkspaceDirectory get test => const WorkspaceDirectory("firebase/dart_functions/test");
-}
-
-extension type const WorkspaceRoot$Firebase$DartFunctions$Lib._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get src => const WorkspaceDirectory("firebase/dart_functions/lib/src");
-}
-
 extension type const WorkspaceRoot$Openci._(String _path) implements WorkspaceDirectory {
   WorkspaceRoot$Openci$Apps get apps => const WorkspaceRoot$Openci$Apps._("openci/apps");
-  WorkspaceRoot$Openci$Firebase get firebase => const WorkspaceRoot$Openci$Firebase._("openci/firebase");
   WorkspaceRoot$Openci$Packages get packages => const WorkspaceRoot$Openci$Packages._("openci/packages");
+  WorkspaceDirectory get supabase => const WorkspaceDirectory("openci/supabase");
   WorkspaceRoot$Openci$Test get test => const WorkspaceRoot$Openci$Test._("openci/test");
 }
 
@@ -351,16 +292,12 @@ extension type const WorkspaceRoot$Openci$Apps._(String _path) implements Worksp
 }
 
 extension type const WorkspaceRoot$Openci$Apps$Dashboard._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get android => const WorkspaceDirectory("openci/apps/dashboard/android");
   WorkspaceDirectory get integrationTest => const WorkspaceDirectory("openci/apps/dashboard/integration_test");
   WorkspaceDirectory get ios => const WorkspaceDirectory("openci/apps/dashboard/ios");
   WorkspaceDirectory get macos => const WorkspaceDirectory("openci/apps/dashboard/macos");
   WorkspaceDirectory get test => const WorkspaceDirectory("openci/apps/dashboard/test");
   WorkspaceDirectory get web => const WorkspaceDirectory("openci/apps/dashboard/web");
-}
-
-extension type const WorkspaceRoot$Openci$Firebase._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get dartFunctions => const WorkspaceDirectory("openci/firebase/dart_functions");
-  WorkspaceDirectory get functions => const WorkspaceDirectory("openci/firebase/functions");
 }
 
 extension type const WorkspaceRoot$Openci$Packages._(String _path) implements WorkspaceDirectory {
@@ -378,6 +315,7 @@ extension type const WorkspaceRoot$Openci$Test$Apps._(String _path) implements W
 }
 
 extension type const WorkspaceRoot$Openci$Test$Apps$Dashboard._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get android => const WorkspaceDirectory("openci/test/apps/dashboard/android");
   WorkspaceDirectory get ios => const WorkspaceDirectory("openci/test/apps/dashboard/ios");
 }
 
@@ -412,7 +350,6 @@ extension type const WorkspaceRoot$Packages$OpenciShared$Test._(String _path) im
 }
 
 extension type const WorkspaceRoot$Packages$OpenciWorkflow._(String _path) implements WorkspaceDirectory {
-  WorkspaceDirectory get example => const WorkspaceDirectory("packages/openci_workflow/example");
   WorkspaceRoot$Packages$OpenciWorkflow$Lib get lib => const WorkspaceRoot$Packages$OpenciWorkflow$Lib._("packages/openci_workflow/lib");
   WorkspaceRoot$Packages$OpenciWorkflow$Test get test => const WorkspaceRoot$Packages$OpenciWorkflow$Test._("packages/openci_workflow/test");
 }
@@ -422,11 +359,17 @@ extension type const WorkspaceRoot$Packages$OpenciWorkflow$Lib._(String _path) i
 }
 
 extension type const WorkspaceRoot$Packages$OpenciWorkflow$Lib$Src._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get cache => const WorkspaceDirectory("packages/openci_workflow/lib/src/cache");
+  WorkspaceDirectory get ciTrigger => const WorkspaceDirectory("packages/openci_workflow/lib/src/ci_trigger");
   WorkspaceDirectory get dart => const WorkspaceDirectory("packages/openci_workflow/lib/src/dart");
+  WorkspaceDirectory get firebase => const WorkspaceDirectory("packages/openci_workflow/lib/src/firebase");
   WorkspaceDirectory get firebaseHosting => const WorkspaceDirectory("packages/openci_workflow/lib/src/firebase_hosting");
   WorkspaceRoot$Packages$OpenciWorkflow$Lib$Src$Flutter get flutter => const WorkspaceRoot$Packages$OpenciWorkflow$Lib$Src$Flutter._("packages/openci_workflow/lib/src/flutter");
   WorkspaceDirectory get iosSigning => const WorkspaceDirectory("packages/openci_workflow/lib/src/ios_signing");
+  WorkspaceDirectory get npm => const WorkspaceDirectory("packages/openci_workflow/lib/src/npm");
+  WorkspaceDirectory get pubDev => const WorkspaceDirectory("packages/openci_workflow/lib/src/pub_dev");
   WorkspaceDirectory get shorebird => const WorkspaceDirectory("packages/openci_workflow/lib/src/shorebird");
+  WorkspaceDirectory get vp => const WorkspaceDirectory("packages/openci_workflow/lib/src/vp");
 }
 
 extension type const WorkspaceRoot$Packages$OpenciWorkflow$Lib$Src$Flutter._(String _path) implements WorkspaceDirectory {
@@ -441,15 +384,71 @@ extension type const WorkspaceRoot$Packages$OpenciWorkflow$Test._(String _path) 
 }
 
 extension type const WorkspaceRoot$Packages$OpenciWorkflow$Test$Src._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get cache => const WorkspaceDirectory("packages/openci_workflow/test/src/cache");
+  WorkspaceDirectory get ciTrigger => const WorkspaceDirectory("packages/openci_workflow/test/src/ci_trigger");
   WorkspaceDirectory get dart => const WorkspaceDirectory("packages/openci_workflow/test/src/dart");
+  WorkspaceDirectory get firebase => const WorkspaceDirectory("packages/openci_workflow/test/src/firebase");
   WorkspaceDirectory get firebaseHosting => const WorkspaceDirectory("packages/openci_workflow/test/src/firebase_hosting");
   WorkspaceRoot$Packages$OpenciWorkflow$Test$Src$Flutter get flutter => const WorkspaceRoot$Packages$OpenciWorkflow$Test$Src$Flutter._("packages/openci_workflow/test/src/flutter");
   WorkspaceDirectory get iosSigning => const WorkspaceDirectory("packages/openci_workflow/test/src/ios_signing");
   WorkspaceDirectory get shorebird => const WorkspaceDirectory("packages/openci_workflow/test/src/shorebird");
+  WorkspaceDirectory get vp => const WorkspaceDirectory("packages/openci_workflow/test/src/vp");
 }
 
 extension type const WorkspaceRoot$Packages$OpenciWorkflow$Test$Src$Flutter._(String _path) implements WorkspaceDirectory {
   WorkspaceDirectory get firebaseAppDistribution => const WorkspaceDirectory("packages/openci_workflow/test/src/flutter/firebase_app_distribution");
   WorkspaceDirectory get playConsole => const WorkspaceDirectory("packages/openci_workflow/test/src/flutter/play_console");
   WorkspaceDirectory get testflight => const WorkspaceDirectory("packages/openci_workflow/test/src/flutter/testflight");
+}
+
+extension type const WorkspaceRoot$Supabase._(String _path) implements WorkspaceDirectory {
+  WorkspaceRoot$Supabase$Functions get functions => const WorkspaceRoot$Supabase$Functions._("supabase/functions");
+  WorkspaceDirectory get migrations => const WorkspaceDirectory("supabase/migrations");
+  WorkspaceRoot$Supabase$Planner get planner => const WorkspaceRoot$Supabase$Planner._("supabase/planner");
+  WorkspaceRoot$Supabase$Runtime get runtime => const WorkspaceRoot$Supabase$Runtime._("supabase/runtime");
+  WorkspaceDirectory get templates => const WorkspaceDirectory("supabase/templates");
+  WorkspaceRoot$Supabase$Test get test => const WorkspaceRoot$Supabase$Test._("supabase/test");
+  WorkspaceRoot$Supabase$Tool get tool => const WorkspaceRoot$Supabase$Tool._("supabase/tool");
+}
+
+extension type const WorkspaceRoot$Supabase$Functions._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get shared => const WorkspaceDirectory("supabase/functions/_shared");
+  WorkspaceDirectory get billing => const WorkspaceDirectory("supabase/functions/billing");
+  WorkspaceDirectory get buildArtifacts => const WorkspaceDirectory("supabase/functions/build-artifacts");
+  WorkspaceDirectory get buildCache => const WorkspaceDirectory("supabase/functions/build-cache");
+  WorkspaceDirectory get buildWorker => const WorkspaceDirectory("supabase/functions/build-worker");
+  WorkspaceDirectory get githubApp => const WorkspaceDirectory("supabase/functions/github-app");
+  WorkspaceDirectory get githubBuilds => const WorkspaceDirectory("supabase/functions/github-builds");
+  WorkspaceDirectory get githubWebhook => const WorkspaceDirectory("supabase/functions/github-webhook");
+  WorkspaceDirectory get health => const WorkspaceDirectory("supabase/functions/health");
+  WorkspaceDirectory get teamSecrets => const WorkspaceDirectory("supabase/functions/team-secrets");
+}
+
+extension type const WorkspaceRoot$Supabase$Planner._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get bin => const WorkspaceDirectory("supabase/planner/bin");
+  WorkspaceRoot$Supabase$Planner$Lib get lib => const WorkspaceRoot$Supabase$Planner$Lib._("supabase/planner/lib");
+  WorkspaceDirectory get test => const WorkspaceDirectory("supabase/planner/test");
+}
+
+extension type const WorkspaceRoot$Supabase$Planner$Lib._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get src => const WorkspaceDirectory("supabase/planner/lib/src");
+}
+
+extension type const WorkspaceRoot$Supabase$Runtime._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get dashboardApi => const WorkspaceDirectory("supabase/runtime/dashboard-api");
+  WorkspaceDirectory get main => const WorkspaceDirectory("supabase/runtime/main");
+  WorkspaceDirectory get systemd => const WorkspaceDirectory("supabase/runtime/systemd");
+  WorkspaceDirectory get webhook => const WorkspaceDirectory("supabase/runtime/webhook");
+}
+
+extension type const WorkspaceRoot$Supabase$Test._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get functions => const WorkspaceDirectory("supabase/test/functions");
+  WorkspaceDirectory get host => const WorkspaceDirectory("supabase/test/host");
+  WorkspaceDirectory get migration => const WorkspaceDirectory("supabase/test/migration");
+  WorkspaceDirectory get rls => const WorkspaceDirectory("supabase/test/rls");
+}
+
+extension type const WorkspaceRoot$Supabase$Tool._(String _path) implements WorkspaceDirectory {
+  WorkspaceDirectory get host => const WorkspaceDirectory("supabase/tool/host");
+  WorkspaceDirectory get migration => const WorkspaceDirectory("supabase/tool/migration");
 }

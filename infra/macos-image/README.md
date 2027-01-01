@@ -101,7 +101,7 @@ tools and platform-tools are inherited from the pinned source and checked.
 digest must match the reviewed Cirrus release; do not replace it with `latest`.
 When changing it, update the expected macOS/Xcode/SDK/runtime versions after
 inspecting the new image. The default Flutter path remains
-`/Users/admin/fvm/default`, as required by the Cloud Run Executor.
+`/Users/admin/fvm/default` for the [Orchard build worker](../../supabase/functions/ORCHARD.md).
 
 Version pins make changes reviewable; this is not a byte-for-byte reproducible
 build. Package registries and transitive dependencies are still external inputs.

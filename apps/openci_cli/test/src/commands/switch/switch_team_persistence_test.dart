@@ -83,14 +83,13 @@ void main() {
     store = _CountingCredentialStore(p.join(root.path, 'credentials.json'));
     otherStore = CredentialStore(customFilePath: store.filePath);
     profile = AuthProfile(
-      firebaseProjectId: 'test-project',
+      supabasePublishableKey: 'sb_publishable_test',
       serverUrl: 'https://ci.example.com/proxy/',
       token: 'private-token',
       teamId: 'team-1',
-      authType: 'firebase',
+      authType: 'supabase',
       refreshToken: 'private-refresh-token',
-      firebaseApiKey: 'private-api-key',
-      firebaseAuthEmulatorHost: '127.0.0.1:9099',
+
       expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
     );
     initial = CredentialConfig(
@@ -149,21 +148,23 @@ void main() {
         },
       );
 
-  Future<void> expireProfile({String? emulatorHost}) async {
+  Future<void> expireProfile({
+    String serverUrl = 'https://ci.example.com/proxy/',
+  }) async {
     await otherStore.saveProfile(
       'selected',
       profile.copyWith(
         expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
-        firebaseAuthEmulatorHost: emulatorHost,
+        serverUrl: serverUrl,
       ),
     );
     handler = (request) async {
       if (request.url.path.endsWith('/token')) {
         return http.Response(
           jsonEncode({
-            'id_token': 'rotated-token',
+            'access_token': 'rotated-token',
             'refresh_token': 'rotated-refresh-token',
-            'expires_in': '3600',
+            'expires_in': 3600,
           }),
           200,
         );
@@ -217,9 +218,12 @@ void main() {
     );
   }
 
-  for (final emulatorHost in <String?>[null, '127.0.0.1:9099']) {
-    test('preserves refreshed credentials: emulator=$emulatorHost', () async {
-      await expireProfile(emulatorHost: emulatorHost);
+  for (final serverUrl in [
+    'https://ci.example.com/proxy/',
+    'http://localhost:8080',
+  ]) {
+    test('preserves refreshed credentials: server=$serverUrl', () async {
+      await expireProfile(serverUrl: serverUrl);
       late CredentialConfig authenticated;
       selector = ({required teams, required currentTeamId}) async {
         authenticated = await otherStore.get();
@@ -233,10 +237,10 @@ void main() {
       expect(refreshed.token, 'rotated-token');
       expect(refreshed.refreshToken, 'rotated-refresh-token');
       expect(refreshed.expiresAt!.isAfter(DateTime.now().toUtc()), isTrue);
-      expect(refreshed.firebaseAuthEmulatorHost, emulatorHost);
+      expect(refreshed.serverUrl, serverUrl);
       expect(await otherStore.get(), withTeam(authenticated, 'team-2'));
       expect(store.writes, 2);
-      expect(requests.map((request) => request.method), ['POST', 'POST']);
+      expect(requests.map((request) => request.method), ['POST', 'GET']);
       expect(logger.errors, isEmpty);
     });
   }
@@ -315,12 +319,9 @@ void main() {
     ),
     ('auth type', (value) => value.copyWith(authType: 'api_key')),
     (
-      'Firebase API key',
-      (value) => value.copyWith(firebaseApiKey: 'replacement-api-key'),
-    ),
-    (
-      'Auth Emulator',
-      (value) => value.copyWith(firebaseAuthEmulatorHost: null),
+      'Supabase API key',
+      (value) =>
+          value.copyWith(supabasePublishableKey: 'sb_publishable_replacement'),
     ),
     ('team ID', (value) => value.copyWith(teamId: 'concurrent-team')),
   ]) {
@@ -456,29 +457,15 @@ void main() {
             ),
             () => MockClient((request) async {
               requests.add(request);
-              return functionResponse(
-                jsonEncode({
-                  'success': true,
-                  'secrets': [
-                    {'name': 'DEPLOY_KEY', 'encryptedValue': 'private-value'},
-                  ],
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
+              return secretList(['DEPLOY_KEY']);
             }),
           );
 
           expect(result, 0);
           final request = requests.single;
-          expect(request.method, 'POST');
-          expect(secretData(request), {'action': 'list', 'teamId': 'team-2'});
-          expect(
-            request.url.toString(),
-            refresh
-                ? secretFunctionUrl
-                : 'http://127.0.0.1:5001/test-project/asia-northeast1/teamSecrets',
-          );
+          expect(request.method, 'GET');
+          expect(request.url, secretListUrl('team-2'));
+          expect(request.url.path, '/proxy/rest/v1/team_secrets');
           expect(
             request.headers['authorization'],
             'Bearer ${refresh ? 'rotated-token' : 'private-token'}',

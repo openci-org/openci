@@ -1,5 +1,4 @@
 PRODUCT_NAME = OpenCI
-#include? "../../Flutter/GoogleSignIn.xcconfig"
 
 PRODUCT_BUNDLE_IDENTIFIER = org.openci.dashboard.prod
 

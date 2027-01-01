@@ -71,11 +71,6 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   );
   late final Translations$language$en language =
       Translations$language$en.internal(_root);
-  late final Translations$connection$en connection =
-      Translations$connection$en.internal(_root);
-  late final Translations$config$en config = Translations$config$en.internal(
-    _root,
-  );
 }
 
 // Path: common
@@ -143,91 +138,15 @@ class Translations$auth$en {
   /// en: 'Email address'
   String get email => 'Email address';
 
-  /// en: 'Password'
-  String get password => 'Password';
-
   /// en: 'Sign in'
   String get login => 'Sign in';
-
-  /// en: 'Create account'
-  String get createAccount => 'Create account';
-
-  /// en: 'Use your own Firebase'
-  String get useYourFirebase => 'Use your own Firebase';
-
-  /// en: 'I agree to the '
-  String get agreePrefix => 'I agree to the ';
 
   /// en: 'Terms of Service'
   String get termsOfService => 'Terms of Service';
 
-  /// en: 'Enter your email address'
-  String get enterEmail => 'Enter your email address';
-
-  /// en: 'Enter your password'
-  String get enterPassword => 'Enter your password';
-
-  late final Translations$auth$firebaseForm$en firebaseForm =
-      Translations$auth$firebaseForm$en.internal(_root);
-
-  /// en: 'Could not check your sign-in status.'
-  String get stateError => 'Could not check your sign-in status.';
-
-  /// en: 'Sign out and sign in again'
-  String get signOutAndRetry => 'Sign out and sign in again';
-
-  /// en: 'Convert your plist to XML format, then select GoogleService-Info.plist.'
-  String get binaryPlistUnsupported =>
-      'Convert your plist to XML format, then select GoogleService-Info.plist.';
-
-  /// en: 'Select a JSON file (google-services.json) or a plist file (GoogleService-Info.plist).'
-  String get unsupportedConfigFile =>
-      'Select a JSON file (google-services.json) or a plist file (GoogleService-Info.plist).';
-
-  /// en: 'Could not read the file: ${error}'
-  String configFileReadFailed({required Object error}) =>
-      'Could not read the file: ${error}';
-
-  /// en: 'Check your email address and password.'
-  String get invalidCredentials => 'Check your email address and password.';
-
-  /// en: 'This email address is already registered. Please sign in.'
-  String get emailInUse =>
-      'This email address is already registered. Please sign in.';
-
-  /// en: 'Choose a stronger password.'
-  String get weakPassword => 'Choose a stronger password.';
-
-  /// en: 'This account is disabled.'
-  String get accountDisabled => 'This account is disabled.';
-
   /// en: 'Could not complete authentication. Please try again.'
   String get operationFailed =>
       'Could not complete authentication. Please try again.';
-
-  /// en: 'Advanced options'
-  String get advancedOptions => 'Advanced options';
-
-  /// en: 'Continue with Google'
-  String get continueWithGoogle => 'Continue with Google';
-
-  /// en: 'Continue with Apple'
-  String get continueWithApple => 'Continue with Apple';
-
-  /// en: 'New accounts sign up with Google.'
-  String get googleSignupOnly => 'New accounts sign up with Google.';
-
-  /// en: 'Already have an email and password account?'
-  String get existingEmailAccount =>
-      'Already have an email and password account?';
-
-  /// en: 'This email is already registered. Use your original sign-in method.'
-  String get googleAccountConflict =>
-      'This email is already registered. Use your original sign-in method.';
-
-  /// en: 'Allow pop-ups for this site, then try Google sign-in again.'
-  String get googlePopupBlocked =>
-      'Allow pop-ups for this site, then try Google sign-in again.';
 }
 
 // Path: secrets
@@ -1429,190 +1348,6 @@ class Translations$language$en {
       'Could not save your language preference. Please try again.';
 }
 
-// Path: connection
-class Translations$connection$en {
-  Translations$connection$en.internal(this._root);
-
-  final Translations _root; // ignore: unused_field
-
-  // Translations
-
-  /// en: 'Could not save connection settings.'
-  String get saveFailed => 'Could not save connection settings.';
-
-  /// en: 'This connection ID already uses different Firebase settings. Register a new connection.'
-  String get configMismatch =>
-      'This connection ID already uses different Firebase settings. Register a new connection.';
-
-  /// en: 'Firebase settings for ${platform} are missing from ${name}.'
-  String platformConfigMissing({
-    required Object platform,
-    required Object name,
-  }) => 'Firebase settings for ${platform} are missing from ${name}.';
-}
-
-// Path: config
-class Translations$config$en {
-  Translations$config$en.internal(this._root);
-
-  final Translations _root; // ignore: unused_field
-
-  // Translations
-
-  /// en: 'Could not parse JSON: ${error}'
-  String jsonParseFailed({required Object error}) =>
-      'Could not parse JSON: ${error}';
-
-  /// en: 'Could not parse XML: ${error}'
-  String xmlParseFailed({required Object error}) =>
-      'Could not parse XML: ${error}';
-
-  /// en: 'Required keys are missing from ${file}: ${keys}'
-  String missingKeys({required Object file, required Object keys}) =>
-      'Required keys are missing from ${file}: ${keys}';
-
-  /// en: 'Select a Firebase web configuration JSON file, an Android google-services.json file, or an iOS GoogleService-Info.plist file.'
-  String get unsupportedFormat =>
-      'Select a Firebase web configuration JSON file, an Android google-services.json file, or an iOS GoogleService-Info.plist file.';
-
-  /// en: 'No <dict> element found in the plist.'
-  String get plistDictMissing => 'No <dict> element found in the plist.';
-}
-
-// Path: auth.firebaseForm
-class Translations$auth$firebaseForm$en {
-  Translations$auth$firebaseForm$en.internal(this._root);
-
-  final Translations _root; // ignore: unused_field
-
-  // Translations
-
-  /// en: 'Use your own Firebase'
-  String get title => 'Use your own Firebase';
-
-  /// en: 'Connection name'
-  String get profileName => 'Connection name';
-
-  /// en: 'e.g. Work, Development, Production'
-  String get profileNameHint => 'e.g. Work, Development, Production';
-
-  /// en: 'API key'
-  String get apiKey => 'API key';
-
-  /// en: 'App ID'
-  String get appId => 'App ID';
-
-  /// en: 'Project ID'
-  String get projectId => 'Project ID';
-
-  /// en: 'Save configuration'
-  String get pickConfig => 'Save configuration';
-
-  /// en: 'Connection settings saved.'
-  String get profileSaved => 'Connection settings saved.';
-
-  /// en: 'Enter a connection name, API server URL, API key, app ID, and project ID.'
-  String get requiredProfileFields =>
-      'Enter a connection name, API server URL, API key, app ID, and project ID.';
-
-  /// en: 'Enter a valid Firebase app ID for this platform.'
-  String get invalidAppId => 'Enter a valid Firebase app ID for this platform.';
-
-  /// en: 'Import from file'
-  String get importFile => 'Import from file';
-
-  /// en: 'JSON (google-services.json) or plist (GoogleService-Info.plist)'
-  String get importFileHint =>
-      'JSON (google-services.json) or plist (GoogleService-Info.plist)';
-
-  /// en: 'Could not parse the selected file. Check its format.'
-  String get invalidFile =>
-      'Could not parse the selected file. Check its format.';
-
-  /// en: 'Configuration loaded. Review the details and save.'
-  String get fileLoaded => 'Configuration loaded. Review the details and save.';
-
-  /// en: 'Saved connections'
-  String get savedProjects => 'Saved connections';
-
-  /// en: 'Active'
-  String get active => 'Active';
-
-  /// en: 'Use this connection'
-  String get useProject => 'Use this connection';
-
-  /// en: 'Connect your API server and Firebase project.'
-  String get setupSubtitle => 'Connect your API server and Firebase project.';
-
-  /// en: 'Review the entered details before connecting, registering apps, or saving.'
-  String get setupPreview =>
-      'Review the entered details before connecting, registering apps, or saving.';
-
-  /// en: 'API server URL'
-  String get apiUrl => 'API server URL';
-
-  /// en: 'URL of your running self-hosted API server'
-  String get apiUrlHint => 'URL of your running self-hosted API server';
-
-  /// en: 'Enter a valid HTTP or HTTPS URL.'
-  String get invalidApiUrl => 'Enter a valid HTTP or HTTPS URL.';
-
-  /// en: 'Service account JSON'
-  String get serviceAccount => 'Service account JSON';
-
-  /// en: 'Select a JSON file'
-  String get selectServiceAccount => 'Select a JSON file';
-
-  /// en: 'Select another JSON file'
-  String get replaceServiceAccount => 'Select another JSON file';
-
-  /// en: 'Download it from Project settings → Service accounts in Firebase.'
-  String get serviceAccountHint =>
-      'Download it from Project settings → Service accounts in Firebase.';
-
-  /// en: 'Select a service account JSON file.'
-  String get serviceAccountRequired => 'Select a service account JSON file.';
-
-  /// en: 'Could not read the service account JSON. Select a service account file containing a private key.'
-  String get invalidServiceAccount =>
-      'Could not read the service account JSON. Select a service account file containing a private key.';
-
-  /// en: 'Remove selected file'
-  String get removeServiceAccount => 'Remove selected file';
-
-  /// en: 'The service account private key will not be saved in the connection profile.'
-  String get credentialsNotSaved =>
-      'The service account private key will not be saved in the connection profile.';
-
-  /// en: 'Connection name (optional)'
-  String get optionalProfileName => 'Connection name (optional)';
-
-  /// en: 'Defaults to the project ID.'
-  String get automaticProfileName => 'Defaults to the project ID.';
-
-  /// en: 'Review details'
-  String get reviewSetup => 'Review details';
-
-  /// en: 'Review connection'
-  String get reviewTitle => 'Review connection';
-
-  /// en: 'Edit details'
-  String get editSetup => 'Edit details';
-
-  /// en: 'Platforms to configure'
-  String get setupPlatforms => 'Platforms to configure';
-
-  /// en: 'Reuse registered apps, register any missing apps, and fetch the configuration for each platform.'
-  String get setupExplanation =>
-      'Reuse registered apps, register any missing apps, and fetch the configuration for each platform.';
-
-  /// en: 'Fetch and save Firebase configuration'
-  String get startSetup => 'Fetch and save Firebase configuration';
-
-  /// en: 'Add manually from a configuration file'
-  String get manualSetup => 'Add manually from a configuration file';
-}
-
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1639,93 +1374,10 @@ extension on Translations {
       'auth.otpTeamHint' =>
         'We’ll email you a six-digit code.\nWe’ll create your team the first time you sign in.',
       'auth.email' => 'Email address',
-      'auth.password' => 'Password',
       'auth.login' => 'Sign in',
-      'auth.createAccount' => 'Create account',
-      'auth.useYourFirebase' => 'Use your own Firebase',
-      'auth.agreePrefix' => 'I agree to the ',
       'auth.termsOfService' => 'Terms of Service',
-      'auth.enterEmail' => 'Enter your email address',
-      'auth.enterPassword' => 'Enter your password',
-      'auth.firebaseForm.title' => 'Use your own Firebase',
-      'auth.firebaseForm.profileName' => 'Connection name',
-      'auth.firebaseForm.profileNameHint' =>
-        'e.g. Work, Development, Production',
-      'auth.firebaseForm.apiKey' => 'API key',
-      'auth.firebaseForm.appId' => 'App ID',
-      'auth.firebaseForm.projectId' => 'Project ID',
-      'auth.firebaseForm.pickConfig' => 'Save configuration',
-      'auth.firebaseForm.profileSaved' => 'Connection settings saved.',
-      'auth.firebaseForm.requiredProfileFields' =>
-        'Enter a connection name, API server URL, API key, app ID, and project ID.',
-      'auth.firebaseForm.invalidAppId' =>
-        'Enter a valid Firebase app ID for this platform.',
-      'auth.firebaseForm.importFile' => 'Import from file',
-      'auth.firebaseForm.importFileHint' =>
-        'JSON (google-services.json) or plist (GoogleService-Info.plist)',
-      'auth.firebaseForm.invalidFile' =>
-        'Could not parse the selected file. Check its format.',
-      'auth.firebaseForm.fileLoaded' =>
-        'Configuration loaded. Review the details and save.',
-      'auth.firebaseForm.savedProjects' => 'Saved connections',
-      'auth.firebaseForm.active' => 'Active',
-      'auth.firebaseForm.useProject' => 'Use this connection',
-      'auth.firebaseForm.setupSubtitle' =>
-        'Connect your API server and Firebase project.',
-      'auth.firebaseForm.setupPreview' =>
-        'Review the entered details before connecting, registering apps, or saving.',
-      'auth.firebaseForm.apiUrl' => 'API server URL',
-      'auth.firebaseForm.apiUrlHint' =>
-        'URL of your running self-hosted API server',
-      'auth.firebaseForm.invalidApiUrl' => 'Enter a valid HTTP or HTTPS URL.',
-      'auth.firebaseForm.serviceAccount' => 'Service account JSON',
-      'auth.firebaseForm.selectServiceAccount' => 'Select a JSON file',
-      'auth.firebaseForm.replaceServiceAccount' => 'Select another JSON file',
-      'auth.firebaseForm.serviceAccountHint' =>
-        'Download it from Project settings → Service accounts in Firebase.',
-      'auth.firebaseForm.serviceAccountRequired' =>
-        'Select a service account JSON file.',
-      'auth.firebaseForm.invalidServiceAccount' =>
-        'Could not read the service account JSON. Select a service account file containing a private key.',
-      'auth.firebaseForm.removeServiceAccount' => 'Remove selected file',
-      'auth.firebaseForm.credentialsNotSaved' =>
-        'The service account private key will not be saved in the connection profile.',
-      'auth.firebaseForm.optionalProfileName' => 'Connection name (optional)',
-      'auth.firebaseForm.automaticProfileName' => 'Defaults to the project ID.',
-      'auth.firebaseForm.reviewSetup' => 'Review details',
-      'auth.firebaseForm.reviewTitle' => 'Review connection',
-      'auth.firebaseForm.editSetup' => 'Edit details',
-      'auth.firebaseForm.setupPlatforms' => 'Platforms to configure',
-      'auth.firebaseForm.setupExplanation' =>
-        'Reuse registered apps, register any missing apps, and fetch the configuration for each platform.',
-      'auth.firebaseForm.startSetup' => 'Fetch and save Firebase configuration',
-      'auth.firebaseForm.manualSetup' =>
-        'Add manually from a configuration file',
-      'auth.stateError' => 'Could not check your sign-in status.',
-      'auth.signOutAndRetry' => 'Sign out and sign in again',
-      'auth.binaryPlistUnsupported' =>
-        'Convert your plist to XML format, then select GoogleService-Info.plist.',
-      'auth.unsupportedConfigFile' =>
-        'Select a JSON file (google-services.json) or a plist file (GoogleService-Info.plist).',
-      'auth.configFileReadFailed' =>
-        ({required Object error}) => 'Could not read the file: ${error}',
-      'auth.invalidCredentials' => 'Check your email address and password.',
-      'auth.emailInUse' =>
-        'This email address is already registered. Please sign in.',
-      'auth.weakPassword' => 'Choose a stronger password.',
-      'auth.accountDisabled' => 'This account is disabled.',
       'auth.operationFailed' =>
         'Could not complete authentication. Please try again.',
-      'auth.advancedOptions' => 'Advanced options',
-      'auth.continueWithGoogle' => 'Continue with Google',
-      'auth.continueWithApple' => 'Continue with Apple',
-      'auth.googleSignupOnly' => 'New accounts sign up with Google.',
-      'auth.existingEmailAccount' =>
-        'Already have an email and password account?',
-      'auth.googleAccountConflict' =>
-        'This email is already registered. Use your original sign-in method.',
-      'auth.googlePopupBlocked' =>
-        'Allow pop-ups for this site, then try Google sign-in again.',
       'secrets.management' => 'Manage secrets',
       'secrets.managementHint' => 'Add, edit and delete keys and values',
       'secrets.emptyTitle' => 'No secrets yet',
@@ -2176,22 +1828,6 @@ extension on Translations {
       'language.system' => 'System default',
       'language.saveFailed' =>
         'Could not save your language preference. Please try again.',
-      'connection.saveFailed' => 'Could not save connection settings.',
-      'connection.configMismatch' =>
-        'This connection ID already uses different Firebase settings. Register a new connection.',
-      'connection.platformConfigMissing' =>
-        ({required Object platform, required Object name}) =>
-            'Firebase settings for ${platform} are missing from ${name}.',
-      'config.jsonParseFailed' =>
-        ({required Object error}) => 'Could not parse JSON: ${error}',
-      'config.xmlParseFailed' =>
-        ({required Object error}) => 'Could not parse XML: ${error}',
-      'config.missingKeys' =>
-        ({required Object file, required Object keys}) =>
-            'Required keys are missing from ${file}: ${keys}',
-      'config.unsupportedFormat' =>
-        'Select a Firebase web configuration JSON file, an Android google-services.json file, or an iOS GoogleService-Info.plist file.',
-      'config.plistDictMissing' => 'No <dict> element found in the plist.',
       _ => null,
     };
   }

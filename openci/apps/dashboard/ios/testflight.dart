@@ -18,17 +18,6 @@ Future<void> main() async {
     throw StateError('SHOREBIRD_TOKEN is empty.');
   }
 
-  await ci.placeFileFromBase64(
-    dir: dashboard.lib,
-    fileName: 'firebase_options.dart',
-    base64Content: Secrets.firebaseOptionsDartBase64.value,
-  );
-  await ci.placeFileFromBase64(
-    dir: dashboard.ios.runner,
-    fileName: 'GoogleService-Info.plist',
-    base64Content: Secrets.googleServiceInfoPlistBase64.value,
-  );
-
   final ascKeys = AppStoreConnectKeys(
     issuerId: Secrets.openciGeneratedAscIssuerId.value,
     keyId: Secrets.openciGeneratedAscKeyId.value,

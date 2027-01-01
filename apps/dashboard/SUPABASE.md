@@ -2,7 +2,7 @@
 
 Public builds use Supabase Auth and Cloud billing. Firebase Hosting serves the
 Web Dashboard. The [self-hosted web build](../../supabase/runtime/README.md)
-has its own release process. To switch public builds, change only `dashboardRelease`
+has its own release process. To change the public gateway, update `dashboardRelease`
 in [release_profile.dart](../../openci/apps/dashboard/release_profile.dart) in a
 reviewed PR after migrating accounts and checking team memberships.
 
@@ -35,6 +35,14 @@ requesting an email. Preview builds share the selected backend. Merging to
 `develop` publishes Web through Firebase Hosting. TestFlight runs separately on
 release. Custom defines use a full Flutter build for the unsigned iOS archive.
 
+### Local development
+
+Set both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in an untracked
+`.env.local` before using the VS Code launch profile or running
+`flutter run --dart-define-from-file=.env.local`. Use the local gateway origin
+and publishable key for development. The Dashboard stops at startup if either
+setting is missing. For self-hosted builds also set `OPENCI_SELF_HOSTED=true`.
+
 ### Native distribution
 
 Increment the Dashboard version before a new Shorebird release. The iOS
@@ -55,9 +63,5 @@ the Runner scheme in `macos/Runner.xcworkspace` and distribute through
 App Store Connect in Xcode Organizer. The macOS PR archive is unsigned.
 After upgrading from Firebase, sign in again using the email OTP.
 
-For rollback, restore the previous backend and reconcile new jobs and usage
-before restoring `DashboardReleaseProfile.firebase()` and rebuilding clients.
-Installed apps keep their compiled configuration. Keep the
-previous services and client build inputs available until older releases have
-been retired. Both profiles still compile the Firebase code and require the
-existing Firebase options and native configuration files.
+For rollback, rebuild a known-good Supabase revision with the reviewed
+profile. Older Firebase clients need to be updated before they can sign in.

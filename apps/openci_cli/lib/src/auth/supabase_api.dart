@@ -40,6 +40,8 @@ class SupabaseApi {
   final http.Client client;
   final Duration timeout;
 
+  void dispose() => client.close();
+
   Future<dynamic> request(
     String path, {
     Map<String, Object?>? body,

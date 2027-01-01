@@ -2,11 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'job_summary.g.dart';
 
-@JsonSerializable(
-  fieldRename: FieldRename.snake,
-  includeIfNull: false,
-  createFieldMap: true,
-)
+@JsonSerializable(fieldRename: FieldRename.snake, includeIfNull: false)
 class JobSummary {
   const JobSummary({
     required this.id,
@@ -35,13 +31,6 @@ class JobSummary {
 
   factory JobSummary.fromJson(Map<String, dynamic> json) =>
       _$JobSummaryFromJson(json);
-
-  // GetBuildJobs returns rows keyed by the Dart field names.
-  factory JobSummary.fromTeamJob(Map<String, dynamic> row) =>
-      JobSummary.fromJson({
-        for (final field in _$JobSummaryFieldMap.entries)
-          field.value: row[field.key],
-      });
 
   Map<String, dynamic> toJson() => _$JobSummaryToJson(this);
 

@@ -3,8 +3,7 @@
   "private": true,
   "workspaces": [
     "apps/website",
-    "apps/website/next",
-    "firebase"
+    "apps/website/next"
   ],
   "scripts": {
     "build": "vp run --filter '*' --filter '!openci' --filter '!landing-page' build",
@@ -15,9 +14,5 @@
   "devDependencies": {
     "vite-plus": "^1.11.1"
   },
-  "packageManager": "npm@12.2.3",
-  "allowScripts": {
-    "@firebase/util": false,
-    "protobufjs": false
-  }
+  "packageManager": "npm@12.2.3"
 }

@@ -7,7 +7,6 @@ import 'package:dart_mcp/server.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
-import '../auth/firebase_auth_client.dart';
 import '../auth/supabase_api.dart';
 import '../commands/sync/sync_workspace.dart';
 import '../credential_store/credential_config.dart';
@@ -66,7 +65,7 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
             'commit_sha': Schema.string(
               pattern: r'^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$',
             ),
-            'cursor': Schema.string(pattern: r'^(jobs|team):[0-9]{1,9}$'),
+            'cursor': Schema.string(pattern: r'^jobs:[0-9]{1,9}$'),
           },
           additionalProperties: false,
         ),
@@ -172,7 +171,7 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       () => _pendingProfile = null,
     ));
     if (profile == null ||
-        !profile.hasUserSession ||
+        !profile.isSupabase ||
         profile.token.isEmpty ||
         profile.teamId.isEmpty) {
       return null;
@@ -195,8 +194,6 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       return _result(result);
     } on BuildReadException catch (e) {
       return _error(e.message);
-    } on FirebaseAuthException {
-      return _error('Sign in again with openci login.');
     } on SupabaseRequestException catch (error) {
       return _error(
         error.status == 401
@@ -276,7 +273,7 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       });
     } on SecretPromptException catch (e) {
       return _error(e.message);
-    } on FirebaseAuthException {
+    } on SupabaseRequestException {
       return _error(_loginRequired);
     } catch (_) {
       // Connection errors and malformed responses can contain submitted values.

@@ -63,12 +63,14 @@ checks the database without changing it.
 dart run tool/migration/cutover.dart activate < review.json
 ```
 
-Follow the
-[legacy drain procedure](../../firebase/dart_functions/README.md#retiring-a-repository)
-for each repository. Confirm old Check reruns, client retries and new jobs are
-blocked. Reconcile any changes made since import. Only then set `legacyDisabled`
-to `true` in the review. This is an operator acknowledgement. The tool cannot
-inspect the legacy project.
+For each repository, block new jobs, Check reruns and direct client retries on
+the source installation. Use the
+[drain procedure for the last Firebase
+version](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/dart_functions/README.md#retiring-a-repository)
+if the source still serves builds. Keep a stopped source offline. Reconcile any
+changes made since import. Only then set `legacyDisabled` to `true` in the
+review. This is an operator acknowledgement. The tool cannot inspect the legacy
+project.
 
 ```sh
 dart run tool/migration/cutover.dart activate --apply < review.json

@@ -127,7 +127,7 @@ transitions so a late running event cannot overwrite a terminal state.
 
 `logsExpireAt` is indexed for the `expireBuildLogs` scheduled Function, which
 deletes expired log bodies in bounded batches while retaining run and step
-summaries. The executor initializes a 14-day retention deadline. See [Build logs](README.md#logs-and-secrets) for connector usage.
+summaries. The executor initializes a 14-day retention deadline. See [Build logs](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/dataconnect/README.md#logs-and-secrets) for connector usage.
 
 ## Write invariants
 
