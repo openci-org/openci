@@ -68,6 +68,7 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
   const github = [
     "SUPABASE_DB_URL",
     "GITHUB_APP_ID",
+    "GITHUB_MIGRATION_APP",
     "GITHUB_APP_SLUG",
     "GITHUB_APP_CLIENT_ID",
     "GITHUB_APP_CLIENT_SECRET",
@@ -93,6 +94,8 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
     ...billing,
     ...artifacts,
     "GITHUB_WEBHOOK_SECRET",
+    "GITHUB_MIGRATION_WEBHOOK_SECRET",
+    "GITHUB_MIGRATION_APP_PRIVATE_KEY",
     "INCUS_TOKEN",
   ];
   const previous = keys.map((key) => Deno.env.get(key));

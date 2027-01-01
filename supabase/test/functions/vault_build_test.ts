@@ -74,7 +74,7 @@ Deno.test("Push workflows on different repositories share only their team's Vaul
       await sql`insert into public.github_repositories
         (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_ci)
         values (${team},${host},77,9,${id},1,${full_name},'develop',true)`;
-      await receiveBuild(sql, delivery, "push", {
+      await receiveBuild(sql, "77", delivery, "push", {
         installation: { id: 9 },
         repository: { id, full_name },
         ref: "refs/heads/feature/ci",

@@ -139,6 +139,21 @@ Deno.test("GitHub App sessions, repository claims and signed access revocation",
     equal((await post("exchange")).status, 403);
     await sql`insert into public.team_members(team_id,user_id) values (${teamId},${user}),(${other},${user})`;
     await t.step(
+      "OAuth cannot claim the migration App's repository",
+      async () => {
+        const prior = Deno.env.get("GITHUB_MIGRATION_APP");
+        try {
+          Deno.env.set("GITHUB_MIGRATION_APP", `88:8:${repoId}:${other}`);
+          const result = await session();
+          deepStrictEqual(result.repositories, []);
+          equal((await confirm(result.reference)).status, 409);
+        } finally {
+          if (prior === undefined) Deno.env.delete("GITHUB_MIGRATION_APP");
+          else Deno.env.set("GITHUB_MIGRATION_APP", prior);
+        }
+      },
+    );
+    await t.step(
       "only write access, rechecked on confirm, no other team or replay",
       async () => {
         const s = await session();

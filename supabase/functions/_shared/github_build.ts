@@ -1,10 +1,12 @@
 import { Buffer } from "node:buffer";
 import { sign } from "node:crypto";
-import { env, githubApp, positiveId } from "./github.ts";
+import { env, githubApp, permitsBuild, positiveId } from "./github.ts";
 import { type Preview, previewOutput } from "./hosting_preview.ts";
 import { workflowRoot, workflowRoots } from "./workflow_path.ts";
 
 export type Repo = {
+  appId: string;
+  teamId: string;
   fullName: string;
   repositoryId: number;
   installationId: number;
@@ -47,17 +49,22 @@ export type Check = {
     | "skipped";
 };
 
-function appJwt() {
+function appJwt(repo: Repo) {
+  if (!permitsBuild(repo)) throw new Error("GitHub App scope mismatch");
   const now = Math.floor(Date.now() / 1000);
   const encode = (data: object) =>
     Buffer.from(JSON.stringify(data)).toString("base64url");
   const payload = encode({
     iat: now - 60,
     exp: now + 540,
-    iss: githubApp().appId,
+    iss: repo.appId,
   });
   const data = encode({ alg: "RS256", typ: "JWT" }) + "." + payload;
-  const key = env("GITHUB_APP_PRIVATE_KEY").replaceAll("\\n", "\n");
+  const key = env(
+    repo.appId === githubApp().appId
+      ? "GITHUB_APP_PRIVATE_KEY"
+      : "GITHUB_MIGRATION_APP_PRIVATE_KEY",
+  ).replaceAll("\\n", "\n");
   return data + "." +
     sign("sha256", Buffer.from(data), key).toString("base64url");
 }
@@ -90,7 +97,7 @@ async function tokenFor(repo: Repo, permissions: Record<string, string>) {
     throw new Error("Invalid GitHub repository");
   }
   const auth = await api(
-    appJwt(),
+    appJwt(repo),
     `/app/installations/${repo.installationId}/access_tokens`,
     "POST",
     { repository_ids: [repo.repositoryId], permissions },
@@ -429,9 +436,9 @@ export async function discover(
 }
 
 // A POST may have succeeded before its response or our DB write was lost.
-async function existingCheck(read: Read, check: Check) {
+async function existingCheck(read: Read, check: Check, appId: string) {
   const query = new URLSearchParams({
-    app_id: githubApp().appId,
+    app_id: appId,
     check_name: check.name,
     filter: "all",
     per_page: "100",
@@ -442,7 +449,7 @@ async function existingCheck(read: Read, check: Check) {
     );
     for (const run of result.check_runs) {
       if (
-        String(run.app?.id) === githubApp().appId &&
+        String(run.app?.id) === appId &&
         run.external_id === check.jobId &&
         run.head_sha === check.headSha && positiveId(run.id)
       ) return run.id;
@@ -476,7 +483,7 @@ export async function publishCheck(repo: Repo, check: Check): Promise<number> {
   const path = "/repos/" + repo.fullName;
   try {
     const id = check.checkId ??
-      await existingCheck((p) => api(token, path + p), check);
+      await existingCheck((p) => api(token, path + p), check, repo.appId);
     const status = check.status === "queued"
       ? "queued"
       : check.status === "running"

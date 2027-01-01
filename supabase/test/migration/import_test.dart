@@ -15,7 +15,7 @@ void main() {
   const uuid = Uuid();
   late Connection db;
   late SupabaseClient supabase;
-  late String project, email;
+  late String project, email, configRef, signingRef;
   late Json user, team, input;
   late Json config;
 
@@ -23,6 +23,9 @@ void main() {
     config = await localConfig;
     project = 'synthetic-${uuid.v4()}';
     email = '$project@example.test';
+    final prefix = 'projects/$project/secrets/openci-8031133f032ced26';
+    configRef = '$prefix-${uuid.v4()}/versions/1';
+    signingRef = '$prefix-${uuid.v4()}/versions/2';
     db = await Connection.openFromUrl('${config['DB_URL']}?sslmode=disable');
     supabase = SupabaseClient(
       config['API_URL'] as String,
@@ -55,7 +58,7 @@ void main() {
           'name': 'APP_CONFIG',
           'scope': 'team',
           'version': '1',
-          'ref': 'config',
+          'ref': configRef,
         },
         {
           'name': 'SIGNING',
@@ -63,7 +66,7 @@ void main() {
           'repository': 'example/app',
           'workflows': ['genuineci/release.dart'],
           'version': '2',
-          'ref': 'key',
+          'ref': signingRef,
         },
       ],
       'history': [
@@ -95,7 +98,7 @@ void main() {
         'users': [user],
         'teams': [team],
       },
-      'secrets': {'config': uuid.v4(), 'key': uuid.v4()},
+      'secrets': {configRef: uuid.v4(), signingRef: uuid.v4()},
     };
     addTearDown(() async {
       await db.execute(
@@ -132,6 +135,159 @@ void main() {
     parameters: [project],
   )).length;
 
+  for (final name in [
+    'ANDROID_KEY_ALIAS',
+    'ANDROID_KEY_PASSWORD',
+    'ANDROID_KEY_STORE_PASSWORD',
+    'ANDROID_KEY_JKS',
+    'ANDROID_HOME',
+    'ANDROID_SDK_ROOT',
+    'ANDROID_KEY_JKS_SUFFIX',
+  ]) {
+    test('Android signing input policy for $name', () async {
+      ((team['secrets'] as List).first as Json)['name'] = name;
+      final report = await apply();
+      final accepted =
+          name.startsWith('ANDROID_KEY_') && !name.endsWith('_SUFFIX');
+      expect(report.teams, accepted ? 1 : 0);
+      expect(report.quarantine, hasLength(accepted ? 0 : 1));
+      expect(await teamCount(), accepted ? 1 : 0);
+    });
+  }
+
+  void reviewPendingOtp() {
+    user['emailVerified'] = false;
+    input['review'] = {
+      'pendingOtpUids': ['u1'],
+    };
+  }
+
+  Future<void> checkPendingAccount() async {
+    final row = (await db.execute(
+      r'''select u.email_confirmed_at is null, u.confirmation_sent_at is null,
+         u.last_sign_in_at is null, f.provisioned, u.raw_app_meta_data->>'genuineci_import'=f.reservation::text,
+         (select count(*) from auth.sessions where user_id=u.id)
+         from private.firebase_users f join auth.users u on f.user_id=u.id
+         where f.project=$1 and f.firebase_uid='u1' and u.email=$2''',
+      parameters: [project, email],
+    )).single;
+    expect(row, [true, true, true, true, true, 0]);
+  }
+
+  test(
+    'pending OTP preserves the team and Vault without confirming or sending email',
+    () async {
+      reviewPendingOtp();
+      expect((await migrate(input, db)).teams, 1);
+      final report = await apply();
+      expect(report.quarantine, isEmpty);
+      expect(report.teams, 1);
+      expect(report.credentials, 2);
+      await checkPendingAccount();
+      final row = await db.execute(
+        r'''select count(*) from private.firebase_teams t
+        join public.team_members m using(team_id)
+        join auth.users u on u.id=m.user_id
+        join public.team_secrets s on s.team_id=t.team_id
+        join private.team_secret_values v on v.secret_id=s.id
+        where t.project=$1 and u.email=$2''',
+        parameters: [project, email],
+      );
+      expect(row.single.single, 2);
+      expect((await apply()).replayed, 1);
+      await checkPendingAccount();
+      final id =
+          (await db.execute(
+                r'select id from auth.users where email=$1',
+                parameters: [email],
+              )).single.single
+              as String;
+      await supabase.auth.admin.updateUserById(
+        id,
+        attributes: AdminUserAttributes(emailConfirm: true),
+      );
+      expect((await apply()).replayed, 1);
+      await db.execute(
+        r'''update auth.users set raw_app_meta_data=raw_app_meta_data-'genuineci_import' where email=$1''',
+        parameters: [email],
+      );
+      expect((await apply()).quarantine, hasLength(2));
+    },
+  );
+
+  test('pending OTP can create a standalone account', () async {
+    reviewPendingOtp();
+    (input['manifest'] as Json)['teams'] = [];
+    final report = await apply();
+    expect(report.accounts, 1);
+    expect(report.teams, 0);
+    await checkPendingAccount();
+  });
+
+  test(
+    'pending OTP resumes an interrupted reservation without a team',
+    () async {
+      reviewPendingOtp();
+      (input['manifest'] as Json)['teams'] = [];
+      final reservation = (await db.execute(
+        r'''insert into private.firebase_users(project,firebase_uid)
+        values($1,'u1') returning reservation''',
+        parameters: [project],
+      )).single.single;
+      await supabase.auth.admin.createUser(
+        AdminUserAttributes(
+          email: email,
+          emailConfirm: false,
+          appMetadata: {'genuineci_import': reservation},
+        ),
+      );
+      expect((await apply()).accounts, 1);
+      expect(await teamCount(), 0);
+      await checkPendingAccount();
+      expect((await apply()).accounts, 1);
+    },
+  );
+
+  test(
+    'pending OTP never reuses existing users or revives disabled ones',
+    () async {
+      reviewPendingOtp();
+      user['disabled'] = true;
+      expect((await apply()).quarantine, hasLength(2));
+      user['disabled'] = false;
+      final existing = await supabase.auth.admin.createUser(
+        AdminUserAttributes(email: email, emailConfirm: false),
+      );
+      expect((await apply()).quarantine, hasLength(2));
+      user['supabaseId'] = existing.user!.id;
+      expect((await apply()).quarantine, hasLength(2));
+      user.remove('supabaseId');
+      await supabase.auth.admin.updateUserById(
+        existing.user!.id,
+        attributes: AdminUserAttributes(emailConfirm: true),
+      );
+      expect((await apply()).quarantine, hasLength(2));
+      expect(await teamCount(), 0);
+    },
+  );
+
+  test(
+    'raw manifests cannot bypass secret project, team or version validation',
+    () async {
+      final config = (team['secrets'] as List).first as Json;
+      final original = config['ref'] as String;
+      for (final path in [
+        original.replaceFirst(project, 'other'),
+        original.replaceFirst('8031133f032ced26', '0000000000000000'),
+        original.replaceFirst('/versions/1', '/versions/2'),
+      ]) {
+        config['ref'] = path;
+        await expectLater(migrate(input, db), throwsFormatException);
+      }
+      expect(await teamCount(), 0);
+    },
+  );
+
   test(
     'preview has no side effects; import binds confirmed identities, private secrets, inert GitHub and historical rows',
     () async {
@@ -152,7 +308,7 @@ void main() {
       expect(report.credentials, 2);
       final summary = jsonEncode(report.json(true));
       expect(summary, isNot(contains(email)));
-      expect(summary, isNot(contains((input['secrets'] as Json)['key'])));
+      expect(summary, isNot(contains((input['secrets'] as Json)[signingRef])));
       final row = (await db.execute(
         r'''select t.team_id,u.user_id,a.email_confirmed_at is not null,r.needs_authorization,r.linux_ci,
       b.first_number,j.status::text,l.entries->0->>'text',
@@ -278,7 +434,7 @@ void main() {
   test('quarantines all teams claiming the same repository', () async {
     (input['manifest'] as Json)['teams'] = [
       team,
-      {...team, 'id': 'other-team', 'history': []},
+      {...team, 'id': 'other-team', 'history': [], 'secrets': []},
     ];
     final report = await migrate(input, db);
     expect(report.quarantine, hasLength(2));
@@ -351,7 +507,7 @@ void main() {
       final text = (await out) + (await errors);
       expect(text, isNot(contains('synthetic-forbidden')));
       expect(text, isNot(contains(email)));
-      expect(text, isNot(contains((input['secrets'] as Json)['key'])));
+      expect(text, isNot(contains((input['secrets'] as Json)[signingRef])));
     },
   );
 }

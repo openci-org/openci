@@ -13,7 +13,10 @@ for (const root of ["genuineci", "openci"]) {
     signedPR(root));
 }
 
-async function signedPR(root: string) {
+Deno.test("Migration delivery, Checks, checkout, retry and removal stay on the original App", () =>
+  signedPR("genuineci", true));
+
+async function signedPR(root: string, migrating = false) {
   equal(new URL(Deno.env.get("SUPABASE_DB_URL")!).hostname, "127.0.0.1");
   const sql = database(),
     worker = database(undefined, "genuineci_build_worker"),
@@ -24,12 +27,20 @@ async function signedPR(root: string) {
     macDelivery = crypto.randomUUID(),
     removal = crypto.randomUUID(),
     fork = crypto.randomUUID();
-  const settings = {
-    GITHUB_APP_ID: "77",
+  const key = generateKeyPairSync("rsa", { modulusLength: 2048 })
+    .privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const settings: Record<string, string> = {
+    GITHUB_APP_ID: migrating ? "88" : "77",
     GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
-    GITHUB_APP_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 })
-      .privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
-    GITHUB_WEBHOOK_SECRET: "fixture",
+    GITHUB_APP_PRIVATE_KEY: migrating ? "unused-primary-key" : key,
+    GITHUB_WEBHOOK_SECRET: migrating ? "primary" : "fixture",
+    ...(migrating
+      ? {
+        GITHUB_MIGRATION_APP: "77:9:42:" + team,
+        GITHUB_MIGRATION_APP_PRIVATE_KEY: key,
+        GITHUB_MIGRATION_WEBHOOK_SECRET: "fixture",
+      }
+      : {}),
     PLANNER_URL: "http://planner.test/plan",
     BUILD_CACHE_URL: "https://ci.example.test/functions/v1/build-cache",
     LIGHTNING_WORKFLOWS: root + "/supabase/ci.dart",
@@ -98,13 +109,18 @@ async function signedPR(root: string) {
     revoked = true;
     return Promise.resolve(new Response(null, { status: 204 }));
   };
-  async function send(id = delivery) {
+  async function send(
+    id = delivery,
+    secret = "fixture",
+    app_id?: number,
+    expected = 204,
+  ) {
     const remove = id === removal;
     const head = id === fork
       ? { id: 43, full_name: "outside/app" }
       : repository;
     const body = JSON.stringify({
-      installation: { id: 9 },
+      installation: { id: 9, app_id },
       repository,
       ...(remove ? { action: "removed", repositories_removed: [repository] } : {
         action: "opened",
@@ -125,16 +141,18 @@ async function signedPR(root: string) {
             ? "installation_repositories"
             : "pull_request",
           "x-hub-signature-256": "sha256=" +
-            createHmac("sha256", settings.GITHUB_WEBHOOK_SECRET).update(body)
+            createHmac("sha256", secret).update(body)
               .digest("hex"),
         },
       }),
     );
-    equal(response.status, 204);
+    equal(response.status, expected);
   }
   const checks: Check[] = [];
   const flush = (expected: string[] | null = null) =>
-    sync(sql, (_repo, source, enabled) => {
+    sync(sql, (repo, source, enabled) => {
+      equal(repo.appId, "77");
+      equal(repo.teamId, team);
       equal(source.headSha, headSha);
       equal(source.forkRepositoryId, planningFork ? 43 : undefined);
       deepStrictEqual(enabled, expected);
@@ -144,7 +162,9 @@ async function signedPR(root: string) {
         checkoutSha,
         baseSha,
       });
-    }, (_repo, check) => {
+    }, (repo, check) => {
+      equal(repo.appId, "77");
+      equal(repo.teamId, team);
       checks.push(check);
       return Promise.resolve(15);
     });
@@ -189,6 +209,22 @@ async function signedPR(root: string) {
       (team_id,host,app_id,installation_id,repository_id,owner_id,full_name,default_branch,linux_ci)
       values (${team},${host},77,9,42,1,'org/app','develop',true)`;
     await sql`select private.manage_team_secret(${member},${team},'create',null,'DEPLOY_TOKEN','sample')`;
+    if (migrating) {
+      await send(delivery, "primary", 77, 400);
+      await send(delivery, "fixture", 88, 400);
+      await send(delivery, "primary");
+      Deno.env.set("GITHUB_MIGRATION_APP", "77:9:42:" + crypto.randomUUID());
+      await send();
+      Deno.env.set("GITHUB_MIGRATION_APP", settings.GITHUB_MIGRATION_APP);
+      Deno.env.set("GITHUB_MIGRATION_WEBHOOK_SECRET", "primary");
+      await send(delivery, "primary", undefined, 503);
+      Deno.env.set("GITHUB_MIGRATION_WEBHOOK_SECRET", "fixture");
+      equal(
+        (await sql`select 1 from private.github_deliveries where delivery_id=${delivery}`)
+          .length,
+        0,
+      );
+    }
     await send();
     await flush();
     await rejects(
@@ -292,6 +328,20 @@ async function signedPR(root: string) {
     equal(next.job_id, id);
     equal(next.machine, run.machine);
     const steps = await workflowSteps(sql, next);
+    deepStrictEqual(steps[2].fetch, {
+      appId: "77",
+      teamId: team,
+      repositoryId: 42,
+      installationId: 9,
+      fullName: "org/app",
+    });
+    if (migrating) {
+      Deno.env.set("GITHUB_MIGRATION_APP", "77:10:42:" + team);
+      await rejects(workflowSteps(sql, next), /expired/);
+      Deno.env.set("GITHUB_MIGRATION_APP", settings.GITHUB_MIGRATION_APP);
+      await send(removal, "primary");
+      await workflowSteps(sql, next);
+    }
     equal(steps[3].argv.at(-1), checkoutSha);
     equal(steps.at(-1)?.environment?.OPENCI_RUN_NUMBER, "2");
     await send(removal);
@@ -432,7 +482,7 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
     repository = { id: 8, full_name: "owner/app", private: false };
   const ids = Array.from({ length: 11 }, () => crypto.randomUUID());
   const send = (i: number, kind: string, payload: object) =>
-    receiveBuild(sql, ids[i], kind, {
+    receiveBuild(sql, "77", ids[i], kind, {
       repository,
       installation: { id: 9 },
       ...payload,
@@ -448,6 +498,7 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
   });
   const settings = {
     GITHUB_APP_ID: "77",
+    GITHUB_MIGRATION_APP: "78:20:21:" + crypto.randomUUID(),
     GITHUB_API_BASE_URL: "https://" + host + "/api/v3",
     PLANNER_URL: "http://planner.test/plan",
     GENUINECI_FORK_WORKFLOWS: "",
@@ -501,7 +552,9 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
       head,
     ], [null, head]]);
     for (let n = 0; n < 2; n++) {
-      await sync(sql, (_repo, _source, enabled) => {
+      await sync(sql, (repo, _source, enabled) => {
+        equal(repo.appId, "77");
+        equal(repo.teamId, team);
         deepStrictEqual(enabled, [paths[0]]);
         return Promise.resolve({
           workflows: [{ path: paths[0], source: "" }],

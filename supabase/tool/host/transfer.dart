@@ -13,24 +13,32 @@ import '../migration/import.dart' as source;
 import 'compose.dart' show compose, host;
 import 'settings.dart';
 
-// The generic importer can stage records for other installations. This
-// Compose stack serves exactly one GitHub App. Check the operator review
-// against each of its three services before enabling new work.
+// Imported teams must use the OAuth App. An existing delivery-only repo
+// is reserved even if both Apps are installed on it.
 bool matchesInstallation(
   List<dynamic> repositories,
   List<Map<String, String>> services,
 ) {
-  return services.isNotEmpty &&
-      services.every((service) {
-        final api = Uri.parse(service['GITHUB_API_BASE_URL']!);
-        final domain = api.authority == 'api.github.com'
-            ? 'github.com'
-            : api.authority;
-        final app = int.parse(service['GITHUB_APP_ID']!);
-        return repositories.every(
-          (r) => r['host'] == domain && r['appId'] == app,
-        );
-      });
+  try {
+    if (services.length != 3) return false;
+    final reserved = checkGitHubServices(services);
+    final service = services.first;
+    final api = Uri.parse(service['GITHUB_API_BASE_URL']!);
+    final domain = api.authority == 'api.github.com'
+        ? 'github.com'
+        : api.authority;
+    final app = int.parse(service['GITHUB_APP_ID']!);
+    return repositories.every(
+      (r) =>
+          r['host'] == domain &&
+          r['appId'] == app &&
+          (reserved == null ||
+              (r['repositoryId'] != reserved.repositoryId &&
+                  r['installationId'] != reserved.installationId)),
+    );
+  } on FormatException {
+    return false;
+  }
 }
 
 Future<void> transfer(List<String> args) async {
@@ -56,11 +64,7 @@ Future<void> transfer(List<String> args) async {
         jsonDecode(await stdin.transform(utf8.decoder).join()) as source.Json;
     if (!importing &&
         operation.last == 'activate' &&
-        !matchesInstallation(data['repositories'] as List, [
-          readEnv('webhook'),
-          readEnv('dashboard-api'),
-          readEnv('build'),
-        ])) {
+        !matchesInstallation(data['repositories'] as List, gitHubServices())) {
       stderr.writeln(
         'Reviewed GitHub host or App differs from this installation.',
       );

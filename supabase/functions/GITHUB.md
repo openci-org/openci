@@ -84,6 +84,40 @@ signature returns 401 and `/build-worker` returns 404. Open a same-repository PR
 matching an enabled workflow and look for `GenuineCI / <workflow name>` on the
 head commit alongside the existing Firebase Check.
 
+## Keep one existing repository on its original App
+
+During a migration the host can receive deliveries from two Apps on the same
+GitHub host. The primary App handles Dashboard OAuth and all new connections.
+The second App can build one previously authorized repository. Omit all three
+settings below for a single App.
+
+Before changing configuration, drain discovery, builds and outstanding Check
+updates. Review the existing team's UUID, numeric App, installation, owner and
+repository IDs, workflow permissions and delivery secret bindings. Confirm that
+the second App still has access. Leave the repository and its delivery grants on
+their original App. Configure the primary credentials as usual. Add these
+settings in the operator's private `github` configuration or the corresponding
+service files for an existing deployment.
+
+| Setting                            | Value                                                          | Service files                                      |
+| ---------------------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `GITHUB_MIGRATION_APP`             | `appId:installationId:repositoryId:teamUUID` of the second App | `.env.webhook`, `.env.dashboard-api`, `.env.build` |
+| `GITHUB_MIGRATION_WEBHOOK_SECRET`  | Second App's distinct signing secret                           | `.env.webhook`                                     |
+| `GITHUB_MIGRATION_APP_PRIVATE_KEY` | Second App's private key in the same format as the primary key | `.env.build`                                       |
+
+Deploy all three services together. Both Apps use the same webhook URL. The
+receiver verifies the signature over the raw body to select the App. The primary
+App ignores the reserved repository, including during OAuth confirmation. Check
+a signed ping for each App and a push or PR on each installation. Verify a
+single set of Checks, the expected App on every Check, and a successful retry.
+
+Suspension or removal still revokes access. The secondary App has no OAuth entry
+point. Restoring that connection requires an operator to drain work, restore the
+original App as primary for reauthorization or migrate the repository to the new
+primary App. Before removing the three settings, drain both Apps and reconcile
+any remaining App-specific delivery grants. Preserve historical events under
+their original App IDs.
+
 ## Run CI on connection
 
 The self-hosted planner looks in `genuineci/` at the repository root. If that

@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
-import { githubApp } from "../_shared/github.ts";
+import { githubApp, permitsBuild } from "../_shared/github.ts";
 import { workflowRoot } from "../_shared/workflow_path.ts";
 import {
   previewDir,
@@ -175,15 +175,17 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
   if (!job.repository_full_name) {
     return claim.commands.map((argv) => ({ argv }));
   }
-  const { web, host, appId } = githubApp();
-  if (job.host !== host || String(job.app_id) !== appId) {
-    throw new Error("Repository access expired");
-  }
+  const { web, host } = githubApp();
   const repo = {
+    appId: String(job.app_id),
+    teamId: claim.team_id,
     fullName: job.repository_full_name,
     repositoryId: Number(job.repository_id),
     installationId: Number(job.installation_id),
   };
+  if (job.host !== host || !permitsBuild(repo)) {
+    throw new Error("Repository access expired");
+  }
   const [owner, name] = repo.fullName.split("/");
   const source: Source = job.source;
   if (

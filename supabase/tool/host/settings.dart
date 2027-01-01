@@ -84,6 +84,71 @@ String httpsOrigin(String value) {
   return value;
 }
 
+// One delivery-only App can remain pinned to its original team and repo.
+// Validate both scopes before deploying any service or pausing workers.
+typedef MigrationRepository = ({int repositoryId, int installationId});
+
+MigrationRepository? migrationRepository(Map<String, String> github) {
+  final scope = github['GITHUB_MIGRATION_APP'];
+  const credentials = ['WEBHOOK_SECRET', 'APP_PRIVATE_KEY'];
+  if (scope == null &&
+      !credentials.any((k) => github.containsKey('GITHUB_MIGRATION_$k'))) {
+    return null;
+  }
+  final fields = scope?.split(':') ?? [];
+  if (fields.length != 4 ||
+      !fields
+          .take(3)
+          .every(
+            (v) =>
+                RegExp(r'^[1-9][0-9]{0,15}$').hasMatch(v) &&
+                int.parse(v) <= 9007199254740991,
+          ) ||
+      !RegExp(
+        r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+      ).hasMatch(fields.last) ||
+      fields.first == github['GITHUB_APP_ID'] ||
+      credentials.any((k) {
+        final value = github['GITHUB_MIGRATION_$k'];
+        return value == null || value.isEmpty || value == github['GITHUB_$k'];
+      })) {
+    throw const FormatException(
+      'Invalid GitHub migration scope or credentials',
+    );
+  }
+  return (
+    repositoryId: int.parse(fields[2]),
+    installationId: int.parse(fields[1]),
+  );
+}
+
+MigrationRepository? checkGitHubServices(List<Map<String, String>> services) {
+  for (final key in [
+    'GITHUB_API_BASE_URL',
+    'GITHUB_APP_ID',
+    'GITHUB_MIGRATION_APP',
+  ]) {
+    if (services.map((s) => s[key]).toSet().length != 1) {
+      throw const FormatException(
+        'GitHub services disagree on App configuration',
+      );
+    }
+  }
+  final [webhook, dashboard, worker] = services;
+  const hookKey = 'GITHUB_MIGRATION_WEBHOOK_SECRET';
+  const signingKey = 'GITHUB_MIGRATION_APP_PRIVATE_KEY';
+  if (webhook.containsKey(signingKey) ||
+      worker.containsKey(hookKey) ||
+      dashboard.containsKey(hookKey) ||
+      dashboard.containsKey(signingKey)) {
+    throw const FormatException('Unexpected GitHub migration credentials');
+  }
+  return migrationRepository({...webhook, ...worker});
+}
+
+List<Map<String, String>> gitHubServices() =>
+    ['webhook', 'dashboard-api', 'build'].map((name) => readEnv(name)).toList();
+
 void configure(String path, {String directory = "."}) {
   final file = File(path);
   if (file.statSync().mode & 0x3f != 0) {
@@ -158,9 +223,11 @@ void configure(String path, {String directory = "."}) {
   };
   String db(String name) =>
       'postgresql://$name:${passwords[name]!}@db:5432/postgres';
+  final migrating = migrationRepository(github) != null;
   final app = {
     'GITHUB_APP_ID': github['GITHUB_APP_ID']!,
     'GITHUB_API_BASE_URL': originApi.toString(),
+    if (migrating) 'GITHUB_MIGRATION_APP': github['GITHUB_MIGRATION_APP']!,
   };
   final both = data['macos'] == true;
   final config = <String, Map<String, String>>{
@@ -230,6 +297,9 @@ void configure(String path, {String directory = "."}) {
     'webhook': {
       ...app,
       'GITHUB_WEBHOOK_SECRET': github['GITHUB_WEBHOOK_SECRET']!,
+      if (migrating)
+        'GITHUB_MIGRATION_WEBHOOK_SECRET':
+            github['GITHUB_MIGRATION_WEBHOOK_SECRET']!,
       'SUPABASE_DB_URL': db('gc_webhook'),
     },
     'build': {
@@ -239,6 +309,9 @@ void configure(String path, {String directory = "."}) {
         '\n',
         r'\n',
       ),
+      if (migrating)
+        'GITHUB_MIGRATION_APP_PRIVATE_KEY':
+            github['GITHUB_MIGRATION_APP_PRIVATE_KEY']!.replaceAll('\n', r'\n'),
       'BUILD_WORKER_DB_URL': db('gc_worker'),
       'SUPABASE_DB_URL': db('gc_scheduler'),
       'BUILD_CACHE_URL': '$origin/functions/v1/build-cache',

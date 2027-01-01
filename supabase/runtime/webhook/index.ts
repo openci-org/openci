@@ -11,6 +11,8 @@ const envVars = [
   "GITHUB_APP_ID",
   "GITHUB_API_BASE_URL",
   "GITHUB_WEBHOOK_SECRET",
+  "GITHUB_MIGRATION_APP",
+  "GITHUB_MIGRATION_WEBHOOK_SECRET",
   "SUPABASE_DB_URL",
 ].flatMap((key) => {
   const value = Deno.env.get(key);

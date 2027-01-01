@@ -6,7 +6,9 @@ import 'package:test/test.dart';
 import '../../tool/migration/export.dart';
 
 typedef Row = Map<String, dynamic>;
-const _ref = 'projects/example/secrets/secret-a/versions/7';
+const _ref =
+    'projects/synthetic/secrets/openci-e3b98a4da31a127d-'
+    '00000000-0000-4000-8000-000000000001/versions/7';
 
 void main() {
   late Row input, data, review, connection, job, run;
@@ -160,6 +162,112 @@ void main() {
       null,
       null,
     ]);
+  });
+
+  test('pending OTP requires an explicit review for unverified UIDs', () {
+    expect(fromFirebase(input), isNot(contains('review')));
+    review['pendingOtpUids'] = ['missing'];
+    expect(fromFirebase(input)['review'], {
+      'pendingOtpUids': ['missing'],
+    });
+    for (final invalid in [
+      ['u'],
+      ['unknown'],
+      ['v', 'v'],
+      true,
+    ]) {
+      review['pendingOtpUids'] = invalid;
+      expect(() => fromFirebase(input), throwsFormatException);
+    }
+  });
+
+  test('a collision with an older attempt is local to the source team', () {
+    (data['teams'] as List).add({
+      'id': 'other',
+      'name': 'Other',
+      'runNumber': '1',
+    });
+    (data['buildJobs'] as List).addAll(<Row>[
+      {...job, 'id': 'retry', 'latestRunId': 'new'},
+      {...job, 'id': 'independent', 'teamId': 'other', 'latestRunId': 'third'},
+    ]);
+    (data['buildRuns'] as List).addAll(<Row>[
+      {'id': 'old', 'buildJobId': 'retry', 'runNumber': 5},
+      {...run, 'id': 'new', 'buildJobId': 'retry', 'runNumber': 6},
+      {...run, 'id': 'third', 'buildJobId': 'independent'},
+    ]);
+    final teams = (fromFirebase(input)['manifest'] as Row)['teams'] as List;
+    final history = teams.first['history'] as List;
+    expect(history, hasLength(2));
+    expect(history.first, isNot(contains('number')));
+    expect(history.first['id'], 'j');
+    expect(history.first['status'], 'succeeded');
+    expect(history.first['logs'], hasLength(2));
+    expect(history.last['number'], 6);
+    expect(teams.first['lastRunNumber'], 8);
+    expect(teams.last['history'].single['number'], 5);
+    expect(teams.last['lastRunNumber'], 5);
+  });
+
+  test('missing numbers and jobs with no run keep their original metadata', () {
+    run['runNumber'] = null;
+    (data['buildJobs'] as List).add({
+      ...job,
+      'id': 'early',
+      'status': 'CANCELLED',
+      'latestRunId': null,
+      'pullRequestNumber': '73',
+    });
+    final t = team();
+    final history = t['history'] as List;
+    expect(t['lastRunNumber'], 8);
+    expect(history, hasLength(2));
+    expect(history.first, isNot(contains('number')));
+    expect(history.first['startedAt'], '2025-01-01T00:00:10.000Z');
+    expect(history.last, isNot(contains('number')));
+    expect(history.last['startedAt'], '2025-01-01T00:00:00.000Z');
+    expect(history.last['pullNumber'], 73);
+    expect(history.last['status'], 'cancelled');
+    run['runNumber'] = 0;
+    expect(team, throwsFormatException);
+  });
+
+  test('only a pinned secret in this project and team is accepted', () {
+    final row = (data['secretReferences'] as List).single as Row;
+    void setPath(String path) {
+      row['secretVersionPath'] = path;
+      review['secretScopes'] = {
+        path: {'scope': 'team'},
+      };
+    }
+
+    for (final path in [
+      _ref.replaceFirst('synthetic', 'another-project'),
+      _ref.replaceFirst('e3b98a4da31a127d', '0000000000000000'),
+      _ref.replaceFirst('/versions/7', '/versions/latest'),
+      _ref.replaceFirst('/versions/7', '/versions/0'),
+      _ref.replaceFirst('00000000-0000-4000-8000-000000000001', 'unknown'),
+      _ref.replaceFirst('/secrets/', '/locations/../secrets/'),
+    ]) {
+      setPath(path);
+      expect(team, throwsFormatException);
+    }
+    setPath(
+      _ref.replaceFirst('/secrets/', '/locations/asia-northeast1/secrets/'),
+    );
+    expect((team()['secrets'] as List).single['version'], '7');
+    data['secretReferences'] = [
+      row,
+      {...row, 'name': 'ALIAS'},
+    ];
+    expect(team, throwsFormatException);
+    (data['teams'] as List).add({
+      'id': 'other',
+      'name': 'Other',
+      'runNumber': '1',
+    });
+    (data['secretReferences'] as List).last['teamId'] = 'other';
+    expect(() => fromFirebase(input), throwsFormatException);
   });
 
   test('omits suspended connections and refuses missing source policy', () {
