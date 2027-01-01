@@ -8,7 +8,7 @@ Deno.test("Lightning grants follow the live PR step and pin its secret versions"
   try {
     await rejects(
       db.begin(async (sql) => {
-        const [state] = await sql`update private.build_dispatch set capacity=12
+        const [state] = await sql`update private.build_dispatch set capacity=16
         where worker_url is null and wake_token is null
         and not exists(select from private.build_requests) returning capacity`;
         ok(state, "Use a fresh local Supabase instance with dispatch disabled");
@@ -85,6 +85,32 @@ Deno.test("Lightning grants follow the live PR step and pin its secret versions"
         equal(ios.platform, "ios");
         notEqual(ios.scope, scope);
         await build("linux-medium", "main", true);
+
+        // A release-only binding, even for this exact workflow, is not a
+        // native input. A change in which credentials the PR receives is.
+        const [deliveryKey] = await sql`select private.manage_team_secret(
+          ${user},${team},'create',null,'DELIVERY','one') as id`;
+        await sql`insert into private.delivery_secrets
+          (secret_id,host,app_id,repository_id,workflows,event)
+          values (${deliveryKey.id},${host},77,42,array[${path}],'release')`;
+        equal((await lookup((await build()).hash)).scope, scope);
+        await sql`select private.manage_team_secret(
+          ${user},${team},'update',${deliveryKey.id},'DELIVERY','two')`;
+        equal((await lookup((await build()).hash)).scope, scope);
+        await sql`update private.delivery_secrets set event='hosting',
+          production_branch='main',workflows=array['openci/other.dart']
+          where secret_id=${deliveryKey.id}`;
+        equal((await lookup((await build()).hash)).scope, scope);
+        await sql`update private.delivery_secrets set workflows=array[${path}]
+          where secret_id=${deliveryKey.id}`;
+        const withHosting = (await lookup((await build()).hash)).scope;
+        notEqual(withHosting, scope);
+        await sql`select private.manage_team_secret(
+          ${user},${team},'update',${deliveryKey.id},'DELIVERY','three')`;
+        notEqual((await lookup((await build()).hash)).scope, withHosting);
+        await sql`update private.delivery_secrets set repository_id=43
+          where secret_id=${deliveryKey.id}`;
+        equal((await lookup((await build()).hash)).scope, scope);
 
         await sql`select private.manage_team_secret(${user},${team},'update',${secret.id},'CONFIG','second')`;
         equal((await lookup(first.hash)).scope, scope);
