@@ -474,7 +474,16 @@ Deno.test("Only enabled workflows run, a late revision cannot supersede a newer 
       values (${team},${host},77,9,8,1,'owner/app','main',array['openci/ci.dart'])`;
     const push = { ref: "refs/heads/main", after: head };
     await send(0, "push", push);
+    await send(5, "push", { ...push, installation: { id: 999 } });
     await sql`update public.github_repositories set linux_ci=true where team_id=${team}`;
+    await send(0, "push", push);
+    // Only the matching paused delivery was consumed. The unknown installation
+    // cannot reserve the delivery ID used by the legitimate push below.
+    equal(
+      (await sql`select from private.github_events where team_id=${team}`)
+        .length,
+      0,
+    );
     await send(
       1,
       "pull_request",
