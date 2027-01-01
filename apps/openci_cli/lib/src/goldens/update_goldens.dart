@@ -24,9 +24,7 @@ Future<int> updateGoldens(
   try {
     Future<AuthProfile> profile() async {
       final active = await readAuthenticatedProfile(credentials);
-      if (active == null ||
-          active.authType != 'firebase' ||
-          active.teamId.isEmpty) {
+      if (active == null || !active.hasUserSession || active.teamId.isEmpty) {
         throw const FormatException('Select an OpenCI team with openci login.');
       }
       return active;
@@ -38,7 +36,7 @@ Future<int> updateGoldens(
     await runGoldenUpdate(
       workspace,
       active.teamId,
-      firebaseProjectId(active),
+      active.isSupabase ? active.serverUrl : firebaseProjectId(active),
       api,
       logger.stdout,
     );

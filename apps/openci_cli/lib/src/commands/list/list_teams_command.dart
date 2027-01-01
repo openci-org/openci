@@ -74,7 +74,7 @@ class ListTeamsCommand extends Command<int> {
       final profile = await readAuthenticatedProfile(_credentialStore);
       final server = Uri.tryParse(profile?.serverUrl ?? '');
       if (profile != null &&
-          profile.authType == 'firebase' &&
+          profile.hasUserSession &&
           profile.token.trim().isNotEmpty &&
           server != null &&
           (server.scheme == 'http' || server.scheme == 'https') &&

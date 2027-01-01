@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 
 import 'android_emulator.dart' as android;
 import 'apksim.dart' as apksim;
+import 'artifacts.dart';
 import 'cache/cache_ci.dart';
 import 'ci_trigger/ci_trigger.dart';
 import 'command_runner.dart';
@@ -104,6 +105,11 @@ class OpenCI {
   late final DartCI dart = DartCI(run);
   late final NpmCI npm = NpmCI(run);
   late final VpCI vp = VpCI(run);
+
+  /// Upload files from this workflow to the current run.
+  late final Artifacts artifacts = Artifacts(
+    resolveWorkingDirectory(currentWorkingDirectory),
+  );
 
   /// Reuses individual files across runs of the same pull request.
   late final CacheCI cache = CacheCI(

@@ -165,6 +165,18 @@ class Translations$login$en {
 	/// en: 'Password: '
 	String get passwordPrompt => 'Password: ';
 
+	/// en: 'Code sent by email: '
+	String get otpPrompt => 'Code sent by email: ';
+
+	/// en: 'Provide --supabase-url (HTTPS or local loopback) and --supabase-publishable-key together. Only --team-id may be added.'
+	String get supabaseOptions => 'Provide --supabase-url (HTTPS or local loopback) and --supabase-publishable-key together. Only --team-id may be added.';
+
+	/// en: 'Could not sign in to Supabase. Check the email, code and server settings.'
+	String get otpFailed => 'Could not sign in to Supabase. Check the email, code and server settings.';
+
+	/// en: '${name}’s team'
+	String initialTeam({required Object name}) => '${name}’s team';
+
 	/// en: 'Login requires an interactive terminal, email and password. Login was cancelled.'
 	String get inputRequired => 'Login requires an interactive terminal, email and password. Login was cancelled.';
 
@@ -414,6 +426,12 @@ class Translations$login$flags$en {
 
 	/// en: 'Team to select when you belong to more than one team.'
 	String get teamId => 'Team to select when you belong to more than one team.';
+
+	/// en: 'Supabase URL for email code login. Use with --supabase-publishable-key.'
+	String get supabaseUrl => 'Supabase URL for email code login. Use with --supabase-publishable-key.';
+
+	/// en: 'Public sb_publishable_ key for the Supabase server.'
+	String get supabasePublishableKey => 'Public sb_publishable_ key for the Supabase server.';
 
 	/// en: 'Firebase Web API key (override for a self-hosted Firebase project).'
 	String get firebaseApiKey => 'Firebase Web API key (override for a self-hosted Firebase project).';
@@ -983,6 +1001,8 @@ extension on Translations {
 			'login.flags.local' => 'Log in to the local API (http://localhost:8080) with an Auth Emulator user\'s email/password (127.0.0.1:9099).',
 			'login.flags.server' => 'Remote OpenCI server URL (HTTPS).',
 			'login.flags.teamId' => 'Team to select when you belong to more than one team.',
+			'login.flags.supabaseUrl' => 'Supabase URL for email code login. Use with --supabase-publishable-key.',
+			'login.flags.supabasePublishableKey' => 'Public sb_publishable_ key for the Supabase server.',
 			'login.flags.firebaseApiKey' => 'Firebase Web API key (override for a self-hosted Firebase project).',
 			'login.loggingIn' => 'Logging in to OpenCI...',
 			'login.savedSuccess' => ({required Object profile}) => 'Successfully saved and activated profile "${profile}".',
@@ -998,6 +1018,10 @@ extension on Translations {
 			'login.emptyOptions' => 'Firebase API key and team ID must not be empty.',
 			'login.emailPrompt' => 'Email: ',
 			'login.passwordPrompt' => 'Password: ',
+			'login.otpPrompt' => 'Code sent by email: ',
+			'login.supabaseOptions' => 'Provide --supabase-url (HTTPS or local loopback) and --supabase-publishable-key together. Only --team-id may be added.',
+			'login.otpFailed' => 'Could not sign in to Supabase. Check the email, code and server settings.',
+			'login.initialTeam' => ({required Object name}) => '${name}’s team',
 			'login.inputRequired' => 'Login requires an interactive terminal, email and password. Login was cancelled.',
 			'login.firebaseAuthenticationFailed' => 'Firebase login failed. Check your email, password, Firebase API key and network connection.',
 			'login.emulatorAuthenticationFailed' => 'Auth Emulator login failed. Check that the emulator is running, the user exists in demo-openci, and the email/password are correct.',

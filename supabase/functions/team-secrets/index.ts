@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { headers, userId } from "../_shared/auth.ts";
 import { database } from "../_shared/database.ts";
 
@@ -18,6 +19,21 @@ export async function handle(request: Request) {
     const user = await userId(request);
     if (!user) return failure(401, "unauthenticated");
     const body = await request.json().catch(() => null);
+    if (body?.action === "generateCertificateKey") {
+      if (
+        typeof body.team_id !== "string" || !uuid.test(body.team_id) ||
+        Object.keys(body).length !== 2
+      ) return failure(400, "invalid_request");
+      // This setup action must never rotate an existing signing key. A
+      // concurrent create is rejected by the team's unique name constraint.
+      body.action = "create";
+      body.name = "OPENCI_GENERATED_IOS_CERTIFICATE_PRIVATE_KEY";
+      body.value = generateKeyPairSync("rsa", {
+        modulusLength: 2048,
+        publicKeyEncoding: { type: "spki", format: "pem" },
+        privateKeyEncoding: { type: "pkcs8", format: "pem" },
+      }).privateKey;
+    }
     const { action, team_id, id, name, value } = body ?? {};
     if (
       !["create", "update", "delete"].includes(action) ||

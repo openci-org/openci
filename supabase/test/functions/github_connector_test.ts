@@ -33,6 +33,8 @@ Deno.test("Only approved first connections enable CI, never renewals", async () 
     );
     await sql`insert into private.github_ci_enrollments
       values (${host},1,${team},2,4,array[${path}]),(${host},1,${team},99,5,array[${path}])`;
+    await sql`insert into private.ci_on_connect(host,app_id,owner_id)
+      values (${host},1,2)`;
     await connect(4);
     await connect(5);
     const initial = { needs_authorization: false, installation_id: 3 };
@@ -45,6 +47,27 @@ Deno.test("Only approved first connections enable CI, never renewals", async () 
       ...initial,
       linux_ci: false,
       linux_workflows: null,
+    });
+    // A new connection needs no per-repository setting. The host chooses
+    // which platforms are available; changing that policy is not retroactive.
+    await connect(7);
+    deepStrictEqual(await settings(7), {
+      ...initial,
+      linux_ci: true,
+      linux_workflows: null,
+    });
+    await sql`update private.ci_on_connect set macos=true where host=${host}`;
+    await connect(7, 9);
+    await connect(8);
+    const platforms =
+      await sql`select macos_workflows from public.github_repositories
+      where host=${host} and repository_id in (7,8) order by repository_id`;
+    deepStrictEqual(platforms.map((p) => p.macos_workflows), [[], null]);
+    await sql`delete from private.ci_on_connect where host=${host}`;
+    await connect(9);
+    equal((await settings(9)).linux_ci, false);
+    await rejects(connector`select * from private.ci_on_connect`, {
+      code: "42501",
     });
 
     await sql`update public.github_repositories set linux_ci=false,needs_authorization=true
@@ -79,6 +102,7 @@ Deno.test("Only approved first connections enable CI, never renewals", async () 
       { code: "42501" },
     );
   } finally {
+    await sql`delete from private.ci_on_connect where host=${host}`;
     await sql`delete from public.teams where id=${team}`;
     await sql`delete from auth.users where id=${user}`;
     await Promise.all([sql.end(), connector.end()]);

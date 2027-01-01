@@ -121,6 +121,80 @@ void main() {
   );
 
   test(
+    'Supabase sends the full snapshot and receives verified PNGs on the selected host',
+    () async {
+      const id = 'aaaaaaaa-0000-0000-0000-000000000000';
+      await credentials.saveProfile(
+        'test',
+        AuthProfile(
+          authType: 'supabase',
+          token: 'fresh-token',
+          teamId: id,
+          serverUrl: 'https://ci.example.test',
+          supabasePublishableKey: 'sb_publishable_local',
+          expiresAt: DateTime.now().add(const Duration(hours: 1)),
+        ),
+      );
+      client = MockClient((request) async {
+        expect(request.followRedirects, isFalse);
+        expect(request.url.host, 'ci.example.test');
+        expect(request.url.path, '/functions/v1/build-artifacts');
+        expect(request.headers['Authorization'], 'Bearer fresh-token');
+        expect(request.headers['apikey'], 'sb_publishable_local');
+        if (request.method == 'POST') {
+          final data = jsonDecode(request.body);
+          final action = data['action'];
+          actions.add(action as String);
+          return http.Response(
+            jsonEncode(switch (action) {
+              'prepare' => {'uid': 'self', 'base': null},
+              'upload' => {'url': id},
+              'start' => {'id': 'job'},
+              'status' => {'id': 'job', 'status': 'SUCCESS', 'url': id},
+              _ => fail('Unexpected action'),
+            }),
+            200,
+          );
+        }
+        expect(request.url.queryParameters, {'file': id});
+        if (request.method == 'PUT') {
+          actions.add('put');
+          expect(
+            request.headers['x-genuineci-sha256'],
+            sha256.convert(request.bodyBytes).toString(),
+          );
+          final snapshot = jsonDecode(
+            utf8.decode(gzip.decode(request.bodyBytes)),
+          );
+          expect(snapshot['base'], isNull);
+          return http.Response('', 201);
+        }
+        actions.add('get');
+        final result = utf8.encode(
+          jsonEncode({
+            'version': 1,
+            'files': [
+              {
+                'path': goldenPath,
+                'sha256': sha256.convert(png).toString(),
+                'data': base64Encode(png),
+              },
+            ],
+          }),
+        );
+        return http.Response.bytes(
+          result,
+          200,
+          headers: {'x-genuineci-sha256': sha256.convert(result).toString()},
+        );
+      });
+      expect(await run(), 0);
+      expect(actions, ['prepare', 'upload', 'put', 'start', 'status', 'get']);
+      expect(await golden.readAsBytes(), png);
+    },
+  );
+
+  test(
     'the public flag resumes the same job and writes its verified PNG',
     () async {
       status = 'CARD_REQUIRED';

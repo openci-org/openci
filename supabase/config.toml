@@ -50,3 +50,13 @@ verify_jwt = false
 [functions.build-cache]
 import_map = "./deno.json"
 verify_jwt = false
+
+# Authenticated users and per-run leases are verified by the handler.
+[functions.build-artifacts]
+import_map = "./deno.json"
+verify_jwt = false
+
+# The worker checks the user session, Stripe signature or private callback token.
+[functions.billing]
+import_map = "./deno.json"
+verify_jwt = false

@@ -108,6 +108,10 @@ class _Translations$login$ja extends Translations$login$en {
 	@override String get emptyOptions => 'Firebase APIキーとチームIDには空の値を指定できません。';
 	@override String get emailPrompt => 'メールアドレス: ';
 	@override String get passwordPrompt => 'パスワード: ';
+	@override String get otpPrompt => 'メールで届いた認証コード: ';
+	@override String get supabaseOptions => '--supabase-url（HTTPSまたはローカルのループバック）と--supabase-publishable-keyを両方指定してください。併用できるのは--team-idだけです。';
+	@override String get otpFailed => 'Supabaseへのログインに失敗しました。メールアドレス、認証コード、接続先を確認してください。';
+	@override String initialTeam({required Object name}) => '${name} のチーム';
 	@override String get inputRequired => '対話可能な端末でメールアドレスとパスワードを入力してください。ログインを中止しました。';
 	@override String get firebaseAuthenticationFailed => 'Firebaseへのログインに失敗しました。メールアドレス、パスワード、Firebase APIキー、接続状態を確認してください。';
 	@override String get emulatorAuthenticationFailed => 'Auth Emulatorへのログインに失敗しました。Emulatorが起動していること、demo-openciにユーザーが存在すること、メールアドレスとパスワードが正しいことを確認してください。';
@@ -262,6 +266,8 @@ class _Translations$login$flags$ja extends Translations$login$flags$en {
 	@override String get local => 'Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。';
 	@override String get server => 'リモートのOpenCIサーバーURL（HTTPS）。';
 	@override String get teamId => '複数チームに所属している場合に選択するチームID。';
+	@override String get supabaseUrl => 'メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。';
+	@override String get supabasePublishableKey => 'Supabaseの公開キー（sb_publishable_で始まるキー）。';
 	@override String get firebaseApiKey => 'Firebase Web APIキー（独自のFirebaseプロジェクトを使う場合に指定）。';
 }
 
@@ -540,6 +546,8 @@ extension on TranslationsJa {
 			'login.flags.local' => 'Auth Emulator（127.0.0.1:9099）のユーザーのメールアドレスとパスワードでローカルAPI（http://localhost:8080）にログインします。',
 			'login.flags.server' => 'リモートのOpenCIサーバーURL（HTTPS）。',
 			'login.flags.teamId' => '複数チームに所属している場合に選択するチームID。',
+			'login.flags.supabaseUrl' => 'メール認証コードでログインするSupabaseのURL。--supabase-publishable-keyと一緒に指定します。',
+			'login.flags.supabasePublishableKey' => 'Supabaseの公開キー（sb_publishable_で始まるキー）。',
 			'login.flags.firebaseApiKey' => 'Firebase Web APIキー（独自のFirebaseプロジェクトを使う場合に指定）。',
 			'login.loggingIn' => 'OpenCI にログイン中...',
 			'login.savedSuccess' => ({required Object profile}) => 'プロファイル「${profile}」を保存し、有効にしました。',
@@ -555,6 +563,10 @@ extension on TranslationsJa {
 			'login.emptyOptions' => 'Firebase APIキーとチームIDには空の値を指定できません。',
 			'login.emailPrompt' => 'メールアドレス: ',
 			'login.passwordPrompt' => 'パスワード: ',
+			'login.otpPrompt' => 'メールで届いた認証コード: ',
+			'login.supabaseOptions' => '--supabase-url（HTTPSまたはローカルのループバック）と--supabase-publishable-keyを両方指定してください。併用できるのは--team-idだけです。',
+			'login.otpFailed' => 'Supabaseへのログインに失敗しました。メールアドレス、認証コード、接続先を確認してください。',
+			'login.initialTeam' => ({required Object name}) => '${name} のチーム',
 			'login.inputRequired' => '対話可能な端末でメールアドレスとパスワードを入力してください。ログインを中止しました。',
 			'login.firebaseAuthenticationFailed' => 'Firebaseへのログインに失敗しました。メールアドレス、パスワード、Firebase APIキー、接続状態を確認してください。',
 			'login.emulatorAuthenticationFailed' => 'Auth Emulatorへのログインに失敗しました。Emulatorが起動していること、demo-openciにユーザーが存在すること、メールアドレスとパスワードが正しいことを確認してください。',

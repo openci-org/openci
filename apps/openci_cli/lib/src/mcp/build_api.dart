@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/firebase_project_id.dart';
 import '../credential_store/credential_config.dart';
+import 'supabase_builds.dart';
 
 /// A message safe to return to an MCP client.
 class BuildReadException implements Exception {
@@ -17,13 +18,17 @@ class BuildQueryUnavailable extends BuildReadException {
 }
 
 class BuildApi {
-  BuildApi(this.profile, this.client) : project = firebaseProjectId(profile);
+  BuildApi(this.profile, this.client)
+    : project = profile.isSupabase ? '' : firebaseProjectId(profile),
+      supabase = profile.isSupabase ? SupabaseBuilds(profile, client) : null;
 
   final AuthProfile profile;
   final http.Client client;
   final String project;
+  final SupabaseBuilds? supabase;
 
   String? dashboardUrl(String jobId) {
+    if (supabase != null) return supabase!.dashboardUrl(jobId);
     if (project != 'openci-b1b91' || profile.firebaseAuthEmulatorHost != null) {
       return null;
     }
@@ -40,18 +45,45 @@ class BuildApi {
     Map<String, Object?> variables,
   ) => _execute('executeQuery', connector, operation, variables);
 
+  Future<Map<String, dynamic>> retryInTeam(String id, int count) async {
+    if (supabase == null) {
+      final data = await query('builds', 'GetBuildJob', {'id': id});
+      if (data['job']?['teamId'] != profile.teamId) {
+        throw const BuildReadException(
+          'Job not found in the active OpenCI team.',
+        );
+      }
+    }
+    final result = await retryBuildJob(jobId: id, expectedRetryCount: count);
+    if (supabase != null) return result;
+    if (result['retried'] != 1) {
+      throw const BuildReadException('Refresh the job with find_jobs.');
+    }
+    return {
+      'job_id': id,
+      'status': 'QUEUED',
+      'retry_count': count + 1,
+      'dashboard_url': ?dashboardUrl(id),
+    };
+  }
+
   Future<Map<String, dynamic>> retryBuildJob({
     required String jobId,
     required int expectedRetryCount,
-  }) => _execute('executeMutation', 'builds', 'RetryBuildJob', {
-    'id': jobId,
-    'expectedRetryCount': expectedRetryCount,
-  });
+  }) =>
+      supabase?.mutate(jobId, expectedRetryCount, retry: true) ??
+      _execute('executeMutation', 'builds', 'RetryBuildJob', {
+        'id': jobId,
+        'expectedRetryCount': expectedRetryCount,
+      });
 
   Future<Map<String, Object?>> cancelBuildJob({
     required String jobId,
     required int expectedRetryCount,
   }) async {
+    if (supabase != null) {
+      return supabase!.mutate(jobId, expectedRetryCount, retry: false);
+    }
     final data = await _execute('executeMutation', 'builds', 'CancelBuildJob', {
       'teamId': profile.teamId,
       'id': jobId,
@@ -85,6 +117,9 @@ class BuildApi {
     String operation,
     Map<String, Object?> variables,
   ) async {
+    if (supabase != null) {
+      throw const BuildReadException('Unsupported build operation.');
+    }
     final service = project.startsWith('demo-')
         ? 'openci-b1b91-service'
         : '$project-service';

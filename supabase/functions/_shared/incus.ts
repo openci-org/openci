@@ -16,7 +16,11 @@ export type Output = (stream: "stdout" | "stderr", bytes: Uint8Array) => void;
 export type Exec = (
   command: readonly string[],
   output: Output,
-  options?: { cwd?: string; environment?: Record<string, string> },
+  options?: {
+    cwd?: string;
+    environment?: Record<string, string>;
+    stdin?: string;
+  },
 ) => Promise<number>;
 type Operation = {
   id: string;
@@ -122,6 +126,7 @@ export function incusVm(
       op.metadata?.fds,
       output,
       execution,
+      options?.stdin,
     );
     try {
       const [metadata] = await Promise.all([wait(op, execution), channels]);
@@ -240,6 +245,7 @@ function connectStreams(
   fds: Record<string, string> | undefined,
   output: Output,
   signal: AbortSignal,
+  stdin?: string,
 ) {
   const sockets: WebSocket[] = [];
   return new Promise<void>((resolve, reject) => {
@@ -262,7 +268,12 @@ function connectStreams(
       sockets.push(socket);
       const fail = () => reject(new Error("Incus exec stream interrupted"));
       socket.on("error", fail);
-      if (fd === "0") socket.once("open", () => socket.send(""));
+      if (fd === "0") {
+        socket.once("open", () => {
+          if (stdin) socket.send(new TextEncoder().encode(stdin));
+          socket.send("");
+        });
+      }
       if (fd !== "1" && fd !== "2") continue;
       let ended = false;
       socket.on("close", () => {

@@ -4,9 +4,12 @@ import 'package:http/http.dart' as http;
 import 'package:meta/meta.dart';
 
 import '../auth/firebase_auth_client.dart';
+import '../auth/supabase_api.dart';
+import '../credential_store/credential_config.dart';
 import '../credential_store/credential_store.dart';
 import '../i18n/i18n.dart';
 import 'login/login_with_firebase.dart';
+import 'login/login_with_supabase.dart';
 import 'login/read_login_credentials.dart';
 
 class LoginCommand extends Command<int> {
@@ -21,6 +24,7 @@ class LoginCommand extends Command<int> {
   final http.Client? _client;
   final Duration _timeout;
   final Future<LoginCredentials?> Function() _readCredentials;
+  final OtpReader _readOtp;
 
   LoginCommand({
     Logger? logger,
@@ -29,11 +33,14 @@ class LoginCommand extends Command<int> {
     @visibleForTesting Duration timeout = const Duration(seconds: 10),
     @visibleForTesting
     Future<LoginCredentials?> Function() readCredentials = readLoginCredentials,
+    @visibleForTesting OtpReader? readOtp,
   }) : _logger = logger ?? Logger.standard(),
        _credentialStore = credentialStore ?? CredentialStore(),
        _client = client,
        _timeout = timeout,
-       _readCredentials = readCredentials {
+       _readCredentials = readCredentials,
+       _readOtp =
+           readOtp ?? ((sendOtp) => readLoginCredentials(sendOtp: sendOtp)) {
     argParser.addFlag(
       'local',
       abbr: 'l',
@@ -47,6 +54,11 @@ class LoginCommand extends Command<int> {
         help: t.login.flags.server,
       )
       ..addOption('team-id', help: t.login.flags.teamId)
+      ..addOption('supabase-url', help: t.login.flags.supabaseUrl)
+      ..addOption(
+        'supabase-publishable-key',
+        help: t.login.flags.supabasePublishableKey,
+      )
       ..addOption(
         'firebase-api-key',
         defaultsTo: defaultFirebaseApiKey,
@@ -57,6 +69,39 @@ class LoginCommand extends Command<int> {
   @override
   Future<int> run() async {
     if (argResults!.rest.isNotEmpty) usageException(t.login.noArguments);
+    final args = argResults!;
+    if (args.wasParsed('supabase-url') ||
+        args.wasParsed('supabase-publishable-key')) {
+      final profile = AuthProfile(
+        authType: 'supabase',
+        serverUrl: args.option('supabase-url')?.trim() ?? '',
+        supabasePublishableKey: args.option('supabase-publishable-key')?.trim(),
+      );
+      final team = args.option('team-id')?.trim();
+      if (['server', 'local', 'firebase-api-key'].any(args.wasParsed) ||
+          team == '') {
+        usageException(t.login.supabaseOptions);
+      }
+      try {
+        supabaseUri(profile, '/auth/v1/otp');
+      } on FormatException {
+        usageException(t.login.supabaseOptions);
+      }
+      final client = _client ?? http.Client();
+      try {
+        return await loginWithSupabase(
+          profile: profile,
+          teamId: team,
+          store: _credentialStore,
+          logger: _logger,
+          readOtp: _readOtp,
+          client: client,
+          timeout: _timeout,
+        );
+      } finally {
+        client.close();
+      }
+    }
     final String serverUrl;
     final String apiKey;
     final String? teamId;

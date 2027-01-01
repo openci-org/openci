@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../auth/firebase_auth_client.dart';
+import '../auth/supabase_api.dart';
 import '../commands/sync/sync_workspace.dart';
 import '../credential_store/credential_config.dart';
 import '../secrets/secrets_api.dart';
@@ -90,42 +91,45 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       ),
       (request) => _call(request, getJobLogs),
     );
-    registerTool(
-      Tool(
-        name: 'cancel_job',
-        description:
-            'Cancel one QUEUED or IN_PROGRESS job in the active OpenCI team.',
-        annotations: ToolAnnotations(
-          readOnlyHint: false,
-          destructiveHint: true,
-          idempotentHint: true,
+    for (final retry in [false, true]) {
+      registerTool(
+        Tool(
+          name: retry ? 'retry_job' : 'cancel_job',
+          description: retry
+              ? 'Retry one completed job in the active team. Supabase creates a new job ID on each request. Check find_jobs before retrying a timed-out request.'
+              : 'Cancel one QUEUED or IN_PROGRESS job in the active OpenCI team.',
+          annotations: ToolAnnotations(
+            readOnlyHint: false,
+            destructiveHint: true,
+            idempotentHint: !retry,
+          ),
+          inputSchema: Schema.object(
+            properties: {
+              'job_id': Schema.string(
+                pattern: r'^[!-~]+$',
+                minLength: 1,
+                maxLength: 255,
+              ),
+              'expected_retry_count': Schema.int(
+                description:
+                    'Pass the retry_count from find_jobs. Keep it when repeating this request.',
+                minimum: 0,
+                maximum: 2147483647,
+              ),
+            },
+            required: ['job_id', 'expected_retry_count'],
+            additionalProperties: false,
+          ),
         ),
-        inputSchema: Schema.object(
-          properties: {
-            'job_id': Schema.string(
-              pattern: r'^[!-~]+$',
-              minLength: 1,
-              maxLength: 255,
-            ),
-            'expected_retry_count': Schema.int(
-              description:
-                  'Pass the retry_count from find_jobs. Keep it when repeating this request.',
-              minimum: 0,
-              maximum: 2147483647,
-            ),
-          },
-          required: ['job_id', 'expected_retry_count'],
-          additionalProperties: false,
-        ),
-      ),
-      (request) => _call(
-        request,
-        (api, args) => api.cancelBuildJob(
-          jobId: args['job_id'] as String,
-          expectedRetryCount: args['expected_retry_count'] as int,
-        ),
-      ),
-    );
+        (request) => _call(request, (api, args) {
+          final jobId = args['job_id'] as String;
+          final count = args['expected_retry_count'] as int;
+          return retry
+              ? api.retryInTeam(jobId, count)
+              : api.cancelBuildJob(jobId: jobId, expectedRetryCount: count);
+        }),
+      );
+    }
     registerTool(
       Tool(
         name: 'register_secret',
@@ -168,7 +172,7 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       () => _pendingProfile = null,
     ));
     if (profile == null ||
-        profile.authType != 'firebase' ||
+        !profile.hasUserSession ||
         profile.token.isEmpty ||
         profile.teamId.isEmpty) {
       return null;
@@ -193,6 +197,12 @@ final class OpenCiMcpServer extends MCPServer with ToolsSupport {
       return _error(e.message);
     } on FirebaseAuthException {
       return _error('Sign in again with openci login.');
+    } on SupabaseRequestException catch (error) {
+      return _error(
+        error.status == 401
+            ? _loginRequired
+            : 'The Supabase request failed (HTTP ${error.status}). Check the job with find_jobs.',
+      );
     } on TimeoutException {
       return _error(
         'The OpenCI request timed out. Check the job with find_jobs.',

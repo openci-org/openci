@@ -38,7 +38,7 @@ Deno.test("Dashboard rejects other workers, unsupported methods and missing sess
     });
     equal((await route(request, runtime)).status, 404);
   }
-  for (const path of ["github-app", "team-secrets"]) {
+  for (const path of ["github-app", "team-secrets", "billing"]) {
     equal((await route(new Request(base + path), runtime)).status, 405);
     for (const authorization of ["", "Basic token", "Bearer "]) {
       const request = new Request(base + path, {
@@ -77,11 +77,21 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
   ];
   const secrets = ["TEAM_SECRETS_DB_URL"];
   const cache = ["BUILD_CACHE_DB_URL", "BUILD_CACHE_SERVICE_KEY"];
+  const artifacts = ["BUILD_ARTIFACT_DB_URL", "BUILD_ARTIFACT_SERVICE_KEY"];
+  const billing = [
+    "BILLING_DB_URL",
+    "BILLING_DASHBOARD_ORIGIN",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
+    "STRIPE_PORTAL_CONFIGURATION_ID",
+  ];
   const keys = [
     ...auth,
     ...github,
     ...secrets,
     ...cache,
+    ...billing,
+    ...artifacts,
     "GITHUB_WEBHOOK_SECRET",
     "INCUS_TOKEN",
   ];
@@ -110,6 +120,8 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
       const [path, allowed] of Object.entries({
         "github-app": github,
         "team-secrets": secrets,
+        "build-artifacts": artifacts,
+        billing,
       })
     ) {
       const request = new Request(base + path, {
@@ -127,5 +139,32 @@ Deno.test("Dashboard forwards the user JWT and isolates worker credentials", asy
       if (value === undefined) Deno.env.delete(key);
       else Deno.env.set(key, value);
     });
+  }
+});
+
+Deno.test("Artifact and Stripe callbacks require the correct authentication", async () => {
+  for (const method of ["GET", "PUT", "POST"]) {
+    const url = base + "build-artifacts?name=test.apk";
+    equal((await route(new Request(url, { method }), runtime)).status, 401);
+    const response = await route(
+      new Request(url, { method, headers: session }),
+      runtime,
+    );
+    equal((await response.json()).url, url);
+  }
+  for (const suffix of ["webhook", "verify"]) {
+    const url = base + "billing/" + suffix;
+    const headers = suffix === "webhook"
+      ? { "stripe-signature": "fixture" }
+      : session;
+    equal(
+      (await route(new Request(url, { method: "POST" }), runtime)).status,
+      401,
+    );
+    const result = await route(
+      new Request(url, { method: "POST", headers }),
+      runtime,
+    );
+    equal((await result.json()).path, "/srv/supabase/functions/billing");
   }
 });

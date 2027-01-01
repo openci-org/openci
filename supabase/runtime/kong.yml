@@ -61,7 +61,14 @@ services:
         strip_path: false
       - name: dashboard-preflight
         methods: [OPTIONS]
-        paths: &functions ["~/functions/v1/(?:github-app|team-secrets)$"]
+        paths: &functions [
+          "~/functions/v1/(?:github-app|team-secrets|billing)$",
+        ]
+        strip_path: false
+      # The billing verification callback is internal only.
+      - name: stripe-webhook
+        paths: ["~/functions/v1/billing/webhook$"]
+        methods: [POST]
         strip_path: false
       - name: dashboard-actions
         methods: [POST]
@@ -78,7 +85,7 @@ services:
     retries: 0
     routes:
       - name: build-cache
-        paths: ["~/functions/v1/build-cache$"]
+        paths: ["~/functions/v1/(?:build-cache|build-artifacts)$"]
         strip_path: false
         request_buffering: false
         response_buffering: false

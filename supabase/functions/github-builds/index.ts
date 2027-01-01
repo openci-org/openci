@@ -47,10 +47,11 @@ async function planNext(sql: Sql, read: typeof discover) {
   const release = source.releaseId !== undefined;
   try {
     // Discover both platforms before the planner identifies the machine.
-    // A null Linux list keeps discovery unrestricted, never macOS execution.
+    // Either platform can opt into discovery. Recheck each machine after
+    // parsing. Releases still need an explicit path list on the repository.
     const [settings] =
       await sql`select linux_workflows, case when linux_workflows is not null
-        then linux_workflows || macos_workflows end as paths
+        and macos_workflows is not null then linux_workflows || macos_workflows end as paths
         from private.active_events where delivery_id=${id}`;
     if (!settings) return;
     const enabled = release

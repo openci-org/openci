@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dashboard/app_strings.dart';
 import 'package:dashboard/auth/auth_provider.dart';
+import 'package:dashboard/billing/supabase_billing_page.dart';
 import 'package:dashboard/root.dart';
 import 'package:dashboard/utilities/shared_preferences_provider.dart';
 import 'package:flutter/services.dart';
@@ -46,13 +47,16 @@ extension on http.Request {
 
 void main() {
   late ProviderContainer container;
+  Uri? billingUri;
 
   setUp(() async {
+    billingUri = null;
     LocaleSettings.setLocaleSync(AppLocale.ja);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     container = ProviderContainer.test(
       overrides: [
+        supabaseBillingUriProvider.overrideWith((_) => billingUri),
         sharedPreferencesProvider.overrideWithValue(prefs),
         firebaseAuthProvider.overrideWith(
           (_) => fail('Unexpected Firebase login'),
@@ -71,6 +75,7 @@ void main() {
     http.Response Function(http.Request)? repositories,
     http.Response Function(http.Request)? builds,
     http.Response Function(http.Request)? secrets,
+    http.Response Function(http.Request)? billing,
     bool signedIn = true,
     Uri? initialUri,
   }) async {
@@ -101,6 +106,7 @@ void main() {
             }),
             '/rest/v1/team_secrets' ||
             '/functions/v1/team-secrets' => secrets!(request),
+            '/functions/v1/billing' => billing!(request),
             '/rest/v1/build_jobs' ||
             '/rest/v1/build_log_chunks' ||
             '/rest/v1/rpc/build_preview' ||
@@ -430,6 +436,65 @@ void main() {
     {'id': 'b', 'name': 'Second'},
   ], range: '0-1/2');
 
+  Future<void> settleFunctions(
+    WidgetTester tester,
+    bool Function() done,
+  ) async {
+    // Supabase Functions encodes requests and decodes responses in a real isolate.
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      if (done()) break;
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Stripe returns to a visible team once, using the OTP session', (
+    tester,
+  ) async {
+    billingUri = Uri.parse('https://dashboard.test/?billing=b');
+    var calls = 0;
+    await pumpApp(
+      tester,
+      twoTeams,
+      billing: (request) {
+        calls++;
+        expect(request.headers['Authorization'], 'Bearer test-session');
+        expect(jsonDecode(request.body), {'action': 'status', 'teamId': 'b'});
+        return request.json({
+          'billingEnabled': true,
+          'canManageBilling': true,
+          'canStartCi': true,
+          'blockReason': '',
+          'cardSetupStatus': 'registered',
+        });
+      },
+    );
+    await settleFunctions(
+      tester,
+      () => find.text(t.billing.cardRegistered).evaluate().isNotEmpty,
+    );
+    expect(find.text(t.billing.cardRegistered), findsOneWidget);
+    expect(find.text(t.billing.returnedFromStripe), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(SupabaseBillingPage), findsNothing);
+    expect(calls, 1);
+  });
+
+  testWidgets('a Stripe return cannot open another team', (tester) async {
+    billingUri = Uri.parse('https://dashboard.test/?billing=another-team');
+    await pumpApp(
+      tester,
+      twoTeams,
+      billing: (_) => fail('Unexpected billing request'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SupabaseBillingPage), findsNothing);
+  });
+
   const self = {'user_id': 'alice', 'email': _email};
   const guest = {'user_id': 'bob', 'email': 'bob@example.test'};
 
@@ -449,13 +514,10 @@ void main() {
     await tester.pump();
     await tester.tap(target);
     await tester.pump();
-    // Supabase Functions encodes requests and decodes responses in a real isolate.
-    for (var i = 0; i < 100; i++) {
-      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) break;
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await tester.pumpAndSettle();
+    await settleFunctions(
+      tester,
+      () => find.byType(LinearProgressIndicator).evaluate().isEmpty,
+    );
   }
 
   testWidgets(

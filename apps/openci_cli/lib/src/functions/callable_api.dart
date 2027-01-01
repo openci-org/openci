@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../auth/firebase_project_id.dart';
+import '../auth/supabase_api.dart';
 import '../credential_store/credential_config.dart';
 
 class FunctionResponse {
@@ -26,7 +27,10 @@ class CallableApi {
 
   Uri get endpoint => firebaseFunctionEndpoint(profile, functionName);
 
+  SupabaseApi get supabase => SupabaseApi(profile, _client, timeout: timeout);
+
   Future<FunctionResponse> call(Map<String, dynamic> data) async {
+    if (profile.isSupabase) throw UnsupportedError('Firebase callable');
     final request = http.Request('POST', endpoint)
       ..followRedirects = false
       ..headers.addAll({

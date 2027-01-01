@@ -84,6 +84,30 @@ signature returns 401 and `/build-worker` returns 404. Open a same-repository PR
 matching an enabled workflow and look for `GenuineCI / <workflow name>` on the
 head commit alongside the existing Firebase Check.
 
+## Run CI on connection
+
+The self-hosted planner looks in `genuineci/` at the repository root. If that
+directory is absent, it uses `openci/`. It never combines them. A present but
+empty or filtered directory does not fall back. Forks use the base branch's
+directory. Move trigger paths, workspace entries, delivery grants and explicit
+allowlists together. A grant for one path never authorizes the other.
+
+After applying `20270101050000_ci_on_connect.sql`, a host operator can opt a
+GitHub owner into automatic discovery once. Only do this for owners trusted to
+run code on this host and use ordinary team Secrets. For example, to enable
+Linux on a dedicated installation, run the following during setup.
+
+```sql
+insert into private.ci_on_connect (host, app_id, owner_id, macos)
+values ('github.com', <app-id>, <github-owner-id>, false);
+```
+
+Set `macos` to true only with Orchard configured. A null owner matches all
+owners on that App. Without a matching rule, the existing opt-in process below
+applies. A specific repository enrollment takes precedence. Renewing a
+connection never replaces its CI settings. Release jobs still need explicit
+paths. The Dashboard connection rechecks GitHub push permission before saving.
+
 ## Run OpenCI's Linux CI
 
 1. Complete [the Incus setup](INCUS.md), including the migrations and private

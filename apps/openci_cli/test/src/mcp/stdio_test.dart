@@ -40,6 +40,7 @@ void main() {
           'find_jobs',
           'get_job_logs',
           'cancel_job',
+          'retry_job',
           'register_secret',
           'sync_workspace',
         ]),

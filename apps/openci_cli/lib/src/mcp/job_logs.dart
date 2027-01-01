@@ -19,8 +19,11 @@ Future<Map<String, Object?>> getJobLogs(
   if (cursor != null && requestedRun == null) {
     throw const BuildReadException('Pass the run_id with a log cursor.');
   }
-  final data = await api.query('builds', 'GetBuildJob', {'id': jobId});
-  final job = data['job'] as Map?;
+  final supabase = api.supabase;
+  final job = supabase != null
+      ? await supabase.job(jobId)
+      : (await api.query('builds', 'GetBuildJob', {'id': jobId}))['job']
+            as Map?;
   if (job == null || job['teamId'] != api.profile.teamId) {
     throw const BuildReadException('Job not found in the active OpenCI team.');
   }
@@ -40,8 +43,9 @@ Future<Map<String, Object?>> getJobLogs(
   };
   if (runId == null) return {...result, 'log_status': 'no_run'};
   final ids = {'teamId': api.profile.teamId, 'jobId': jobId, 'runId': runId};
-  final state = await api.query('logs', 'GetBuildLogState', ids);
-  final run = state['run'] as Map?;
+  final run = supabase != null
+      ? await supabase.logState(jobId, runId)
+      : (await api.query('logs', 'GetBuildLogState', ids))['run'] as Map?;
   if (run == null) {
     throw const BuildReadException('Run not found for this job and team.');
   }
@@ -68,17 +72,23 @@ Future<Map<String, Object?>> getJobLogs(
   if (start > last) {
     throw const BuildReadException('Cursor is outside this run.');
   }
-  final logs = await api.query('logs', 'GetBuildLogs', {
-    'teamId': api.profile.teamId,
-    'runId': runId,
-    'afterSequence': (start - 1).toString(),
-    'limit': math.min(_pageSize, last - start + 1),
-  });
-  final entries = ((logs['run'] as Map)['logEntries'] as List).cast<Map>();
+  final limit = math.min(_pageSize, last - start + 1);
+  final List<Map> entries;
+  if (supabase != null) {
+    entries = await supabase.logs(runId, start - 1, limit);
+  } else {
+    final logs = await api.query('logs', 'GetBuildLogs', {
+      'teamId': api.profile.teamId,
+      'runId': runId,
+      'afterSequence': (start - 1).toString(),
+      'limit': limit,
+    });
+    entries = ((logs['run'] as Map)['logEntries'] as List).cast<Map>();
+  }
   if (entries.isEmpty) return {...result, 'log_status': 'empty'};
   final (index, requestedOffset) = position == null
       ? _excerptStart(entries, failed?['stepId'] as String?)
-      : (0, int.parse(position.last));
+      : _cursorStart(entries, int.parse(position.last));
   final first = entries[index];
   final message = first['message'] as String;
   if (requestedOffset > message.length ||
@@ -89,10 +99,22 @@ Future<Map<String, Object?>> getJobLogs(
   return {
     ...result,
     'log_status': 'available',
-    if (first['sequence'].toString() != '1' || offset > 0)
+    if (first['sequence'].toString() != '1' || index > 0 || offset > 0)
       'first_cursor': '1:0',
     ..._logPage(entries, index, offset, last),
   };
+}
+
+// Supabase may store multiple streams in one chunk. Firebase stores one entry
+// per sequence, so its cursor always starts within the first entry.
+(int, int) _cursorStart(List<Map> entries, int offset) {
+  var index = 0;
+  while (index + 1 < entries.length &&
+      entries[index + 1]['sequence'] == entries.first['sequence'] &&
+      (entries[index + 1]['start'] as int? ?? 0) <= offset) {
+    index++;
+  }
+  return (index, offset - (entries[index]['start'] as int? ?? 0));
 }
 
 /// Start near a diagnostic in the failed step, otherwise return the most
@@ -130,7 +152,8 @@ Map<String, Object?> _logPage(
   final excerpt = <Map<String, Object?>>[];
   var remaining = _excerptSize;
   String? next;
-  for (final entry in entries.skip(index)) {
+  for (var i = index; i < entries.length; i++) {
+    final entry = entries[i];
     final message = entry['message'] as String;
     final sequence = int.parse(entry['sequence'].toString());
     final end = _characterBoundary(
@@ -144,9 +167,15 @@ Map<String, Object?> _logPage(
       'text': message.substring(offset, end),
     });
     remaining -= end - offset;
-    next = sequence < last ? '${sequence + 1}:0' : null;
+    final moreInChunk =
+        i + 1 < entries.length &&
+        entries[i + 1]['sequence'] == entry['sequence'];
+    next = moreInChunk || end < message.length
+        ? '$sequence:${(entry['start'] as int? ?? 0) + end}'
+        : sequence < last
+        ? '${sequence + 1}:0'
+        : null;
     if (end < message.length) {
-      next = '$sequence:$end';
       break;
     }
     if (remaining == 0) break;

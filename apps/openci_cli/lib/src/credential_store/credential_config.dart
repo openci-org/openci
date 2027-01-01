@@ -15,6 +15,8 @@ abstract class AuthProfile with _$AuthProfile {
     @JsonKey(name: 'team_id') @Default('') String teamId,
     @JsonKey(name: 'auth_type') @Default('api_key') String authType,
     @JsonKey(name: 'refresh_token') @Default('') String refreshToken,
+    @JsonKey(name: 'supabase_publishable_key', includeIfNull: false)
+    String? supabasePublishableKey,
     @JsonKey(name: 'firebase_api_key') @Default('') String firebaseApiKey,
     @JsonKey(name: 'firebase_auth_emulator_host', includeIfNull: false)
     String? firebaseAuthEmulatorHost,
@@ -29,6 +31,9 @@ abstract class AuthProfile with _$AuthProfile {
 
   factory AuthProfile.fromJson(Map<String, dynamic> json) =>
       _$AuthProfileFromJson(json);
+
+  bool get isSupabase => authType == 'supabase';
+  bool get hasUserSession => isSupabase || authType == 'firebase';
 
   @override
   String toString() {

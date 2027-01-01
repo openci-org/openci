@@ -9,6 +9,7 @@ import '../../i18n/i18n.dart';
 typedef LoginCredentials = ({String email, String password});
 
 Future<LoginCredentials?> readLoginCredentials({
+  Future<void> Function(String email)? sendOtp,
   @visibleForTesting Stdin? input,
   @visibleForTesting Stdout? output,
   @visibleForTesting Stream<ProcessSignal>? interruptSignals,
@@ -47,8 +48,9 @@ Future<LoginCredentials?> readLoginCredentials({
     prompt.write(t.login.emailPrompt);
     final email = await readLine();
     if (email == null || email.trim().isEmpty) return null;
+    await sendOtp?.call(email.trim());
     terminal.echoMode = false;
-    prompt.write(t.login.passwordPrompt);
+    prompt.write(sendOtp == null ? t.login.passwordPrompt : t.login.otpPrompt);
     final password = await readLine();
     if (password == null || password.isEmpty) return null;
     return (email: email.trim(), password: password);
