@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 
 import '../../tool/host/settings.dart';
 import '../../tool/host/snapshot.dart';
+import '../../tool/host/transfer.dart';
 
 void main() {
   late Directory sandbox;
@@ -133,5 +134,19 @@ void main() {
       throwsArgumentError,
     );
     expect(Directory('${sandbox.path}/case1').existsSync(), isFalse);
+  });
+
+  test('activation requires the same GitHub App on all services', () {
+    generate();
+    final services = ['webhook', 'dashboard-api', 'build'].map(load).toList();
+    final repos = [
+      {'host': 'github.com', 'appId': 123},
+    ];
+    expect(matchesInstallation(repos, services), isTrue);
+    services.first['GITHUB_APP_ID'] = '789';
+    expect(matchesInstallation(repos, services), isFalse);
+    services.first['GITHUB_APP_ID'] = '123';
+    services.last['GITHUB_API_BASE_URL'] = 'https://github.example.test/api/v3';
+    expect(matchesInstallation(repos, services), isFalse);
   });
 }

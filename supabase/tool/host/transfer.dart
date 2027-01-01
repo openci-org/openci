@@ -13,6 +13,26 @@ import '../migration/import.dart' as source;
 import 'compose.dart' show compose, host;
 import 'settings.dart';
 
+// The generic importer can stage records for other installations. This
+// Compose stack serves exactly one GitHub App. Check the operator review
+// against each of its three services before enabling new work.
+bool matchesInstallation(
+  List<dynamic> repositories,
+  List<Map<String, String>> services,
+) {
+  return services.isNotEmpty &&
+      services.every((service) {
+        final api = Uri.parse(service['GITHUB_API_BASE_URL']!);
+        final domain = api.authority == 'api.github.com'
+            ? 'github.com'
+            : api.authority;
+        final app = int.parse(service['GITHUB_APP_ID']!);
+        return repositories.every(
+          (r) => r['host'] == domain && r['appId'] == app,
+        );
+      });
+}
+
 Future<void> transfer(List<String> args) async {
   final importing = args.first == 'import';
   final apply = args.last == '--apply';
@@ -34,6 +54,19 @@ Future<void> transfer(List<String> args) async {
   try {
     final data =
         jsonDecode(await stdin.transform(utf8.decoder).join()) as source.Json;
+    if (!importing &&
+        operation.last == 'activate' &&
+        !matchesInstallation(data['repositories'] as List, [
+          readEnv('webhook'),
+          readEnv('dashboard-api'),
+          readEnv('build'),
+        ])) {
+      stderr.writeln(
+        'Reviewed GitHub host or App differs from this installation.',
+      );
+      exitCode = 1;
+      return;
+    }
     // Only one local connection. Use the container's network address (SCRAM),
     // never its trusted 127.0.0.1 database interface.
     final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
