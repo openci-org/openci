@@ -226,7 +226,7 @@ services:
   planner:
     build:
       context: ../..
-      dockerfile: firebase/dart_functions/planner.Dockerfile
+      dockerfile: supabase/planner/planner.Dockerfile
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

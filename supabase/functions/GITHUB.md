@@ -82,7 +82,7 @@ For a PR-only rollout, subscribe the separate App to Pull requests and install
 it only on the target repository. Verify the signed ping returns 204, an invalid
 signature returns 401 and `/build-worker` returns 404. Open a same-repository PR
 matching an enabled workflow and look for `GenuineCI / <workflow name>` on the
-head commit alongside the existing Firebase Check.
+head commit. Confirm that the Check links to live logs for that workflow.
 
 ## Keep one existing repository on its original App
 
@@ -229,7 +229,7 @@ example during a gradual migration:
 ```sql
 update public.github_repositories
 set linux_ci = true, linux_workflows = array[
-  'openci/firebase/dart_functions/ci.dart',
+  'openci/supabase/planner.dart',
   'openci/supabase/ci.dart',
   'openci/supabase/rls.dart'
 ]
@@ -245,7 +245,7 @@ worker rechecks access before preparing a checkout.
 ### OpenCI pull request checks
 
 For the OpenCI repository, keep the Dashboard, Supabase and mobile approvals
-above and below. Add the following eight paths to the existing Linux list on the
+above and below. Add the following six paths to the existing Linux list on the
 intended team and installation. Add the fork and delivery paths below only after
 configuring network isolation and scoped credentials.
 
@@ -257,8 +257,6 @@ set linux_workflows = array(
     'openci/packages/openci_integration_test/openci_integration_test_cicd.dart',
     'openci/packages/openci_shared/openci_shared_cicd.dart',
     'openci/packages/openci_workflow/openci_workflow_cicd.dart',
-    'openci/firebase/dart_functions/ci.dart',
-    'openci/firebase/functions/ci.dart',
     'openci/apps/dashboard/integration_test/dashboard_e2e.dart',
     'openci/apps/dashboard/test/goldens.dart'
   ]) as path order by path
@@ -271,18 +269,17 @@ where host = 'github.com' and app_id = <app-id> and team_id = '<team-uuid>'
 The files still control path filters and push triggers. Check that the Incus
 image includes the pinned Node.js version, Android CLI with apksim, Mesa EGL and
 GLES. The Dashboard startup test checks the sign-in screen without using account
-credentials. Use the Firebase client configuration matching the native app. The
-fork fixture only supports checks that do not start Firebase.
+credentials. For fork builds keep credentials out of the guest VM.
 [Lightning](LIGHTNING.md) can cache the debug APK. Reserve
 [separate Linux and macOS slots](CAPACITY.md) and check that a busy Linux queue
-does not block Orchard. The planner test for SDK and queue changes exercises all
-twelve Linux and two macOS checks without publishing previews.
+does not block Orchard. The [Dart planner](../planner) selects the workflows for
+each event.
 
 ### Verify a push or pull request
 
-Change a file under `firebase/dart_functions/` in a same-repository PR. Check
-the team's Builds page for `ci: firebase functions dart`, open the last step and
-compare its output and exit code with the Check on the PR head. A change under
+Change a file under `supabase/planner/` in a same-repository PR. Check the
+team's Builds page for `ci: Supabase planner`, open the last step and compare
+its output and exit code with the Check on the PR head. A change under
 `supabase/migrations/` should select both Supabase workflows on a PR. Push
 builds use the pushed SHA. PRs use the verified GitHub test merge with the
 current base and exact head as its parents. Tag pushes do not publish packages.
@@ -408,18 +405,15 @@ Only `release.published` with a non-draft release can start these workflows. As
 in the previous planner, this includes published pre-releases. The worker checks
 the release ID and tag against GitHub, resolves lightweight or annotated tags to
 commits, and pins that SHA in the plan and SDK context. The release ID is unique
-per GitHub App and repository. A manual retry uses the pinned commit. The old
-[Firebase planner](../../firebase/dart_functions/README.md) retains the
-Functions and SQL Connect deployment.
+per GitHub App and repository. A manual retry uses the pinned commit.
 
 ### Dashboard mobile builds
 
 Install Flutter 3.50.3 on both images. The Incus image needs the Android SDK
 under `/opt/android-sdk` and JDK 17 under `/usr/lib/jvm/java-17-openjdk-amd64`.
 The worker limits the Gradle heap to 3 GiB. The Orchard image needs Xcode with
-the iOS SDK. Save `FIREBASE_OPTIONS_DART_BASE64`, `GOOGLE_SERVICES_JSON_BASE64`
-and `GOOGLE_SERVICE_INFO_PLIST_BASE64` as [team secrets](SECRETS.md) before
-opening the PR. Use Base64 without line breaks for each file.
+the iOS SDK. Verify the public Supabase URL and publishable key in the
+[release profile](../../openci/apps/dashboard/release_profile.dart).
 
 For an existing connection with explicit workflow lists, add both paths without
 replacing the other approvals.

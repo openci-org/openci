@@ -1,6 +1,0 @@
-connectorId: "billing"
-generate:
-  adminNodeSdk:
-    outputDir: "../../generated/billing-admin"
-    package: "@openci/billing-admin"
-    packageJsonDir: "../.."

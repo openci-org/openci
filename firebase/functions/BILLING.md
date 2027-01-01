@@ -1,4 +1,7 @@
-# Billing on Functions and FSC
+# Historical billing on Functions and FSC
+
+This document records the former Firebase billing policy. For current
+operations, see [Supabase billing](../../supabase/functions/BILLING.md).
 
 Dedicated self-hosted environments set `OPENCI_SELF_HOSTED=true` and
 `BILLING_ENABLED=false` on Node Functions and the executor Job, and compile the
@@ -219,8 +222,8 @@ claim table and activation operations have also been removed.
 
 Retain billing and build history after team deletion. Retirement backups cannot
 replace the current ledger without reconciliation: doing so would lose purchases
-and usage recorded since cutover. See [the deployment report](DEPLOYMENT.md) and
-[legacy retirement](LEGACY_RETIREMENT.md).
+and usage recorded since cutover. See [the deployment report](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/DEPLOYMENT.md) and
+[legacy retirement](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/LEGACY_RETIREMENT.md).
 
 ## Validation
 
@@ -236,4 +239,4 @@ or verify live Stripe/IAM/Secret Manager access.
 
 For the completed production cutover and real Stripe Sandbox verification of
 purchases, payment-method changes, cancellation and repurchase, see
-[the deployment report](DEPLOYMENT.md#stripe-sandbox-verification-on-2026-10-31-jst).
+[the deployment report](https://github.com/openci-org/openci/blob/55be2584a7276503f12dd259cc6ea96c0b9c6201/firebase/functions/DEPLOYMENT.md#stripe-sandbox-verification-on-2026-10-31-jst).

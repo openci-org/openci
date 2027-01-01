@@ -1,9 +1,8 @@
 # Lightning on self-hosted CI
 
 This opt-in uses a private Supabase Storage bucket for Android release APKs,
-apksim x64 debug APKs and unsigned iOS archive bases. The Firebase executor
-keeps its existing R2 protocol and namespace. Start with an empty bucket. Never
-copy bases between deployments or trust domains.
+apksim x64 debug APKs and unsigned iOS archive bases. Start with an empty
+bucket. Never copy bases between deployments or trust domains.
 
 ## Before enabling reuse
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Use the same non-login environment as firebase/functions/executor/model.ts.
+# Test builds without relying on an interactive login shell.
 export FLUTTER_ROOT="$HOME/fvm/default"
 export PATH="$FLUTTER_ROOT/bin:$HOME/.pub-cache/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 work=$(mktemp -d /tmp/openci-image-smoke.XXXXXX)

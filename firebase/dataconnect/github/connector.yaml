@@ -1,6 +1,0 @@
-connectorId: "github"
-generate:
-  adminNodeSdk:
-    outputDir: "../../generated/github-admin"
-    package: "@openci/github-admin"
-    packageJsonDir: "../.."
