@@ -101,9 +101,17 @@ Future<void> cutover(
       final macos = _workflows(repo['macosWorkflows']);
       final paths = [...linux, ...macos];
       _require(
-        paths.isNotEmpty &&
-            paths.toSet().length == paths.length &&
-            paths.map((path) => path.split('/').first).toSet().length == 1,
+        !repo.containsKey('paused') || repo['paused'] is bool,
+        'Expected a boolean paused flag',
+      );
+      final paused = repo['paused'] == true;
+      _require(
+        paused == paths.isEmpty,
+        'Only explicitly paused repositories must have no workflow paths',
+      );
+      _require(
+        paths.toSet().length == paths.length &&
+            paths.map((path) => path.split('/').first).toSet().length <= 1,
         'Use unique paths under one workflow root per repository',
       );
       final key = [team, host, app, id];
@@ -112,17 +120,18 @@ Future<void> cutover(
         select 1 from public.github_repositories
         where team_id=$1 and host=$2 and app_id=$3 and repository_id=$4
           and owner_id=$5 and installation_id=$6 and full_name=$7 and default_branch=$8
-          and linux_ci<>$9 and linux_workflows=$10::text[] and macos_workflows=$11::text[]
-          and (not $9 or (not needs_authorization and verified_at>$12))''',
+          and linux_ci=$9 and linux_workflows=$10::text[] and macos_workflows=$11::text[]
+          and (not $12 or (not needs_authorization and verified_at>$13))''',
         parameters: [
           ...key,
           _id(repo['ownerId']),
           _id(repo['installationId']),
           _text(repo['name']),
           _text(repo['branch']),
-          activate,
+          !activate && !paused,
           activate ? <String>[] : linux,
           activate ? <String>[] : macos,
+          activate,
           ledger.single[0],
         ],
       );
@@ -130,7 +139,8 @@ Future<void> cutover(
         match.length == 1,
         'Review GitHub identity, authorization or grants',
       );
-      if (apply) {
+      // Keep a reviewed pause unchanged. Rollback revokes all authorizations.
+      if (apply && !(activate && paused)) {
         final updated = await tx.execute(
           r'''
           update public.github_repositories
