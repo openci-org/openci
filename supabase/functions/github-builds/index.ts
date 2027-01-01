@@ -1,8 +1,9 @@
-import { database, env, githubApp } from "../_shared/github.ts";
+import { database, githubApp } from "../_shared/github.ts";
 import {
   type Check,
   discover,
   forkWorkflows,
+  planWorkflows,
   publishCheck,
   releaseWorkflows,
   type Repo,
@@ -27,15 +28,6 @@ function repository(
     repositoryId: Number(row.repository_id),
   };
 }
-
-type Plan = {
-  path: string;
-  name: string;
-  machine: "linux-medium" | "linux-large" | "macos-latest";
-  flutterVersion: string | null;
-  cancelPreviousRuns: boolean;
-  skipped: boolean;
-};
 
 // Claim briefly. Do not hold a transaction across GitHub discovery and parsing.
 // The final UPDATE fences out a superseded delivery or an expired lease.
@@ -78,28 +70,7 @@ async function planNext(sql: Sql, read: typeof discover) {
       source,
       enabled,
     );
-    const response = await fetch(env("PLANNER_URL"), {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        event: release
-          ? "release"
-          : source.pullNumber === null
-          ? "push"
-          : "pull_request",
-        branch: source.branch,
-        ...(fork ? { fork: true } : {}),
-        workflows,
-        changedFiles,
-      }),
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error("Planner rejected input");
-    }
-    const result: { workflows: Plan[] } = await response.json();
+    const plan = await planWorkflows(source, workflows, changedFiles);
     const paths = new Set(workflows.map((w) => w.path));
     await sql.begin(async (tx) => {
       // Pin the resolved release SHA atomically with its complete plan.
@@ -113,7 +84,7 @@ async function planNext(sql: Sql, read: typeof discover) {
       const [repo] =
         await tx`select linux_workflows,macos_workflows from private.active_events where delivery_id=${id}`;
       if (!repo) return;
-      for (const workflow of result.workflows) {
+      for (const workflow of plan) {
         const {
           path,
           name,

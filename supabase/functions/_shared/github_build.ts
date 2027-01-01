@@ -104,19 +104,107 @@ export function checkoutToken(repo: Repo) {
   return tokenFor(repo, { contents: "read" });
 }
 
+// The private planner receives pinned source and paths, never GitHub credentials.
+export async function planWorkflows(
+  source: Source,
+  workflows: { path: string; source: string }[],
+  changedFiles: string[] | null,
+): Promise<{
+  path: string;
+  name: string;
+  machine: "linux-medium" | "linux-large" | "macos-latest";
+  flutterVersion: string | null;
+  cancelPreviousRuns: boolean;
+  skipped: boolean;
+}[]> {
+  const response = await fetch(env("PLANNER_URL"), {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      event: source.releaseId !== undefined
+        ? "release"
+        : source.pullNumber === null
+        ? "push"
+        : "pull_request",
+      branch: source.branch,
+      ...(source.forkRepositoryId !== undefined ? { fork: true } : {}),
+      workflows,
+      changedFiles,
+    }),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error("Planner rejected input");
+  }
+  return (await response.json()).workflows;
+}
+
 // A manual retry or a delayed webhook must not overwrite a later deployment.
-export async function currentPush(repo: Repo, token: string, source: Source) {
+export async function currentPush(
+  repo: Repo,
+  token: string,
+  source: Source,
+  path: string,
+) {
   if (source.releaseId !== undefined || source.pullNumber !== null) {
     return false;
   }
   const branch = source.branch.split("/").map(encodeURIComponent).join("/");
-  const ref = await api(
-    token,
-    "/repos/" + repo.fullName + "/git/ref/heads/" + branch,
+  const read = (path: string) => api(token, "/repos/" + repo.fullName + path);
+  const ref = await read("/git/ref/heads/" + branch);
+  if (
+    ref.ref !== "refs/heads/" + source.branch || ref.object?.type !== "commit"
+  ) {
+    return false;
+  }
+  const tip = sha(ref.object.sha);
+  if (tip === sha(source.headSha)) return true;
+
+  // A later, unrelated push has no replacement deployment. Require a complete
+  // descendant diff and an explicit path skip from this very workflow.
+  const paths = await changedFiles(
+    read,
+    { ...source, headSha: tip },
+    source.headSha,
   );
-  return ref.ref === "refs/heads/" + source.branch &&
-    ref.object?.type === "commit" &&
-    ref.object.sha === sha(source.headSha);
+  if (!paths || paths.includes(path)) return false;
+  const commit = await read("/git/commits/" + tip);
+  if (commit.sha !== tip) return false;
+  const files = await workflows(read, commit.tree.sha, [path]);
+  if (files.length !== 1) return false;
+  const plan = await planWorkflows(source, files, paths);
+  return plan.length === 1 && plan[0].path === path && plan[0].skipped === true;
+}
+
+async function readPull(repo: Repo, token: string, source: Source) {
+  const { pullNumber, branch, headBranch, forkRepositoryId } = source;
+  if (!positiveId(pullNumber)) throw new Error("Invalid PR number");
+  const pr = await api(
+    token,
+    "/repos/" + repo.fullName + "/pulls/" + pullNumber,
+  );
+  if (
+    pr.state !== "open" || pr.number !== pullNumber ||
+    pr.head?.repo?.id !== (forkRepositoryId ?? repo.repositoryId) ||
+    pr.base?.repo?.id !== repo.repositoryId ||
+    (forkRepositoryId !== undefined && pr.base.repo.private !== false) ||
+    pr.head.sha !== source.headSha || branch !== pr.base.ref ||
+    (headBranch && headBranch !== pr.head.ref)
+  ) return null;
+  return pr;
+}
+
+// Preview channels are reused across commits. Never send a PR token to Git.
+export async function currentPreview(repo: Repo, source: Source) {
+  if (source.forkRepositoryId !== undefined || !source.pullNumber) return false;
+  const token = await tokenFor(repo, { pull_requests: "read" });
+  try {
+    return (await readPull(repo, token, source)) !== null;
+  } finally {
+    await revokeToken(token);
+  }
 }
 
 export async function revokeToken(token: string) {
@@ -270,7 +358,7 @@ export async function discover(
   source: Source,
   enabled: string[] | null = null,
 ) {
-  const { pullNumber, branch, headBranch, forkRepositoryId } = source;
+  const { pullNumber, branch, forkRepositoryId } = source;
   if (
     forkRepositoryId !== undefined &&
     (!positiveId(forkRepositoryId) || forkRepositoryId === repo.repositoryId ||
@@ -292,16 +380,8 @@ export async function discover(
       ? sha(source.headSha)
       : await releaseCommit(read, release, branch);
     if (pullNumber !== null) {
-      if (!positiveId(pullNumber)) throw new Error("Invalid PR number");
-      const pr = await read("/pulls/" + pullNumber);
-      if (
-        pr.state !== "open" || pr.number !== pullNumber ||
-        pr.head?.repo?.id !== (forkRepositoryId ?? repo.repositoryId) ||
-        pr.base?.repo?.id !== repo.repositoryId ||
-        (forkRepositoryId !== undefined && pr.base.repo.private !== false) ||
-        pr.head.sha !== source.headSha || branch !== pr.base.ref ||
-        (headBranch && headBranch !== pr.head.ref)
-      ) throw new Error("Stale or untrusted PR");
+      const pr = await readPull(repo, token, source);
+      if (!pr) throw new Error("Stale or untrusted PR");
       if (pr.mergeable !== true) throw new Error("PR test merge unavailable");
       checkoutSha = sha(pr.merge_commit_sha);
       baseSha = sha(pr.base.sha);

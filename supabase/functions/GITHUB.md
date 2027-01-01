@@ -226,9 +226,14 @@ same-repository PR, the SDK deploys to `openci-pr-<number>` for seven days.
 After success the worker reads the SDK output and attaches the validated URL and
 absolute expiration to the GitHub Check summary. The Details link still opens
 the Dashboard. This uses Checks write and does not require permission to write
-PR comments. A matching push to `develop` deploys to the live site. Live runs
-for the same site are serialized. A stale branch tip fails before checkout,
-including on manual retry.
+PR comments. Before checkout, the worker rechecks that the PR is still open at
+the same head commit and targets the same branch.
+
+A matching push to `develop` deploys to the live site. Live runs for the same
+site are serialized. If the branch has advanced, a queued run or retry can
+proceed only when GitHub confirms a complete descendant diff, the workflow file
+is unchanged and the Dart planner skips this site for those changes. This keeps
+an unrelated push from dropping a pending deployment.
 
 ### Published releases
 

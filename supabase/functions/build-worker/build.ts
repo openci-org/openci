@@ -4,6 +4,7 @@ import { githubApp } from "../_shared/github.ts";
 import { type Preview, readPreview } from "../_shared/hosting_preview.ts";
 import {
   checkoutToken,
+  currentPreview,
   currentPush,
   revokeToken,
 } from "../_shared/github_build.ts";
@@ -128,9 +129,12 @@ async function steps(
       ? await resolveGitHost(exec, abort.signal, mac)
       : 0;
     abort.signal.throwIfAborted();
-    const token = command.fetch && command.fetch !== "anonymous" && code === 0
-      ? await checkoutToken(command.fetch)
+    const repo = command.fetch && command.fetch !== "anonymous" && code === 0
+      ? command.fetch
       : null;
+    const stalePreview = repo && command.previewPull &&
+      !await currentPreview(repo, command.previewPull);
+    const token = repo && !stalePreview ? await checkoutToken(repo) : null;
     const basic = token ? btoa("x-access-token:" + token) : null;
     const logs = collectLogs(
       token && basic ? [...secrets, token, basic] : [...secrets, ...masks],
@@ -145,14 +149,20 @@ async function steps(
     );
     try {
       if (
-        command.livePush && token && command.fetch &&
-        command.fetch !== "anonymous" &&
-        !await currentPush(command.fetch, token, command.livePush)
+        stalePreview || (command.livePush && token && repo &&
+          !await currentPush(
+            repo,
+            token,
+            command.livePush.source,
+            command.livePush.path,
+          ))
       ) {
         logs.output(
           "stderr",
           new TextEncoder().encode(
-            "Production branch advanced. Refusing to deploy an older revision.\n",
+            stalePreview
+              ? "The PR changed or closed. Refusing to overwrite its preview.\n"
+              : "Production branch advanced. Refusing to deploy an older revision.\n",
           ),
         );
         code = 1;

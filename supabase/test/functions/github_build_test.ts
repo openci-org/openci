@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import { generateKeyPairSync, verify } from "node:crypto";
 import {
   checkoutToken,
+  currentPreview,
   currentPush,
   discover,
   publishCheck,
@@ -37,6 +38,7 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
     GITHUB_API_BASE_URL: "https://github.example.test/api/v3",
     GITHUB_DASHBOARD_URL: "https://dashboard.example.test",
     GITHUB_APP_ID: "77",
+    PLANNER_URL: "http://planner.test/plan",
   };
   const saved = new Map(Object.keys(settings).map((k) => [k, Deno.env.get(k)]));
   for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
@@ -86,16 +88,30 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
   };
   routes.set(compare, diff);
   const writes: unknown[] = [];
+  const path = "openci/" + blob.path;
+  let plans: { path: string; skipped: boolean }[] = [];
+  let planned = 0;
   let permissions: unknown;
   let issued = 0, revoked = 0;
   let runs: object[] = [];
   globalThis.fetch = (input, init) => {
     const url = new URL(String(input));
-    equal(url.origin, "https://github.example.test");
     equal(init?.redirect, "error");
     const auth = new Headers(init?.headers).get("authorization")!;
     const body = init?.body && JSON.parse(init.body as string);
     const json = (data: unknown) => Promise.resolve(Response.json(data));
+    if (url.href === settings.PLANNER_URL) {
+      planned++;
+      equal(auth, null);
+      deepStrictEqual(body, {
+        event: "push",
+        branch: "main",
+        changedFiles: ["new", "old"],
+        workflows: [{ path: "openci/" + blob.path, source }],
+      });
+      return json({ workflows: plans });
+    }
+    equal(url.origin, "https://github.example.test");
     if (url.pathname === "/api/v3/app/installations/42/access_tokens") {
       equal(init?.method, "POST");
       const [header, data, sig] = auth.slice("Bearer ".length).split(".");
@@ -144,15 +160,67 @@ Deno.test("GitHub build requests use pinned revisions and separate installation 
         ref: "refs/heads/main",
         object: { type: "commit", sha: headSha },
       });
-      equal(await currentPush(repo, token, push), true);
-      equal(await currentPush(repo, token, { ...push, headSha: base }), false);
-      equal(await currentPush(repo, token, pull), false);
+      equal(await currentPush(repo, token, push, path), true);
+      equal(await currentPush(repo, token, pull, path), false);
+      equal(planned, 0);
       await revokeToken(token);
       await rejects(
         checkoutToken({ ...repo, fullName: "org/../other" }),
         /repository/,
       );
     });
+    await t.step(
+      "a pending live deployment survives only unrelated descendant pushes",
+      async () => {
+        const token = await checkoutToken(repo);
+        const pending = { ...push, headSha: base };
+        const allowed = () => currentPush(repo, token, pending, path);
+        plans = [{ path, skipped: true }];
+        equal(await allowed(), true);
+        plans = [{ path, skipped: false }];
+        equal(await allowed(), false);
+        plans = [{ path: "openci/other.dart", skipped: true }];
+        equal(await allowed(), false);
+        plans = [];
+        equal(await allowed(), false);
+        plans = [{ path, skipped: true }];
+        for (
+          const changed of [
+            { status: "diverged" },
+            { merge_base_commit: { sha: merge } },
+            { files: [{ filename: path }] },
+            { files: [{ filename: "moved", previous_filename: path }] },
+            { files: Array(300).fill({ filename: "truncated" }) },
+          ]
+        ) {
+          routes.set(compare, { ...diff, ...changed });
+          equal(await allowed(), false);
+        }
+        equal(planned, 4);
+        routes.set(compare, diff);
+        await revokeToken(token);
+      },
+    );
+    await t.step(
+      "only the open same-repository head can refresh its preview",
+      async () => {
+        permissions = { pull_requests: "read" };
+        equal(await currentPreview(repo, pull), true);
+        equal(await currentPreview(repo, { ...pull, headSha: base }), false);
+        equal(await currentPreview(repo, { ...pull, branch: "other" }), false);
+        pr.state = "closed";
+        equal(await currentPreview(repo, pull), false);
+        pr.state = "open";
+        pr.head.repo.id = 44;
+        equal(await currentPreview(repo, pull), false);
+        equal(
+          await currentPreview(repo, { ...pull, forkRepositoryId: 44 }),
+          false,
+        );
+        pr.head.repo.id = repo.repositoryId;
+        equal(issued, revoked);
+      },
+    );
     await t.step(
       "published releases peel the exact tag instead of the target branch",
       async () => {

@@ -19,7 +19,8 @@ export type Step = {
   cwd?: string;
   environment?: Record<string, string>;
   fetch?: Repo | "anonymous";
-  livePush?: Source;
+  livePush?: { source: Source; path: string };
+  previewPull?: Source;
   useSecrets?: true;
   lightning?: true;
   preview?: PreviewTarget;
@@ -233,7 +234,10 @@ export async function workflowSteps(sql: Sql, claim: Claim): Promise<Step[]> {
     {
       cwd,
       fetch: fork ? "anonymous" : repo,
-      ...(claim.live_site ? { livePush: source } : {}),
+      ...(claim.live_site
+        ? { livePush: { source, path: job.workflow_path } }
+        : {}),
+      ...(preview ? { previewPull: source } : {}),
       ...(fork ? { environment: { GIT_TERMINAL_PROMPT: "0" } } : {}),
       argv: [
         "git",
