@@ -82,4 +82,25 @@ void main() {
     }
     expect(File('${dir.path}/bad').existsSync(), isFalse);
   });
+  test(
+    'accepts bounded chunked downloads and rejects missing or partial snapshots',
+    () async {
+      Stream<List<int>> chunks() => Stream.fromIterable([
+        [1, 2],
+        [3],
+      ]);
+      await receiveSnapshot(chunks(), -1, archive);
+      expect(await archive.readAsBytes(), [1, 2, 3]);
+      for (final length in [0, 4, 130 * 1024 * 1024]) {
+        await expectLater(
+          receiveSnapshot(chunks(), length, archive),
+          throwsFormatException,
+        );
+      }
+      await expectLater(
+        receiveSnapshot(const Stream.empty(), -1, archive),
+        throwsFormatException,
+      );
+    },
+  );
 }

@@ -2,7 +2,8 @@
 
 ## Enable on an existing host
 
-1. Apply migrations through `20270101060000_artifacts.sql`. Assign a dedicated
+1. Apply migrations through `20270101100000_hosting_artifact_lease.sql`, which
+   includes the extra setup step for Hosting previews. Assign a dedicated
    Postgres login only `genuineci_artifact_api` with `INHERIT FALSE`. The worker
    already runs as `genuineci_build_worker`. Never reuse the worker login.
 2. Start the Storage service and persist its data as in
