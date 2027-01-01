@@ -46,6 +46,12 @@ void main() {
         flutter.buildWeb(dir: dir),
     'flutter build web --release --wasm --no-pub': (flutter, {dir}) =>
         flutter.buildWeb(dir: dir, noPub: true),
+    "flutter build web --release --wasm --no-pub --dart-define 'PUBLIC_NAME=Test App'":
+        (flutter, {dir}) => flutter.buildWeb(
+          dir: dir,
+          noPub: true,
+          dartDefines: const {'PUBLIC_NAME': 'Test App'},
+        ),
     'flutter build apk': (flutter, {dir}) => flutter.buildApk(dir: dir),
     "flutter build apk --target-platform android-arm64 --flavor 'staging' --build-number '1002'":
         (flutter, {dir}) => flutter.buildApk(

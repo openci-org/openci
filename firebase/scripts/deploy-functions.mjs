@@ -127,6 +127,8 @@ function deploymentCodebase(entries, codebase, source, runtime) {
 async function nodeDotenv(dotenv, values, log) {
   // Loading the tested Functions entry point registers the tagged SDK parameters.
   await import("../lib/functions/index.js");
+  const { retiredRepositories } = await import("../lib/functions/github_connection/config.js");
+  retiredRepositories(values);
   const lines = [dotenv];
   const missing = [];
   for (const param of declaredParams) {
@@ -157,6 +159,7 @@ function plannerDotenv(values, invoker) {
     GITHUB_BASE_URL: values.GITHUB_BASE_URL,
     OPENCI_DATA_CONNECT_SERVICE_ID: values.OPENCI_DATA_CONNECT_SERVICE_ID,
     OPENCI_GENUINECI_CUTOVER: values.OPENCI_GENUINECI_CUTOVER ?? "all",
+    OPENCI_GENUINECI_RETIRED_REPOSITORIES: values.OPENCI_GENUINECI_RETIRED_REPOSITORIES,
     OPENCI_PLANNER_SERVICE_ACCOUNT: values.OPENCI_PLANNER_SERVICE_ACCOUNT,
     OPENCI_PLANNER_INVOKER: invoker,
   };

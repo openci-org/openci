@@ -4,6 +4,7 @@ import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../../generated/paths.g.dart';
 import '../../../generated/secrets.g.dart';
+import '../release_profile.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -57,6 +58,7 @@ Future<void> main() async {
     final previous = await apk.stat();
     final timer = Stopwatch()..start();
     await ci.flutter.buildApk(
+      dartDefines: dashboardRelease.defines,
       isLightning: true,
       buildNumber: ci.runNumber.toString(),
     );

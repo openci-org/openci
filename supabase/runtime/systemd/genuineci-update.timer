@@ -1,0 +1,8 @@
+[Unit]
+Description=Check promoted releases
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+Unit=genuineci@update.service
+[Install]
+WantedBy=timers.target

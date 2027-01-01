@@ -398,6 +398,31 @@ test("pinned runtime values take precedence over tagged defaults, including empt
   assert.equal(f.plannerSettings.OPENCI_GENUINECI_CUTOVER, "web");
 });
 
+test("CD pins the same retired owner/repository pairs for Node and the planner", async (t) => {
+  const f = await fixture(t);
+  const dotenv = Buffer.from(f.environment[environmentVariable], "base64").toString();
+  const key = "OPENCI_GENUINECI_RETIRED_REPOSITORIES";
+  for (const invalid of [
+    "*",
+    "0/10",
+    "1/02",
+    "1/2/3",
+    "1/2,3/2",
+    "1/9007199254740992",
+    "1/2,",
+    "1/2\nOPENCI_GENUINECI_CUTOVER=retired",
+  ]) {
+    f.environment[environmentVariable] = encode(`${dotenv}\n${key}=${invalid}\n`);
+    await assert.rejects(f.run(), /Invalid OPENCI_GENUINECI_RETIRED_REPOSITORIES/);
+    assert.deepEqual(f.actions, []);
+  }
+  f.environment[environmentVariable] = encode(`${dotenv}\n${key}=34/120,88/15\n`);
+  await f.run();
+  assert.equal(f.plannerSettings[key], "34/120,88/15");
+  assert.equal(f.nodeSettings[key], f.plannerSettings[key]);
+  await f.cleaned();
+});
+
 test("missing required parameters are reported by name before the production lock", async (t) => {
   const f = await fixture(t);
   const dotenv = Buffer.from(f.environment[environmentVariable], "base64").toString();

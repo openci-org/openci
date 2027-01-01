@@ -2,9 +2,10 @@
 
 ## Enable on an existing host
 
-1. Apply migrations through `20270101060000_artifacts.sql`. Assign a dedicated
-   Postgres login only `genuineci_artifact_api` with `INHERIT FALSE`. The worker
-   already runs as `genuineci_build_worker`. Never reuse the worker login.
+1. Apply migrations through `20270101110000_golden_billing.sql` for Hosting
+   previews and Cloud billing checks. Assign a dedicated Postgres login only
+   `genuineci_artifact_api` with `INHERIT FALSE`. The worker already runs as
+   `genuineci_build_worker`. Never reuse the worker login.
 2. Start the Storage service and persist its data as in
    [Lightning](LIGHTNING.md). Create the **private** bucket
    `genuineci-artifacts` through the internal Storage API with a 268435456 byte
@@ -38,6 +39,10 @@ alone grants no access. Verify the returned digest before processing files. The
 endpoint streams data and never returns a Storage credential or signed URL.
 
 ## Golden updates
+
+Cloud teams need a registered card before requesting an upload or starting a
+render. If the CLI reports a missing card, set up billing in Dashboard and rerun
+the command. Self-hosted and shadow deployments skip this check.
 
 Select a Supabase profile and a team with the GitHub.com repository connected
 and Linux CI enabled. Run `openci --update-goldens` in a Flutter package. The

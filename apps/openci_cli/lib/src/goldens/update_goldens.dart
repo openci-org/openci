@@ -179,11 +179,6 @@ Future<void> runGoldenUpdate(
           'Linux golden job ${job['id'] ?? requestId} ended with $status.',
         );
       }
-      if (status == 'CARD_REQUIRED') {
-        throw const FormatException(
-          'Set up billing for the active team, then rerun the command.',
-        );
-      }
       await Future<void>.delayed(pollInterval);
     }
     throw const FormatException(

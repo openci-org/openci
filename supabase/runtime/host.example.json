@@ -1,0 +1,36 @@
+{
+  "project": "genuineci",
+  "origin": "https://ci.example.org",
+  "webRoot": "/srv/genuineci/web",
+  "incusCA": "/srv/genuineci/incus-ca.pem",
+  "port": 8000,
+  "webhookPort": 9840,
+  "signup": false,
+  "githubOwnerId": null,
+  "macos": false,
+  "github": {
+    "GITHUB_APP_ID": "",
+    "GITHUB_APP_SLUG": "",
+    "GITHUB_APP_CLIENT_ID": "",
+    "GITHUB_APP_CLIENT_SECRET": "",
+    "GITHUB_WEBHOOK_SECRET": "",
+    "GITHUB_APP_PRIVATE_KEY": "",
+    "GITHUB_API_BASE_URL": "https://api.github.com"
+  },
+  "build": {
+    "INCUS_ORIGIN": "",
+    "INCUS_PROJECT": "ci",
+    "INCUS_TOKEN": "",
+    "INCUS_POOL": "",
+    "INCUS_PROFILE": "",
+    "INCUS_IMAGE_FINGERPRINT": ""
+  },
+  "smtp": {
+    "GOTRUE_SMTP_HOST": "",
+    "GOTRUE_SMTP_PORT": "465",
+    "GOTRUE_SMTP_USER": "",
+    "GOTRUE_SMTP_PASS": "",
+    "GOTRUE_SMTP_ADMIN_EMAIL": "",
+    "GOTRUE_SMTP_SENDER_NAME": "GenuineCI"
+  }
+}

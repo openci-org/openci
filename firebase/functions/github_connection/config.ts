@@ -7,6 +7,29 @@ export interface ConnectionConfig {
   callbackUrl: string;
   returnUrl: string;
   installationUrl?: string;
+  isRetired: (ownerId: number, repositoryId: number) => boolean;
+}
+
+// Also used by Functions CD before deployment. The planner enforces the same
+// rules against signed webhook data, including events already in its queue.
+export function retiredRepositories(env: NodeJS.ProcessEnv) {
+  const all = env.OPENCI_GENUINECI_CUTOVER === "retired";
+  const configured = env.OPENCI_GENUINECI_RETIRED_REPOSITORIES;
+  const owners = new Map<number, number>();
+  if (configured) {
+    for (const pair of configured.split(",")) {
+      const ids = pair.split("/");
+      if (
+        all ||
+        ids.length !== 2 ||
+        ids.some((id) => !/^[1-9][0-9]{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))) ||
+        owners.has(Number(ids[1]))
+      )
+        throw new Error("Invalid OPENCI_GENUINECI_RETIRED_REPOSITORIES");
+      owners.set(Number(ids[1]), Number(ids[0]));
+    }
+  }
+  return (ownerId: number, repositoryId: number) => all || owners.get(repositoryId) === ownerId;
 }
 
 function endpoint(value: string): URL {
@@ -56,6 +79,12 @@ export function connectionConfig(env: NodeJS.ProcessEnv): ConnectionConfig {
   return {
     apiBaseUrl,
     baseUrl,
+    isRetired:
+      (env.GCLOUD_PROJECT ?? env.GOOGLE_CLOUD_PROJECT) === "openci-b1b91" &&
+      (env.GITHUB_API_BASE_URL ?? apiBaseUrl) === "https://api.github.com" &&
+      (env.GITHUB_BASE_URL ?? baseUrl) === "https://github.com"
+        ? retiredRepositories(env)
+        : () => false,
     appId,
     clientId: required("GITHUB_APP_CLIENT_ID"),
     clientSecret: required("GITHUB_APP_CLIENT_SECRET"),

@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:test/test.dart';
+
+import '../../../../apps/dashboard/release_profile.dart';
 
 void main() {
   for (final producesApk in [true, false]) {
@@ -18,7 +21,17 @@ void main() {
         final flutter = File('${dir.path}/flutter');
         await flutter.writeAsString('''#!${Platform.resolvedExecutable}
 import 'dart:io';
-void main(List<String> args) {
+void main(List<String> arguments) {
+  final args = arguments.toList();
+  final expected = Platform.environment['EXPECTED_DEFINES'];
+  if (expected != null) {
+    const prefix = '--dart-define-from-file=';
+    final option = args.removeLast();
+    if (!option.startsWith(prefix) ||
+        File(option.substring(prefix.length)).readAsStringSync() != expected) {
+      exit(1);
+    }
+  }
   if (args.join(' ') != 'build apk --release --build-number=42' ||
       !File('lib/firebase_options.dart').existsSync() ||
       !File('android/app/google-services.json').existsSync() ||
@@ -49,6 +62,8 @@ void main(List<String> args) {
             'PATH': '${dir.path}:/usr/bin:/bin',
             'FLUTTER_ROOT': dir.path,
             'OPENCI_RUN_NUMBER': '42',
+            if (dashboardRelease.defines.isNotEmpty)
+              'EXPECTED_DEFINES': jsonEncode(dashboardRelease.defines),
             'FIREBASE_OPTIONS_DART_BASE64': 'e30=',
             'GOOGLE_SERVICES_JSON_BASE64': 'e30=',
           },

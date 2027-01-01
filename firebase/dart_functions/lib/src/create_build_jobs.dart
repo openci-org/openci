@@ -14,6 +14,7 @@ class BuildJobPlanner {
   const BuildJobPlanner({
     required this.store,
     required this.fetchWorkflows,
+    this.isRetired,
     this.fetchChangedFiles,
     this.observePullRequest,
     this.resolveReleaseCommit,
@@ -21,6 +22,7 @@ class BuildJobPlanner {
   });
   final PlanningStore store;
   final FetchWorkflows fetchWorkflows;
+  final bool Function(PlanningEvent event)? isRetired;
   final FetchChangedFiles? fetchChangedFiles;
   final Future<PullRequestObservation> Function(PlanningEvent event)?
   observePullRequest;
@@ -64,6 +66,11 @@ class BuildJobPlanner {
     try {
       event = PlanningEvent.parse(task.eventType, task.payload);
       if (event != null) {
+        // Check reruns bypass source discovery. Gate them and delayed webhook
+        // deliveries together, but keep PR closure cleanup during the drain.
+        if (!event.isPullRequestClosed && isRetired?.call(event) == true) {
+          return await _completeTask(task.id);
+        }
         if (revalidationBase != null) {
           event = event.withRevalidationBase(revalidationBase);
         }

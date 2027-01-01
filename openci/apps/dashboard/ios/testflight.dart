@@ -3,6 +3,7 @@ import 'package:openci_workflow/openci_workflow.dart';
 import '../../../generated/bundle_ids.g.dart';
 import '../../../generated/paths.g.dart';
 import '../../../generated/secrets.g.dart';
+import '../release_profile.dart';
 
 Future<void> main() async {
   final dashboard = WorkspacePaths.root.apps.dashboard;
@@ -34,6 +35,7 @@ Future<void> main() async {
     privateKeyBase64: Secrets.openciGeneratedP8Base64.value,
   );
   final ipaPath = await ci.shorebird.releaseIos(
+    dartDefines: dashboardRelease.defines,
     bundleId: BundleIds.org.openci.dashboard.prod,
     flutterVersion: ci.flutterVersion!,
     distributionMethod: IosDistributionMethod.appStore,

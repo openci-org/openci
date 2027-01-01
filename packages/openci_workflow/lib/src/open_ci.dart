@@ -175,7 +175,8 @@ class OpenCI {
   /// Runs one APK on Linux apksim. Supply either [target] with optional
   /// [secrets], or non-empty [targets] in registration order.
   ///
-  /// All tests in the APK share one process and all compiled secrets.
+  /// All tests in the APK share one process, [dartDefines] and all compiled
+  /// secrets. Define names must be distinct from secret names.
   ///
   /// By default, the APK includes the runner's CA bundle. The test must load
   /// it from the asset path in `APKSIM_CA_ASSET`. Set [bundleRunnerCa] to
@@ -193,6 +194,7 @@ class OpenCI {
     String? target,
     List<IntegrationTestTarget>? targets,
     String? flavor,
+    Map<String, String> dartDefines = const {},
     List<Secret> secrets = const [],
     bool bundleRunnerCa = true,
     bool cacheBaseApk = false,
@@ -215,6 +217,7 @@ class OpenCI {
       project: resolveWorkingDirectory(currentWorkingDirectory),
       targets: entries,
       flavor: flavor,
+      dartDefines: dartDefines,
       bundleRunnerCa: bundleRunnerCa,
       cacheBaseApk: cacheBaseApk,
     );

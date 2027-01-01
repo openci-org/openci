@@ -6,6 +6,49 @@ import 'data_connect.dart';
 import 'github_workflows.dart';
 import 'planning_event.dart';
 
+bool _isCloudGitHub(
+  Map<String, String> environment,
+  String githubApiBaseUrl,
+  String githubBaseUrl,
+) =>
+    (environment['GCLOUD_PROJECT'] ?? environment['GOOGLE_CLOUD_PROJECT']) ==
+        'openci-b1b91' &&
+    githubApiBaseUrl == 'https://api.github.com' &&
+    githubBaseUrl == 'https://github.com';
+
+// Match the authenticated payload's numeric identities, independent of renames.
+// Keep validation in sync with the Node CD and OAuth checks.
+bool isRetiredRepository(
+  PlanningEvent event, {
+  required Map<String, String> environment,
+  required String githubApiBaseUrl,
+  required String githubBaseUrl,
+}) {
+  if (!_isCloudGitHub(environment, githubApiBaseUrl, githubBaseUrl)) {
+    return false;
+  }
+  final all = environment['OPENCI_GENUINECI_CUTOVER'] == 'retired';
+  const key = 'OPENCI_GENUINECI_RETIRED_REPOSITORIES';
+  final configured = environment[key] ?? '';
+  if (configured.isEmpty) return all;
+  final owners = <String, String>{};
+  for (final pair in configured.split(',')) {
+    final ids = pair.split('/');
+    if (all ||
+        ids.length != 2 ||
+        ids.any(
+          (id) =>
+              !RegExp(r'^[1-9][0-9]{0,15}$').hasMatch(id) ||
+              int.parse(id) > 9007199254740991,
+        ) ||
+        owners.containsKey(ids.last)) {
+      throw StateError('Invalid $key');
+    }
+    owners[ids.last] = ids.first;
+  }
+  return owners[event.repositoryId.toString()] == event.ownerId.toString();
+}
+
 // Only the Firebase planner filters migrated jobs. An empty set completes the
 // task without loading sources. Null keeps normal discovery and trigger rules.
 Set<String>? legacyWorkflowPaths(
@@ -14,11 +57,7 @@ Set<String>? legacyWorkflowPaths(
   required String githubApiBaseUrl,
   required String githubBaseUrl,
 }) {
-  final project =
-      environment['GCLOUD_PROJECT'] ?? environment['GOOGLE_CLOUD_PROJECT'];
-  if (project != 'openci-b1b91' ||
-      githubApiBaseUrl != 'https://api.github.com' ||
-      githubBaseUrl != 'https://github.com' ||
+  if (!_isCloudGitHub(environment, githubApiBaseUrl, githubBaseUrl) ||
       event.repositoryId != 809190606 ||
       event.ownerId != 131457383 ||
       event.webhook.owner.toLowerCase() != 'openci-org' ||
@@ -90,6 +129,12 @@ Future<String> runPlanner(
         client: sqlClient,
         serviceUri: serviceUri,
         githubAppId: githubAppId,
+        githubApiBaseUrl: githubApiBaseUrl,
+        githubBaseUrl: githubBaseUrl,
+      ),
+      isRetired: (event) => isRetiredRepository(
+        event,
+        environment: environment,
         githubApiBaseUrl: githubApiBaseUrl,
         githubBaseUrl: githubBaseUrl,
       ),

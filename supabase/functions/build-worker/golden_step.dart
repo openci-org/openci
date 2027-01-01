@@ -41,6 +41,26 @@ Future<String> _digest(File file) async {
   return hash;
 }
 
+// A streaming reverse proxy can replace Content-Length with chunked transfer.
+// Enforce the same limit as the upload endpoint while receiving each chunk.
+Future<void> receiveSnapshot(
+  Stream<List<int>> body,
+  int length,
+  File archive,
+) async {
+  const maxBytes = _maxSource + _mib;
+  _require(length == -1 || length > 0 && length <= maxBytes);
+  var size = 0;
+  await body
+      .map((chunk) {
+        size += chunk.length;
+        _require(size <= maxBytes);
+        return chunk;
+      })
+      .pipe(archive.openWrite());
+  _require(size > 0 && (length == -1 || size == length));
+}
+
 Future<void> restore(Directory root, File gzipFile, String digest) async {
   _require(
     await gzipFile.length() <= _maxSource + _mib &&
@@ -188,12 +208,8 @@ Future<void> main() async {
     final archive = File('${dir.path}/source.gz');
     final root = await Directory('${dir.path}/src').create();
     final response = await (await request('GET')).close();
-    _require(
-      response.statusCode == 200 &&
-          response.contentLength > 0 &&
-          response.contentLength <= _maxSource + _mib,
-    );
-    await response.pipe(archive.openWrite());
+    _require(response.statusCode == 200);
+    await receiveSnapshot(response, response.contentLength, archive);
     await restore(root, archive, response.headers.value('x-genuineci-sha256')!);
     final result = File('${dir.path}/result.json');
     await render(root, env['OPENCI_GOLDEN_PACKAGE']!, result, _run);

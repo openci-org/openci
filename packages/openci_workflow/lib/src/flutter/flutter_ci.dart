@@ -78,15 +78,21 @@ class FlutterCI {
   Future<void> goldenTest({String? dir}) =>
       unitTests(dir: dir, noPub: true, tags: 'golden');
 
-  Future<void> buildWeb({String? dir, bool wasm = true, bool noPub = false}) =>
-      _run(
-        [
-          'flutter build web --release',
-          if (wasm) '--wasm',
-          if (noPub) '--no-pub',
-        ].join(' '),
-        workingDirectory: dir,
-      );
+  Future<void> buildWeb({
+    String? dir,
+    bool wasm = true,
+    bool noPub = false,
+    Map<String, String> dartDefines = const {},
+  }) => _run(
+    [
+      'flutter build web --release',
+      if (wasm) '--wasm',
+      if (noPub) '--no-pub',
+      for (final entry in dartDefines.entries)
+        '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
+    ].join(' '),
+    workingDirectory: dir,
+  );
 
   /// Builds a release APK for all default ABIs, or only ARM64 with [arm64Only].
   ///
@@ -198,9 +204,11 @@ class FlutterCI {
 
   /// Builds an unsigned iPhoneOS release archive for validation without
   /// requiring a signing identity. Returns the new Runner archive's path.
+  /// Custom [dartDefines] require a full Flutter build.
   Future<String> buildIosArchive({
     String? dir,
     String? buildNumber,
+    Map<String, String> dartDefines = const {},
     bool isLightning = false,
   }) async {
     final workflow = _workflow;
@@ -212,6 +220,7 @@ class FlutterCI {
     final runner = File('$archive/Products/Applications/Runner.app/Runner');
     final previous = await runner.stat();
     if (!isLightning ||
+        dartDefines.isNotEmpty ||
         !await tryIosBuilder(
           workflow,
           dir: dir,
@@ -222,6 +231,8 @@ class FlutterCI {
           'flutter build ipa --release --no-codesign',
           if (buildNumber != null)
             '--build-number ${quoteShellArgument(buildNumber)}',
+          for (final entry in dartDefines.entries)
+            '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
         ].join(' '),
         workingDirectory: dir,
       );

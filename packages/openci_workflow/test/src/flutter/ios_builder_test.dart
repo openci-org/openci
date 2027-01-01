@@ -193,6 +193,18 @@ exit "${STATUS:-0}"
       },
     );
 
+    test(
+      'forwards custom Dart defines to Flutter for an unsigned archive',
+      () async {
+        write = true;
+        await workflow.flutter.buildIosArchive(
+          isLightning: true,
+          dartDefines: const {'PUBLIC_NAME': 'Test App'},
+        );
+        expect(calls.single, contains("--dart-define 'PUBLIC_NAME=Test App'"));
+      },
+    );
+
     test('rejects a missing or stale archive', () async {
       await expectLater(workflow.flutter.buildIosArchive(), throwsStateError);
       await runner.parent.create(recursive: true);

@@ -135,6 +135,17 @@ Deno.test("Golden snapshot to queue to isolated render to member-only result; ar
           return response.json();
         }
         equal((await post("prepare")).uid, user);
+        const [privileges] = await sql`select has_function_privilege(
+          'genuineci_artifact_api','private.golden_transfer(uuid,jsonb)','execute') as bypass`;
+        equal(privileges.bypass, false);
+        await sql`update private.billing_settings set mode='test',verify_url='http://invalid.test'`;
+        deepStrictEqual(await post("upload"), { status: "CARD_REQUIRED" });
+        equal(
+          (await sql`select from private.golden_requests where team_id=${team}`)
+            .length,
+          0,
+        );
+        await sql`update private.billing_settings set mode='shadow'`;
         const input = (await post("upload")).url;
         equal(
           (await call("PUT", "?file=" + input, "data", undefined, other))
@@ -145,9 +156,31 @@ Deno.test("Golden snapshot to queue to isolated render to member-only result; ar
         equal((await call("PUT", "?file=" + input, "data")).status, 201);
         equal((await call("PUT", "?file=" + input, "data")).status, 204);
         equal((await call("GET", "?file=" + input)).status, 403);
+        await sql`update private.billing_settings set mode='test'`;
+        deepStrictEqual(await post("start"), { status: "CARD_REQUIRED" });
+        equal(
+          (await sql`select from private.build_requests where team_id=${team}`)
+            .length,
+          0,
+        );
+        await sql`update private.billing_settings set mode='self_hosted'`;
         const job = (await post("start")).id;
         equal((await post("start")).id, job);
         equal((await post("status")).status, "QUEUED");
+        await sql`update private.billing_settings set mode='test'`;
+        equal((await post("status")).status, "CARD_REQUIRED");
+        await sql`insert into private.billing_accounts(team_id,mode,customer_id,session_id,
+          consent_by,consent_at,terms,registered,verified_at)
+          values(${team},'test','cus_fixture','cs_fixture',${user},now(),
+            'ci-jpy1-tax-included-monthly-v1',true,now()-interval '1 hour')`;
+        // A registered account waiting for a fresh check is distinct from a
+        // missing card. The queue independently rejects stale authorization.
+        equal((await post("status")).status, "QUEUED");
+        equal((await sql`select * from private.next_build_request`).length, 0);
+        await sql`update private.billing_accounts set verified_at=null where team_id=${team}`;
+        equal((await post("status")).status, "CARD_REQUIRED");
+        await sql`delete from private.billing_accounts where team_id=${team}`;
+        await sql`update private.billing_settings set mode='self_hosted'`;
 
         async function claim(position: number) {
           const [wake] =
@@ -178,8 +211,10 @@ Deno.test("Golden snapshot to queue to isolated render to member-only result; ar
         equal((await call("PUT", "", "result", token)).status, 201);
         equal((await post("status")).status, "RUNNING");
         await sql`update public.build_jobs set status='succeeded' where id=${job}`;
+        await sql`update private.billing_settings set mode='test'`;
         const done = await post("status");
         equal(done.status, "SUCCESS");
+        await sql`update private.billing_settings set mode='self_hosted'`;
         equal(
           (await call("GET", "?file=" + done.url, undefined, undefined, other))
             .status,
@@ -233,6 +268,33 @@ Deno.test("Golden snapshot to queue to isolated render to member-only result; ar
           files[0].id
         }`;
         equal((await call("GET", "?file=" + files[0].id)).status, 403);
+
+        // Both Hosting previews create the output directory before invoking
+        // the workflow. The setup step has no artifact bearer.
+        await sql`update public.github_repositories set full_name='openci-org/openci' where team_id=${team}`;
+        const preview = crypto.randomUUID();
+        await sql`insert into private.github_deliveries(delivery_id) values(${preview})`;
+        await sql`insert into private.github_events(delivery_id,team_id,host,app_id,installation_id,repository_id,full_name,source)
+          values(${preview},${team},'github.com',113377,7,9,'openci-org/openci',${
+          sql.json({ branch: "main", headSha, pullNumber: 42 })
+        })`;
+        for (
+          const path of [
+            "genuineci/apps/dashboard/web/hosting.dart",
+            "openci/apps/website/website_cicd.dart",
+          ]
+        ) {
+          await sql`select private.schedule_workflow(${preview},${path},'preview',null,${headSha},${headSha},false)`;
+          const job = await claim(6);
+          const issue = () =>
+            sql`select * from private.issue_artifacts(${job.run_id},${job.owner},${
+              sha(path)
+            })`;
+          equal((await issue()).length, 0);
+          await sql`update public.build_steps set status='succeeded' where run_id=${job.run_id}`;
+          await sql`insert into public.build_steps(team_id,run_id,position) values(${team},${job.run_id},7)`;
+          equal((await issue()).length, 1);
+        }
         throw discard;
       }),
       discard,

@@ -13,6 +13,9 @@ class _Store implements PlanningStore {
   bool loseResponse = false;
   bool failCommit = false;
   bool pullRequest = false;
+  bool closed = false;
+  String? rerun;
+  WorkflowPlan? completedPlan;
   int headRepoId = 10;
   bool release = false;
   bool connected = true;
@@ -24,7 +27,7 @@ class _Store implements PlanningStore {
   @override
   Future<PlanningTask?> getTask(String id) async => PlanningTask(
     id,
-    release ? 'release' : (pullRequest ? 'pull_request' : 'push'),
+    rerun ?? (release ? 'release' : (pullRequest ? 'pull_request' : 'push')),
     jsonEncode({
       'installation': {'id': 30},
       'repository': {
@@ -34,6 +37,17 @@ class _Store implements PlanningStore {
       },
       'after': 'a' * 40,
       'ref': 'refs/heads/develop',
+      if (rerun != null) ...{
+        'action': 'rerequested',
+        rerun!: {
+          'id': 5,
+          'app': {'id': 8},
+          'status': 'completed',
+          'external_id': 'job',
+          'head_sha': 'a' * 40,
+          'updated_at': '2027-01-01T00:00:00Z',
+        },
+      },
       if (release) ...{
         'action': 'published',
         'release': {
@@ -44,7 +58,7 @@ class _Store implements PlanningStore {
         },
       },
       if (pullRequest) ...{
-        'action': 'synchronize',
+        'action': closed ? 'closed' : 'synchronize',
         'number': 7,
         'pull_request': {
           'title': 'PR',
@@ -91,6 +105,7 @@ class _Store implements PlanningStore {
       throw const PlanningObservationSuperseded();
     }
     published.addAll(plan.jobs);
+    completedPlan = plan;
     skipped.addAll(plan.skipped);
     reason = plan.pathFilterReason;
     status = 'completed';
@@ -105,6 +120,56 @@ class _Store implements PlanningStore {
 }
 
 void main() {
+  test(
+    'retirement drains pending deliveries and Check retries without GitHub requests',
+    () async {
+      for (final store in [
+        _Store(),
+        _Store()..pullRequest = true,
+        _Store()..release = true,
+        _Store()..rerun = 'check_run',
+        _Store()..rerun = 'check_suite',
+      ]) {
+        var checked = false;
+        final planner = BuildJobPlanner(
+          store: store,
+          isRetired: (event) {
+            checked = true;
+            return event.ownerId == 20 && event.repositoryId == 10;
+          },
+          fetchWorkflows: (_) => fail('source requested'),
+          resolveCheckRunIds: (_) => fail('Check lookup requested'),
+          resolveReleaseCommit: (_) => fail('tag lookup requested'),
+        );
+        expect(await planner.process('task'), 'created');
+        expect(checked, isTrue);
+        expect(store.status, 'completed');
+        expect(store.published, isEmpty);
+        expect(store.fences, isEmpty);
+        expect(store.completedPlan!.retryCheckRunIds, isEmpty);
+        expect(await planner.process('task'), 'duplicate');
+      }
+    },
+  );
+
+  test(
+    'retirement preserves cleanup of in-flight jobs on PR closure',
+    () async {
+      final store = _Store()
+        ..pullRequest = true
+        ..closed = true;
+      final planner = BuildJobPlanner(
+        store: store,
+        isRetired: (_) => true,
+        fetchWorkflows: (_) => fail('source requested'),
+        observePullRequest: (_) async => PullRequestObservation.closed,
+      );
+      expect(await planner.process('task'), 'created');
+      expect(store.fences, hasLength(1));
+      expect(store.completedPlan!.cancelClosedPullRequest, isTrue);
+    },
+  );
+
   test(
     'only a dedicated workflow on the target branch opts in to fork PRs',
     () async {

@@ -12,6 +12,9 @@ Future<void> main() async {
         triggerPaths: [
           'supabase/functions/**',
           'supabase/runtime/**',
+          'supabase/tool/host.dart',
+          'supabase/tool/host/**',
+          'supabase/test/host/**',
           'supabase/migrations/**',
           'supabase/test/functions/**',
           'supabase/test/rls/team_fixture.dart',
@@ -37,10 +40,13 @@ Future<void> main() async {
   await ci.run('$deno check functions runtime', workingDirectory: 'supabase');
   await ci.run('dart pub get --enforce-lockfile', workingDirectory: 'supabase');
   await ci.run(
-    'dart format --output=none --set-exit-if-changed test/functions',
+    'dart format --output=none --set-exit-if-changed test/functions tool/host.dart tool/host test/host',
     workingDirectory: 'supabase',
   );
-  await ci.run('dart analyze test/functions', workingDirectory: 'supabase');
+  await ci.run(
+    'dart analyze test/functions tool/host.dart tool/host test/host',
+    workingDirectory: 'supabase',
+  );
   await ci.run('docker info >/dev/null');
 
   // ci.run exits on failure, so keep the cleanup trap in the test process.
@@ -50,7 +56,7 @@ if ! $supabase status >/dev/null 2>&1; then
   trap '$supabase stop' EXIT
   $supabase start -x studio,postgres-meta,logflare,vector,mailpit,imgproxy,realtime,storage-api,supavisor >/dev/null
 fi
-(cd supabase && $tools dart test test/functions)
+(cd supabase && $tools dart test test/functions test/host)
 export SUPABASE_DB_URL=\$($supabase status -o json | node -p "JSON.parse(require('fs').readFileSync(0)).DB_URL")
 (cd supabase && $deno test --allow-env --allow-net=127.0.0.1 test/functions)
 ''');

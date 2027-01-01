@@ -1,0 +1,8 @@
+[Unit]
+Description=Check host health
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=1min
+Unit=genuineci@check.service
+[Install]
+WantedBy=timers.target

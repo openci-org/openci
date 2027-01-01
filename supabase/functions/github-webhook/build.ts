@@ -103,14 +103,17 @@ export async function receiveBuild(
     };
   }
   await sql.begin(async (tx) => {
-    const [target] = await tx`select * from public.github_repositories
+    const [target] =
+      await tx`select team_id,linux_ci,needs_authorization from public.github_repositories
       where host=${host} and app_id=${appId} and repository_id=${repo.id!}
       and installation_id=${installation.id!} and full_name=${repo.full_name!}
-      and linux_ci and not needs_authorization for update`;
+      for update`;
     if (!target) return;
+    // Remember only the ID of a matched delivery received while CI is paused.
+    // Redelivery after a cutover must not run a past release or stale commit.
     const [first] = await tx`insert into private.github_deliveries(delivery_id)
         values (${delivery}) on conflict do nothing returning 1`;
-    if (!first) return;
+    if (!first || !target.linux_ci || target.needs_authorization) return;
     const previous =
       event === "pull_request" && payload.action === "synchronize" &&
         revision(payload.before)

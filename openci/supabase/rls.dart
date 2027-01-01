@@ -12,6 +12,8 @@ Future<void> main() async {
         triggerPaths: [
           'supabase/migrations/**',
           'supabase/test/rls/**',
+          'supabase/tool/migration/**',
+          'supabase/test/migration/**',
           'supabase/pubspec.yaml',
           'pubspec.yaml',
           'pubspec.lock',
@@ -27,10 +29,13 @@ Future<void> main() async {
 
   await ci.run('dart pub get --enforce-lockfile', workingDirectory: 'supabase');
   await ci.run(
-    'dart format --output=none --set-exit-if-changed test/rls',
+    'dart format --output=none --set-exit-if-changed test/rls tool/migration test/migration',
     workingDirectory: 'supabase',
   );
-  await ci.run('dart analyze test/rls', workingDirectory: 'supabase');
+  await ci.run(
+    'dart analyze test/rls tool/migration test/migration',
+    workingDirectory: 'supabase',
+  );
   await ci.run('docker info >/dev/null');
 
   // ci.run exits on failure, so keep the cleanup trap in the test process.
@@ -40,6 +45,6 @@ if ! $supabase status >/dev/null 2>&1; then
   trap '$supabase stop' EXIT
   $supabase start -x studio,postgres-meta,logflare,vector,mailpit,imgproxy,realtime,edge-runtime,storage-api,supavisor >/dev/null
 fi
-(cd supabase && $tools dart test test/rls)
+(cd supabase && $tools dart test test/rls test/migration)
 ''');
 }

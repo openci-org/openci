@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up an idle installation at 03:00 local time
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Unit=genuineci@backup.service
+[Install]
+WantedBy=timers.target
