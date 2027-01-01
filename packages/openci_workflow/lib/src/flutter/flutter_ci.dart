@@ -78,15 +78,19 @@ class FlutterCI {
   Future<void> goldenTest({String? dir}) =>
       unitTests(dir: dir, noPub: true, tags: 'golden');
 
+  /// Set [webContentHash] on supported Flutter versions to give changed
+  /// assets and entrypoints new URLs when serving them with long cache lives.
   Future<void> buildWeb({
     String? dir,
     bool wasm = true,
+    bool webContentHash = false,
     bool noPub = false,
     Map<String, String> dartDefines = const {},
   }) => _run(
     [
       'flutter build web --release',
       if (wasm) '--wasm',
+      if (webContentHash) '--web-content-hash',
       if (noPub) '--no-pub',
       for (final entry in dartDefines.entries)
         '--dart-define ${quoteShellArgument('${entry.key}=${entry.value}')}',
