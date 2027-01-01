@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:openci_workflow/openci_workflow.dart';
 
 import '../../generated/secrets.g.dart';
@@ -44,7 +47,7 @@ Future<void> main() async {
     currentWorkingDirectory: 'apps/website',
   );
 
-  await openCI.run('bash scripts/ci.sh');
+  await _buildWebsite(openCI.workspacePath);
   switch (openCI.context) {
     case PullRequestContext(:final number):
       final preview = await openCI.firebaseHosting.deployPreview(
@@ -69,5 +72,41 @@ Future<void> main() async {
       );
     case PushContext() || ReleaseContext() || LocalContext():
       break;
+  }
+}
+
+Future<void> _buildWebsite(String root) async {
+  final manifest = jsonDecode(await File('$root/package.json').readAsString());
+  final npm = manifest['packageManager'] as String;
+  if (!RegExp(r'^npm@\d+\.\d+\.\d+$').hasMatch(npm)) {
+    throw StateError('Website CI requires a pinned npm version.');
+  }
+  for (final args in const [
+    [
+      'ci',
+      '--workspace',
+      'openci-website',
+      '--workspace',
+      'landing-page',
+      '--include-workspace-root',
+    ],
+    ['run', 'build:hosting', '--workspace', 'openci-website'],
+  ]) {
+    final process = await Process.start(
+      'npm',
+      ['exec', '--yes', '--package=$npm', '--', 'npm', ...args],
+      workingDirectory: root,
+      mode: ProcessStartMode.inheritStdio,
+      // Only the Dart deploy step needs the Hosting credential.
+      includeParentEnvironment: false,
+      environment: {
+        for (final key in ['PATH', 'HOME', 'TMPDIR', 'LANG', 'CI'])
+          key: ?Platform.environment[key],
+      },
+    );
+    final code = await process.exitCode;
+    if (code != 0) {
+      throw ProcessException('npm', args, 'Website build failed', code);
+    }
   }
 }
