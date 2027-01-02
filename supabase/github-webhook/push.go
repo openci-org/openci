@@ -26,5 +26,5 @@ func handlePush(event *github.PushEvent) {
 		Branch:     branch,
 		HeadSHA:    sha,
 	}
-	log.Printf("%+v", request)
+	handleBuild(request)
 }
