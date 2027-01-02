@@ -7,13 +7,28 @@ type BuildRequest struct {
 	RepositoryID   int64
 	InstallationID int64
 	Repository     string
-	Branch         string
-	HeadBranch     string
-	HeadSHA        string
-	PullNumber     int
-	ReleaseID      int64
 }
 
-func handleBuild(request BuildRequest) {
+type PushBuild struct {
+	BuildRequest
+	Branch  string
+	HeadSHA string
+}
+
+type PullRequestBuild struct {
+	BuildRequest
+	BaseBranch string
+	HeadBranch string
+	HeadSHA    string
+	PullNumber int
+}
+
+type ReleaseBuild struct {
+	BuildRequest
+	Tag       string
+	ReleaseID int64
+}
+
+func handleBuild[T PushBuild | PullRequestBuild | ReleaseBuild](request T) {
 	log.Printf("%+v", request)
 }

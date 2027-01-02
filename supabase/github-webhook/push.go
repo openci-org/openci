@@ -21,13 +21,15 @@ func handlePush(event *github.PushEvent, deliveryID string) {
 	repo := event.GetRepo().GetFullName()
 	sha := event.GetAfter()
 
-	request := BuildRequest{
-		DeliveryID:     deliveryID,
-		RepositoryID:   event.GetRepo().GetID(),
-		InstallationID: event.GetInstallation().GetID(),
-		Repository:     repo,
-		Branch:         branch,
-		HeadSHA:        sha,
+	request := PushBuild{
+		BuildRequest: BuildRequest{
+			DeliveryID:     deliveryID,
+			RepositoryID:   event.GetRepo().GetID(),
+			InstallationID: event.GetInstallation().GetID(),
+			Repository:     repo,
+		},
+		Branch:  branch,
+		HeadSHA: sha,
 	}
 	handleBuild(request)
 }
