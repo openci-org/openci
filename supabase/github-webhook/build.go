@@ -3,6 +3,7 @@ package main
 import "log"
 
 type BuildRequest struct {
+	DeliveryID string
 	Repository string
 	Branch     string
 	HeadBranch string

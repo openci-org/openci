@@ -7,7 +7,7 @@ import (
 	"github.com/google/go-github/v94/github"
 )
 
-func handlePush(event *github.PushEvent) {
+func handlePush(event *github.PushEvent, deliveryID string) {
 	if event.GetDeleted() {
 		log.Println("Skipping deleted ref:", event.GetRef())
 		return
@@ -22,6 +22,7 @@ func handlePush(event *github.PushEvent) {
 	sha := event.GetAfter()
 
 	request := BuildRequest{
+		DeliveryID: deliveryID,
 		Repository: repo,
 		Branch:     branch,
 		HeadSHA:    sha,

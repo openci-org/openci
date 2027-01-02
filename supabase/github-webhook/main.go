@@ -34,13 +34,14 @@ func main() {
 			return
 		}
 
+		deliveryID := github.DeliveryID(r)
 		switch e := event.(type) {
 		case *github.PushEvent:
-			handlePush(e)
+			handlePush(e, deliveryID)
 		case *github.PullRequestEvent:
-			handlePullRequest(e)
+			handlePullRequest(e, deliveryID)
 		case *github.ReleaseEvent:
-			handleRelease(e)
+			handleRelease(e, deliveryID)
 		default:
 			log.Printf("%T", event)
 		}

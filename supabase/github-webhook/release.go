@@ -6,7 +6,7 @@ import (
 	"github.com/google/go-github/v94/github"
 )
 
-func handleRelease(event *github.ReleaseEvent) {
+func handleRelease(event *github.ReleaseEvent, deliveryID string) {
 	repo := event.GetRepo().GetFullName()
 	action := event.GetAction()
 	if action != "published" {
@@ -36,6 +36,7 @@ func handleRelease(event *github.ReleaseEvent) {
 	}
 
 	request := BuildRequest{
+		DeliveryID: deliveryID,
 		Repository: repo,
 		Branch:     tag,
 		ReleaseID:  id,

@@ -6,7 +6,7 @@ import (
 	"github.com/google/go-github/v94/github"
 )
 
-func handlePullRequest(event *github.PullRequestEvent) {
+func handlePullRequest(event *github.PullRequestEvent, deliveryID string) {
 	repo := event.GetRepo().GetFullName()
 	action := event.GetAction()
 	number := event.GetNumber()
@@ -32,6 +32,7 @@ func handlePullRequest(event *github.PullRequestEvent) {
 		sha := pr.GetHead().GetSHA()
 
 		request := BuildRequest{
+			DeliveryID: deliveryID,
 			Repository: repo,
 			Branch:     base,
 			HeadBranch: head,
