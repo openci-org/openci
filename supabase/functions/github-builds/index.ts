@@ -1,3 +1,4 @@
+import type { TransactionSql } from "postgres";
 import { database, githubApp } from "../_shared/github.ts";
 import { workflowRoot } from "../_shared/workflow_path.ts";
 import {
@@ -90,7 +91,7 @@ async function planNext(sql: Sql, read: typeof discover) {
     );
     const plan = await planWorkflows(source, workflows, changedFiles);
     const paths = new Set(workflows.map((w) => w.path));
-    await sql.begin(async (tx) => {
+    await sql.begin(async (tx: TransactionSql) => {
       // Pin the resolved release SHA atomically with its complete plan.
       if (release) source.headSha = checkoutSha;
       const [valid] =
@@ -156,7 +157,7 @@ async function syncCheck(
   jobId: string,
   publish: typeof publishCheck,
 ) {
-  await sql.begin(async (tx) => {
+  await sql.begin(async (tx: TransactionSql) => {
     const [lock] =
       await tx`select pg_try_advisory_xact_lock(hashtextextended(${jobId},0)) acquired`;
     if (!lock.acquired) return;
