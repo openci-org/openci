@@ -12,9 +12,22 @@ func handlePullRequest(event *github.PullRequestEvent) {
 	number := event.GetNumber()
 
 	switch action {
-	case "opened", "reopened", "synchronize":
+	case "opened", "reopened", "synchronize", "edited":
 		pr := event.GetPullRequest()
 		base := pr.GetBase().GetRef()
+		if action == "edited" {
+			changes := event.GetChanges()
+			previousBase := changes.GetBase().GetRef().GetFrom()
+			if previousBase == "" || base == "" || previousBase == base {
+				if changes.GetTitle() != nil || changes.GetBody() != nil {
+					log.Println(repo, number, "Skipping PR edit: title or description changed")
+				} else {
+					log.Println(repo, number, "Skipping PR edit: no base branch change detected")
+				}
+				return
+			}
+		}
+
 		head := pr.GetHead().GetRef()
 		sha := pr.GetHead().GetSHA()
 
