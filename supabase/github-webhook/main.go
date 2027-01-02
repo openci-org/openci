@@ -28,9 +28,12 @@ func main() {
 			return
 		}
 
-		event := github.WebHookType(r)
-		log.Println(event)
-		log.Println(string(body))
+		event, err := github.ParseWebHook(github.WebHookType(r), body)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		log.Printf("%T", event)
 
 		w.WriteHeader(http.StatusNoContent)
 	})
