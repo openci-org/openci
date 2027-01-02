@@ -1,21 +1,35 @@
 package main
 
 import (
-	"io"
 	"log"
 	"net/http"
+	"os"
+	"strings"
+
+	"github.com/google/go-github/v94/github"
 )
 
 func main() {
-	http.HandleFunc("POST /functions/v1/github-webhook", func(w http.ResponseWriter, r *http.Request) {
-		event := r.Header.Get("X-GitHub-Event")
-		log.Println(event)
+	secret := os.Getenv("GITHUB_WEBHOOK_SECRET")
+	if secret == "" {
+		log.Fatal("GITHUB_WEBHOOK_SECRET is required")
+	}
 
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
+	http.HandleFunc("POST /functions/v1/github-webhook", func(w http.ResponseWriter, r *http.Request) {
+		signature := r.Header.Get(github.SHA256SignatureHeader)
+		if !strings.HasPrefix(signature, "sha256=") {
+			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+
+		body, err := github.ValidatePayload(r, []byte(secret))
+		if err != nil {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		event := github.WebHookType(r)
+		log.Println(event)
 		log.Println(string(body))
 
 		w.WriteHeader(http.StatusNoContent)
