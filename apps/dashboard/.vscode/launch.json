@@ -2,11 +2,18 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "dashboard",
+      "name": "dashboard (Remote)",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "toolArgs": ["--dart-define-from-file=.env.local"]
+      "toolArgs": ["--dart-define-from-file=.vscode/remote.json"]
+    },
+    {
+      "name": "dashboard (Local)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define-from-file=.env.supabase.local"]
     }
   ]
 }
