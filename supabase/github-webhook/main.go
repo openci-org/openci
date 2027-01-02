@@ -33,7 +33,17 @@ func main() {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		log.Printf("%T", event)
+
+		switch e := event.(type) {
+		case *github.PushEvent:
+			log.Println("Push:", e.GetRef())
+		case *github.PullRequestEvent:
+			log.Println("PR:", e.GetAction())
+		case *github.ReleaseEvent:
+			log.Println("Release:", e.GetAction())
+		default:
+			log.Printf("%T", event)
+		}
 
 		w.WriteHeader(http.StatusNoContent)
 	})
