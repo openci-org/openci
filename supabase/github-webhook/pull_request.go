@@ -31,7 +31,14 @@ func handlePullRequest(event *github.PullRequestEvent) {
 		head := pr.GetHead().GetRef()
 		sha := pr.GetHead().GetSHA()
 
-		log.Println(repo, action, number, base, head, sha)
+		request := BuildRequest{
+			Repository: repo,
+			Branch:     base,
+			HeadBranch: head,
+			HeadSHA:    sha,
+			PullNumber: number,
+		}
+		log.Printf("%+v", request)
 	case "closed":
 		log.Println(repo, action, number)
 	}
