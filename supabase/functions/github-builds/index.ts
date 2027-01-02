@@ -1,6 +1,6 @@
 import type { TransactionSql } from "postgres";
 import { database, githubApp } from "../_shared/github.ts";
-import { workflowRoot } from "../_shared/workflow_path.ts";
+import type { Source as BuildSource } from "../_shared/github_build.ts";
 import {
   type Check,
   discover,
@@ -10,7 +10,7 @@ import {
   releaseWorkflows,
   type Repo,
 } from "../_shared/github_build.ts";
-import type { Source as BuildSource } from "../_shared/github_build.ts";
+import { workflowRoot } from "../_shared/workflow_path.ts";
 
 type Sql = ReturnType<typeof database>;
 type Event = {
