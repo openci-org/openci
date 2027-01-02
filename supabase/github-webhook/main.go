@@ -36,11 +36,11 @@ func main() {
 
 		switch e := event.(type) {
 		case *github.PushEvent:
-			log.Println("Push:", e.GetRef())
+			handlePush(e)
 		case *github.PullRequestEvent:
-			log.Println("PR:", e.GetAction())
+			handlePullRequest(e)
 		case *github.ReleaseEvent:
-			log.Println("Release:", e.GetAction())
+			handleRelease(e)
 		default:
 			log.Printf("%T", event)
 		}
@@ -49,4 +49,16 @@ func main() {
 	})
 	err := http.ListenAndServe("127.0.0.1:9000", nil)
 	log.Fatal(err)
+}
+
+func handlePush(event *github.PushEvent) {
+	log.Println("Push:", event.GetRef())
+}
+
+func handlePullRequest(event *github.PullRequestEvent) {
+	log.Println("PR:", event.GetAction())
+}
+
+func handleRelease(event *github.ReleaseEvent) {
+	log.Println("Release:", event.GetAction())
 }
