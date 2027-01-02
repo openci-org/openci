@@ -1,4 +1,5 @@
 {
+  "deno.config": "./deno.json",
   "deno.enablePaths": ["./functions"],
   "[typescript]": {
     "editor.defaultFormatter": "denoland.vscode-deno",
