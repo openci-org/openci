@@ -35,5 +35,10 @@ func handleRelease(event *github.ReleaseEvent) {
 		return
 	}
 
-	log.Println(repo, tag, id)
+	request := BuildRequest{
+		Repository: repo,
+		Branch:     tag,
+		ReleaseID:  id,
+	}
+	log.Printf("%+v", request)
 }
