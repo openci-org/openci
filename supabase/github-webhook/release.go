@@ -36,10 +36,12 @@ func handleRelease(event *github.ReleaseEvent, deliveryID string) {
 	}
 
 	request := BuildRequest{
-		DeliveryID: deliveryID,
-		Repository: repo,
-		Branch:     tag,
-		ReleaseID:  id,
+		DeliveryID:     deliveryID,
+		RepositoryID:   event.GetRepo().GetID(),
+		InstallationID: event.GetInstallation().GetID(),
+		Repository:     repo,
+		Branch:         tag,
+		ReleaseID:      id,
 	}
 	handleBuild(request)
 }

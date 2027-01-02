@@ -32,12 +32,14 @@ func handlePullRequest(event *github.PullRequestEvent, deliveryID string) {
 		sha := pr.GetHead().GetSHA()
 
 		request := BuildRequest{
-			DeliveryID: deliveryID,
-			Repository: repo,
-			Branch:     base,
-			HeadBranch: head,
-			HeadSHA:    sha,
-			PullNumber: number,
+			DeliveryID:     deliveryID,
+			RepositoryID:   event.GetRepo().GetID(),
+			InstallationID: event.GetInstallation().GetID(),
+			Repository:     repo,
+			Branch:         base,
+			HeadBranch:     head,
+			HeadSHA:        sha,
+			PullNumber:     number,
 		}
 		handleBuild(request)
 	case "closed":
