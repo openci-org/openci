@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 
 	"github.com/google/go-github/v94/github"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -14,6 +16,19 @@ func main() {
 	if secret == "" {
 		log.Fatal("GITHUB_WEBHOOK_SECRET is required")
 	}
+
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("SUPABASE_DB_URL"))
+	if err != nil {
+		log.Fatal("Invalid database settings")
+	}
+
+	err = pool.Ping(ctx)
+	pool.Close()
+	if err != nil {
+		log.Fatal("Could not connect to PostgreSQL")
+	}
+	log.Println("Connected to PostgreSQL")
 
 	http.HandleFunc("POST /functions/v1/github-webhook", func(w http.ResponseWriter, r *http.Request) {
 		signature := r.Header.Get(github.SHA256SignatureHeader)
@@ -48,6 +63,6 @@ func main() {
 
 		w.WriteHeader(http.StatusNoContent)
 	})
-	err := http.ListenAndServe("127.0.0.1:9000", nil)
+	err = http.ListenAndServe("127.0.0.1:9000", nil)
 	log.Fatal(err)
 }
