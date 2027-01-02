@@ -1,3 +1,5 @@
+// deno-lint-ignore no-import-prefix -- Keep the pinned webhook dependency local to this handler.
+import * as octokit from "npm:@octokit/webhooks@14.4.0";
 import {
   type database,
   githubApp,
@@ -15,8 +17,6 @@ function revision(value: unknown): value is string {
   return typeof value === "string" && /^(?!0{40}$)[0-9a-f]{40}$/.test(value);
 }
 
-// Only a signed repository identity determines whether this is a fork.
-// Never enqueue arbitrary webhook-supplied argv.
 export async function receiveBuild(
   sql: ReturnType<typeof database>,
   appId: string,
@@ -38,76 +38,14 @@ export async function receiveBuild(
     typeof repo.full_name !== "string" ||
     (installation.app_id != null && String(installation.app_id) !== appId)
   ) return 400;
-  let source: BuildSource | null;
-  const closed = event === "pull_request" && payload.action === "closed";
-  const pullNumber = event === "pull_request" && positiveId(payload.number)
-    ? payload.number
-    : null;
-  if (event === "release") {
-    const release = payload.release as
-      | { id?: number; tag_name?: string; draft?: boolean }
-      | null;
-    if (payload.action !== "published" || release?.draft !== false) return 204;
-    if (!positiveId(release.id) || !branch(release.tag_name)) return 400;
-    // Only the private planner can resolve the published tag. Never build
-    // target_commitish, which is often just a moving branch name.
-    source = {
-      releaseId: release.id,
-      branch: release.tag_name,
-      headSha: "",
-      pullNumber: null,
-      beforeSha: null,
-    };
-  } else if (event === "push") {
-    if (
-      payload.deleted || typeof payload.ref !== "string" ||
-      !payload.ref.startsWith("refs/heads/")
-    ) return 204;
-    const name = payload.ref.slice("refs/heads/".length);
-    if (!branch(name) || !revision(payload.after)) return 400;
-    source = {
-      branch: name,
-      headSha: payload.after,
-      pullNumber: null,
-      beforeSha: revision(payload.before) ? payload.before : null,
-    };
-  } else if (closed) {
-    // Deleted forks can have a null head repository. Cancellation needs only
-    // the verified target and PR number and never creates a new build.
-    const pr = payload.pull_request as { base?: { repo?: { id?: number } } };
-    if (pr?.base?.repo?.id !== repo.id) return 204;
-    if (!pullNumber) return 400;
-    source = null;
-  } else {
-    const changes = payload.changes as { base?: { ref?: { from?: string } } };
-    const retarget = payload.action === "edited" &&
-      branch(changes?.base?.ref?.from);
-    if (
-      !retarget &&
-      !["opened", "reopened", "synchronize"].includes(String(payload.action))
-    ) return 204;
-    type Ref = { repo?: { id?: number }; ref?: string; sha?: string };
-    const pr = payload.pull_request as { head?: Ref; base?: Ref } | null;
-    if (pr?.base?.repo?.id !== repo.id || !positiveId(pr?.head?.repo?.id)) {
-      return 204;
-    }
-    if (pr.head.repo.id !== repo.id && repo.private !== false) return 204;
-    if (
-      !pullNumber || !branch(pr.base.ref) ||
-      !branch(pr.head.ref) ||
-      !revision(pr.head.sha)
-    ) return 400;
-    source = {
-      branch: pr.base.ref,
-      headBranch: pr.head.ref,
-      headSha: pr.head.sha,
-      ...(pr.head.repo.id !== repo.id
-        ? { forkRepositoryId: pr.head.repo.id }
-        : {}),
-      pullNumber,
-      beforeSha: null,
-    };
-  }
+  const result = await parseBuild(
+    { id: delivery, name: event, payload } as octokit.EmitterWebhookEvent,
+    repo.id,
+    repo.private === false,
+  );
+  if (typeof result === "number") return result;
+  const { source, previous, pullNumber } = result;
+  const closed = source === null;
   await sql.begin(async (tx) => {
     const [target] =
       await tx`select team_id,linux_ci,needs_authorization from public.github_repositories
@@ -128,11 +66,6 @@ export async function receiveBuild(
     const [first] = await tx`insert into private.github_deliveries(delivery_id)
         values (${delivery}) on conflict do nothing returning 1`;
     if (!first || !target.linux_ci || target.needs_authorization) return;
-    const previous =
-      event === "pull_request" && payload.action === "synchronize" &&
-        revision(payload.before)
-        ? payload.before
-        : null;
     if (closed || previous) {
       // A late delivery must not discard discovery of a newer revision.
       await tx`update private.github_events set due=null where team_id=${target.team_id}
@@ -159,4 +92,106 @@ export async function receiveBuild(
     }) on conflict do nothing`;
   });
   return 204;
+}
+
+type BuildRequest = {
+  source: BuildSource | null;
+  pullNumber: number | null;
+  previous: string | null;
+};
+
+// The caller verifies the signature. Octokit routes actions but does not validate input.
+async function parseBuild(
+  event: octokit.EmitterWebhookEvent,
+  repoId: number,
+  isPublic: boolean,
+): Promise<BuildRequest | 204 | 400> {
+  if ("action" in event.payload && typeof event.payload.action !== "string") {
+    return 204;
+  }
+  const hooks = octokit.createEventHandler({});
+  let result: BuildRequest | 204 | 400 = 204;
+  function enqueue(source: BuildSource, previous: string | null = null) {
+    result = { source, pullNumber: source.pullNumber, previous };
+  }
+
+  hooks.on("release.published", ({ payload: { release } }) => {
+    if (release?.draft !== false) return;
+    if (!positiveId(release.id) || !branch(release.tag_name)) {
+      result = 400;
+      return;
+    }
+    // Resolve the published tag in the private planner, never target_commitish.
+    enqueue({
+      releaseId: release.id,
+      branch: release.tag_name,
+      headSha: "",
+      pullNumber: null,
+      beforeSha: null,
+    });
+  });
+
+  hooks.on("push", ({ payload: { deleted, ref, after, before } }) => {
+    if (deleted || typeof ref !== "string" || !ref.startsWith("refs/heads/")) {
+      return;
+    }
+    const name = ref.slice("refs/heads/".length);
+    if (!branch(name) || !revision(after)) {
+      result = 400;
+      return;
+    }
+    enqueue({
+      branch: name,
+      headSha: after,
+      pullNumber: null,
+      beforeSha: revision(before) ? before : null,
+    });
+  });
+
+  hooks.on("pull_request.closed", ({ payload }) => {
+    // Deleted forks can have a null head repository.
+    if (payload.pull_request?.base?.repo?.id !== repoId) return;
+    result = positiveId(payload.number)
+      ? { source: null, pullNumber: payload.number, previous: null }
+      : 400;
+  });
+
+  hooks.on([
+    "pull_request.opened",
+    "pull_request.reopened",
+    "pull_request.synchronize",
+    "pull_request.edited",
+  ], ({ payload }) => {
+    if (
+      payload.action === "edited" && !branch(payload.changes?.base?.ref?.from)
+    ) return;
+    const pr = payload.pull_request;
+    if (pr?.base?.repo?.id !== repoId || !positiveId(pr?.head?.repo?.id)) {
+      return;
+    }
+    const fork = pr.head.repo.id !== repoId;
+    if (fork && !isPublic) return;
+    if (
+      !positiveId(payload.number) || !branch(pr.base.ref) ||
+      !branch(pr.head.ref) || !revision(pr.head.sha)
+    ) {
+      result = 400;
+      return;
+    }
+    enqueue(
+      {
+        branch: pr.base.ref,
+        headBranch: pr.head.ref,
+        headSha: pr.head.sha,
+        ...(fork ? { forkRepositoryId: pr.head.repo.id } : {}),
+        pullNumber: payload.number,
+        beforeSha: null,
+      },
+      payload.action === "synchronize" && revision(payload.before)
+        ? payload.before
+        : null,
+    );
+  });
+  await hooks.receive(event);
+  return result;
 }
