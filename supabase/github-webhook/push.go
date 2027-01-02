@@ -7,5 +7,9 @@ import (
 )
 
 func handlePush(event *github.PushEvent) {
-	log.Println("Push:", event.GetRef())
+	repo := event.GetRepo().GetFullName()
+	ref := event.GetRef()
+	sha := event.GetAfter()
+
+	log.Println(repo, ref, sha)
 }
