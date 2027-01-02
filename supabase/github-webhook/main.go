@@ -24,11 +24,18 @@ func main() {
 	}
 
 	err = pool.Ping(ctx)
-	pool.Close()
 	if err != nil {
 		log.Fatal("Could not connect to PostgreSQL")
 	}
 	log.Println("Connected to PostgreSQL")
+
+	var number int
+	err = pool.QueryRow(ctx, "SELECT 1").Scan(&number)
+	pool.Close()
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Println(number)
 
 	http.HandleFunc("POST /functions/v1/github-webhook", func(w http.ResponseWriter, r *http.Request) {
 		signature := r.Header.Get(github.SHA256SignatureHeader)
