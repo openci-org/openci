@@ -7,5 +7,13 @@ import (
 )
 
 func handlePullRequest(event *github.PullRequestEvent) {
-	log.Println("PR:", event.GetAction())
+	repo := event.GetRepo().GetFullName()
+	action := event.GetAction()
+	number := event.GetNumber()
+	pr := event.GetPullRequest()
+	base := pr.GetBase().GetRef()
+	head := pr.GetHead().GetRef()
+	sha := pr.GetHead().GetSHA()
+
+	log.Println(repo, action, number, base, head, sha)
 }
