@@ -21,5 +21,10 @@ func handlePush(event *github.PushEvent) {
 	repo := event.GetRepo().GetFullName()
 	sha := event.GetAfter()
 
-	log.Println(repo, branch, sha)
+	request := BuildRequest{
+		Repository: repo,
+		Branch:     branch,
+		HeadSHA:    sha,
+	}
+	log.Printf("%+v", request)
 }
